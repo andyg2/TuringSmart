@@ -50,6 +50,11 @@ export const api = {
   },
   deleteImage: (name) =>
     req(`/api/library/${encodeURIComponent(name)}`, { method: "DELETE" }),
+  formatPreview: (spec, path, phase = 0) => {
+    const q = new URLSearchParams({ spec, phase: String(phase) });
+    if (path) q.set("path", path);
+    return req(`/api/format?${q}`);
+  },
   cost: (panel, phase = 0) => post("/api/cost", { panel, phase, ticks: 6 }),
   thumbUrl: (name) => `/api/library/${encodeURIComponent(name)}/thumb`,
   imageUrl: (name) => `/api/library/${encodeURIComponent(name)}/full`,

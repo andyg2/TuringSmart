@@ -5,6 +5,7 @@
  *  a panel: a text box for a colour you cannot see, a list of sixty sensor
  *  paths, fonts named rather than shown, an angle typed in degrees. Each
  *  control here replaces typing with looking. */
+import { api } from "./api.js";
 import { openPicker, parseHex, toHex, isLight } from "./colour.js";
 import { openCombo } from "./combo.js";
 
@@ -221,6 +222,75 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
     }, { placeholder: "search readings, e.g. cpu temp" });
   });
   return b;
+}
+
+// ----------------------------------------------------------------- formats
+/** Common shapes, with what each is for. `{value:.0f}{unit}` is not something
+ *  anyone guesses, and a spec that does not apply is silently ignored rather
+ *  than reported, so a mistake looks like a working panel showing the wrong
+ *  thing. Hence the preview. */
+const FORMATS = [
+  ["{value:.0f}{unit}", "79%"],
+  ["{value:.0f}", "79"],
+  ["{value:.1f} {unit}", "79.0 %"],
+  ["{value:.1f}", "79.0"],
+  ["{value}", "as the sensor gives it"],
+  ["{text}", "the sensor's own wording"],
+];
+
+export function formatField(current, binding, onCommit, { phase = 0 } = {}) {
+  const wrap = document.createElement("div");
+  wrap.className = "format-field";
+
+  const box = document.createElement("input");
+  box.type = "text";
+  box.value = current ?? "";
+  box.placeholder = "{value:.0f}{unit}";
+  box.spellcheck = false;
+
+  const out = document.createElement("div");
+  out.className = "format-out";
+
+  let token = 0;
+  const preview = async () => {
+    const mine = ++token;
+    try {
+      const r = await api.formatPreview(box.value, binding || "", phase);
+      if (mine !== token) return;             // a later keystroke overtook this
+      out.textContent = r.text;
+      out.title = r.note || "";
+      out.classList.toggle("warn", Boolean(r.note));
+    } catch (err) {
+      // A failed request is unremarkable and should stay quiet, but a mistake
+      // in this file must not look like one: an earlier version of this catch
+      // swallowed a missing import and showed an empty box for it.
+      if (err instanceof ReferenceError || err instanceof TypeError) throw err;
+      if (mine === token) { out.textContent = ""; out.title = err.message; }
+    }
+  };
+  preview();
+
+  box.addEventListener("input", preview);
+  box.addEventListener("change", () => onCommit(box.value === "" ? undefined : box.value));
+
+  const chips = document.createElement("div");
+  chips.className = "look-row";
+  for (const [spec, shows] of FORMATS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "look-chip";
+    b.textContent = shows;
+    b.title = spec;
+    b.addEventListener("click", () => {
+      box.value = spec;
+      preview();
+      onCommit(spec);
+    });
+    chips.appendChild(b);
+  }
+
+  wrap.append(box, out, chips);
+  return wrap;
 }
 
 // ------------------------------------------------------------------ fonts

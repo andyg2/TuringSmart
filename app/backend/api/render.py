@@ -178,6 +178,30 @@ def cost(req: CostRequest) -> dict:
     }
 
 
+@router.get("/format")
+def preview_format(spec: str, path: str | None = None, phase: float = 0.0) -> dict:
+    """What a format string produces, using the same code the renderer uses.
+
+    The format field is the one place in the editor where you cannot tell what
+    you will get without running it: `{value:.1f}{unit}` is not self-evident,
+    and a spec that fails falls back to the bare value rather than erroring, so
+    a mistake looks like a working panel showing the wrong thing. This lets the
+    editor show the answer beside the field.
+    """
+    snap = stub.snapshot(phase)
+    reading = snap.reading(path) if path else None
+    if reading is None or path not in set(snap.paths()):
+        return {"text": spec, "bound": False,
+                "note": "not bound to a reading, so the text is used as it is"}
+    out = reading.formatted(spec)
+    # formatted() swallows a bad spec and returns the bare value. Say so, since
+    # silently showing something close to right is the trap here.
+    fell_back = out == str(reading.text if reading.text is not None else reading.value)
+    return {"text": out, "bound": True,
+            "note": "this spec does not apply to that reading, so it is being ignored"
+                    if fell_back and "{" in spec and spec != "{value}" else ""}
+
+
 @router.get("/fonts/file/{family}/{face}")
 def font_file(family: str, face: str) -> Response:
     """Serve a font file so the editor can preview a face in its own typeface.

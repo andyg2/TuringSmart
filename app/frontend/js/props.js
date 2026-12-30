@@ -11,7 +11,7 @@ import { pickImage } from "./library.js";
 import {
   initControls, colourField, sensorField, fontField, anchorGrid, angleDial,
   gradientBar, helpIcon, HELP, presetRow, IMAGE_LOOKS, TEXT_EFFECTS,
-  BAR_STYLES, DIAL_STYLES, GRAPH_STYLES,
+  BAR_STYLES, DIAL_STYLES, GRAPH_STYLES, formatField,
 } from "./controls.js";
 
 const host = document.getElementById("props");
@@ -435,6 +435,7 @@ function common(L, out) {
   out.push(field("", bool(L, "visible", "visible")));
   out.push(field("opacity", num(L, "opacity", { step: 0.05, min: 0, max: 1 })));
   out.push(groupTitle("placement"));
+  out.push(field("align to panel", alignRow(L)));
   if (L.type === "radial") {
     out.push(field("centre x / y", num(L, "at.x"), num(L, "at.y")));
   } else {
@@ -445,6 +446,51 @@ function common(L, out) {
     out.push(field("width / height",
       num(L, "size.w", { min: 1 }), num(L, "size.h", { min: 1 })));
   }
+}
+
+/** Put a layer against an edge or on a centre line of the canvas.
+ *
+ *  Snapping while dragging gets you here too, but "exactly centred" is a thing
+ *  you often want outright, and hunting for the snap with the mouse is a poor
+ *  way to ask for it. The anchor decides what x,y means, so the arithmetic has
+ *  to go through the bounds the backend reports rather than assume top-left. */
+function alignRow(L) {
+  const row = document.createElement("div");
+  row.className = "look-row";
+  const [cw, ch] = state.canvas;
+
+  const place = (axis, where) => {
+    const b = state.bounds.find((x) => x.id === L.id);
+    if (!b) return;
+    // How far the layer's box sits from its own x,y: the anchor's doing.
+    const offX = b.x - (L.at.x ?? 0);
+    const offY = b.y - (L.at.y ?? 0);
+    if (axis === "x") {
+      const target = where === "start" ? 0 : where === "mid" ? (cw - b.w) / 2 : cw - b.w;
+      commit("at.x", Math.round((target - offX) * 10) / 10);
+    } else {
+      const target = where === "start" ? 0 : where === "mid" ? (ch - b.h) / 2 : ch - b.h;
+      commit("at.y", Math.round((target - offY) * 10) / 10);
+    }
+  };
+
+  for (const [label, axis, where, tip] of [
+    ["left", "x", "start", "Against the left edge"],
+    ["centre", "x", "mid", "Centred across the panel"],
+    ["right", "x", "end", "Against the right edge"],
+    ["top", "y", "start", "Against the top edge"],
+    ["middle", "y", "mid", "Centred down the panel"],
+    ["bottom", "y", "end", "Against the bottom edge"],
+  ]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "look-chip";
+    b.textContent = label;
+    b.title = tip;
+    b.addEventListener("click", () => place(axis, where));
+    row.appendChild(b);
+  }
+  return row;
 }
 
 function boundFields(L, out) {
@@ -498,7 +544,10 @@ const FORMS = {
   text(L, out) {
     out.push(groupTitle("content"));
     out.push(field("binding", bindPicker(L, "bind")));
-    if (L.bind) out.push(field("format", text(L, "format", "{value:.0f}{unit}")));
+    if (L.bind) {
+      out.push(field("format",
+        formatField(L.format, L.bind, (v) => commit("format", v), { phase: state.phase })));
+    }
     else out.push(field("text", text(L, "text")));
     out.push(groupTitle("style"));
     out.push(field("font", fontPicker(L, "font")));
@@ -542,7 +591,9 @@ const FORMS = {
         commit("text", { format: "{value:.0f}%", size: 24, fill: "#ffffff" }));
       out.push(b);
     } else {
-      out.push(field("format", text(L, "text.format")));
+      out.push(field("format",
+        formatField(L.text.format, L.bind, (v) => commit("text.format", v),
+                    { phase: state.phase })));
       out.push(field("font", fontPicker(L, "text.font")));
       out.push(field("size", num(L, "text.size", { min: 1 })));
       out.push(field("fill", fillEditor(L, "text.fill")));

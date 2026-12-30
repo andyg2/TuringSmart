@@ -713,3 +713,18 @@ kbd {
 .cost.ok   { color: var(--ok);     background: #2bd6a414; }
 .cost.warm { color: #ffc828;       background: #ffc82814; }
 .cost.hot  { color: var(--danger); background: #ff5a6a1a; }
+
+/* Format preview ---------------------------------------------------------- */
+.format-field input { width: 100%; font-family: var(--mono); font-size: 11px; }
+.format-out {
+  margin: 5px 0 2px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  font: 13px/1.4 var(--mono);
+  color: var(--fg);
+  min-height: 15px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.format-out.warn { border-color: #ffc828; color: #ffc828; }

@@ -125,3 +125,39 @@ def test_a_font_file_is_served_and_confined():
     assert client.get("/api/fonts/file/roboto/nope.ttf").status_code == 404
     escape = client.get("/api/fonts/file/..%2F..%2F/CLAUDE.md")
     assert escape.status_code in (400, 404), "a font path escaped the font directory"
+
+
+# --------------------------------------------------------- format previews
+
+def test_format_preview_matches_the_renderer():
+    """The preview must come from the same code the panel uses, or it lies."""
+    from app.backend.sensors import stub
+
+    snap = stub.snapshot(0.0)
+    for spec in ("{value:.0f}{unit}", "{value:.2f}", "CPU {value:.0f}%", "{value}"):
+        got = client.get("/api/format",
+                         params={"spec": spec, "path": "cpu.percent"}).json()
+        assert got["text"] == snap.reading("cpu.percent").formatted(spec), spec
+        assert got["bound"] is True
+
+
+def test_a_numeric_format_on_a_text_reading_is_called_out():
+    """It silently falls back, so a mistake looks like a working panel."""
+    got = client.get("/api/format",
+                     params={"spec": "{value:.0f}", "path": "uptime.formatted"}).json()
+    assert got["text"] == "3d 07:00"
+    assert "does not apply" in got["note"], "the silent fallback was not reported"
+
+
+def test_an_unbound_format_is_shown_as_plain_text():
+    got = client.get("/api/format", params={"spec": "just words"}).json()
+    assert got["text"] == "just words"
+    assert got["bound"] is False
+
+
+def test_a_working_format_is_not_called_out():
+    for path, spec in [("cpu.percent", "{value:.0f}%"),
+                       ("uptime.formatted", "{value}"),
+                       ("uptime.seconds", "{value:.0f}")]:
+        got = client.get("/api/format", params={"spec": spec, "path": path}).json()
+        assert got["note"] == "", f"{path} with {spec} was wrongly flagged: {got}"

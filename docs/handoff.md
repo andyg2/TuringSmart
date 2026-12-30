@@ -417,6 +417,41 @@ move nineteen clicks).
 filenames. `test_every_example_binds_to_readings_that_exist` guards them: a binding with a typo
 reads zero and says nothing, and two of my own panels were guilty of exactly that.
 
+### Running cost
+
+The stage shows what the panel costs to keep on the screen, from `POST /api/cost`, which
+composites a few frames and counts what a push would send without needing the panel. The timing
+model is **fitted to hardware**, not guessed: bytes at the measured link rate, **0.174 ms per
+rectangle**, **14.9 ms per update**. Within 3% of three real measurements, and the editor's figures
+came back within 5% of the panel.
+
+Why it exists: only changed pixels are sent, so a panel's running cost is set by how much of it
+moves rather than how complicated it looks. Measured on the panel:
+
+| | Per tick |
+|---|---|
+| Minimal | 10.3 KB, 66 ms |
+| Overlook | 20.6 KB, 119 ms |
+| **Neon** | **75.5 KB, 383 ms** |
+
+Neon is seven times Minimal because it is nothing but glows, and a blurred shadow spreads one
+changing value across a wide area. Nothing in the editor said so until this did.
+
+### Format previews
+
+`GET /api/format` runs a spec through `Reading.formatted`, the same code the renderer uses. It also
+reports when a spec **silently fell back**, which is the real trap: a numeric format on a text
+reading is ignored rather than raising, so the panel looks like it works and shows the wrong thing.
+
+### Two bugs worth remembering
+
+- `controls.js` used `api` without importing it. The preview's own `catch` swallowed the
+  `ReferenceError` and showed an empty box, so it looked like a quiet backend. The catch now
+  rethrows `ReferenceError` and `TypeError`: a failed request should stay quiet, a mistake in the
+  file should not.
+- Live preview nearly broke undo. The snapshot has to be taken at the **first** preview, not on
+  release, or undo lands wherever the drag passed.
+
 ## Next task
 
 Crop, scale, adjust, gradients, panels and blur, so a background can be built in the editor instead
