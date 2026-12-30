@@ -1,6 +1,7 @@
 /** Layer tree: ordering, visibility, selection. Paint order is list order, so
  *  the first entry is drawn first and sits at the back. */
-import { state, select, mutate, uniqueId, selectedLayer } from "./store.js";
+import { state, select, selectMany, mutate, uniqueId, selectedLayer, isSelected }
+  from "./store.js";
 import { pickImage } from "./library.js";
 
 const list = document.getElementById("layer-list");
@@ -62,6 +63,19 @@ export function deleteLayer() {
   select(null);
 }
 
+/** Delete everything selected, as one undo step.
+ *
+ *  One step rather than one per layer: having to press undo four times to put
+ *  back a group deleted with one keystroke is not an undo of what happened.
+ */
+export function deleteSelected() {
+  const ids = [...state.selection];
+  if (!ids.length) return 0;
+  mutate((p) => { p.layers = p.layers.filter((l) => !ids.includes(l.id)); });
+  select(null);
+  return ids.length;
+}
+
 export function moveLayer(dir) {
   const cur = selectedLayer();
   if (!cur) return;
@@ -79,7 +93,8 @@ export function render() {
   // Show back-to-front top-down, which matches how designers think about stacks.
   [...state.panel.layers].reverse().forEach((l) => {
     const li = document.createElement("li");
-    li.className = (l.id === state.selected ? "sel " : "") +
+    li.className = (isSelected(l.id) ? "sel " : "") +
+                   (l.id === state.selected && state.selection.length > 1 ? "shown " : "") +
                    (l.visible === false ? "hidden-layer " : "") +
                    (l.bind ? "dyn" : "");
     li.draggable = true;
@@ -94,6 +109,16 @@ export function render() {
           const t = p.layers.find((x) => x.id === l.id);
           t.visible = t.visible === false;
         });
+      } else if (e.shiftKey && state.selected) {
+        // Shift picks the run between the last click and this one, which is how
+        // every list behaves; without it, selecting eight of ten is eight clicks.
+        const order = state.panel.layers.map((x) => x.id);
+        const a = order.indexOf(state.selected);
+        const b = order.indexOf(l.id);
+        const [lo, hi] = a < b ? [a, b] : [b, a];
+        selectMany(order.slice(lo, hi + 1));
+      } else if (e.ctrlKey || e.metaKey) {
+        select(l.id, { add: true });
       } else {
         select(l.id);
       }

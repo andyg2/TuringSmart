@@ -8,6 +8,7 @@
 import { state, mutate, checkpoint, selectedLayer } from "./store.js";
 import { api } from "./api.js";
 import { pickImage } from "./library.js";
+import { buildSection, makeReorderable, applyOrder } from "./sections.js";
 import {
   initControls, colourField, sensorField, fontField, anchorGrid, angleDial,
   gradientBar, helpIcon, HELP, presetRow, IMAGE_LOOKS, TEXT_EFFECTS,
@@ -116,6 +117,33 @@ function hint(t) {
   d.className = "prop-hint";
   d.textContent = t;
   return d;
+}
+
+/** Opacity as a slider in percent.
+ *
+ *  Stored 0..1 because that is what the renderer and the panel format use, but
+ *  shown 0..100 because nobody asks for an eightieth of a layer. A number box
+ *  also made opacity the one property you could not set by feel, which is the
+ *  property it most applies to.
+ */
+function percent(obj, path) {
+  const row = document.createElement("div");
+  row.className = "row slider-row";
+  const sl = document.createElement("input");
+  sl.type = "range"; sl.min = 0; sl.max = 100; sl.step = 1;
+  const read = () => Math.round((get(obj, path) ?? 1) * 100);
+  sl.value = read();
+  const out = document.createElement("span");
+  out.className = "slider-val";
+  out.textContent = `${sl.value}%`;
+  sl.addEventListener("input", () => {
+    out.textContent = `${sl.value}%`;
+    preview(path, Number(sl.value) / 100);
+  });
+  sl.addEventListener("change", () => commit(path, Number(sl.value) / 100));
+  row.appendChild(sl);
+  row.appendChild(out);
+  return row;
 }
 
 function num(obj, path, { step = 1, min, max, placeholder } = {}) {
@@ -433,7 +461,7 @@ function common(L, out) {
   out.push(groupTitle("layer"));
   out.push(field("id", text(L, "id")));
   out.push(field("", bool(L, "visible", "visible")));
-  out.push(field("opacity", num(L, "opacity", { step: 0.05, min: 0, max: 1 })));
+  out.push(field("opacity", percent(L, "opacity")));
   out.push(groupTitle("placement"));
   out.push(field("align to panel", alignRow(L)));
   if (L.type === "radial") {
@@ -642,9 +670,54 @@ function panelForm(P, out) {
   out.push(hint(`${(P.layers || []).length} layers: ${summary || "none yet"}.`));
 }
 
+/** Turn the flat list a form produces into collapsible sections.
+ *
+ *  The forms already mark their groups, so splitting on those markers keeps one
+ *  description of each layer type rather than making twenty call sites each
+ *  build a section of their own. Anything before the first marker goes into a
+ *  section of its own so it cannot be lost.
+ */
+function sectionise(out) {
+  const groups = [];
+  let current = null;
+  for (const el of out) {
+    if (el.classList?.contains("group-title")) {
+      current = { name: el.textContent, items: [] };
+      groups.push(current);
+      continue;
+    }
+    if (!current) { current = { name: "layer", items: [] }; groups.push(current); }
+    current.items.push(el);
+  }
+  return groups.filter((g) => g.items.length);
+}
+
+function paint(groups) {
+  const built = groups.map((g) => buildSection(g.name, (body) => {
+    g.items.forEach((el) => body.appendChild(el));
+  }, { onReorder: () => {} }));
+  applyOrder(built).forEach((el) => host.appendChild(el));
+}
+
 export function render() {
   const L = selectedLayer();
   host.innerHTML = "";
+
+  // More than one layer selected: the per-layer form would claim to describe
+  // all of them while editing only one, so say what is selected instead and
+  // leave the work to the right-click menu, which does act on all of them.
+  if (state.selection.length > 1) {
+    title.textContent = `${state.selection.length} layers`;
+    const d = document.createElement("div");
+    d.className = "empty";
+    d.innerHTML = `<p>${state.selection.length} layers selected.</p>`
+      + "<p>Drag to move them together, or right-click the stage to line them "
+      + "up and space them out.</p>"
+      + "<p>Click one on its own to edit its properties.</p>";
+    host.appendChild(d);
+    return;
+  }
+
   if (!L) {
     title.textContent = "Panel";
     if (!state.panel) {
@@ -653,12 +726,14 @@ export function render() {
     }
     const out = [];
     panelForm(state.panel, out);
-    out.forEach((el) => host.appendChild(el));
+    paint(sectionise(out));
     return;
   }
   title.textContent = `${L.id} \u00b7 ${L.type}`;
   const out = [];
   common(L, out);
   FORMS[L.type]?.(L, out);
-  out.forEach((el) => host.appendChild(el));
+  paint(sectionise(out));
 }
+
+makeReorderable(host);

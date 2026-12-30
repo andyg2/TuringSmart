@@ -7,7 +7,8 @@ const UNDO_LIMIT = 60;
 export const state = {
   panel: null,
   name: "",
-  selected: null,   // layer id
+  selected: null,   // the layer the property panel shows: the last one clicked
+  selection: [],    // every selected layer id, including `selected`
   phase: 0,
   bounds: [],
   canvas: [320, 480],
@@ -28,6 +29,16 @@ export function emit(what = "all") {
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
+/** Drop selected ids that the panel no longer has.
+ *
+ *  Undo can take a layer away while it is selected, and a stale id would then
+ *  be aligned or nudged as if it were still there.
+ */
+function pruneSelection() {
+  state.selection = state.selection.filter((id) => layer(id));
+  if (!layer(state.selected)) state.selected = state.selection.at(-1) ?? null;
+}
+
 /** Record the current panel so the next change can be undone. */
 export function checkpoint() {
   if (!state.panel) return;
@@ -41,7 +52,7 @@ export function undo() {
   redoStack.push(clone(state.panel));
   state.panel = undoStack.pop();
   state.dirty = true;
-  if (!layer(state.selected)) state.selected = null;
+  pruneSelection();
   emit("panel");
   return true;
 }
@@ -51,7 +62,7 @@ export function redo() {
   undoStack.push(clone(state.panel));
   state.panel = redoStack.pop();
   state.dirty = true;
-  if (!layer(state.selected)) state.selected = null;
+  pruneSelection();
   emit("panel");
   return true;
 }
@@ -60,6 +71,7 @@ export function setPanel(panel, name = state.name) {
   state.panel = panel;
   state.name = name;
   state.selected = null;
+  state.selection = [];
   state.dirty = false;
   undoStack = [];
   redoStack = [];
@@ -69,9 +81,57 @@ export function setPanel(panel, name = state.name) {
 export const layer = (id) => state.panel?.layers.find((l) => l.id === id) ?? null;
 export const selectedLayer = () => layer(state.selected);
 
-export function select(id) {
-  if (state.selected === id) return;
+/** Every selected layer, in paint order.
+ *
+ *  Paint order rather than click order, because the things done to a group -
+ *  aligning, distributing, nudging - read better when they follow the stack
+ *  the user already sees in the layer list. Clicking three things in a
+ *  different order should not distribute them differently.
+ */
+export function selectedLayers() {
+  if (!state.panel) return [];
+  return state.panel.layers.filter((l) => state.selection.includes(l.id));
+}
+
+export const isSelected = (id) => state.selection.includes(id);
+
+/** Select a layer.
+ *
+ *  `add` toggles one in or out of the selection, for ctrl/shift clicking.
+ *  `state.selected` stays the last one touched, since the property panel can
+ *  only show one layer and that should be the one just clicked.
+ */
+export function select(id, { add = false } = {}) {
+  if (id === null) {
+    if (!state.selection.length && state.selected === null) return;
+    state.selection = [];
+    state.selected = null;
+    emit("selection");
+    return;
+  }
+  if (add) {
+    if (state.selection.includes(id)) {
+      state.selection = state.selection.filter((x) => x !== id);
+      // Dropping the shown layer promotes another, so the panel is never blank
+      // while things are still selected.
+      if (state.selected === id) state.selected = state.selection.at(-1) ?? null;
+    } else {
+      state.selection = [...state.selection, id];
+      state.selected = id;
+    }
+    emit("selection");
+    return;
+  }
+  if (state.selected === id && state.selection.length === 1) return;
+  state.selection = [id];
   state.selected = id;
+  emit("selection");
+}
+
+/** Select exactly these, for Select All and for a marquee. */
+export function selectMany(ids) {
+  state.selection = [...ids];
+  state.selected = ids.at(-1) ?? null;
   emit("selection");
 }
 

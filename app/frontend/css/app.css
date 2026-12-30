@@ -765,3 +765,98 @@ kbd {
 .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .06em;
   color: var(--ok); border: 1px solid var(--ok); border-radius: 3px; padding: 1px 5px; }
 #export-admin-note { margin: 2px 0 10px 22px; max-width: 46em; }
+
+/* ------------------------------------------------- property panel sections */
+/* The panel was one long column taller than the window, so every edit meant
+   scrolling past groups that were never touched. */
+.sect { border-bottom: 1px solid var(--line); }
+.sect-head {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 8px; cursor: pointer; user-select: none;
+  background: var(--bg2); font-size: 11px; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--dim);
+}
+.sect-head:hover { color: var(--fg); }
+.sect-grip {
+  cursor: grab; opacity: 0; font-size: 10px; line-height: 1;
+  transition: opacity .12s; text-align: left;
+}
+.sect-head:hover .sect-grip { opacity: .5; }
+.sect-grip:hover { opacity: 1 !important; }
+.sect-caret {
+  width: 0; height: 0; flex: none;
+  border-left: 4px solid currentColor;
+  border-top: 3.5px solid transparent; border-bottom: 3.5px solid transparent;
+  transform: rotate(90deg); transition: transform .12s;
+}
+.sect.shut .sect-caret { transform: rotate(0deg); }
+/* The grip occupies its width even while invisible, so the headings do not
+   shuffle sideways as the pointer moves down the panel. */
+.sect-grip { width: 10px; flex: none; }
+.sect-name { flex: 1; }
+.sect-body { padding: 4px 8px 8px; }
+.sect.shut .sect-body { display: none; }
+.sect.dragging { opacity: .5; outline: 1px dashed var(--accent); }
+
+/* Label and control on one line: the panel is 260px wide and a label on its
+   own row doubled the height of every field for no gain. */
+.sect-body .field {
+  display: grid; grid-template-columns: 5.6em 1fr;
+  align-items: center; gap: 6px; margin: 0 0 3px;
+}
+.sect-body .field > label {
+  margin: 0; font-size: 11px; color: var(--dim);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sect-body .field > .row { display: flex; gap: 4px; align-items: center; }
+.sect-body .field input[type="number"] { width: 100%; min-width: 0; }
+/* A field with no label spans both columns rather than leaving a hole. */
+.sect-body .field:not(:has(> label)) > * { grid-column: 1 / -1; }
+.sect-body .prop-hint { margin: 2px 0 6px; grid-column: 1 / -1; }
+
+.slider-row { display: flex; align-items: center; gap: 6px; }
+.slider-row input[type="range"] { flex: 1; min-width: 0; }
+.slider-val {
+  font-variant-numeric: tabular-nums; font-size: 11px;
+  color: var(--dim); min-width: 3.1em; text-align: right;
+}
+
+/* ----------------------------------------------------------- context menu */
+.ctx {
+  position: fixed; z-index: 90; min-width: 190px;
+  background: var(--bg2); border: 1px solid var(--line); border-radius: 6px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .45); padding: 4px;
+}
+.ctx.hidden { display: none; }
+.ctx-head {
+  padding: 5px 9px 6px; font-size: 11px; color: var(--dim);
+  border-bottom: 1px solid var(--line); margin-bottom: 4px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ctx-item {
+  display: block; width: 100%; text-align: left;
+  padding: 5px 9px; border: 0; background: none; color: var(--fg);
+  font: inherit; font-size: 12px; border-radius: 4px; cursor: pointer;
+}
+.ctx-item:hover:not(:disabled) { background: var(--accent); color: #fff; }
+.ctx-item:disabled { color: var(--dim); opacity: .45; cursor: default; }
+.ctx-item.danger:hover:not(:disabled) { background: var(--danger); }
+.ctx-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+
+/* --------------------------------------------------------------- marquee */
+.marquee {
+  position: absolute; pointer-events: none; z-index: 5;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.marquee.hidden { display: none; }
+
+/* A layer in the selection but not the one the panel shows. */
+.box.also { outline-style: dashed; }
+.layers li.shown .nm { text-decoration: underline; text-underline-offset: 2px; }
+
+.readout {
+  font-variant-numeric: tabular-nums; font-size: 12px; color: var(--dim);
+  cursor: pointer; padding: 2px 4px; border-radius: 4px;
+}
+.readout:hover { color: var(--fg); background: #182032; }

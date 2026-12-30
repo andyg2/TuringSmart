@@ -5,7 +5,10 @@
  *  /api/frame, produced by the same compositor the device runtime uses. The
  *  boxes exist only to catch the mouse. */
 import { api } from "./api.js";
-import { state, emit, select, mutate, checkpoint, layer } from "./store.js";
+import { state, emit, select, selectMany, mutate, checkpoint, layer, isSelected,
+         selectedLayers } from "./store.js";
+import { remember, recallNumber } from "./prefs.js";
+import { bestSnap, collectTargets } from "./snap.js";
 
 const preview = document.getElementById("preview");
 const overlay = document.getElementById("overlay");
@@ -13,15 +16,41 @@ const viewport = document.getElementById("viewport");
 const statusEl = document.getElementById("status");
 const timingEl = document.getElementById("timing");
 
-let zoom = 1;
+export const ZOOM_MIN = 0.25;
+export const ZOOM_MAX = 6;
+
+let zoom = recallNumber("zoom", 1, ZOOM_MIN, ZOOM_MAX);
 let pending = null;
 let inFlight = false;
 let queued = false;
 
-export function setZoom(z) {
-  zoom = z;
+export const getZoom = () => zoom;
+
+export function setZoom(z, { remember: save = true } = {}) {
+  // Rounded, because zooming is multiplicative: twenty notches of 1.1 leave a
+  // tail of floating-point noise that then gets stored and read back forever.
+  zoom = Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z)) * 1000) / 1000;
+  if (save) remember("zoom", zoom);
   applyZoom();
   drawOverlay();
+  emit("zoom");
+}
+
+/** Zoom about a point, so the pixel under the cursor stays under the cursor.
+ *
+ *  Zooming about the centre instead sends whatever you were looking at off the
+ *  edge, and you then have to find it again by scrolling, which is most of the
+ *  reason a zoom slider was tiresome.
+ */
+export function zoomAt(factor, clientX, clientY) {
+  const stage = document.getElementById("stage");
+  const before = stage.getBoundingClientRect();
+  const px = (clientX - before.left + stage.scrollLeft) / zoom;
+  const py = (clientY - before.top + stage.scrollTop) / zoom;
+  setZoom(zoom * factor);
+  const after = stage.getBoundingClientRect();
+  stage.scrollLeft = px * zoom - (clientX - after.left);
+  stage.scrollTop = py * zoom - (clientY - after.top);
 }
 
 function applyZoom() {
@@ -68,14 +97,19 @@ function drawOverlay() {
   for (const b of state.bounds) {
     if (!b.visible) continue;
     const el = document.createElement("div");
-    el.className = "box" + (b.id === state.selected ? " sel" : "");
+    const picked = isSelected(b.id);
+    el.className = "box" + (picked ? " sel" : "")
+                 + (picked && b.id !== state.selected ? " also" : "");
     el.style.left = `${b.x * zoom}px`;
     el.style.top = `${b.y * zoom}px`;
     el.style.width = `${Math.max(b.w, 4) * zoom}px`;
     el.style.height = `${Math.max(b.h, 4) * zoom}px`;
     el.dataset.id = b.id;
     el.title = `${b.id} (${b.type})`;
-    if (b.id === state.selected && b.resize !== "none") {
+    // Handles only on the shown layer: resizing a group by a corner means
+    // deciding whether that scales or stretches, and neither is implemented,
+    // so offering the handle would promise something that does not happen.
+    if (b.id === state.selected && state.selection.length === 1 && b.resize !== "none") {
       for (const c of ["nw", "ne", "sw", "se"]) {
         const hd = document.createElement("div");
         hd.className = `handle ${c}`;
@@ -94,38 +128,8 @@ export function refreshOverlay() { drawOverlay(); }
  *  being one pixel out is visible on the real panel. So a drag looks for edges
  *  and centres worth snapping to, shows the ones it used, and gets out of the
  *  way when Alt is held. */
-const SNAP_PX = 4;          // in panel pixels, so the pull is the same at any zoom
-
-function snapTargets(exceptId) {
-  const [cw, ch] = state.canvas;
-  const xs = [
-    { at: 0, kind: "edge" }, { at: cw / 2, kind: "centre" }, { at: cw, kind: "edge" },
-  ];
-  const ys = [
-    { at: 0, kind: "edge" }, { at: ch / 2, kind: "centre" }, { at: ch, kind: "edge" },
-  ];
-  for (const b of state.bounds) {
-    if (b.id === exceptId || !b.visible) continue;
-    xs.push({ at: b.x, kind: "layer" }, { at: b.x + b.w / 2, kind: "layer" },
-            { at: b.x + b.w, kind: "layer" });
-    ys.push({ at: b.y, kind: "layer" }, { at: b.y + b.h / 2, kind: "layer" },
-            { at: b.y + b.h, kind: "layer" });
-  }
-  return { xs, ys };
-}
-
-/** Best offset to add so that one of `mine` lands on a target. */
-function bestSnap(mine, targets) {
-  let best = null;
-  for (const m of mine) {
-    for (const t of targets) {
-      const delta = t.at - m;
-      if (Math.abs(delta) > SNAP_PX) continue;
-      if (!best || Math.abs(delta) < Math.abs(best.delta)) best = { delta, at: t.at, kind: t.kind };
-    }
-  }
-  return best;
-}
+const snapTargets = (exceptIds) =>
+  collectTargets(state.canvas, state.bounds, exceptIds);
 
 // Guides live in their own layer: drawOverlay() wipes the overlay on every
 // render, and a drag re-renders constantly, so anything put there vanishes.
@@ -156,19 +160,40 @@ overlay.addEventListener("pointerdown", (e) => {
   const boxEl = e.target.closest(".box");
   if (!boxEl) return;
   const id = boxEl.dataset.id;
-  select(id);
+  const addToSelection = e.shiftKey || e.ctrlKey || e.metaKey;
+
+  // Dragging a group must not collapse it to one layer. Clicking a layer that
+  // is already part of the selection keeps the selection and moves all of it;
+  // only a plain click on something outside it starts again.
+  if (addToSelection) select(id, { add: true });
+  else if (!isSelected(id)) select(id);
   drawOverlay();
+  if (!isSelected(id)) return;        // shift-clicked it off: nothing to drag
 
   const b = state.bounds.find((x) => x.id === id);
   const lyr = layer(id);
   if (!lyr || !b) return;
 
   const corner = e.target.dataset.corner;
-  const start = { mx: e.clientX, my: e.clientY, box: { ...b }, layer: JSON.parse(JSON.stringify(lyr)) };
+  const group = corner ? [lyr] : selectedLayers();
+  const start = {
+    mx: e.clientX,
+    my: e.clientY,
+    box: { ...b },
+    layer: JSON.parse(JSON.stringify(lyr)),
+    // Where each moving layer began, so every move is measured from the start
+    // of the gesture. Accumulating deltas frame by frame drifts, and a snap
+    // applied to an already-snapped position compounds.
+    at: Object.fromEntries(group.map((l) => [l.id, { x: l.at.x, y: l.at.y }])),
+    // The selection's outer edges, which is what a group snaps by: the user is
+    // lining up the block they can see, not whichever layer they grabbed.
+    bbox: groupBox(group.map((l) => l.id)),
+  };
   checkpoint();                     // one undo entry for the whole gesture
   overlay.setPointerCapture(e.pointerId);
 
-  const targets = snapTargets(id);
+  const movingIds = group.map((l) => l.id);
+  const targets = snapTargets(movingIds);
 
   const move = (ev) => {
     let dx = (ev.clientX - start.mx) / zoom;
@@ -176,22 +201,25 @@ overlay.addEventListener("pointerdown", (e) => {
     let gx = null, gy = null;
 
     // Alt holds the drag free, for the times when "nearly aligned" is the point.
-    if (!corner && !ev.altKey) {
-      const left = start.box.x + dx, top = start.box.y + dy;
-      const sx = bestSnap([left, left + start.box.w / 2, left + start.box.w], targets.xs);
-      const sy = bestSnap([top, top + start.box.h / 2, top + start.box.h], targets.ys);
+    if (!corner && !ev.altKey && start.bbox) {
+      const left = start.bbox.x + dx, top = start.bbox.y + dy;
+      const sx = bestSnap([left, left + start.bbox.w / 2, left + start.bbox.w], targets.xs);
+      const sy = bestSnap([top, top + start.bbox.h / 2, top + start.bbox.h], targets.ys);
       if (sx) { dx += sx.delta; gx = sx.at; }
       if (sy) { dy += sy.delta; gy = sy.at; }
     }
     showGuides(gx, gy);
 
     mutate((p) => {
-      const L = p.layers.find((x) => x.id === id);
-      if (!corner) {
-        L.at.x = round(start.layer.at.x + dx);
-        L.at.y = round(start.layer.at.y + dy);
-      } else {
-        applyResize(L, start, corner, dx, dy, b);
+      if (corner) {
+        applyResize(p.layers.find((x) => x.id === id), start, corner, dx, dy, b);
+        return;
+      }
+      for (const [lid, from] of Object.entries(start.at)) {
+        const L = p.layers.find((x) => x.id === lid);
+        if (!L) continue;
+        L.at.x = round(from.x + dx);
+        L.at.y = round(from.y + dy);
       }
     }, { transient: true });
     requestRender(60);
@@ -208,6 +236,17 @@ overlay.addEventListener("pointerdown", (e) => {
   overlay.addEventListener("pointerup", up);
   e.preventDefault();
 });
+
+/** The outer edges of a set of layers, from what the backend measured. */
+export function groupBox(ids) {
+  const boxes = state.bounds.filter((b) => ids.includes(b.id) && b.visible);
+  if (!boxes.length) return null;
+  const x = Math.min(...boxes.map((b) => b.x));
+  const y = Math.min(...boxes.map((b) => b.y));
+  const r = Math.max(...boxes.map((b) => b.x + b.w));
+  const bt = Math.max(...boxes.map((b) => b.y + b.h));
+  return { x, y, w: r - x, h: bt - y };
+}
 
 const round = (v) => Math.round(v * 10) / 10;
 
@@ -239,7 +278,73 @@ function applyResize(L, start, corner, dx, dy, b) {
   L.at.y = round(ny + nh * b.fy);
 }
 
-// clicking empty stage clears selection
-document.getElementById("stage").addEventListener("pointerdown", (e) => {
-  if (e.target.id === "stage") { select(null); drawOverlay(); }
+// ------------------------------------------------------------- wheel zoom
+/** The wheel zooms; the zoom slider is gone.
+ *
+ *  Plain wheel rather than ctrl+wheel, because the stage is a fixed canvas a
+ *  few hundred pixels tall: there is nothing to scroll through, so scrolling
+ *  was never the more useful thing for the wheel to do. Shift+wheel still pans
+ *  sideways for a zoomed-in landscape panel, where there genuinely is more
+ *  width than fits.
+ */
+const stage = document.getElementById("stage");
+
+stage.addEventListener("wheel", (e) => {
+  if (e.shiftKey) return;                       // leave the pan alone
+  e.preventDefault();
+  // A trackpad sends many small deltas and a mouse a few large ones, so step by
+  // a fixed ratio per notch rather than by the delta, or a trackpad crawls.
+  const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+  zoomAt(factor, e.clientX, e.clientY);
+}, { passive: false });
+
+// ---------------------------------------------------------------- marquee
+/** Drag on empty stage to select everything the rectangle touches.
+ *
+ *  Touches rather than encloses: on a 320px canvas a bar or a dial is often
+ *  wider than the gap you have to drag in, and requiring full enclosure means
+ *  starting the drag off-canvas, which is not always possible.
+ */
+const marquee = document.createElement("div");
+marquee.className = "marquee hidden";
+overlay.parentElement.appendChild(marquee);
+
+stage.addEventListener("pointerdown", (e) => {
+  if (e.target !== stage && e.target !== overlay && e.target !== preview) return;
+  const add = e.shiftKey || e.ctrlKey || e.metaKey;
+  const rect = overlay.getBoundingClientRect();
+  const from = { x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) / zoom };
+  const was = [...state.selection];
+  let dragged = false;
+
+  const move = (ev) => {
+    const x2 = (ev.clientX - rect.left) / zoom;
+    const y2 = (ev.clientY - rect.top) / zoom;
+    if (!dragged && Math.hypot(x2 - from.x, y2 - from.y) < 3) return;
+    dragged = true;
+    const box = {
+      x: Math.min(from.x, x2), y: Math.min(from.y, y2),
+      w: Math.abs(x2 - from.x), h: Math.abs(y2 - from.y),
+    };
+    marquee.className = "marquee";
+    marquee.style.left = `${box.x * zoom}px`;
+    marquee.style.top = `${box.y * zoom}px`;
+    marquee.style.width = `${box.w * zoom}px`;
+    marquee.style.height = `${box.h * zoom}px`;
+    const hit = state.bounds.filter((b) => b.visible
+      && b.x < box.x + box.w && b.x + b.w > box.x
+      && b.y < box.y + box.h && b.y + b.h > box.y).map((b) => b.id);
+    selectMany(add ? [...new Set([...was, ...hit])] : hit);
+    drawOverlay();
+  };
+
+  const up = () => {
+    stage.removeEventListener("pointermove", move);
+    stage.removeEventListener("pointerup", up);
+    marquee.className = "marquee hidden";
+    // A click that never became a drag is a click on nothing, which clears.
+    if (!dragged && !add) { select(null); drawOverlay(); }
+  };
+  stage.addEventListener("pointermove", move);
+  stage.addEventListener("pointerup", up);
 });

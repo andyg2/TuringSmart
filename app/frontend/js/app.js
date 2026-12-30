@@ -1,6 +1,7 @@
 /** Wiring: load reference data, bind the toolbar, keep the three panes in step. */
 import { api } from "./api.js";
-import { state, subscribe, setPanel, mutate, undo, redo, selectedLayer, select } from "./store.js";
+import { state, subscribe, setPanel, mutate, undo, redo, select,
+         selectMany } from "./store.js";
 import * as canvas from "./canvas.js";
 import * as layers from "./layers.js";
 import * as props from "./props.js";
@@ -9,6 +10,8 @@ import { initGallery, pickExample } from "./gallery.js";
 import { refreshCost } from "./cost.js";
 import { unavailableBindings } from "./controls.js";
 import { initSettings } from "./settings.js";
+import { initContextMenu } from "./contextmenu.js";
+import { remember, recall } from "./prefs.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -48,6 +51,7 @@ async function boot() {
   $("gallery").addEventListener("click", async () => {
     const chosen = await pickExample();
     if (!chosen) return;
+    remember("panel", { name: chosen.name, kind: "example" });
     setPanel(chosen.panel, chosen.name);
     // The name box is written imperatively, not driven by state, so it has to
     // be set here too or the next Save would overwrite whatever was open.
@@ -56,15 +60,45 @@ async function boot() {
   });
 
   buildAddMenu();
+  initContextMenu(toast);
+  // The zoom is restored inside the canvas module at load, but nothing has
+  // told the header yet: without this the readout claims 100% over a stage
+  // that is plainly not at 100%.
+  $("zoom-read").textContent = `${Math.round(canvas.getZoom() * 100)}%`;
   await refreshPanelList();
 
-  // Start from the demo so the editor is never a blank stare.
-  const ex = await api.example("demo.panel.yaml");
-  setPanel(ex.panel, "demo");
-  $("panel-name").value = "demo";
+  await reopenLast();
 
   checkDevice();
   setInterval(checkDevice, 4000);
+}
+
+/** Reopen whatever was open last time, falling back to the demo.
+ *
+ *  Only the name is remembered, never the panel itself: the file on the server
+ *  is the panel, and keeping a copy in the browser would mean deciding which
+ *  of the two is right every time someone edits one elsewhere. So this reloads
+ *  by name and quietly falls back when that name has since been renamed or
+ *  deleted, which must not be an error on startup.
+ */
+async function reopenLast() {
+  const last = recall("panel");
+  if (last?.name && last?.kind) {
+    try {
+      const r = last.kind === "panel"
+        ? await api.loadPanel(last.name)
+        : await api.example(`${last.name}.panel.yaml`);
+      setPanel(r.panel, last.name);
+      $("panel-name").value = last.name;
+      return;
+    } catch {
+      // Renamed, deleted, or saved by a build that spelled it differently.
+      // Starting on the demo is a better greeting than an error.
+    }
+  }
+  const ex = await api.example("demo.panel.yaml");
+  setPanel(ex.panel, "demo");
+  $("panel-name").value = "demo";
 }
 
 let deviceWas = null;
@@ -204,6 +238,7 @@ $("open").addEventListener("click", async () => {
     // the more important of the two, so it must be the one left on screen.
     toast(`opened ${clean}`, "ok");
     $("panel-name").value = clean;
+    remember("panel", { name: clean, kind });
     setPanel(r.panel, clean);
   } catch (e) { toast(e.message, "err"); }
 });
@@ -215,6 +250,7 @@ $("save").addEventListener("click", async () => {
     const r = await api.savePanel(name, state.panel);
     state.name = name;
     state.dirty = false;
+    remember("panel", { name, kind: "panel" });
     await refreshPanelList();
     toast(`saved ${name} (${r.bytes} bytes)`, "ok");
   } catch (e) { toast(e.message, "err"); }
@@ -229,7 +265,9 @@ $("canvas-orientation").addEventListener("change", (e) => {
   canvas.requestRender(0);
 });
 
-$("zoom").addEventListener("input", (e) => canvas.setZoom(Number(e.target.value) / 100));
+// The zoom slider is gone: the wheel over the stage does it, which is what
+// everyone reached for anyway. This is a readout, and a way back to 100%.
+$("zoom-read").addEventListener("click", () => canvas.setZoom(1));
 $("phase").addEventListener("input", (e) => {
   state.phase = Number(e.target.value);
   canvas.requestRender(30);
@@ -355,19 +393,30 @@ document.addEventListener("keydown", (e) => {
     if (d.open) d.close(); else d.showModal();
     return;
   }
-  if ((e.key === "Delete" || e.key === "Backspace") && state.selected) {
-    e.preventDefault(); layers.deleteLayer(); return;
+  if ((e.key === "Delete" || e.key === "Backspace") && state.selection.length) {
+    e.preventDefault();
+    const n = layers.deleteSelected();
+    if (n > 1) toast(`deleted ${n} layers`, "ok");
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && state.panel) {
+    e.preventDefault();
+    selectMany(state.panel.layers.map((l) => l.id));
+    return;
   }
   if (e.key === "Escape") { select(null); return; }
   const nudge = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-  if (nudge && selectedLayer()) {
+  if (nudge && state.selection.length) {
     e.preventDefault();
     const step = e.shiftKey ? 10 : 1;
-    const id = state.selected;
+    const ids = [...state.selection];
     mutate((p) => {
-      const L = p.layers.find((x) => x.id === id);
-      L.at.x = Math.round((L.at.x + nudge[0] * step) * 10) / 10;
-      L.at.y = Math.round((L.at.y + nudge[1] * step) * 10) / 10;
+      for (const id of ids) {
+        const L = p.layers.find((x) => x.id === id);
+        if (!L?.at) continue;
+        L.at.x = Math.round((L.at.x + nudge[0] * step) * 10) / 10;
+        L.at.y = Math.round((L.at.y + nudge[1] * step) * 10) / 10;
+      }
     });
     canvas.requestRender(40);
   }
@@ -379,6 +428,10 @@ window.addEventListener("beforeunload", (e) => {
 
 // ------------------------------------------------------------- reactivity
 subscribe((what) => {
+  if (what === "zoom") {
+    $("zoom-read").textContent = `${Math.round(canvas.getZoom() * 100)}%`;
+    return;                       // nothing else depends on the zoom
+  }
   layers.render();
   props.render();
   if (what === "selection") canvas.refreshOverlay();

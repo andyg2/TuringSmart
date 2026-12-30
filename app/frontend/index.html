@@ -32,7 +32,7 @@
   </div>
 
   <div class="group">
-    <label>Zoom <input id="zoom" type="range" min="50" max="250" step="10" value="100"></label>
+    <span id="zoom-read" class="readout" title="Scroll the wheel over the panel to zoom">100%</span>
     <label>Sensors <input id="phase" type="range" min="0" max="60" step="0.25" value="0"></label>
     <button id="animate" title="Animate the stub sensors">Play</button>
   </div>
@@ -104,17 +104,27 @@
     <div><kbd>?</kbd></div><div>This list</div>
     <div><kbd>Ctrl</kbd> <kbd>Z</kbd></div><div>Undo. <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redoes</div>
     <div><kbd>Ctrl</kbd> <kbd>S</kbd></div><div>Save the panel</div>
-    <div><kbd>Delete</kbd></div><div>Remove the selected layer</div>
+    <div><kbd>Ctrl</kbd> <kbd>A</kbd></div><div>Select every layer</div>
+    <div><kbd>Delete</kbd></div><div>Remove everything selected</div>
     <div><kbd>Esc</kbd></div><div>Deselect, and show the panel's own settings</div>
     <div><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd></div>
-      <div>Nudge by one pixel. Hold <kbd>Shift</kbd> for ten</div>
+      <div>Nudge by one pixel. Hold <kbd>Shift</kbd> for ten. Moves all selected</div>
     <div class="keys-head">On the stage</div><div class="keys-head"></div>
-    <div>Drag</div><div>Move a layer. It snaps to edges, centres and other layers</div>
+    <div>Wheel</div><div>Zoom, around the pointer. Click the percentage to get back to 100%</div>
+    <div>Drag</div><div>Move. It snaps to edges, centres and other layers</div>
     <div><kbd>Alt</kbd> drag</div><div>Move without snapping</div>
     <div>Drag a corner</div><div>Resize</div>
+    <div><kbd>Shift</kbd> click</div><div>Add a layer to the selection, or take it out</div>
+    <div>Drag empty space</div><div>Select everything the rectangle touches</div>
+    <div>Right-click</div><div>Line up, space out and centre what is selected</div>
     <div class="keys-head">In the layer list</div><div class="keys-head"></div>
     <div>Drag a row</div><div>Change the paint order</div>
+    <div><kbd>Shift</kbd> click</div><div>Select the run between this row and the last</div>
+    <div><kbd>Ctrl</kbd> click</div><div>Add one row to the selection</div>
     <div>Click the dot</div><div>Hide or show that layer</div>
+    <div class="keys-head">Properties</div><div class="keys-head"></div>
+    <div>Click a heading</div><div>Fold that group away. It stays folded next time</div>
+    <div>Drag the grip</div><div>Reorder the groups</div>
     <div class="keys-head">Editing a gradient</div><div class="keys-head"></div>
     <div>Drag a stop</div><div>Move it along the ramp</div>
     <div>Click a stop</div><div>Change its colour</div>
