@@ -1,2 +1,2 @@
 """The release version. CI writes the tag's n.n.n here before building."""
-VERSION = "0.2.1"
+VERSION = "0.2.2"

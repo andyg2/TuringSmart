@@ -214,7 +214,7 @@ def test_an_unknown_connector_kind_is_refused():
 def _coretemp_running() -> bool:
     from app.backend.sensors.connectors.coretemp import _read_block
 
-    return _read_block() is not None
+    return _read_block().state == "ok"
 
 
 coretemp_only = pytest.mark.skipif(

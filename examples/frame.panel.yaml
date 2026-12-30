@@ -17,7 +17,7 @@ layers:
     id: photo
     at: {x: 0, y: 0}
     size: {w: 320, h: 480}
-    source: "D:/Pictures/Profile Images"
+    source: library      # the pictures folder; point it at any folder of photos
     fit: cover
     focus: [0.5, 0.35]
     interval: 20
