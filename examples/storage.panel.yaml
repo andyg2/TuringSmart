@@ -1,0 +1,304 @@
+meta:
+  name: Storage and memory
+  description: >
+    Where the space has gone, in three sizes: a ring for the proportion, a
+    number for the amount, and a bar for everything that is a share of a whole.
+
+    The disk ring is drawn with a gap at the bottom and the free space written
+    in it, so the one number you act on is the one in the middle. Swap gets its
+    own bar away from the others because swap filling is a different problem
+    from memory filling, and putting them side by side invites reading one as
+    the other.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0c12"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 12, y: 10}
+    text: "STORAGE"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#dfe5f2"
+
+  - id: clock
+    type: text
+    at: {x: 308, y: 10, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    size: 13
+    fill: "#39445c"
+
+  # ---------------------------------------------------------------- the disk
+  - id: disk-ring
+    type: radial
+    bind: disk.percent
+    at: {x: 160, y: 116}
+    radius: 62
+    thickness: 16
+    start: 115
+    sweep: 310
+    cap: round
+    track: "#161b28"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#2bd6a4"}
+        - {at: 0.7, color: "#f5a524"}
+        - {at: 1.0, color: "#ff5a6a"}
+
+  - id: disk-free
+    type: text
+    at: {x: 160, y: 104, anchor: center}
+    bind: disk.free
+    format: '{value:.0f}{unit}'
+    size: 26
+    fill: "#eaf0fb"
+
+  - id: disk-free-label
+    type: text
+    at: {x: 160, y: 122, anchor: top}
+    text: "FREE"
+    size: 8
+    fill: "#55617d"
+
+  - id: disk-pct
+    type: text
+    at: {x: 160, y: 140, anchor: top}
+    bind: disk.percent
+    format: '{value:.0f}% used'
+    size: 9
+    fill: "#8290ab"
+
+  - id: disk-used
+    type: text
+    at: {x: 24, y: 172}
+    bind: disk.used
+    format: '{value:.0f}{unit}'
+    size: 15
+    fill: "#2bd6a4"
+
+  - id: disk-used-l
+    type: text
+    at: {x: 24, y: 192}
+    text: "USED"
+    size: 7
+    fill: "#55617d"
+
+  - id: disk-total
+    type: text
+    at: {x: 296, y: 172, anchor: top-right}
+    bind: disk.total
+    format: '{value:.0f}{unit}'
+    size: 15
+    fill: "#8290ab"
+
+  - id: disk-total-l
+    type: text
+    at: {x: 296, y: 192, anchor: top-right}
+    text: "CAPACITY"
+    size: 7
+    fill: "#55617d"
+
+  # -------------------------------------------------------------- memory
+  - id: mem-rule
+    type: rect
+    at: {x: 12, y: 214}
+    size: {w: 296, h: 1}
+    fill: "#1a2030"
+
+  - id: mem-title
+    type: text
+    at: {x: 12, y: 226}
+    text: "MEMORY"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 11
+    fill: "#dfe5f2"
+
+  - id: mem-pct
+    type: text
+    at: {x: 308, y: 226, anchor: top-right}
+    bind: memory.virtual.percent
+    format: '{value:.0f}%'
+    size: 13
+    fill: "#50c8ff"
+
+  - id: mem-bar
+    type: bar
+    bind: memory.virtual.percent
+    at: {x: 12, y: 248}
+    size: {w: 296, h: 18}
+    radius: 4
+    track: "#161b28"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#2f7fd4"}
+        - {at: 1.0, color: "#50c8ff"}
+
+  - id: mem-used
+    type: text
+    at: {x: 12, y: 272}
+    bind: memory.virtual.used
+    format: '{value:.1f}{unit} used'
+    size: 9
+    fill: "#8290ab"
+
+  - id: mem-free
+    type: text
+    at: {x: 160, y: 272, anchor: top}
+    bind: memory.virtual.free
+    format: '{value:.1f}{unit} free'
+    size: 9
+    fill: "#8290ab"
+
+  - id: mem-total
+    type: text
+    at: {x: 308, y: 272, anchor: top-right}
+    bind: memory.virtual.total
+    format: 'of {value:.0f}{unit}'
+    size: 9
+    fill: "#55617d"
+
+  - id: mem-graph
+    type: linegraph
+    bind: memory.virtual.percent
+    min: 0
+    max: 100
+    at: {x: 12, y: 292}
+    size: {w: 296, h: 40}
+    history: 90
+    stroke: {width: 1.5, fill: "#50c8ff", cap: round, join: round}
+    under: "#50c8ff1c"
+
+  # ---------------------------------------------- swap, deliberately apart
+  - id: swap-label
+    type: text
+    at: {x: 12, y: 346}
+    text: "SWAP"
+    size: 8
+    fill: "#55617d"
+
+  - id: swap-bar
+    type: bar
+    bind: memory.swap.percent
+    at: {x: 56, y: 345}
+    size: {w: 206, h: 10}
+    radius: 5
+    track: "#161b28"
+    fill: "#f5a524"
+
+  - id: swap-pct
+    type: text
+    at: {x: 308, y: 344, anchor: top-right}
+    bind: memory.swap.percent
+    format: '{value:.0f}%'
+    size: 9
+    fill: "#f5a524"
+
+  # ----------------------------------------------------- video memory too
+  - id: vram-label
+    type: text
+    at: {x: 12, y: 368}
+    text: "VRAM"
+    size: 8
+    fill: "#55617d"
+
+  - id: vram-bar
+    type: bar
+    bind: gpu.memory.percent
+    at: {x: 56, y: 367}
+    size: {w: 206, h: 10}
+    radius: 5
+    track: "#161b28"
+    fill: "#c389ff"
+
+  - id: vram-pct
+    type: text
+    at: {x: 308, y: 366, anchor: top-right}
+    bind: gpu.memory.percent
+    format: '{value:.0f}%'
+    size: 9
+    fill: "#c389ff"
+
+  - id: vram-amount
+    type: text
+    at: {x: 56, y: 382}
+    bind: gpu.memory.used
+    format: '{value:.0f}{unit}'
+    size: 8
+    fill: "#55617d"
+
+  - id: vram-total
+    type: text
+    at: {x: 262, y: 382, anchor: top-right}
+    bind: gpu.memory.total
+    format: 'of {value:.0f}{unit}'
+    size: 8
+    fill: "#55617d"
+
+  # -------------------------------------------- what is making it all busy
+  - id: foot-rule
+    type: rect
+    at: {x: 12, y: 404}
+    size: {w: 296, h: 1}
+    fill: "#1a2030"
+
+  - id: load-l
+    type: text
+    at: {x: 12, y: 414}
+    text: "LOAD 1 / 5 / 15 MIN"
+    size: 7
+    fill: "#55617d"
+
+  - id: load1
+    type: text
+    at: {x: 12, y: 426}
+    bind: cpu.load.1
+    format: '{value:.2f}'
+    size: 17
+    fill: "#dfe5f2"
+
+  - id: load5
+    type: text
+    at: {x: 86, y: 428}
+    bind: cpu.load.5
+    format: '{value:.2f}'
+    size: 14
+    fill: "#8290ab"
+
+  - id: load15
+    type: text
+    at: {x: 152, y: 430}
+    bind: cpu.load.15
+    format: '{value:.2f}'
+    size: 12
+    fill: "#55617d"
+
+  - id: uptime
+    type: text
+    at: {x: 308, y: 426, anchor: top-right}
+    bind: uptime.formatted
+    format: 'up {value}'
+    size: 9
+    fill: "#55617d"
+
+  - id: uptime-secs
+    type: text
+    at: {x: 308, y: 440, anchor: top-right}
+    bind: uptime.seconds
+    format: '{value:.0f}{unit}'
+    size: 7
+    fill: "#39445c"
+
+  - id: disk-note
+    type: text
+    at: {x: 12, y: 456}
+    bind: cpu.temperature
+    format: 'cpu {value:.0f}{unit}'
+    size: 8
+    fill: "#39445c"

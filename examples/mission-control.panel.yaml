@@ -1,0 +1,773 @@
+meta:
+  name: Mission control
+  description: >
+    Everything at once: three gauges, three rolling charts, seven bars and
+    thirty-odd numbers on a 320x480 panel. It exists to show how much a single
+    panel can carry before it stops being readable, and to be a parts bin: find
+    the block you want, copy it into a panel of your own, delete the rest.
+
+    What costs is movement, not layer count. Measured here: 50 KB a tick, about
+    a sixth of a full frame, and most of that is the three charts, which redraw
+    their whole width every tick. Terminal readout has almost as many layers
+    and the same readings and costs 7 KB, because text only redraws the digits
+    that changed. Delete the charts from this one and watch the cost fall.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#080b12"
+
+layers:
+  # --- header: the only three things readable from across the room
+  - id: hdr-bg
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 22}
+    fill: "#0e1320"
+
+  - id: clock
+    type: text
+    at: {x: 8, y: 4}
+    bind: date.hour
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#50c8ff"
+
+  - id: today
+    type: text
+    at: {x: 160, y: 6, anchor: top}
+    bind: date.day
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: up
+    type: text
+    at: {x: 314, y: 6, anchor: top-right}
+    bind: uptime.formatted
+    format: 'up {value}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  # --- three gauges, the headline percentages
+  - id: g-cpu
+    type: radial
+    bind: cpu.percent
+    max: 100
+    at: {x: 56, y: 62}
+    radius: 30
+    thickness: 7
+    start: 135
+    sweep: 270
+    segments: 30
+    gap: 2.5
+    cap: round
+    track: "#1a2030"
+    fill: "#ff8c00"
+    text: {size: 15, fill: "#dfe5f2", format: '{value:.0f}', offset: [0, -3]}
+
+  - id: g-cpu-l
+    type: text
+    at: {x: 56, y: 94, anchor: top}
+    text: "CPU"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: g-gpu
+    type: radial
+    bind: gpu.percent
+    max: 100
+    at: {x: 160, y: 62}
+    radius: 30
+    thickness: 7
+    start: 135
+    sweep: 270
+    segments: 30
+    gap: 2.5
+    cap: round
+    track: "#1a2030"
+    fill: "#c389ff"
+    text: {size: 15, fill: "#dfe5f2", format: '{value:.0f}', offset: [0, -3]}
+
+  - id: g-gpu-l
+    type: text
+    at: {x: 160, y: 94, anchor: top}
+    text: "GPU"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: g-ram
+    type: radial
+    bind: memory.virtual.percent
+    max: 100
+    at: {x: 264, y: 62}
+    radius: 30
+    thickness: 7
+    start: 135
+    sweep: 270
+    segments: 30
+    gap: 2.5
+    cap: round
+    track: "#1a2030"
+    fill: "#2bd6a4"
+    text: {size: 15, fill: "#dfe5f2", format: '{value:.0f}', offset: [0, -3]}
+
+  - id: g-ram-l
+    type: text
+    at: {x: 264, y: 94, anchor: top}
+    text: "RAM"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  # --- the temperature of each, directly under its gauge
+  - id: t-cpu
+    type: text
+    at: {x: 56, y: 106, anchor: top}
+    bind: cpu.temperature
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 11
+    fill: "#ff6b6b"
+
+  - id: t-gpu
+    type: text
+    at: {x: 160, y: 106, anchor: top}
+    bind: gpu.temperature
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 11
+    fill: "#ff6b6b"
+
+  - id: t-sys
+    type: text
+    at: {x: 264, y: 106, anchor: top}
+    bind: system.temperature
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 11
+    fill: "#ff6b6b"
+
+  # --- rolling charts: the shape of the last minute or so
+  - id: ch-cpu-bg
+    type: rect
+    at: {x: 6, y: 124}
+    size: {w: 308, h: 44}
+    radius: 3
+    fill: "#0d111c"
+
+  - id: ch-cpu
+    type: linegraph
+    bind: cpu.percent
+    max: 100
+    at: {x: 8, y: 136}
+    size: {w: 304, h: 30}
+    history: 72
+    stroke: {width: 1.5, fill: "#ff8c00", cap: round, join: round}
+    under: "#ff8c0022"
+
+  - id: ch-cpu-l
+    type: text
+    at: {x: 11, y: 126}
+    text: "CPU LOAD"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#5d6880"
+
+  - id: ch-cpu-v
+    type: text
+    at: {x: 311, y: 126, anchor: top-right}
+    bind: cpu.percent
+    format: '{value:.0f}%'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#ff8c00"
+
+  - id: ch-gpu-bg
+    type: rect
+    at: {x: 6, y: 176}
+    size: {w: 308, h: 44}
+    radius: 3
+    fill: "#0d111c"
+
+  - id: ch-gpu
+    type: linegraph
+    bind: gpu.percent
+    max: 100
+    at: {x: 8, y: 188}
+    size: {w: 304, h: 30}
+    history: 72
+    stroke: {width: 1.5, fill: "#c389ff", cap: round, join: round}
+    under: "#c389ff22"
+
+  - id: ch-gpu-l
+    type: text
+    at: {x: 11, y: 178}
+    text: "GPU LOAD"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#5d6880"
+
+  - id: ch-gpu-v
+    type: text
+    at: {x: 311, y: 178, anchor: top-right}
+    bind: gpu.percent
+    format: '{value:.0f}%'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#c389ff"
+
+  - id: ch-net-bg
+    type: rect
+    at: {x: 6, y: 228}
+    size: {w: 308, h: 44}
+    radius: 3
+    fill: "#0d111c"
+
+  - id: ch-net
+    type: linegraph
+    bind: net.eth.down
+    max: 12
+    at: {x: 8, y: 240}
+    size: {w: 304, h: 30}
+    history: 72
+    autoscale: true
+    stroke: {width: 1.5, fill: "#50c8ff", cap: round, join: round}
+    under: "#50c8ff22"
+
+  - id: ch-net-l
+    type: text
+    at: {x: 11, y: 230}
+    text: "NET DOWN"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#5d6880"
+
+  - id: ch-net-v
+    type: text
+    at: {x: 311, y: 230, anchor: top-right}
+    bind: net.eth.down
+    format: '{value:.1f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#50c8ff"
+
+  # --- bars for the things that are naturally a proportion of something
+  - id: b-ram-l
+    type: text
+    at: {x: 6, y: 280}
+    text: "RAM"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#5d6880"
+
+  - id: b-ram
+    type: bar
+    bind: memory.virtual.percent
+    max: 100
+    at: {x: 40, y: 281}
+    size: {w: 230, h: 8}
+    radius: 2
+    track: "#1a2030"
+    fill: "#2bd6a4"
+
+  - id: b-ram-v
+    type: text
+    at: {x: 314, y: 280, anchor: top-right}
+    bind: memory.virtual.percent
+    format: '{value:.0f}%'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#2bd6a4"
+
+  - id: b-swap-l
+    type: text
+    at: {x: 6, y: 296}
+    text: "SWAP"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#5d6880"
+
+  - id: b-swap
+    type: bar
+    bind: memory.swap.percent
+    max: 100
+    at: {x: 40, y: 297}
+    size: {w: 230, h: 8}
+    radius: 2
+    track: "#1a2030"
+    fill: "#f5a524"
+
+  - id: b-swap-v
+    type: text
+    at: {x: 314, y: 296, anchor: top-right}
+    bind: memory.swap.percent
+    format: '{value:.0f}%'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#f5a524"
+
+  - id: b-disk-l
+    type: text
+    at: {x: 6, y: 312}
+    text: "DISK"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#5d6880"
+
+  - id: b-disk
+    type: bar
+    bind: disk.percent
+    max: 100
+    at: {x: 40, y: 313}
+    size: {w: 230, h: 8}
+    radius: 2
+    track: "#1a2030"
+    fill: "#50c8ff"
+
+  - id: b-disk-v
+    type: text
+    at: {x: 314, y: 312, anchor: top-right}
+    bind: disk.percent
+    format: '{value:.0f}%'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#50c8ff"
+
+  - id: b-vram-l
+    type: text
+    at: {x: 6, y: 328}
+    text: "VRAM"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#5d6880"
+
+  - id: b-vram
+    type: bar
+    bind: gpu.memory.percent
+    max: 100
+    at: {x: 40, y: 329}
+    size: {w: 230, h: 8}
+    radius: 2
+    track: "#1a2030"
+    fill: "#c389ff"
+
+  - id: b-vram-v
+    type: text
+    at: {x: 314, y: 328, anchor: top-right}
+    bind: gpu.memory.percent
+    format: '{value:.0f}%'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#c389ff"
+
+  # --- load average: three numbers that mean little apart from each other
+  - id: la-l
+    type: text
+    at: {x: 6, y: 347}
+    text: "LOAD"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 8
+    fill: "#5d6880"
+
+  - id: la-0-l
+    type: text
+    at: {x: 40, y: 342}
+    text: "1m"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: la-0
+    type: bar
+    bind: cpu.load.1
+    max: 8
+    at: {x: 40, y: 350}
+    size: {w: 52, h: 6}
+    radius: 2
+    track: "#1a2030"
+    fill: "#8290ab"
+
+  - id: la-0-v
+    type: text
+    at: {x: 126, y: 347, anchor: top-right}
+    bind: cpu.load.1
+    format: '{value:.2f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: la-1-l
+    type: text
+    at: {x: 133, y: 342}
+    text: "5m"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: la-1
+    type: bar
+    bind: cpu.load.5
+    max: 8
+    at: {x: 133, y: 350}
+    size: {w: 52, h: 6}
+    radius: 2
+    track: "#1a2030"
+    fill: "#8290ab"
+
+  - id: la-1-v
+    type: text
+    at: {x: 219, y: 347, anchor: top-right}
+    bind: cpu.load.5
+    format: '{value:.2f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: la-2-l
+    type: text
+    at: {x: 226, y: 342}
+    text: "15m"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: la-2
+    type: bar
+    bind: cpu.load.15
+    max: 8
+    at: {x: 226, y: 350}
+    size: {w: 52, h: 6}
+    radius: 2
+    track: "#1a2030"
+    fill: "#8290ab"
+
+  - id: la-2-v
+    type: text
+    at: {x: 312, y: 347, anchor: top-right}
+    bind: cpu.load.15
+    format: '{value:.2f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  # --- the numbers nothing else shows
+  - id: num-bg
+    type: rect
+    at: {x: 6, y: 366}
+    size: {w: 308, h: 60}
+    radius: 3
+    fill: "#0d111c"
+
+  - id: n-cfrq-l
+    type: text
+    at: {x: 14, y: 370}
+    text: "CPU CLK"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: n-cfrq
+    type: text
+    at: {x: 14, y: 379}
+    bind: cpu.frequency
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#ff8c00"
+
+  - id: n-cpow-l
+    type: text
+    at: {x: 90, y: 370}
+    text: "CPU PWR"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: n-cpow
+    type: text
+    at: {x: 90, y: 379}
+    bind: cpu.power
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#ff8c00"
+
+  - id: n-cfan-l
+    type: text
+    at: {x: 166, y: 370}
+    text: "CPU FAN"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: n-cfan
+    type: text
+    at: {x: 166, y: 379}
+    bind: cpu.fan_speed
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#8290ab"
+
+  - id: n-fps-l
+    type: text
+    at: {x: 242, y: 370}
+    text: "FPS"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: n-fps
+    type: text
+    at: {x: 242, y: 379}
+    bind: gpu.fps
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#2bd6a4"
+
+  - id: n-gfrq-l
+    type: text
+    at: {x: 14, y: 398}
+    text: "GPU CLK"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: n-gfrq
+    type: text
+    at: {x: 14, y: 407}
+    bind: gpu.frequency
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#c389ff"
+
+  - id: n-gfan-l
+    type: text
+    at: {x: 90, y: 398}
+    text: "GPU FAN"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: n-gfan
+    type: text
+    at: {x: 90, y: 407}
+    bind: gpu.fan_speed
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#8290ab"
+
+  - id: n-ping-l
+    type: text
+    at: {x: 166, y: 398}
+    text: "PING"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: n-ping
+    type: text
+    at: {x: 166, y: 407}
+    bind: ping
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#50c8ff"
+
+  - id: n-swapn-l
+    type: text
+    at: {x: 242, y: 398}
+    text: "UP SECS"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: n-swapn
+    type: text
+    at: {x: 242, y: 407}
+    bind: uptime.seconds
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#5d6880"
+
+  # --- capacities and totals, the slowest-moving things here
+  - id: t-du-l
+    type: text
+    at: {x: 8, y: 430}
+    text: "DISK USED"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: t-du
+    type: text
+    at: {x: 8, y: 438}
+    bind: disk.used
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: t-df-l
+    type: text
+    at: {x: 86, y: 430}
+    text: "FREE"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: t-df
+    type: text
+    at: {x: 86, y: 438}
+    bind: disk.free
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: t-dt-l
+    type: text
+    at: {x: 150, y: 430}
+    text: "OF"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: t-dt
+    type: text
+    at: {x: 150, y: 438}
+    bind: disk.total
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: t-mu-l
+    type: text
+    at: {x: 214, y: 430}
+    text: "RAM USED"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: t-mu
+    type: text
+    at: {x: 214, y: 438}
+    bind: memory.virtual.used
+    format: '{value:.1f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: t-mt-l
+    type: text
+    at: {x: 276, y: 430}
+    text: "OF"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: t-mt
+    type: text
+    at: {x: 276, y: 438}
+    bind: memory.virtual.total
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: t-mf-l
+    type: text
+    at: {x: 8, y: 452}
+    text: "RAM FREE"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: t-mf
+    type: text
+    at: {x: 8, y: 460}
+    bind: memory.virtual.free
+    format: '{value:.1f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: t-vu-l
+    type: text
+    at: {x: 86, y: 452}
+    text: "VRAM"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: t-vu
+    type: text
+    at: {x: 86, y: 460}
+    bind: gpu.memory.used
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: t-vt-l
+    type: text
+    at: {x: 150, y: 452}
+    text: "OF"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: t-vt
+    type: text
+    at: {x: 150, y: 460}
+    bind: gpu.memory.total
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: t-nd-l
+    type: text
+    at: {x: 214, y: 452}
+    text: "IN TOTAL"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: t-nd
+    type: text
+    at: {x: 214, y: 460}
+    bind: net.eth.downloaded
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+
+  - id: t-nu-l
+    type: text
+    at: {x: 276, y: 452}
+    text: "OUT"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 6
+    fill: "#5d6880"
+
+  - id: t-nu
+    type: text
+    at: {x: 276, y: 460}
+    bind: net.eth.uploaded
+    format: '{value:.0f}{unit}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 9
+    fill: "#8290ab"
+

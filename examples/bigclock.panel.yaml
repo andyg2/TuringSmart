@@ -1,0 +1,169 @@
+meta:
+  name: Big clock
+  description: >
+    Readable from the other side of the room. Everything else on the panel is
+    deliberately too small to read from there, because a clock you have to pick
+    out from among six other numbers is not doing its job.
+
+    Cheap to run, at about 8 KB a tick against Mission control's 50, because
+    only the digits change most seconds. Not the cheapest in the set though:
+    Terminal readout manages 7 KB with 78 layers, which is worth sitting with
+    for a moment before assuming a busy panel is an expensive one.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#000000"
+
+layers:
+  - id: hour
+    type: text
+    at: {x: 160, y: 118, anchor: center}
+    bind: date.hour
+    format: '{value}'
+    font: digital/DIGITAL-7.TTF
+    size: 86
+    fill: "#ff8c00"
+
+  - id: day
+    type: text
+    at: {x: 160, y: 176, anchor: top}
+    bind: date.day
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 17
+    fill: "#6b5330"
+
+  - id: rule
+    type: rect
+    at: {x: 60, y: 212}
+    size: {w: 200, h: 1}
+    fill: "#2a1f10"
+
+  # --- the weather, second largest, because it is the other thing worth
+  #     reading from a distance
+  - id: out-temp
+    type: text
+    at: {x: 160, y: 232, anchor: top}
+    bind: weather.temperature
+    format: '{value:.0f}{unit}'
+    size: 40
+    fill: "#8ec5ff"
+
+  - id: out-desc
+    type: text
+    at: {x: 160, y: 278, anchor: top}
+    bind: weather.description
+    format: '{value}'
+    size: 11
+    fill: "#3f5872"
+
+  - id: out-hum
+    type: text
+    at: {x: 160, y: 296, anchor: top}
+    bind: weather.humidity
+    format: '{value:.0f}% humidity'
+    size: 9
+    fill: "#2f4356"
+
+  # --- the machine, small on purpose
+  - id: vitals-rule
+    type: rect
+    at: {x: 60, y: 332}
+    size: {w: 200, h: 1}
+    fill: "#141414"
+
+  - id: cpu-l
+    type: text
+    at: {x: 36, y: 348}
+    text: "CPU"
+    size: 7
+    fill: "#3a3a3a"
+
+  - id: cpu-v
+    type: text
+    at: {x: 36, y: 358}
+    bind: cpu.percent
+    format: '{value:.0f}%'
+    size: 15
+    fill: "#8a8a8a"
+
+  - id: cpu-t
+    type: text
+    at: {x: 36, y: 378}
+    bind: cpu.temperature
+    format: '{value:.0f}{unit}'
+    size: 9
+    fill: "#5a4030"
+
+  - id: ram-l
+    type: text
+    at: {x: 124, y: 348}
+    text: "RAM"
+    size: 7
+    fill: "#3a3a3a"
+
+  - id: ram-v
+    type: text
+    at: {x: 124, y: 358}
+    bind: memory.virtual.percent
+    format: '{value:.0f}%'
+    size: 15
+    fill: "#8a8a8a"
+
+  - id: ram-t
+    type: text
+    at: {x: 124, y: 378}
+    bind: memory.virtual.used
+    format: '{value:.1f}{unit}'
+    size: 9
+    fill: "#4a4a4a"
+
+  - id: disk-l
+    type: text
+    at: {x: 212, y: 348}
+    text: "DISK"
+    size: 7
+    fill: "#3a3a3a"
+
+  - id: disk-v
+    type: text
+    at: {x: 212, y: 358}
+    bind: disk.percent
+    format: '{value:.0f}%'
+    size: 15
+    fill: "#8a8a8a"
+
+  - id: disk-t
+    type: text
+    at: {x: 212, y: 378}
+    bind: disk.free
+    format: '{value:.0f}{unit} free'
+    size: 9
+    fill: "#4a4a4a"
+
+  # --- one slow bar at the foot, the whole day's uptime
+  - id: up-bar
+    type: bar
+    bind: cpu.percent
+    at: {x: 36, y: 412}
+    size: {w: 248, h: 3}
+    radius: 1.5
+    track: "#161616"
+    fill: "#ff8c00"
+
+  - id: up-text
+    type: text
+    at: {x: 160, y: 426, anchor: top}
+    bind: uptime.formatted
+    format: 'up {value}'
+    size: 8
+    fill: "#3a3a3a"
+
+  - id: net-text
+    type: text
+    at: {x: 160, y: 444, anchor: top}
+    bind: net.eth.down
+    format: '{value:.1f}{unit} in'
+    size: 8
+    fill: "#2f4356"

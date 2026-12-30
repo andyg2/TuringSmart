@@ -1,0 +1,261 @@
+meta:
+  name: Gaming rig
+  description: >
+    The six numbers that matter while a game is running, with frame rate given
+    the whole top third because it is the one you glance at mid-fight. The
+    frame rate chart does not autoscale: a rate that looks steady because the
+    axis keeps moving under it is worse than useless, so the scale is pinned at
+    0 to 240 and a drop looks like a drop.
+
+    Shows the GeForce face, a sweep gradient on the main gauge, and a bar whose
+    fill changes nothing as it fills, which is deliberate: colour that changes
+    with the value makes a panel harder to read at a glance, not easier.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#05070a"
+
+layers:
+  # ------------------------------------------------------- frame rate, big
+  - id: fps-value
+    type: text
+    at: {x: 160, y: 18, anchor: top}
+    bind: gpu.fps
+    format: '{value:.0f}'
+    font: geforce/GeForce-Bold.ttf
+    size: 62
+    fill: "#76b900"
+
+  - id: fps-label
+    type: text
+    at: {x: 160, y: 84, anchor: top}
+    text: "FRAMES PER SECOND"
+    font: geforce/GeForce-Light.ttf
+    size: 9
+    fill: "#4a5a2e"
+
+  - id: fps-graph
+    type: linegraph
+    bind: gpu.fps
+    min: 0
+    max: 240
+    at: {x: 10, y: 100}
+    size: {w: 300, h: 56}
+    history: 120
+    stroke: {width: 2, fill: "#76b900", cap: round, join: round}
+    under: "#76b90022"
+
+  - id: fps-floor
+    type: text
+    at: {x: 10, y: 158}
+    text: "0"
+    size: 7
+    fill: "#2f3a42"
+
+  - id: fps-ceiling
+    type: text
+    at: {x: 310, y: 158, anchor: top-right}
+    text: "240 FIXED SCALE"
+    size: 7
+    fill: "#2f3a42"
+
+  # ---------------------------------------------------- the GPU as a gauge
+  - id: gpu-gauge
+    type: radial
+    bind: gpu.percent
+    at: {x: 82, y: 236}
+    radius: 56
+    thickness: 13
+    start: 130
+    sweep: 280
+    cap: round
+    track: "#131a22"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#76b900"}
+        - {at: 0.55, color: "#b8e000"}
+        - {at: 1.0, color: "#ff5a3c"}
+    text: {size: 26, fill: "#eef5e6", format: '{value:.0f}', offset: [0, -6]}
+
+  - id: gpu-gauge-label
+    type: text
+    at: {x: 82, y: 252, anchor: top}
+    text: "GPU %"
+    size: 9
+    fill: "#55657c"
+
+  # ----------------------------------------------- the numbers beside it
+  - id: gt-label
+    type: text
+    at: {x: 160, y: 186}
+    text: "CORE TEMP"
+    size: 7
+    fill: "#45515f"
+
+  - id: gt-value
+    type: text
+    at: {x: 160, y: 196}
+    bind: gpu.temperature
+    format: '{value:.0f}{unit}'
+    size: 24
+    fill: "#ff8c00"
+
+  - id: gclk-label
+    type: text
+    at: {x: 160, y: 228}
+    text: "CORE CLOCK"
+    size: 7
+    fill: "#45515f"
+
+  - id: gclk-value
+    type: text
+    at: {x: 160, y: 238}
+    bind: gpu.frequency
+    format: '{value:.0f}{unit}'
+    size: 18
+    fill: "#dfe5f2"
+
+  - id: gfan-label
+    type: text
+    at: {x: 160, y: 266}
+    text: "FAN"
+    size: 7
+    fill: "#45515f"
+
+  - id: gfan-value
+    type: text
+    at: {x: 160, y: 276}
+    bind: gpu.fan_speed
+    format: '{value:.0f} RPM'
+    size: 14
+    fill: "#8290ab"
+
+  # ------------------------------------------------------------ video memory
+  - id: vram-label
+    type: text
+    at: {x: 12, y: 308}
+    text: "VIDEO MEMORY"
+    size: 7
+    fill: "#45515f"
+
+  - id: vram-bar
+    type: bar
+    bind: gpu.memory.percent
+    at: {x: 12, y: 322}
+    size: {w: 296, h: 14}
+    radius: 3
+    track: "#131a22"
+    fill: "#76b900"
+
+  - id: vram-used
+    type: text
+    at: {x: 12, y: 342}
+    bind: gpu.memory.used
+    format: '{value:.0f}{unit}'
+    size: 11
+    fill: "#dfe5f2"
+
+  - id: vram-total
+    type: text
+    at: {x: 308, y: 342, anchor: top-right}
+    bind: gpu.memory.total
+    format: 'of {value:.0f}{unit}'
+    size: 11
+    fill: "#55657c"
+
+  # ----------------------------------------------- the processor, secondary
+  - id: host-rule
+    type: rect
+    at: {x: 12, y: 370}
+    size: {w: 296, h: 1}
+    fill: "#161e28"
+
+  - id: cpu-label
+    type: text
+    at: {x: 12, y: 382}
+    text: "CPU"
+    size: 7
+    fill: "#45515f"
+
+  - id: cpu-bar
+    type: bar
+    bind: cpu.percent
+    at: {x: 42, y: 381}
+    size: {w: 150, h: 9}
+    radius: 3
+    track: "#131a22"
+    fill: "#ff8c00"
+
+  - id: cpu-pct
+    type: text
+    at: {x: 200, y: 379}
+    bind: cpu.percent
+    format: '{value:.0f}%'
+    size: 10
+    fill: "#8290ab"
+
+  - id: cpu-temp
+    type: text
+    at: {x: 308, y: 378, anchor: top-right}
+    bind: cpu.temperature
+    format: '{value:.0f}{unit}'
+    size: 14
+    fill: "#ff6b6b"
+
+  - id: cpu-clk
+    type: text
+    at: {x: 12, y: 400}
+    bind: cpu.frequency
+    format: '{value:.0f}{unit}'
+    size: 10
+    fill: "#55657c"
+
+  - id: cpu-pwr
+    type: text
+    at: {x: 100, y: 400}
+    bind: cpu.power
+    format: '{value:.0f}{unit}'
+    size: 10
+    fill: "#55657c"
+
+  - id: cpu-fan
+    type: text
+    at: {x: 170, y: 400}
+    bind: cpu.fan_speed
+    format: '{value:.0f} RPM'
+    size: 10
+    fill: "#55657c"
+
+  - id: ram-pct
+    type: text
+    at: {x: 308, y: 400, anchor: top-right}
+    bind: memory.virtual.percent
+    format: 'RAM {value:.0f}%'
+    size: 10
+    fill: "#55657c"
+
+  # ------------------------------------------------------------------ foot
+  - id: ping-value
+    type: text
+    at: {x: 12, y: 448}
+    bind: ping
+    format: '{value:.0f}{unit}'
+    size: 18
+    fill: "#2bd6a4"
+
+  - id: ping-label
+    type: text
+    at: {x: 12, y: 436}
+    text: "PING"
+    size: 7
+    fill: "#45515f"
+
+  - id: clock
+    type: text
+    at: {x: 308, y: 444, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    size: 18
+    fill: "#2a3240"

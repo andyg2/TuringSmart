@@ -63,6 +63,16 @@ _VOLATILE: dict[str, float] = {
     "gpu.percent": 32.0, "gpu.temperature": 7.0, "gpu.fps": 25.0,
     "memory.virtual.percent": 5.0, "net.eth.down": 10.0, "net.eth.up": 1.1,
     "ping": 8.0, "cpu.fan_speed": 220.0, "gpu.fan_speed": 300.0,
+    # A reading with no amplitude here previews as a dead flat line, which is
+    # indistinguishable from a sensor this machine cannot read. These are the
+    # rest of the ones a panel is likely to chart or put in a bar.
+    "net.wlo.down": 1.8, "net.wlo.up": 0.25,
+    "gpu.frequency": 450.0, "gpu.memory.percent": 12.0, "gpu.memory.used": 1400.0,
+    "memory.virtual.used": 1.6, "memory.virtual.free": 1.6,
+    "memory.swap.percent": 4.0, "disk.percent": 1.5,
+    "cpu.load.1": 1.4, "cpu.load.5": 0.8, "cpu.load.15": 0.4,
+    "weather.humidity": 6.0, "weather.temperature": 2.5,
+    "weather.temperature_felt": 2.5,
 }
 
 _HISTORY = 120

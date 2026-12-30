@@ -1,0 +1,676 @@
+meta:
+  name: Terminal readout
+  description: >
+    One typeface, one colour, forty rows. No charts, no gauges and no colour
+    coding: everything is the same weight, so nothing is emphasised and you
+    read it the way you read a log.
+
+    Worth comparing with Mission control, which shows almost the same readings
+    with almost as many layers. This one is easier to scan for a specific
+    number, far worse for noticing something has changed, and costs 7 KB a tick
+    against 50: no chart redraws its whole width here, so only the digits that
+    changed get sent. Layer count is not what a panel costs.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#030703"
+
+layers:
+  - id: banner
+    type: text
+    at: {x: 8, y: 8}
+    text: "SYSTEM REPORT"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 12
+    fill: "#aaffbb"
+
+  - id: hdr-time
+    type: text
+    at: {x: 312, y: 8, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 12
+    fill: "#aaffbb"
+
+  - id: hdr-date
+    type: text
+    at: {x: 8, y: 24}
+    bind: date.day
+    format: '{value}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: hdr-up
+    type: text
+    at: {x: 312, y: 24, anchor: top-right}
+    bind: uptime.formatted
+    format: 'uptime {value}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: r0
+    type: rect
+    at: {x: 8, y: 38}
+    size: {w: 304, h: 1}
+    fill: "#0d2a16"
+
+  - id: h0
+    type: text
+    at: {x: 8, y: 46}
+    text: "PROCESSOR"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#aaffbb"
+
+  - id: l1
+    type: text
+    at: {x: 8, y: 57}
+    text: "  load"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v1
+    type: text
+    at: {x: 312, y: 57, anchor: top-right}
+    bind: cpu.percent
+    format: '{value:>5.1f} %'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l2
+    type: text
+    at: {x: 8, y: 66.5}
+    text: "  clock"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v2
+    type: text
+    at: {x: 312, y: 66.5, anchor: top-right}
+    bind: cpu.frequency
+    format: '{value:>5.0f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l3
+    type: text
+    at: {x: 8, y: 76.0}
+    text: "  temp"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v3
+    type: text
+    at: {x: 312, y: 76.0, anchor: top-right}
+    bind: cpu.temperature
+    format: '{value:>5.1f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l4
+    type: text
+    at: {x: 8, y: 85.5}
+    text: "  power"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v4
+    type: text
+    at: {x: 312, y: 85.5, anchor: top-right}
+    bind: cpu.power
+    format: '{value:>5.1f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l5
+    type: text
+    at: {x: 8, y: 95.0}
+    text: "  fan"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v5
+    type: text
+    at: {x: 312, y: 95.0, anchor: top-right}
+    bind: cpu.fan_speed
+    format: '{value:>5.0f} rpm'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l6
+    type: text
+    at: {x: 8, y: 104.5}
+    text: "  avg 1/5/15"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v6
+    type: text
+    at: {x: 312, y: 104.5, anchor: top-right}
+    bind: cpu.load.1
+    format: '{value:>5.2f}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: h7
+    type: text
+    at: {x: 8, y: 117.0}
+    text: "GRAPHICS"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#aaffbb"
+
+  - id: l8
+    type: text
+    at: {x: 8, y: 128.0}
+    text: "  load"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v8
+    type: text
+    at: {x: 312, y: 128.0, anchor: top-right}
+    bind: gpu.percent
+    format: '{value:>5.1f} %'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l9
+    type: text
+    at: {x: 8, y: 137.5}
+    text: "  clock"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v9
+    type: text
+    at: {x: 312, y: 137.5, anchor: top-right}
+    bind: gpu.frequency
+    format: '{value:>5.0f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l10
+    type: text
+    at: {x: 8, y: 147.0}
+    text: "  temp"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v10
+    type: text
+    at: {x: 312, y: 147.0, anchor: top-right}
+    bind: gpu.temperature
+    format: '{value:>5.1f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l11
+    type: text
+    at: {x: 8, y: 156.5}
+    text: "  fan"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v11
+    type: text
+    at: {x: 312, y: 156.5, anchor: top-right}
+    bind: gpu.fan_speed
+    format: '{value:>5.0f} rpm'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l12
+    type: text
+    at: {x: 8, y: 166.0}
+    text: "  frames"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v12
+    type: text
+    at: {x: 312, y: 166.0, anchor: top-right}
+    bind: gpu.fps
+    format: '{value:>5.0f} fps'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l13
+    type: text
+    at: {x: 8, y: 175.5}
+    text: "  vram"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v13
+    type: text
+    at: {x: 312, y: 175.5, anchor: top-right}
+    bind: gpu.memory.used
+    format: '{value:>5.0f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: h14
+    type: text
+    at: {x: 8, y: 188.0}
+    text: "MEMORY"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#aaffbb"
+
+  - id: l15
+    type: text
+    at: {x: 8, y: 199.0}
+    text: "  used"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v15
+    type: text
+    at: {x: 312, y: 199.0, anchor: top-right}
+    bind: memory.virtual.used
+    format: '{value:>5.1f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l16
+    type: text
+    at: {x: 8, y: 208.5}
+    text: "  free"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v16
+    type: text
+    at: {x: 312, y: 208.5, anchor: top-right}
+    bind: memory.virtual.free
+    format: '{value:>5.1f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l17
+    type: text
+    at: {x: 8, y: 218.0}
+    text: "  total"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v17
+    type: text
+    at: {x: 312, y: 218.0, anchor: top-right}
+    bind: memory.virtual.total
+    format: '{value:>5.0f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l18
+    type: text
+    at: {x: 8, y: 227.5}
+    text: "  swap"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v18
+    type: text
+    at: {x: 312, y: 227.5, anchor: top-right}
+    bind: memory.swap.percent
+    format: '{value:>5.1f} %'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: h19
+    type: text
+    at: {x: 8, y: 240.0}
+    text: "STORAGE"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#aaffbb"
+
+  - id: l20
+    type: text
+    at: {x: 8, y: 251.0}
+    text: "  used"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v20
+    type: text
+    at: {x: 312, y: 251.0, anchor: top-right}
+    bind: disk.used
+    format: '{value:>5.0f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l21
+    type: text
+    at: {x: 8, y: 260.5}
+    text: "  free"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v21
+    type: text
+    at: {x: 312, y: 260.5, anchor: top-right}
+    bind: disk.free
+    format: '{value:>5.0f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l22
+    type: text
+    at: {x: 8, y: 270.0}
+    text: "  capacity"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v22
+    type: text
+    at: {x: 312, y: 270.0, anchor: top-right}
+    bind: disk.total
+    format: '{value:>5.0f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: h23
+    type: text
+    at: {x: 8, y: 282.5}
+    text: "NETWORK"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#aaffbb"
+
+  - id: l24
+    type: text
+    at: {x: 8, y: 293.5}
+    text: "  eth down"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v24
+    type: text
+    at: {x: 312, y: 293.5, anchor: top-right}
+    bind: net.eth.down
+    format: '{value:>5.2f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l25
+    type: text
+    at: {x: 8, y: 303.0}
+    text: "  eth up"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v25
+    type: text
+    at: {x: 312, y: 303.0, anchor: top-right}
+    bind: net.eth.up
+    format: '{value:>5.2f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l26
+    type: text
+    at: {x: 8, y: 312.5}
+    text: "  wifi down"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v26
+    type: text
+    at: {x: 312, y: 312.5, anchor: top-right}
+    bind: net.wlo.down
+    format: '{value:>5.2f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l27
+    type: text
+    at: {x: 8, y: 322.0}
+    text: "  wifi up"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v27
+    type: text
+    at: {x: 312, y: 322.0, anchor: top-right}
+    bind: net.wlo.up
+    format: '{value:>5.2f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l28
+    type: text
+    at: {x: 8, y: 331.5}
+    text: "  received"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v28
+    type: text
+    at: {x: 312, y: 331.5, anchor: top-right}
+    bind: net.eth.downloaded
+    format: '{value:>5.1f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l29
+    type: text
+    at: {x: 8, y: 341.0}
+    text: "  sent"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v29
+    type: text
+    at: {x: 312, y: 341.0, anchor: top-right}
+    bind: net.eth.uploaded
+    format: '{value:>5.1f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l30
+    type: text
+    at: {x: 8, y: 350.5}
+    text: "  latency"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v30
+    type: text
+    at: {x: 312, y: 350.5, anchor: top-right}
+    bind: ping
+    format: '{value:>5.0f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: h31
+    type: text
+    at: {x: 8, y: 363.0}
+    text: "ENVIRONMENT"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#aaffbb"
+
+  - id: l32
+    type: text
+    at: {x: 8, y: 374.0}
+    text: "  board"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v32
+    type: text
+    at: {x: 312, y: 374.0, anchor: top-right}
+    bind: system.temperature
+    format: '{value:>5.1f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l33
+    type: text
+    at: {x: 8, y: 383.5}
+    text: "  outside"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v33
+    type: text
+    at: {x: 312, y: 383.5, anchor: top-right}
+    bind: weather.temperature
+    format: '{value:>5.1f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l34
+    type: text
+    at: {x: 8, y: 393.0}
+    text: "  feels"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v34
+    type: text
+    at: {x: 312, y: 393.0, anchor: top-right}
+    bind: weather.temperature_felt
+    format: '{value:>5.1f}{unit}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l35
+    type: text
+    at: {x: 8, y: 402.5}
+    text: "  humidity"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v35
+    type: text
+    at: {x: 312, y: 402.5, anchor: top-right}
+    bind: weather.humidity
+    format: '{value:>5.0f} %'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: l36
+    type: text
+    at: {x: 8, y: 412.0}
+    text: "  sky"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: v36
+    type: text
+    at: {x: 312, y: 412.0, anchor: top-right}
+    bind: weather.description
+    format: '{value}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#33ff66"
+
+  - id: la5
+    type: text
+    at: {x: 200, y: 104}
+    bind: cpu.load.5
+    format: '{value:>5.2f}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: la15
+    type: text
+    at: {x: 148, y: 104}
+    bind: cpu.load.15
+    format: '{value:>5.2f}'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 8
+    fill: "#1a6630"
+
+  - id: r1
+    type: rect
+    at: {x: 8, y: 423.5}
+    size: {w: 304, h: 1}
+    fill: "#0d2a16"
+
+  - id: foot
+    type: text
+    at: {x: 8, y: 428.5}
+    bind: uptime.seconds
+    format: '{value:.0f} seconds since boot'
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 7
+    fill: "#1a6630"
+
+  - id: cursor
+    type: text
+    at: {x: 312, y: 427.5, anchor: top-right}
+    text: "_"
+    font: generale-mono/GeneraleMonoA.ttf
+    size: 9
+    fill: "#aaffbb"
+

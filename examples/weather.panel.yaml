@@ -1,0 +1,193 @@
+meta:
+  name: Weather and desk
+  description: >
+    The weather beside the room it is being read in. Nothing here moves fast,
+    so the panel is almost free to keep on screen: only the minute and the
+    readings change, and a panel that changes little sends little.
+
+    It is also the quiet end of the range. Large type, a lot of empty space,
+    one accent colour, and no chart anywhere.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a1018"
+
+layers:
+  # --- a band of sky behind the top third, so the weather reads as its own area
+  - id: sky
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 196}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#13304e"}
+        - {at: 1.0, color: "#0a1018"}
+
+  - id: clock
+    type: text
+    at: {x: 160, y: 26, anchor: top}
+    bind: date.hour
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 40
+    fill: "#eaf2ff"
+
+  - id: day
+    type: text
+    at: {x: 160, y: 72, anchor: top}
+    bind: date.day
+    format: '{value}'
+    size: 11
+    fill: "#7f94ad"
+
+  # --- the weather itself, the largest thing on the panel
+  - id: temp-out
+    type: text
+    at: {x: 160, y: 104, anchor: top}
+    bind: weather.temperature
+    format: '{value:.0f}{unit}'
+    size: 54
+    fill: "#ffd166"
+
+  - id: feels
+    type: text
+    at: {x: 160, y: 158, anchor: top}
+    bind: weather.temperature_felt
+    format: 'feels like {value:.0f}{unit}'
+    size: 10
+    fill: "#7f94ad"
+
+  - id: sky-desc
+    type: text
+    at: {x: 160, y: 174, anchor: top}
+    bind: weather.description
+    format: '{value}'
+    size: 12
+    fill: "#9fb6cf"
+
+  # --- humidity, the one weather reading that is a proportion
+  - id: hum-label
+    type: text
+    at: {x: 20, y: 214}
+    text: "HUMIDITY"
+    size: 8
+    fill: "#55657c"
+
+  - id: hum-bar
+    type: bar
+    bind: weather.humidity
+    at: {x: 20, y: 228}
+    size: {w: 280, h: 10}
+    radius: 5
+    track: "#16202e"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#4fc3f7"}
+        - {at: 1.0, color: "#1e88e5"}
+
+  - id: hum-value
+    type: text
+    at: {x: 300, y: 212, anchor: top-right}
+    bind: weather.humidity
+    format: '{value:.0f}%'
+    size: 11
+    fill: "#4fc3f7"
+
+  # --- a thin rule, then the room this is sitting in
+  - id: rule
+    type: rect
+    at: {x: 20, y: 262}
+    size: {w: 280, h: 1}
+    fill: "#1b2635"
+
+  - id: inside-label
+    type: text
+    at: {x: 20, y: 274}
+    text: "INSIDE"
+    size: 8
+    fill: "#55657c"
+
+  - id: temp-in
+    type: text
+    at: {x: 20, y: 290}
+    bind: system.temperature
+    format: '{value:.0f}{unit}'
+    size: 28
+    fill: "#eaf2ff"
+
+  - id: temp-in-note
+    type: text
+    at: {x: 20, y: 322}
+    text: "board sensor"
+    size: 8
+    fill: "#55657c"
+
+  # --- the machine, kept deliberately small: it is not what this panel is for
+  - id: cpu-label
+    type: text
+    at: {x: 180, y: 274}
+    text: "CPU"
+    size: 8
+    fill: "#55657c"
+
+  - id: cpu-temp
+    type: text
+    at: {x: 180, y: 290}
+    bind: cpu.temperature
+    format: '{value:.0f}{unit}'
+    size: 28
+    fill: "#ff9d66"
+
+  - id: cpu-pct
+    type: text
+    at: {x: 180, y: 322}
+    bind: cpu.percent
+    format: '{value:.0f}% busy'
+    size: 8
+    fill: "#55657c"
+
+  # --- one arc, the only moving decoration.
+  #
+  # Bound to memory rather than to the clock: date.hour is a string, and a
+  # radial needs a number. Binding text to a gauge is not an error anywhere,
+  # it just reads as zero, which looks like a flat battery rather than a bug.
+  - id: ram-arc
+    type: radial
+    bind: memory.virtual.percent
+    at: {x: 160, y: 400}
+    radius: 42
+    thickness: 5
+    start: 135
+    sweep: 270
+    cap: round
+    track: "#16202e"
+    fill: "#ffd166"
+    text: {size: 17, fill: "#eaf2ff", format: '{value:.0f}%', offset: [0, -4]}
+
+  - id: ram-arc-label
+    type: text
+    at: {x: 160, y: 410, anchor: top}
+    text: "MEMORY"
+    size: 7
+    fill: "#55657c"
+
+  - id: uptime-real
+    type: text
+    at: {x: 160, y: 450, anchor: top}
+    bind: uptime.formatted
+    format: 'up {value}'
+    size: 9
+    fill: "#7f94ad"
+
+  - id: ping-note
+    type: text
+    at: {x: 160, y: 464, anchor: top}
+    bind: ping
+    format: 'net {value:.0f}{unit}'
+    size: 8
+    fill: "#55657c"

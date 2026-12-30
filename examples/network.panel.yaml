@@ -1,0 +1,271 @@
+meta:
+  name: Network
+  description: >
+    Both interfaces, both directions, with the running totals underneath. Two
+    charts facing away from each other is the clearest way to show a link that
+    carries traffic both ways at once: down grows upward from the middle rule,
+    up grows downward, and the gap between them is idle time.
+
+    Every graph here has autoscale on, because a link's busy is whatever that
+    link's busy happens to be. A fixed maximum chosen for a fibre connection
+    draws a flat line on a slower one.
+
+    This is the most expensive panel in the set, at 74 KB a tick and a quarter
+    of a full frame, because three wide charts all redraw across their whole
+    width every time. That is the price of showing shape rather than numbers.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#070b11"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 12, y: 10}
+    text: "NETWORK"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#dfe5f2"
+
+  - id: ping-value
+    type: text
+    at: {x: 308, y: 10, anchor: top-right}
+    bind: ping
+    format: '{value:.0f}{unit}'
+    size: 13
+    fill: "#2bd6a4"
+
+  - id: ping-label
+    type: text
+    at: {x: 308, y: 26, anchor: top-right}
+    text: "ROUND TRIP"
+    size: 7
+    fill: "#4a5568"
+
+  # ---------------------------------------------------------- wired, down
+  - id: eth-head
+    type: text
+    at: {x: 12, y: 44}
+    text: "ETHERNET"
+    size: 8
+    fill: "#4a5568"
+
+  - id: eth-down-value
+    type: text
+    at: {x: 308, y: 40, anchor: top-right}
+    bind: net.eth.down
+    format: '{value:.2f}{unit}'
+    size: 16
+    fill: "#50c8ff"
+
+  - id: eth-down-graph
+    type: linegraph
+    bind: net.eth.down
+    autoscale: true
+    at: {x: 12, y: 62}
+    size: {w: 296, h: 64}
+    history: 90
+    stroke: {width: 2, fill: "#50c8ff", cap: round, join: round}
+    under: "#50c8ff26"
+
+  # the rule the two charts share, so they read as one picture
+  - id: eth-rule
+    type: rect
+    at: {x: 12, y: 126}
+    size: {w: 296, h: 1}
+    fill: "#1d2738"
+
+  # ------------------------------------------------------------ wired, up
+  - id: eth-up-graph
+    type: linegraph
+    bind: net.eth.up
+    autoscale: true
+    at: {x: 12, y: 127}
+    size: {w: 296, h: 44}
+    history: 90
+    stroke: {width: 2, fill: "#ff8c00", cap: round, join: round}
+    under: "#ff8c0026"
+
+  - id: eth-up-value
+    type: text
+    at: {x: 308, y: 174, anchor: top-right}
+    bind: net.eth.up
+    format: 'up {value:.2f}{unit}'
+    size: 11
+    fill: "#ff8c00"
+
+  - id: eth-down-tag
+    type: text
+    at: {x: 12, y: 174}
+    text: "down / up"
+    size: 8
+    fill: "#4a5568"
+
+  # ----------------------------------------------------------- wireless
+  - id: wlo-head
+    type: text
+    at: {x: 12, y: 202}
+    text: "WIRELESS"
+    size: 8
+    fill: "#4a5568"
+
+  - id: wlo-down-graph
+    type: linegraph
+    bind: net.wlo.down
+    autoscale: true
+    at: {x: 12, y: 218}
+    size: {w: 296, h: 46}
+    history: 90
+    stroke: {width: 1.5, fill: "#c389ff", cap: round, join: round}
+    under: "#c389ff1f"
+
+  - id: wlo-down-value
+    type: text
+    at: {x: 308, y: 198, anchor: top-right}
+    bind: net.wlo.down
+    format: '{value:.2f}{unit}'
+    size: 13
+    fill: "#c389ff"
+
+  - id: wlo-up-bar-label
+    type: text
+    at: {x: 12, y: 272}
+    text: "WIFI UP"
+    size: 7
+    fill: "#4a5568"
+
+  - id: wlo-up-bar
+    type: bar
+    bind: net.wlo.up
+    max: 4
+    at: {x: 64, y: 271}
+    size: {w: 186, h: 8}
+    radius: 4
+    track: "#141b27"
+    fill: "#8e6bd4"
+
+  - id: wlo-up-value
+    type: text
+    at: {x: 308, y: 270, anchor: top-right}
+    bind: net.wlo.up
+    format: '{value:.2f}{unit}'
+    size: 9
+    fill: "#8e6bd4"
+
+  # ------------------------------------------------------------- totals
+  - id: totals-bg
+    type: rect
+    at: {x: 12, y: 296}
+    size: {w: 296, h: 62}
+    radius: 4
+    fill: "#0c1220"
+
+  - id: in-label
+    type: text
+    at: {x: 24, y: 306}
+    text: "RECEIVED"
+    size: 7
+    fill: "#4a5568"
+
+  - id: in-total
+    type: text
+    at: {x: 24, y: 318}
+    bind: net.eth.downloaded
+    format: '{value:.1f}{unit}'
+    size: 22
+    fill: "#50c8ff"
+
+  - id: out-label
+    type: text
+    at: {x: 176, y: 306}
+    text: "SENT"
+    size: 7
+    fill: "#4a5568"
+
+  - id: out-total
+    type: text
+    at: {x: 176, y: 318}
+    bind: net.eth.uploaded
+    format: '{value:.1f}{unit}'
+    size: 22
+    fill: "#ff8c00"
+
+  - id: since
+    type: text
+    at: {x: 24, y: 344}
+    bind: uptime.formatted
+    format: 'since boot, {value} ago'
+    size: 7
+    fill: "#4a5568"
+
+  # --------------------------------------------- the machine behind the link
+  - id: host-rule
+    type: rect
+    at: {x: 12, y: 376}
+    size: {w: 296, h: 1}
+    fill: "#1d2738"
+
+  - id: cpu-l
+    type: text
+    at: {x: 12, y: 388}
+    text: "CPU"
+    size: 7
+    fill: "#4a5568"
+
+  - id: cpu-bar
+    type: bar
+    bind: cpu.percent
+    at: {x: 44, y: 387}
+    size: {w: 120, h: 7}
+    radius: 3
+    track: "#141b27"
+    fill: "#ff8c00"
+
+  - id: cpu-v
+    type: text
+    at: {x: 172, y: 386}
+    bind: cpu.percent
+    format: '{value:.0f}%'
+    size: 8
+    fill: "#8290ab"
+
+  - id: ram-l
+    type: text
+    at: {x: 12, y: 406}
+    text: "RAM"
+    size: 7
+    fill: "#4a5568"
+
+  - id: ram-bar
+    type: bar
+    bind: memory.virtual.percent
+    at: {x: 44, y: 405}
+    size: {w: 120, h: 7}
+    radius: 3
+    track: "#141b27"
+    fill: "#2bd6a4"
+
+  - id: ram-v
+    type: text
+    at: {x: 172, y: 404}
+    bind: memory.virtual.percent
+    format: '{value:.0f}%'
+    size: 8
+    fill: "#8290ab"
+
+  - id: temp-v
+    type: text
+    at: {x: 308, y: 386, anchor: top-right}
+    bind: cpu.temperature
+    format: '{value:.0f}{unit}'
+    size: 15
+    fill: "#ff6b6b"
+
+  - id: clock
+    type: text
+    at: {x: 160, y: 442, anchor: top}
+    bind: date.hour
+    format: '{value}'
+    size: 20
+    fill: "#2a3850"
