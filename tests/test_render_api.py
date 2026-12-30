@@ -301,3 +301,11 @@ def test_a_word_reading_previews_as_its_word():
     snap = stub.fill_missing(stub.snapshot(0.0), [SimpleNamespace(bind="/weather1/conditions")],
                              0.0, live)
     assert snap.reading("/weather1/conditions").text == "overcast"
+
+
+def test_the_editor_s_files_are_never_used_stale():
+    """A stale module next to a fresh one broke the live format box."""
+    for path in ("/", "/js/props.js", "/js/controls.js", "/css/app.css"):
+        r = client.get(path)
+        assert r.status_code == 200
+        assert r.headers.get("cache-control") == "no-cache", path

@@ -42,6 +42,25 @@ def health() -> dict:
     return {"status": "ok", "service": "turingsmart", "version": app.version}
 
 
+@app.middleware("http")
+async def _always_revalidate(request, call_next):
+    """The editor's files are checked with the server on every load.
+
+    With no cache header a browser guesses how long a file stays fresh, from
+    how old it is, and an old module can be reused for hours after it changed.
+    Modules are loaded separately, so one new file and one stale one ran
+    together: the format box's new handlers called into an old properties
+    panel that never passed them the live update. "no-cache" still lets the
+    browser keep a copy; it only has to ask first, and an unchanged file comes
+    back as a short 304.
+    """
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.startswith(("/js/", "/css/")):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 # The editor is plain ES modules with no build step, served from the same origin
 # as the API: start uvicorn, open the page, done.
 app.mount("/js", StaticFiles(directory=FRONTEND / "js"), name="js")

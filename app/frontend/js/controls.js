@@ -473,23 +473,23 @@ export function formatField(current, binding, onCommit,
   };
   preview();
 
-  // Every keystroke and every paste reaches the panel, not just the last one.
-  // A format is the one field where the effect cannot be guessed from the
-  // text, so waiting for the box to lose focus meant typing blind. The live
-  // update leaves this box alone; the commit when editing ends is what
-  // redraws the form.
-  let live = false;
+  // Two jobs. Typing or pasting updates the panel at once, since a format's
+  // effect cannot be guessed from its text. Finishing (Enter, or leaving the
+  // box) records the edit, so all of the typing is one undo step. Leaving
+  // also covers text typed and put back as it was, which fires no "change".
+  let editing = false;
   const value = () => (box.value === "" ? undefined : box.value);
   box.addEventListener("input", () => {
     preview();
-    if (onLive) { live = true; onLive(value()); }
+    if (onLive) { editing = true; onLive(value()); }
   });
-  box.addEventListener("change", () => { live = false; onCommit(value()); });
-  // Typed and then put back as it was: the browser fires no "change" for
-  // that, which would leave the edit open and fold the next one into it.
-  box.addEventListener("blur", () => {
-    if (live) { live = false; onCommit(value()); }
-  });
+  const finish = () => {
+    if (!editing && onLive) return;     // nothing typed since the last finish
+    editing = false;
+    onCommit(value());
+  };
+  box.addEventListener("change", finish);
+  box.addEventListener("blur", finish);
 
   const chips = document.createElement("div");
   chips.className = "look-row";
