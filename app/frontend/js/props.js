@@ -22,9 +22,9 @@ let SENSORS = [];
 let FONTS = [];
 let onChange = () => {};
 
-export function init({ sensors, fonts, change }) {
+export function init({ sensors, offers, fonts, change }) {
   SENSORS = sensors; FONTS = fonts; onChange = change;
-  initControls({ sensors, fonts, commit, preview: onChange });
+  initControls({ sensors, offers, fonts, commit, preview: onChange });
 }
 
 // ------------------------------------------------------------ path helpers

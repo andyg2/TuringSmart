@@ -10,12 +10,25 @@ import { openPicker, parseHex, toHex, isLight } from "./colour.js";
 import { openCombo } from "./combo.js";
 
 let SENSORS = [];
+let OFFERS = [];
 let FONTS = [];
 let COMMIT = () => {};
 let PREVIEW = () => {};
 
-export function initControls({ sensors, fonts, commit, preview }) {
+/** Take the readings again after a source is connected or removed.
+ *
+ *  Without this the picker keeps the list it was built with at startup, so
+ *  connecting a source appears to do nothing until the page is reloaded, and
+ *  removing one leaves its readings on offer after they have stopped working.
+ */
+export function updateSensors(sensors, offers) {
   SENSORS = sensors || [];
+  OFFERS = offers || [];
+}
+
+export function initControls({ sensors, offers, fonts, commit, preview }) {
+  SENSORS = sensors || [];
+  OFFERS = offers || [];
   FONTS = fonts || [];
   COMMIT = commit;
   PREVIEW = preview || (() => {});
@@ -155,13 +168,27 @@ export function colourField(value, { optional = false, onCommit, onLive } = {}) 
   return wrap;
 }
 
+/** Open the settings page at a particular connector.
+ *
+ *  Dispatched rather than called: the picker is built before the settings
+ *  module exists, and a direct import between them is a cycle.
+ */
+function openConnectorSettings(kind) {
+  document.dispatchEvent(new CustomEvent("turingsmart:connect", {
+    detail: { kind },
+  }));
+}
+
 // ---------------------------------------------------------------- sensors
 // Keyed on the real path roots the backend serves. Plain words, because the
 // point of the group is to let you find a reading without knowing our names.
 const SENSOR_GROUPS = {
   cpu: "Processor", gpu: "Graphics", memory: "Memory", disk: "Storage",
   net: "Network", date: "Clock", weather: "Weather",
-  uptime: "This machine", ping: "This machine",
+  uptime: "This machine", ping: "This machine", fx: "Exchange rates",
+  // Readings picked out of a source's own data. Named for where they came
+  // from rather than "Custom", which says nothing about what is in there.
+  custom: "From your sources",
 };
 // Extra words that should find a reading even though they are not in its path.
 const SENSOR_ALIASES = {
@@ -174,6 +201,8 @@ const SENSOR_ALIASES = {
   uptime: "how long running",
   ping: "latency lag network",
   weather: "outside temperature forecast",
+  fx: "currency exchange rate money",
+  custom: "connector json mine own",
 };
 
 /** Bindings in this panel that this machine cannot supply.
@@ -238,7 +267,11 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
     if (allowNone) {
       items.push({ value: "", label: "(not bound)", group: "", hint: "a fixed value" });
     }
-    for (const p of SENSORS) {
+    // A reading waiting on a connector is not offered. Binding a layer to one
+    // produces a panel that looks finished in the editor and reads 0 on the
+    // glass, which is the worst way this project can fail: nothing warns, and
+    // the number is plausible. The offer below replaces the whole set.
+    for (const p of SENSORS.filter((x) => !x.needs)) {
       const head = p.path.split(".")[0];
       const reading = p.text ?? (p.value != null ? `${Math.round(p.value * 10) / 10}` : "");
       items.push({
@@ -253,7 +286,28 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
         alias: SENSOR_ALIASES[head] || "",
       });
     }
+    // One line per thing that could be connected, in the group whose readings
+    // it would bring back, so the gap is visible where the readings would be
+    // rather than hidden in the settings dialog.
+    for (const offer of OFFERS) {
+      const count = offer.paths.length;
+      items.push({
+        value: `connect:${offer.kind}`,
+        label: offer.action,
+        group: SENSOR_GROUPS[offer.groups[0]] || offer.groups[0],
+        hint: `${count} reading${count === 1 ? "" : "s"} once it works`,
+        alias: `${offer.paths.join(" ")} connector add setup`,
+        action: true,
+      });
+    }
+
     openCombo(b, items, current || "", (v) => {
+      // Not a reading: an offer to connect something. The picker leaves the
+      // binding alone and opens the settings page at that connector.
+      if (typeof v === "string" && v.startsWith("connect:")) {
+        openConnectorSettings(v.slice("connect:".length));
+        return;
+      }
       current = v;
       paint();
       onPick(v === "" ? undefined : v);

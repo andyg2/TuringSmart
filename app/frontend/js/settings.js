@@ -9,6 +9,8 @@
  * that nobody notices is wrong.
  */
 import { api } from "./api.js";
+import { state } from "./store.js";
+import { updateSensors } from "./controls.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -313,6 +315,16 @@ async function test() {
     result.className = r.ok ? "hint ok" : "hint warn";
     result.textContent = r.detail;
     chosen = {};
+    found = r.ok ? (r.found || []) : [];
+    // Everything ticked on a first look: a source was connected in order to
+    // read it, so collecting all of it is the better guess, and cutting a list
+    // down is quicker than building one up.
+    const already = editing >= 0 ? Object.values(saved[editing].mapping || {}) : [];
+    picked = already.length
+      ? new Set(found.filter((f) => already.includes(f.source)).map((f) => f.source))
+      : new Set(found.map((f) => f.source));
+    $("conn-found-filter").value = "";
+    renderFound();
     renderMapping(r.ok ? r.suggested : null);
     setDirty(Boolean(r.ok));
   } catch (e) {
@@ -385,6 +397,7 @@ function renderSaved(toast) {
     remove.className = "danger";
     remove.textContent = "Remove";
     remove.addEventListener("click", async () => {
+      if (!confirmRemoval(entry)) return;
       saved.splice(i, 1);
       if (editing === i) { editing = -1; clearForm(); }
       else if (editing > i) editing -= 1;
@@ -397,6 +410,108 @@ function renderSaved(toast) {
     row.appendChild(remove);
     host.appendChild(row);
   });
+}
+
+// Everything the last test found, and which of them to collect.
+let found = [];
+let picked = new Set();
+
+/** Show what the source returned, as a list to tick.
+ *
+ *  A response can carry hundreds of values - a Home Assistant with every light
+ *  in the house, a Prometheus with a series per disk - and only the person
+ *  looking at it knows which three belong on a panel. So nothing is assumed:
+ *  everything found is listed, with the value it has right now, because a name
+ *  alone is often not enough to tell which of four similar readings is wanted.
+ */
+function renderFound(filter = "") {
+  const host = $("conn-found");
+  const note = $("conn-found-note");
+  $("conn-found-field").className = `field${found.length ? "" : " hidden"}`;
+  host.textContent = "";
+  if (!found.length) { note.textContent = ""; return; }
+
+  const needle = filter.trim().toLowerCase();
+  const shown = needle
+    ? found.filter((f) => `${f.source} ${f.path} ${f.name}`.toLowerCase()
+                            .includes(needle))
+    : found;
+
+  if (!shown.length) {
+    const p = document.createElement("div");
+    p.className = "nothing";
+    p.textContent = `Nothing matches "${filter.trim()}".`;
+    host.appendChild(p);
+  }
+
+  for (const f of shown) {
+    const row = document.createElement("label");
+    row.className = "found-row";
+
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = picked.has(f.source);
+    box.addEventListener("change", () => {
+      if (box.checked) picked.add(f.source); else picked.delete(f.source);
+      note.textContent = summary();
+      setDirty(true);
+    });
+
+    const where = document.createElement("div");
+    where.className = "found-where";
+    where.textContent = f.source;
+    const as = document.createElement("em");
+    as.className = "found-as";
+    as.textContent = `binds as ${f.path}`;
+    where.appendChild(as);
+
+    const value = document.createElement("div");
+    value.className = "found-value";
+    value.textContent = f.text
+      ? f.text
+      : `${Math.round(f.value * 1000) / 1000}${f.unit || ""}`;
+
+    row.appendChild(box);
+    row.appendChild(where);
+    row.appendChild(value);
+    host.appendChild(row);
+  }
+  note.textContent = summary(needle ? shown.length : 0);
+}
+
+function summary(filtered = 0) {
+  const n = picked.size;
+  const of = `${n} of ${found.length} collected`;
+  return filtered ? `${of}  -  showing ${filtered}` : of;
+}
+
+/** Readings this source supplies that the open panel is actually using. */
+function bindingsAtRisk(entry) {
+  const supplied = new Set(Object.keys(entry.mapping || {}));
+  if (!supplied.size || !state.panel) return [];
+  const used = new Set();
+  for (const layer of state.panel.layers || []) {
+    if (layer.bind && supplied.has(layer.bind)) used.add(layer.bind);
+  }
+  return [...used].sort();
+}
+
+/** Ask before removing a source the panel is reading from, and only then.
+ *
+ *  A source nothing is bound to can go without a word. One the panel is using
+ *  takes its readings with it, and those layers drop to 0 on the glass while
+ *  still looking right in the editor, so that is worth a sentence.
+ */
+function confirmRemoval(entry) {
+  const at_risk = bindingsAtRisk(entry);
+  if (!at_risk.length) return true;
+  const { label } = describe(entry);
+  const name = label.split(" - ")[0];
+  return confirm(
+    `Removing ${name} will remove the data bindings for `
+    + `${at_risk.join(", ")}.\n\n`
+    + `${at_risk.length === 1 ? "That layer reads" : "Those layers read"} 0 `
+    + `until something else supplies ${at_risk.length === 1 ? "it" : "them"}.`);
 }
 
 function loadIntoForm(i) {
@@ -422,6 +537,9 @@ function clearForm() {
   editing = -1;
   chosen = {};
   probed = null;
+  found = [];
+  picked = new Set();
+  renderFound();
   $("conn-result").textContent = "";
   renderMapping(null);
   $("conn-save").textContent = "Add this source";
@@ -432,6 +550,12 @@ async function persist(toast) {
     await api.putSettings({ monitor_path: "", connectors: saved });
     setDirty(false);
     await showMissing();
+    // Take the readings again: what a source supplies only becomes bindable
+    // once it is actually working, so the picker has to be told.
+    try {
+      const fresh = await api.sensors();
+      updateSensors(fresh.paths, fresh.offers || []);
+    } catch { /* the picker keeps the list it had */ }
     renderSaved(toast);
   } catch (e) {
     toast(e.message, "err");
@@ -443,7 +567,20 @@ async function save(toast) {
     toast("test the source first, then pick what it supplies", "err");
     return;
   }
-  const entry = { ...connectorEntry(), enabled: true, mapping: chosen };
+  // The readings ticked in the list join the ones matched to known paths. A
+  // known path wins where both name the same reading: cpu.temperature is what
+  // a panel binds to, and a second name for the same number would be a second
+  // way to say the same thing.
+  const fromList = {};
+  for (const f of found) {
+    if (picked.has(f.source)) fromList[f.path] = f.source;
+  }
+  const mapping = { ...fromList, ...chosen };
+  for (const [path, source] of Object.entries(chosen)) {
+    const dup = found.find((f) => f.source === source && f.path !== path);
+    if (dup) delete mapping[dup.path];
+  }
+  const entry = { ...connectorEntry(), enabled: true, mapping };
   // Replacing rather than appending when editing, or pressing Save twice
   // would quietly leave two copies of the same source both being read.
   //
@@ -471,7 +608,7 @@ async function save(toast) {
 export function initSettings(toast) {
   const dialog = $("settings-dialog");
 
-  $("settings").addEventListener("click", async () => {
+  const open = async (wanted) => {
     const s = await api.settings();
     KINDS = s.kinds || {};
 
@@ -511,7 +648,19 @@ export function initSettings(toast) {
         : "";
     }).catch(() => {});
 
+    // Opened from the picker rather than the toolbar: start on the connector
+    // whose readings were being looked for, so the answer to "where did the
+    // exchange rates go" is one click rather than a hunt through a list.
+    if (wanted && KINDS[wanted]) {
+      kindSel.value = wanted;
+      kindSel.dispatchEvent(new Event("change"));
+    }
     dialog.showModal();
+  };
+
+  $("settings").addEventListener("click", () => open(null));
+  document.addEventListener("turingsmart:connect", (ev) => {
+    open(ev.detail && ev.detail.kind ? ev.detail.kind : null);
   });
 
   $("conn-kind").addEventListener("change", () => {
@@ -559,6 +708,27 @@ export function initSettings(toast) {
   };
   $("conn-choices-all").addEventListener("click", tickAll(true));
   $("conn-choices-none").addEventListener("click", tickAll(false));
+
+  // Select all and deselect all act on what the filter is showing, not on
+  // everything found: filtering to "temp" and pressing select all plainly
+  // means those, and having it tick four hundred other readings as well would
+  // be the opposite of what was asked.
+  const tickFound = (on) => () => {
+    const needle = $("conn-found-filter").value.trim().toLowerCase();
+    for (const f of found) {
+      const hit = !needle
+        || `${f.source} ${f.path} ${f.name}`.toLowerCase().includes(needle);
+      if (!hit) continue;
+      if (on) picked.add(f.source); else picked.delete(f.source);
+    }
+    renderFound($("conn-found-filter").value);
+    setDirty(true);
+  };
+  $("conn-found-all").addEventListener("click", tickFound(true));
+  $("conn-found-none").addEventListener("click", tickFound(false));
+  $("conn-found-filter").addEventListener("input", (ev) => {
+    renderFound(ev.target.value);
+  });
 
   $("conn-test").addEventListener("click", test);
   $("conn-url").addEventListener("keydown", (ev) => {

@@ -203,14 +203,40 @@ def test_json_over_http_names_numbers_by_their_path():
     _flatten({"cpu": {"package": {"temp_c": 58.4}}, "fans": [900, 1100]}, "", out)
     ids = {s.id: s.value for s in out}
     assert ids["cpu.package.temp_c"] == 58.4
-    assert ids["fans.0"] == 900
-    assert ids["fans.1"] == 1100
+    assert ids["fans[0]"] == 900
+    assert ids["fans[1]"] == 1100
 
 
-def test_json_over_http_ignores_values_that_are_not_numbers():
+def test_a_position_in_a_list_is_written_as_a_position():
+    """`fans.0` could not say whether 0 was a list position or a key called
+    "0", and a dict is perfectly entitled to that key. `fans[0]` can."""
+    out: list[Sensor] = []
+    _flatten({"fans": [900], "counts": {"0": 7}}, "", out)
+    ids = {s.id for s in out}
+    assert "fans[0]" in ids
+    assert "counts.0" in ids
+
+
+def test_a_deeply_buried_reading_keeps_its_whole_path():
+    """The shape someone's own API actually has."""
+    out: list[Sensor] = []
+    _flatten({"data": {"result": {"metrics": {"house": [
+        {"temp": {"value": [20.5, 21.7]}}]}}}}, "", out)
+    assert {s.id for s in out} == {
+        "data.result.metrics.house[0].temp.value[0]",
+        "data.result.metrics.house[0].temp.value[1]"}
+
+
+def test_words_are_kept_but_true_and_false_are_not():
+    """A status or a place name is worth showing on a panel. A boolean is not:
+    in Python True is 1, so an "up" flag would read as a measurement of 1."""
     out: list[Sensor] = []
     _flatten({"name": "andy-rig", "up": True, "temp": 41.0}, "", out)
-    assert [s.id for s in out] == ["temp"]
+    by_id = {s.id: s for s in out}
+    assert by_id["name"].text == "andy-rig"
+    assert by_id["name"].value == 0.0
+    assert by_id["temp"].value == 41.0
+    assert "up" not in by_id
 
 
 def test_json_over_http_stops_rather_than_recursing_forever():

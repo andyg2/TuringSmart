@@ -105,6 +105,17 @@ def test_connector(body: TestBody) -> dict:
         # else, so scoring words would only be a slower way to the same answer.
         own = getattr(connector, "suggested", None)
         picked = own() if callable(own) else {}
+        # Everything the source actually returned, each with the binding name
+        # it would get. This is what the page shows as a list to tick: a
+        # response can carry hundreds of values and only its owner knows which
+        # of them is worth a layer on a panel.
+        named = C.name_discovered(s.id for s in probe.sensors)
+        out["found"] = [
+            {"source": s.id, "path": named[s.id], "name": s.name,
+             "where": s.where, "unit": s.unit,
+             "value": s.value, "text": s.text}
+            for s in probe.sensors if s.id in named
+        ]
         out["suggested"] = C.auto_map(probe.sensors)
         by_id = {s.id: s for s in probe.sensors}
         for path, sensor_id in picked.items():

@@ -1,0 +1,171 @@
+meta:
+  name: Overlook
+  author: andyg2
+  description: 'A photograph behind live readings. The picture is dimmed, desaturated
+    and tinted toward the panel background, which is what lets white text sit on it
+    without an outline. Dithering is off: photographs carry their own texture.
+
+    '
+canvas:
+  size: 3.5"
+  dither: false
+  background: '#000000'
+layers:
+- id: photo
+  type: image
+  at:
+    x: 0.0
+    y: 0.0
+  source: library/output_02.gif
+  size:
+    w: 320.0
+    h: 480.0
+  fit: none
+  radius: 9.0
+  focus:
+  - 0.452
+  - 0.312
+  adjust:
+    tint: '#0b0e1680'
+- id: clock
+  type: text
+  at:
+    x: 24.0
+    y: 58.0
+  bind: date.hour
+  font: jetbrains-mono/JetBrainsMono-Light.ttf
+  size: 46.0
+  fill: '#ffffff'
+  shadow:
+    blur: 9.0
+    color: '#000000e6'
+    dy: 1.0
+- id: day
+  type: text
+  at:
+    x: 26.0
+    y: 124.0
+  bind: date.day
+  size: 12.0
+  fill: '#c8d2e6'
+  shadow:
+    blur: 6.0
+    color: '#000000cc'
+- id: strip
+  type: rect
+  at:
+    x: 16.0
+    y: 300.0
+  size:
+    w: 288.0
+    h: 160.0
+  radius: 14.0
+  fill: '#0b0e1699'
+  stroke:
+    width: 1.0
+    fill: '#ffffff1f'
+- id: cpu-l
+  type: text
+  at:
+    x: 34.0
+    y: 322.0
+  text: CPU
+  size: 10.0
+  fill: '#8fa0bd'
+- id: cpu-v
+  type: text
+  at:
+    x: 34.0
+    y: 344.0
+  bind: cpu.percent
+  format: '{value:.0f}%'
+  font: jetbrains-mono/JetBrainsMono-Medium.ttf
+  size: 26.0
+  fill: '#ffffff'
+- bind: cpu.percent
+  id: cpu-bar
+  type: bar
+  at:
+    x: 34.0
+    y: 372.0
+  size:
+    w: 110.0
+    h: 4.0
+  radius: 2.0
+  track: '#ffffff1f'
+  fill:
+    type: linear
+    stops:
+    - at: 0.0
+      color: '#ff8c00'
+    - at: 1.0
+      color: '#ffc828'
+- id: gpu-l
+  type: text
+  at:
+    x: 176.0
+    y: 322.0
+  text: GPU
+  size: 10.0
+  fill: '#8fa0bd'
+- id: gpu-v
+  type: text
+  at:
+    x: 176.0
+    y: 344.0
+  bind: gpu.percent
+  format: '{value:.0f}%'
+  font: jetbrains-mono/JetBrainsMono-Medium.ttf
+  size: 26.0
+  fill: '#ffffff'
+- bind: gpu.percent
+  id: gpu-bar
+  type: bar
+  at:
+    x: 176.0
+    y: 372.0
+  size:
+    w: 110.0
+    h: 4.0
+  radius: 2.0
+  track: '#ffffff1f'
+  fill:
+    type: linear
+    stops:
+    - at: 0.0
+      color: '#50c8ff'
+    - at: 1.0
+      color: '#a5f3fc'
+- bind: net.eth.down
+  id: net
+  type: linegraph
+  at:
+    x: 34.0
+    y: 396.0
+  size:
+    w: 252.0
+    h: 40.0
+  history: 80
+  autoscale: true
+  stroke:
+    width: 1.5
+    fill: '#ffffffcc'
+    cap: round
+    join: round
+  under:
+    type: linear
+    stops:
+    - at: 0.0
+      color: '#ffffff33'
+    - at: 1.0
+      color: '#ffffff00'
+    angle: 90.0
+- id: up
+  type: text
+  at:
+    x: 160.0
+    y: 448.0
+    anchor: center
+  bind: uptime.formatted
+  size: 10.0
+  fill: '#8fa0bd'

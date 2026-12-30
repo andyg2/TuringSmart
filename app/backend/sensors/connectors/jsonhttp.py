@@ -18,21 +18,42 @@ MAX_SENSORS = 400
 
 
 def _flatten(node: object, prefix: str, out: list[Sensor], depth: int = 0) -> None:
-    """Every numeric leaf, named by its path into the document."""
-    if depth > 8 or len(out) >= MAX_SENSORS:
+    """Every leaf, named by its path into the document.
+
+    List positions are written `[0]` rather than `.0`, so
+    `data.result.metrics.house[0].temp.value[1]` says plainly which parts are
+    positions in a list. The dotted form could not: a dict is perfectly
+    entitled to a key called "0", and the two then looked identical.
+    """
+    if depth > 12 or len(out) >= MAX_SENSORS:
         return
     if isinstance(node, dict):
         for key, child in node.items():
             _flatten(child, f"{prefix}.{key}" if prefix else str(key), out, depth + 1)
     elif isinstance(node, list):
         for i, child in enumerate(node):
-            _flatten(child, f"{prefix}.{i}" if prefix else str(i), out, depth + 1)
+            _flatten(child, f"{prefix}[{i}]", out, depth + 1)
     else:
         value = parse_number(node)
         if value is not None:
-            out.append(Sensor(id=prefix, name=prefix.split(".")[-1],
+            out.append(Sensor(id=prefix, name=_leaf(prefix),
                               kind="", value=value, unit=parse_unit(node),
-                              where=".".join(prefix.split(".")[:-1])))
+                              where=_parent(prefix)))
+        elif isinstance(node, str) and 0 < len(node) <= 64:
+            # Kept as a word. A status, a mode, a place name: not a number, but
+            # a panel may well want to show it.
+            out.append(Sensor(id=prefix, name=_leaf(prefix), kind="",
+                              value=0.0, where=_parent(prefix), text=node))
+
+
+def _leaf(path: str) -> str:
+    """The last named part, ignoring list positions: house[0].temp -> temp."""
+    return path.replace("]", "").replace("[", ".").split(".")[-1] or path
+
+
+def _parent(path: str) -> str:
+    cut = path.rfind(".")
+    return path[:cut] if cut > 0 else ""
 
 
 class JsonHttpConnector:

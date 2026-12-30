@@ -264,12 +264,23 @@ class LiveSensors:
         snap.readings["uptime.formatted"] = Reading(
             text=f"{up_s // 86400}d {up_s % 86400 // 3600:02d}:{up_s % 3600 // 60:02d}")
 
-        # Weather needs an API key; not wired up.
-        for p, u in (("weather.temperature", " C"), ("weather.temperature_felt", " C"),
-                     ("weather.humidity", "%")):
-            put(p, 0.0, u); unavailable.add(p)
-        snap.readings["weather.description"] = Reading(text="")
-        unavailable.add("weather.description")
+        # Readings no built-in sensor can produce: the weather, and exchange
+        # rates. Zero and unavailable until a connector fills them below.
+        #
+        # They have to be named here rather than left out. A path the stub
+        # offers but the live snapshot never mentions was treated as available,
+        # so an exchange rate bound today looked right in the editor and read 0
+        # on the glass with no warning anywhere - the exact failure the
+        # unavailable list exists to prevent.
+        from . import stub as _stub
+
+        for p in _stub.CONNECTOR_ONLY:
+            r = _stub.BASE.get(p)
+            if r is None or r[1] == "" and p.endswith((".description", ".base", ".date")):
+                snap.readings[p] = Reading(text="")
+            else:
+                put(p, 0.0, r[1])
+            unavailable.add(p)
 
         # Anything a connector supplies overrides the built-in zero and stops
         # being reported as unavailable, which is what makes the editor's

@@ -18,7 +18,7 @@ from ..model.layers import ImageLayer
 from ..model.panel import SIZES, Panel
 from ..render.compositor import Compositor, is_dynamic
 from ..render.paint import FONT_DIR
-from ..sensors import stub
+from ..sensors import connectors, stub
 from ..device.rev_a import BYTES_PER_SECOND, FrameStreamer, command
 
 COMMAND = command(0, 0, 0, 0, 0)
@@ -135,9 +135,57 @@ def list_sensors(phase: float = 0.0) -> dict:
             here = live["live"].get(p)
             if here is not None:
                 entry["live"] = here["text"] if here["text"] else here["value"]
+        # What would have to be connected for this reading to be real. The
+        # picker hides a reading nothing is behind yet and offers this instead,
+        # so nobody binds a layer to a number that will be 0 on the glass.
+        fill = connectors.filler_for(p)
+        if fill is not None and entry.get("unavailable"):
+            entry["needs"] = {"action": fill["action"], "kind": fill["kind"],
+                              "group": fill["prefix"]}
         out.append(entry)
+
+    # Readings picked out of a connector's own data, which the stub knows
+    # nothing about: they exist only because something real is behind them, so
+    # they are listed only while that is still true.
+    known = {e["path"] for e in out}
+    for path, here in sorted(live["live"].items()):
+        if path in known or path in live["unavailable"]:
+            continue
+        out.append({"path": path,
+                    "value": here["value"], "unit": "", "text": here["text"],
+                    "has_history": False, "unavailable": False,
+                    "live": here["text"] if here["text"] else here["value"]})
+
+    # One line per thing that could be connected, naming what it would bring
+    # back. The picker shows these in place of the readings they cover.
+    #
+    # A source that is already connected gets different wording: telling
+    # someone to add the exchange rates connector when they plainly have one is
+    # how a page loses their trust. What is true then is that it is set up to
+    # fetch fewer readings than it could.
+    from .. import settings as _store
+
+    have = {c.get("kind") for c in (_store.load().get("connectors") or [])
+            if c.get("enabled", True)}
+    offers: dict[str, dict] = {}
+    for entry in out:
+        needs = entry.get("needs")
+        if needs is None:
+            continue
+        connected = bool(needs["kind"]) and needs["kind"] in have
+        offer = offers.setdefault(needs["action"], {
+            "action": needs["action"], "kind": needs["kind"],
+            "connected": connected, "groups": [], "paths": []})
+        offer["paths"].append(entry["path"])
+        if needs["group"] not in offer["groups"]:
+            offer["groups"].append(needs["group"])
+
+    for offer in offers.values():
+        if offer["connected"]:
+            offer["action"] = "Collect more of these"
     return {"paths": out,
             "live_error": live["error"],
+            "offers": sorted(offers.values(), key=lambda o: o["action"]),
             "unavailable": sorted(live["unavailable"])}
 
 

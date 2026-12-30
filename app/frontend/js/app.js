@@ -38,6 +38,7 @@ async function boot() {
 
   props.init({
     sensors: sensors.paths,
+    offers: sensors.offers || [],
     fonts: fonts.families,
     change: () => { canvas.requestRender(); refreshCost(); },
   });

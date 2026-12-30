@@ -906,3 +906,31 @@ kbd {
 .choice-grid label span { color: var(--dim); overflow: hidden;
                           text-overflow: ellipsis; white-space: nowrap; }
 .choice-grid input { margin: 0; }
+
+/* Everything a source returned, to tick. A response can carry hundreds of
+   values, so this scrolls and filters rather than growing the dialog. */
+.found-grid {
+  display: grid; gap: 1px;
+  max-height: 240px; overflow-y: auto;
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--sunken);
+}
+.found-row {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 8px;
+  align-items: baseline; padding: 3px 2px; cursor: pointer;
+  border-radius: 4px;
+}
+.found-row:hover { background: #ffffff08; }
+.found-row input { margin: 0; align-self: center; }
+.found-where {
+  font-family: var(--mono); font-size: 10.5px; color: var(--fg);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.found-where em { color: var(--dim); font-style: normal; }
+.found-value {
+  font-family: var(--mono); font-size: 10.5px; color: var(--accent2);
+  white-space: nowrap;
+}
+.found-as { display: block; font-size: 10px; color: var(--dim); }
+#conn-found-filter { flex: 1; min-width: 90px; font-size: 11px; padding: 3px 7px; }
+.found-grid .nothing { color: var(--dim); font-size: 11px; padding: 6px 2px; }

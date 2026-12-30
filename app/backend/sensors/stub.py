@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from .base import Reading, Snapshot
 
 # path -> (value, unit)
-_BASE: dict[str, tuple[float, str]] = {
+BASE: dict[str, tuple[float, str]] = {
     "cpu.percent": (67.0, "%"),
     "cpu.frequency": (4200.0, " MHz"),
     "cpu.temperature": (62.0, " C"),
@@ -91,6 +91,14 @@ _VOLATILE: dict[str, float] = {
 _HISTORY = 120
 
 
+# Readings that exist only because a connector can fill them. Named here, next
+# to the values, so the live sensors and the editor agree on which readings are
+# waiting on something rather than simply reading zero.
+CONNECTOR_ONLY: tuple[str, ...] = tuple(
+    p for p in (*BASE, "weather.description", "fx.base", "fx.date")
+    if p.split(".")[0] in ("fx", "weather"))
+
+
 def _wobble(path: str, base: float, amp: float, t: float) -> float:
     """Smooth, deterministic, path-dependent variation. Clamped at zero."""
     seed = sum(ord(c) for c in path)
@@ -102,7 +110,7 @@ def _wobble(path: str, base: float, amp: float, t: float) -> float:
 def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
     """Build a full stub snapshot. `phase` advances the animation."""
     snap = Snapshot(at=phase)
-    for path, (base, unit) in _BASE.items():
+    for path, (base, unit) in BASE.items():
         amp = _VOLATILE.get(path, 0.0)
         value = _wobble(path, base, amp, phase) if amp else base
         if path.endswith(("percent",)) or unit == "%":
@@ -124,7 +132,7 @@ def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
            else datetime(2026, 12, 30, 13, 45, 0) + timedelta(seconds=phase))
     snap.readings["date.day"] = Reading(text=now.strftime("%a %d %b"), unit="")
     snap.readings["date.hour"] = Reading(text=now.strftime("%H:%M:%S"), unit="")
-    up = int(_BASE["uptime.seconds"][0])
+    up = int(BASE["uptime.seconds"][0])
     snap.readings["uptime.formatted"] = Reading(
         text=f"{up // 86400}d {up % 86400 // 3600:02d}:{up % 3600 // 60:02d}", unit="")
     snap.readings["weather.description"] = Reading(text="light rain", unit="")
