@@ -279,6 +279,39 @@ panel while the editor sits open.
 A canvas size change reopens the device, and any device error drops the connection so the next
 push redraws whole rather than diffing against a frame the panel no longer holds.
 
+## Open question: artefacts on soft-edged elements
+
+Reported: after nudging a layer and pushing, artefacts appear on elements with gradients,
+transparency or glows, but never on moving solid rectangles.
+
+Ruled out so far, each by a test rather than by argument:
+
+| Suspect | How it was ruled out |
+|---|---|
+| Dirty-rect logic | `tests/test_streamer_fidelity.py` replays 25 frames of both panels against a virtual framebuffer and asserts **zero** differing pixels |
+| Tiny rectangles | 6,300 2x2 blits painted a perfectly solid block on hardware, identical to one big rectangle |
+| Odd geometry | Every rectangle the streamer emits has even width, even height and a 4-byte-aligned payload |
+| Plain RGB565 error | Quantisation error is uniform across all cells, mean ~10/765, so it does not single out gradients |
+
+Still possible: visible **banding** on smooth ramps, which quantisation error magnitude does not
+capture because banding is about neighbouring pixels stepping together, not about per-pixel error.
+That is what the outstanding dithering work addresses, and dithering must be **ordered, not
+random**: a noisy dither would change every pixel every frame and destroy dirty-rect efficiency.
+
+### Tools for pinning it down
+
+`examples/diagnostic.panel.yaml`, also saved as a panel named "Artefact diagnostic". Eight labelled
+cells, all driven by one binding so everything animates together:
+
+| | | | |
+|---|---|---|---|
+| 1 SOLID (control) | 2 GRADIENT | 3 ALPHA | 4 SHADOW |
+| 5 RADIAL (sweep gradient) | 6 GLOW (blur) | 7 TEXT (antialiased, and 33% alpha) | 8 THIN LINE (1.5px + gradient fill) |
+
+**Full redraw** in the toolbar, and `force_full: true` on `POST /api/device/push`, repaint every
+pixel. This is the decisive test: if a full redraw clears an artefact, it came from stale
+incremental state; if it does not, it is in the rendering itself.
+
 ## Next task: M4, the background editor
 
 Crop, scale, adjust, gradients, panels and blur, so a background can be built in the editor instead

@@ -112,6 +112,7 @@ class PushRequest(BaseModel):
     panel: Panel
     phase: float = 0.0
     brightness: int = Field(default=50, ge=0, le=100)
+    force_full: bool = False
 
 
 # A push reuses the open connection, so the second and later pushes send only
@@ -164,6 +165,11 @@ def push(req: PushRequest) -> dict:
         try:
             t0 = time.perf_counter()
             _, streamer = _acquire(size, req.brightness)
+            if req.force_full:
+                # Repaint every pixel. Distinguishes an artefact caused by stale
+                # incremental state, which this clears, from one that is in the
+                # rendering itself, which it will not.
+                streamer.reset()
             rects, sent = streamer.update(img)
             ms = (time.perf_counter() - t0) * 1000
         except DeviceNotFound as e:

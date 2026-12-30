@@ -1,0 +1,267 @@
+meta:
+  name: Artefact diagnostic
+  description: >
+    Eight labelled cells, each isolating one rendering feature, all animated by
+    the same binding so every cell changes on every tick. Solid shapes are the
+    control: if a cell shows artefacts and SOLID does not, the fault is specific
+    to that feature rather than to the transport.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b0e16"
+
+layers:
+  # ---------------------------------------------------------------- heading
+  - type: text
+    id: title
+    at: {x: 160, y: 14, anchor: center}
+    text: ARTEFACT TEST
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 15
+    fill: "#8fa0c0"
+
+  # ------------------------------------------------- 1 SOLID (the control)
+  - type: rect
+    id: c1-bg
+    at: {x: 8, y: 32}
+    size: {w: 148, h: 96}
+    radius: 4
+    fill: "#161b2b"
+  - type: text
+    id: c1-label
+    at: {x: 14, y: 36}
+    text: "1 SOLID"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#55ff99"
+  - type: bar
+    id: c1-bar
+    at: {x: 16, y: 56}
+    size: {w: 132, h: 26}
+    bind: cpu.percent
+    fill: "#44dd88"
+    track: "#232a3d"
+  - type: rect
+    id: c1-marker
+    at: {x: 16, y: 92}
+    size: {w: 22, h: 22}
+    fill: "#44dd88"
+
+  # ------------------------------------------------------- 2 LINEAR GRADIENT
+  - type: rect
+    id: c2-bg
+    at: {x: 164, y: 32}
+    size: {w: 148, h: 96}
+    radius: 4
+    fill: "#161b2b"
+  - type: text
+    id: c2-label
+    at: {x: 170, y: 36}
+    text: "2 GRADIENT"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#ffb060"
+  - type: bar
+    id: c2-bar
+    at: {x: 172, y: 56}
+    size: {w: 132, h: 26}
+    bind: cpu.percent
+    track: "#232a3d"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0, color: "#ff4400"}
+        - {at: 0.5, color: "#ffaa00"}
+        - {at: 1, color: "#ffee66"}
+  - type: rect
+    id: c2-marker
+    at: {x: 172, y: 92}
+    size: {w: 22, h: 22}
+    fill:
+      type: linear
+      angle: 45
+      stops:
+        - {at: 0, color: "#ff4400"}
+        - {at: 1, color: "#ffee66"}
+
+  # --------------------------------------------------------------- 3 ALPHA
+  - type: rect
+    id: c3-bg
+    at: {x: 8, y: 136}
+    size: {w: 148, h: 96}
+    radius: 4
+    fill: "#161b2b"
+  - type: text
+    id: c3-label
+    at: {x: 14, y: 140}
+    text: "3 ALPHA"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#66ccff"
+  - type: rect
+    id: c3-solid
+    at: {x: 16, y: 158}
+    size: {w: 80, h: 60}
+    fill: "#2266cc"
+  - type: bar
+    id: c3-bar
+    at: {x: 40, y: 168}
+    size: {w: 100, h: 40}
+    bind: cpu.percent
+    fill: "#ffffff66"
+    track: "#ffffff14"
+
+  # -------------------------------------------------------------- 4 SHADOW
+  - type: rect
+    id: c4-bg
+    at: {x: 164, y: 136}
+    size: {w: 148, h: 96}
+    radius: 4
+    fill: "#161b2b"
+  - type: text
+    id: c4-label
+    at: {x: 170, y: 140}
+    text: "4 SHADOW"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#ff88cc"
+  - type: bar
+    id: c4-bar
+    at: {x: 174, y: 166}
+    size: {w: 128, h: 30}
+    bind: cpu.percent
+    fill: "#ff55aa"
+    track: "#232a3d"
+    shadow: {blur: 10, color: "#ff55aaaa"}
+  - type: rect
+    id: c4-marker
+    at: {x: 174, y: 204}
+    size: {w: 24, h: 20}
+    fill: "#ff55aa"
+    shadow: {blur: 12, color: "#ff55aacc"}
+
+  # -------------------------------------------------------- 5 RADIAL GAUGE
+  - type: rect
+    id: c5-bg
+    at: {x: 8, y: 240}
+    size: {w: 148, h: 110}
+    radius: 4
+    fill: "#161b2b"
+  - type: text
+    id: c5-label
+    at: {x: 14, y: 244}
+    text: "5 RADIAL"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#ffdd55"
+  - type: radial
+    id: c5-gauge
+    at: {x: 82, y: 300}
+    radius: 36
+    thickness: 11
+    start: 130
+    sweep: 280
+    segments: 22
+    gap: 3
+    bind: cpu.percent
+    track: "#232a3d"
+    cap: butt
+    fill:
+      type: sweep
+      stops:
+        - {at: 0, color: "#ffdd55"}
+        - {at: 1, color: "#ff6622"}
+
+  # ----------------------------------------------------------- 6 SOFT GLOW
+  - type: rect
+    id: c6-bg
+    at: {x: 164, y: 240}
+    size: {w: 148, h: 110}
+    radius: 4
+    fill: "#161b2b"
+  - type: text
+    id: c6-label
+    at: {x: 170, y: 244}
+    text: "6 GLOW"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#aa88ff"
+  - type: radial
+    id: c6-gauge
+    at: {x: 238, y: 300}
+    radius: 36
+    thickness: 13
+    start: 130
+    sweep: 280
+    bind: cpu.percent
+    track: "#232a3d"
+    cap: round
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0, color: "#aa88ff"}
+        - {at: 1, color: "#5544cc"}
+    shadow: {blur: 14, color: "#aa88ffcc"}
+
+  # --------------------------------------------------------------- 7 TEXT
+  - type: rect
+    id: c7-bg
+    at: {x: 8, y: 358}
+    size: {w: 148, h: 114}
+    radius: 4
+    fill: "#161b2b"
+  - type: text
+    id: c7-label
+    at: {x: 14, y: 362}
+    text: "7 TEXT"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#ffffff"
+  - type: text
+    id: c7-value
+    at: {x: 82, y: 406, anchor: center}
+    bind: cpu.percent
+    format: "{value:.1f}%"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 26
+    fill: "#ffffff"
+  - type: text
+    id: c7-soft
+    at: {x: 82, y: 446, anchor: center}
+    bind: memory.virtual.percent
+    format: "{value:.1f}"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 22
+    fill: "#ffffff55"
+
+  # ------------------------------------------------------------ 8 THIN LINE
+  - type: rect
+    id: c8-bg
+    at: {x: 164, y: 358}
+    size: {w: 148, h: 114}
+    radius: 4
+    fill: "#161b2b"
+  - type: text
+    id: c8-label
+    at: {x: 170, y: 362}
+    text: "8 THIN LINE"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#55ffdd"
+  - type: linegraph
+    id: c8-graph
+    at: {x: 170, y: 382}
+    size: {w: 136, h: 84}
+    bind: cpu.percent
+    history: 60
+    autoscale: true
+    stroke: {width: 1.5, fill: "#55ffdd", cap: round}
+    under:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0, color: "#55ffdd66"}
+        - {at: 1, color: "#55ffdd00"}

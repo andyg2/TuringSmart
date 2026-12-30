@@ -33,8 +33,8 @@ export const api = {
   deletePanel: (name) =>
     req(`/api/panels/${encodeURIComponent(name)}`, { method: "DELETE" }),
   device: () => req("/api/device"),
-  push: (panel, phase, brightness = 50) =>
-    post("/api/device/push", { panel, phase, brightness }),
+  push: (panel, phase, brightness = 50, forceFull = false) =>
+    post("/api/device/push", { panel, phase, brightness, force_full: forceFull }),
   startExport: (panel, name, consoleWindow) =>
     post("/api/export", { panel, name, console: consoleWindow }),
   exportStatus: () => req("/api/export"),

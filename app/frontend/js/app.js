@@ -231,6 +231,16 @@ $("export-go").addEventListener("click", async () => {
   }, 1200);
 });
 
+$("redraw").addEventListener("click", async () => {
+  const btn = $("redraw");
+  btn.disabled = true; btn.textContent = "Redrawing...";
+  try {
+    const r = await api.push(state.panel, state.phase, 60, true);
+    toast(`Full redraw: every pixel repainted in ${(r.ms / 1000).toFixed(1)}s`, "ok");
+  } catch (e) { toast(e.message, "err"); }
+  finally { btn.disabled = false; btn.textContent = "Full redraw"; }
+});
+
 $("layer-up").addEventListener("click", () => layers.moveLayer(1));
 $("layer-down").addEventListener("click", () => layers.moveLayer(-1));
 $("layer-dup").addEventListener("click", () => layers.duplicateLayer());

@@ -165,3 +165,31 @@ def test_canvas_size_change_reopens_the_device(monkeypatch, demo):
     assert len(opened) == 2, "canvas change must reopen the display"
     assert opened[0] != opened[1]
     ed._release_device()
+
+
+def test_force_full_resets_the_streamer(monkeypatch, demo):
+    """Full redraw must repaint every pixel, not diff against stale state."""
+    from app.backend.api import editor as ed
+    resets = []
+
+    class FakeStreamer:
+        def __init__(self, *a): pass
+        def reset(self): resets.append(True)
+        def update(self, _img): return 1, 307206
+
+    class FakeDisplay:
+        def __init__(self, *a, **k): pass
+        def set_brightness(self, _p): pass
+        def close(self): pass
+
+    import app.backend.device.rev_a as rev
+    monkeypatch.setattr(rev, "Display", FakeDisplay)
+    monkeypatch.setattr(rev, "FrameStreamer", FakeStreamer)
+    ed._release_device()
+    client.post("/api/device/push",
+                json={"panel": demo, "phase": 0, "brightness": 50})
+    assert resets == [], "a normal push must not reset"
+    client.post("/api/device/push",
+                json={"panel": demo, "phase": 0, "brightness": 50, "force_full": True})
+    assert resets == [True], "force_full must reset the streamer"
+    ed._release_device()
