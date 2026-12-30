@@ -22,9 +22,13 @@ TARGETS: dict[str, dict] = {
         # Tctl/Tdie on AMD and Package on Intel are the package sensors. A
         # per-core or per-CCD reading is a real temperature but not the one a
         # panel labelled "CPU" should show.
-        "want": ("tctl", "tdie", "package", "cpu package", "core (", "cpu"),
-        "avoid": ("ccd", "core #", "distance", "max", "average", "motherboard",
-                  "vrm", "chipset", "gpu", "nvme", "ssd", "ambient"),
+        # "package" first: on Core Temp that is the hottest core, which is what
+        # a gauge labelled CPU conventionally shows and what throttling follows.
+        # An individual core or the average of them is a real temperature but
+        # not that one.
+        "want": ("package", "tctl", "tdie", "cpu package", "core (", "cpu"),
+        "avoid": ("ccd", "core #", "distance", "below throttling", "average",
+                  "motherboard", "vrm", "chipset", "gpu", "nvme", "ssd", "ambient"),
         "unit": " C",
     },
     "cpu.fan_speed": {
@@ -53,7 +57,7 @@ TARGETS: dict[str, dict] = {
         "kind": "Temperature",
         "hardware": (),
         "want": ("motherboard", "system", "mainboard", "ambient"),
-        "avoid": ("cpu", "gpu", "nvme", "ssd", "vrm"),
+        "avoid": ("cpu", "gpu", "nvme", "ssd", "vrm", "throttl"),
         "unit": " C",
     },
     "cpu.power": {
@@ -90,18 +94,21 @@ def score(sensor: Sensor, target: dict) -> int:
         if not any(h in hay for h in hardware):
             return -1                      # wrong piece of hardware entirely
         points += 10
+
     # Earlier words in `want` are the better match, so they score higher.
     wants = target.get("want", ())
     for i, word in enumerate(wants):
         if word in sensor.name.lower():
-            points += (len(wants) - i) * 5
-            break
-    else:
-        for i, word in enumerate(wants):
-            if word in hay:
-                points += (len(wants) - i) * 2
-                break
-    return points
+            return points + (len(wants) - i) * 5
+    for i, word in enumerate(wants):
+        if word in hay:
+            return points + (len(wants) - i) * 2
+
+    # Matching nothing we asked for is not a weak match, it is the wrong
+    # sensor. Scoring it zero left it eligible, which mapped "degrees below
+    # throttling" onto the motherboard temperature: a real number, in the right
+    # unit, meaning something else entirely.
+    return -1
 
 
 def auto_map(sensors: list[Sensor], only: tuple[str, ...] | None = None) -> dict[str, dict]:

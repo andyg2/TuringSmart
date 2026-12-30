@@ -231,3 +231,175 @@ def test_an_empty_address_is_refused_without_a_request():
 def test_an_unknown_connector_kind_is_refused():
     with pytest.raises(ValueError):
         build({"kind": "nope"})
+
+
+# ---------------------------------------------------------------- core temp
+
+def _coretemp_running() -> bool:
+    from app.backend.sensors.connectors.coretemp import _read_block
+
+    return _read_block() is not None
+
+
+coretemp_only = pytest.mark.skipif(
+    not _coretemp_running(), reason="Core Temp is not running on this machine")
+
+
+@coretemp_only
+def test_core_temp_reads_without_elevation():
+    """The reason to prefer it: nothing to configure and nothing to elevate."""
+    from app.backend.sensors.connectors.coretemp import CoreTempConnector
+
+    probe = CoreTempConnector().probe()
+    assert probe.ok, probe.detail
+    assert probe.sensors
+
+
+@coretemp_only
+def test_core_temp_offers_a_package_reading_above_the_cores():
+    """A gauge labelled CPU should show the hottest core, which is what
+    throttling follows, not core zero and not the average."""
+    from app.backend.sensors.connectors.coretemp import CoreTempConnector
+
+    sensors = CoreTempConnector().probe().sensors
+    by_id = {s.id: s for s in sensors}
+    assert "/coretemp/temperature/max" in by_id
+    cores = [s.value for s in sensors
+             if s.id.startswith("/coretemp/temperature/")
+             and s.id.split("/")[-1].isdigit()]
+    assert by_id["/coretemp/temperature/max"].value == pytest.approx(max(cores), abs=0.6)
+
+
+@coretemp_only
+def test_core_temp_reports_a_plausible_temperature():
+    """A reading that is not plausible is worse than none: it looks right."""
+    from app.backend.sensors.connectors.coretemp import CoreTempConnector
+
+    hottest = next(s for s in CoreTempConnector().probe().sensors
+                   if s.id == "/coretemp/temperature/max")
+    assert 10.0 < hottest.value < 110.0, hottest.value
+    assert hottest.unit == " C"
+
+
+@coretemp_only
+def test_the_package_sensor_is_what_gets_mapped():
+    from app.backend.sensors.connectors import auto_map
+    from app.backend.sensors.connectors.coretemp import CoreTempConnector
+
+    picked = auto_map(CoreTempConnector().probe().sensors)["cpu.temperature"]
+    assert picked["sensor_id"] == "/coretemp/temperature/max"
+
+
+def test_core_temp_not_running_says_what_to_do():
+    from app.backend.sensors.connectors.coretemp import CoreTempConnector
+
+    probe = CoreTempConnector("NoSuchMappingObjectHere").probe()
+    assert not probe.ok
+    assert "not running" in probe.detail.lower()
+
+
+# ------------------------------------------------------------------ hwinfo
+
+@pytest.fixture
+def hwinfo_block():
+    """An HWiNFO-shaped block. Proves the reader matches the published layout;
+    it cannot prove HWiNFO really emits it, since HWiNFO is not installed."""
+    import mmap
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
+    from make_hwinfo_block import build as build_block
+
+    blob = build_block(
+        ["AMD Ryzen 5 3600", "Nuvoton NCT6798D"],
+        [(1, 0, "CPU Package", "C", 58.4), (1, 0, "CPU Core #1", "C", 54.2),
+         (3, 1, "CPU Fan", "RPM", 1114), (1, 1, "Motherboard", "C", 34.0),
+         (7, 0, "Total CPU Usage", "%", 23.8)])
+    tag = "TuringSmartTestHwinfo"
+    m = mmap.mmap(-1, len(blob), tagname=tag)
+    m.write(blob)
+    m.flush()
+    yield tag
+    m.close()
+
+
+def test_hwinfo_readings_are_grouped_by_their_hardware(hwinfo_block):
+    from app.backend.sensors.connectors.hwinfo import HwinfoConnector
+
+    probe = HwinfoConnector(hwinfo_block).probe()
+    assert probe.ok, probe.detail
+    by_name = {s.name: s for s in probe.sensors}
+    assert by_name["CPU Package"].where == "AMD Ryzen 5 3600"
+    assert by_name["CPU Fan"].where == "Nuvoton NCT6798D"
+    assert by_name["CPU Fan"].kind == "Fan"
+    assert by_name["CPU Package"].value == 58.4
+
+
+def test_hwinfo_units_lose_the_degree_sign(hwinfo_block):
+    from app.backend.sensors.connectors.hwinfo import HwinfoConnector
+
+    probe = HwinfoConnector(hwinfo_block).probe()
+    units = {s.name: s.unit for s in probe.sensors}
+    assert units["CPU Package"] == " C"
+    assert units["Total CPU Usage"] == "%"
+
+
+def test_hwinfo_maps_the_package_not_the_motherboard(hwinfo_block):
+    from app.backend.sensors.connectors.hwinfo import HwinfoConnector
+
+    m = auto_map(HwinfoConnector(hwinfo_block).probe().sensors)
+    assert m["cpu.temperature"]["name"] == "CPU Package"
+    assert m["system.temperature"]["name"] == "Motherboard"
+
+
+def test_a_block_with_the_wrong_signature_is_refused():
+    """A wrong layout must fail loudly rather than produce confident nonsense."""
+    import mmap
+
+    from app.backend.sensors.connectors.hwinfo import HwinfoConnector
+
+    tag = "TuringSmartTestBadSig"
+    m = mmap.mmap(-1, 256, tagname=tag)
+    m.write(b"NOPE" + b"\x00" * 252)
+    m.flush()
+    try:
+        probe = HwinfoConnector(tag).probe()
+        assert not probe.ok
+        assert "signature" in probe.detail.lower()
+    finally:
+        m.close()
+
+
+def test_hwinfo_not_running_says_what_to_switch_on():
+    from app.backend.sensors.connectors.hwinfo import HwinfoConnector
+
+    probe = HwinfoConnector("NoSuchHwinfoBlockHere").probe()
+    assert not probe.ok
+    assert "shared memory" in probe.detail.lower()
+
+
+# -------------------------------------------------------- recommendations
+
+def test_recommendations_put_working_connectors_first():
+    from app.backend.sensors.connectors import recommend
+
+    options = recommend()
+    assert {o["kind"] for o in options} == {"coretemp", "hwinfo", "lhm-web", "lhm-wmi"}
+    oks = [o["ok"] for o in options]
+    assert oks == sorted(oks, reverse=True), "a working connector was listed below a dead one"
+
+
+def test_every_recommendation_says_why_it_cannot_be_used():
+    """"Not available" with no reason is not worth showing."""
+    from app.backend.sensors.connectors import recommend
+
+    for option in recommend():
+        assert option["detail"], f"{option['kind']} gave no detail"
+
+
+def test_a_dead_connector_claims_to_fill_nothing():
+    from app.backend.sensors.connectors import recommend
+
+    for option in recommend():
+        if not option["ok"]:
+            assert option["fills"] == []

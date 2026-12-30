@@ -44,6 +44,68 @@ async function showMissing() {
   }
 }
 
+/** What actually works here, probed rather than guessed.
+ *
+ * Probing is the only honest test: a program being installed says nothing about
+ * whether it is running or whether its shared memory is switched on, and a
+ * recommendation made from the installed list would suggest things that then
+ * fail, which is worse than suggesting nothing.
+ */
+async function renderRecommendations(onUse) {
+  const box = $("settings-recommend");
+  box.textContent = "Checking what this machine can read...";
+  let r;
+  try {
+    r = await api.recommend();
+  } catch {
+    box.textContent = "";
+    return;
+  }
+  box.innerHTML = "";
+
+  for (const o of r.options) {
+    const row = document.createElement("div");
+    row.className = o.ok ? "rec ok" : "rec";
+
+    const head = document.createElement("div");
+    head.className = "rec-head";
+    head.innerHTML = `<strong>${o.label}</strong>` +
+      (o.ok ? ` <span class="tag">works now</span>` : ` <span class="dim">not available</span>`);
+    row.appendChild(head);
+
+    const detail = document.createElement("p");
+    detail.className = "hint";
+    detail.textContent = o.detail;
+    row.appendChild(detail);
+
+    if (o.ok) {
+      const fills = document.createElement("p");
+      fills.className = "hint ok";
+      fills.textContent = o.fills.length
+        ? `Would fill: ${o.fills.join(", ")}`
+        : "Reachable, but nothing it reports matches a reading this project uses.";
+      row.appendChild(fills);
+
+      if (o.fills.length) {
+        const use = document.createElement("button");
+        use.textContent = `Use ${o.label}`;
+        use.addEventListener("click", () => onUse(o.kind));
+        row.appendChild(use);
+      }
+    }
+    box.appendChild(row);
+  }
+
+  if (r.installed.length) {
+    const inst = document.createElement("p");
+    inst.className = "hint";
+    inst.innerHTML = "<strong>Already installed here:</strong> " + r.installed
+      .map((i) => `${i.label} - ${i.note}`).join("<br>");
+    box.appendChild(inst);
+  }
+}
+
+
 function renderMapping(suggested) {
   const box = $("conn-mapping");
   box.innerHTML = "";
@@ -114,6 +176,29 @@ function renderMapping(suggested) {
   }
 }
 
+/** Switch to a recommended connector and test it straight away.
+ *
+ * One press rather than three: pick the kind, fill the address, test. The
+ * mapping still has to be confirmed, because that is the step where a wrong
+ * guess becomes a believable wrong number.
+ */
+async function useKind(kind) {
+  $("conn-kind").value = kind;
+  const info = KINDS[kind] || {};
+  $("conn-hint").textContent = info.hint || "";
+  $("conn-url").value = info.default_url || "";
+  showUrlField();
+  await test();
+}
+
+
+/** Hide the address box for connectors that have nothing to address. */
+function showUrlField() {
+  const info = KINDS[$("conn-kind").value] || {};
+  $("conn-url-field").style.display = info.needs ? "" : "none";
+}
+
+
 async function test() {
   const result = $("conn-result");
   result.className = "hint";
@@ -173,6 +258,7 @@ export function initSettings(toast) {
     kindSel.value = existing?.kind || "lhm-web";
     $("conn-url").value = existing?.url || KINDS[kindSel.value]?.default_url || "";
     $("conn-hint").textContent = KINDS[kindSel.value]?.hint || "";
+    showUrlField();
     $("conn-result").textContent = existing
       ? "Saved. Press Test to check it is still reachable."
       : "";
@@ -181,6 +267,7 @@ export function initSettings(toast) {
     setDirty(false);
 
     showMissing();
+    renderRecommendations(useKind);
 
     // Say where a monitor already is, if one is installed. Nothing is launched.
     api.findMonitor().then((m) => {
@@ -196,6 +283,7 @@ export function initSettings(toast) {
     const info = KINDS[$("conn-kind").value] || {};
     $("conn-hint").textContent = info.hint || "";
     if (info.default_url) $("conn-url").value = info.default_url;
+    showUrlField();
     $("conn-result").textContent = "";
     $("conn-mapping").innerHTML = "";
     setDirty(false);

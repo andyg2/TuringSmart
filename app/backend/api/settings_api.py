@@ -86,6 +86,78 @@ def test_connector(body: TestBody) -> dict:
     return out
 
 
+@router.get("/recommend")
+def recommend() -> dict:
+    """Which connectors work on this machine right now, and what is installed.
+
+    Probed rather than inferred. A program being installed says nothing about
+    whether it is running or whether its shared memory is switched on, so a
+    recommendation made from the installed list would suggest things that then
+    fail, which is worse than suggesting nothing.
+    """
+    return {"options": C.recommend(), "installed": _installed_monitors()}
+
+
+# Known monitors, with what to do once one is found. Listed so the page can say
+# something useful about a program that is installed but not currently usable.
+MONITORS = [
+    {"match": "core temp", "kind": "coretemp", "label": "Core Temp",
+     "note": "Start it and this works at once: nothing to configure, no port "
+             "to open, and nothing needs elevating."},
+    {"match": "hwinfo", "kind": "hwinfo", "label": "HWiNFO",
+     "note": "Turn on Shared Memory Support in Settings, Main Settings."},
+    {"match": "libre hardware", "kind": "lhm-web", "label": "LibreHardwareMonitor",
+     "note": "Turn on Options, Remote web server, Run."},
+    {"match": "open hardware", "kind": "lhm-web", "label": "OpenHardwareMonitor",
+     "note": "Turn on Options, Remote web server, Run."},
+]
+
+
+def _installed_monitors() -> list[dict]:
+    """Monitors this machine has, from the uninstall registry.
+
+    Reported so the page can say "you already have this, here is what to switch
+    on" rather than leaving someone to go and install something twice.
+    """
+    import sys
+
+    if sys.platform != "win32":
+        return []
+    try:
+        import winreg
+    except ImportError:
+        return []
+
+    roots = [
+        (winreg.HKEY_LOCAL_MACHINE,
+         r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_LOCAL_MACHINE,
+         r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+        (winreg.HKEY_CURRENT_USER,
+         r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+    ]
+    names: set[str] = set()
+    for hive, subkey in roots:
+        try:
+            with winreg.OpenKey(hive, subkey) as key:
+                for i in range(winreg.QueryInfoKey(key)[0]):
+                    try:
+                        with winreg.OpenKey(key, winreg.EnumKey(key, i)) as entry:
+                            names.add(str(winreg.QueryValueEx(entry, "DisplayName")[0]))
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+
+    out = []
+    for monitor in MONITORS:
+        hit = next((n for n in names if monitor["match"] in n.lower()), None)
+        if hit:
+            out.append({**{k: v for k, v in monitor.items() if k != "match"},
+                        "installed_as": hit})
+    return out
+
+
 @router.get("/monitor")
 def find_monitor() -> dict:
     """Look in the usual places for an installed hardware monitor.

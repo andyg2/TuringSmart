@@ -515,6 +515,30 @@ Settings travel into an exe at build time, so an exported panel keeps its readin
 can read and where its settings came from, so "why is this gauge zero" is answerable on a machine
 with no Python.
 
+### What can actually read a CPU temperature
+
+The settings page opens by probing, not guessing, and lists every option with the reason it cannot
+be used. Probing is the only honest test: a program being installed says nothing about whether it
+is running or whether its shared memory is switched on.
+
+| | Asks of the user | Verified |
+|---|---|---|
+| **Core Temp** (shared memory) | that it is running | yes, on this machine |
+| **HWiNFO** (shared memory) | Shared Memory Support on | layout only, not a live install |
+| **LibreHardwareMonitor** (web) | web server on | against a captured fixture |
+| **LibreHardwareMonitor** (WMI) | the `wmi` package | not reachable here |
+| **Any JSON over HTTP** | an address | yes |
+
+Core Temp is the one to reach for on Windows and the page says so: it needs no port, no package,
+no configuration and no elevation from us. Measured against real load here: 37.3 C idle, 53.3 C
+under six-way load, 39.6 C cooled.
+
+Two dead ends, so they are not tried again. The ACPI thermal zones
+(`Win32_PerfFormattedData_Counters_ThermalZoneInformation`) read without elevation and look like
+the answer, but on this board all three sit at exactly 290 K through 22 seconds of full load;
+`MSAcpi_ThermalZoneTemperature` is the same source, so elevation gains nothing. And psutil has no
+temperature support on Windows at all.
+
 **Tested against a captured `data.json` shape served by a stand-in, not against a live
 LibreHardwareMonitor**, which is not installed here. The shape, the locale-comma values and the
 recursive tree are taken from the documented format; the first real install may still turn up

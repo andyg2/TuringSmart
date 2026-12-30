@@ -200,3 +200,39 @@ def test_the_editor_reports_a_filled_reading_as_available(monitor):
     assert "cpu.temperature" not in got["unavailable"]
     entry = next(e for e in got["paths"] if e["path"] == "cpu.temperature")
     assert entry["live"] == 58.4
+
+
+# -------------------------------------------------- recommending a connector
+
+def test_the_recommend_endpoint_reports_options_and_what_is_installed():
+    got = client.get("/api/settings/recommend").json()
+    assert {o["kind"] for o in got["options"]} >= {"coretemp", "hwinfo", "lhm-web"}
+    assert isinstance(got["installed"], list)
+    for entry in got["installed"]:
+        assert entry["note"], "an installed monitor was listed with no advice"
+        assert entry["kind"] in ("coretemp", "hwinfo", "lhm-web")
+
+
+def test_recommending_does_not_save_anything():
+    """It runs when the page opens. Writing settings then would be a surprise."""
+    client.get("/api/settings/recommend")
+    assert store.load()["connectors"] == []
+
+
+def test_the_recommendation_sweep_is_not_slow_enough_to_look_broken():
+    """The page waits on this, and nothing being there is the common answer.
+    Windows tries ::1 before 127.0.0.1, so one refused local connection took
+    four seconds at the normal allowance, with the four probed one at a time.
+    """
+    import time
+
+    t0 = time.perf_counter()
+    client.get("/api/settings/recommend")
+    assert time.perf_counter() - t0 < 3.0, "the sweep took long enough to look stuck"
+
+
+def test_a_core_temp_connector_needs_no_address():
+    """Nothing to type in: the settings page hides the address box for it."""
+    got = client.get("/api/settings").json()
+    assert got["kinds"]["coretemp"]["needs"] == ""
+    assert got["kinds"]["lhm-web"]["needs"] == "url"

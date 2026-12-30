@@ -756,3 +756,11 @@ kbd {
 .hint { font-size: 11px; color: var(--dim); margin: 4px 0 0; line-height: 1.5; }
 .hint.ok { color: var(--ok); }
 .hint.warn { color: var(--accent); }
+.recommend { display: flex; flex-direction: column; gap: 8px; }
+.rec { padding: 9px 11px; border-radius: var(--radius); background: var(--sunken);
+  border-left: 3px solid var(--line); }
+.rec.ok { border-left-color: var(--ok); }
+.rec-head { font-size: 12px; }
+.rec button { margin-top: 7px; }
+.tag { font-size: 10px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--ok); border: 1px solid var(--ok); border-radius: 3px; padding: 1px 5px; }
