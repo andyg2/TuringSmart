@@ -60,11 +60,46 @@ A full-frame push is just the degenerate case where the rectangle is the whole s
 Other hardware revisions differ; rev C has a compressed BGRA path. The driver layer therefore
 exposes a single `blit(rect, pixels)` and each revision implements it as it must.
 
-**Bandwidth is unresolved.** The port opens at `115200` with RTS/CTS. If that rate is real, a full
-frame takes about 27 seconds and is unusable. If the baud setting is ignored, as is common on USB
-CDC ports, real throughput may be far higher. This needs measuring on the physical device at M6.
-Dirty-rect transmission is correct either way; the uncertainty only affects how aggressive we can
-be.
+**Bandwidth is measured, on the actual device** (2026-12-30, COM3, `tools/bench_device.py`):
+
+| Measurement | Value |
+|-------------|-------|
+| Throughput | **250 KB/s** (256,000 bytes/s, 2.05 Mbit/s), perfectly linear with byte count |
+| Nominal `115200` baud | **Ignored.** Real rate is 22x it, as expected for USB CDC |
+| Serial chunk size | **Irrelevant.** 512 bytes to 307,200 bytes all give 250.0 KB/s. Upstream's `width * 8` chunking is arbitrary |
+| Fixed cost per blit | **~0.1 ms** |
+| Full 320x480 frame | **1,202 ms**, i.e. 0.83 fps |
+
+So full-frame repaint is not viable: one frame per second would consume 120% of the link.
+
+**Cost model.** `milliseconds = bytes / 256 + 0.1 * number_of_blits`. Both terms matter; the
+second one is easy to overlook and bites at high blit counts.
+
+**Strategy comparison** on a realistic tick where 5 of 8 readouts changed and a gauge moved,
+730 pixels actually different, 0.48% of the panel (`tools/bench_strategies.py`):
+
+| Strategy | Blits | Bytes | Time | vs full frame |
+|----------|-------|-------|------|---------------|
+| Full frame | 1 | 307,200 | 1,202 ms | 1.0x |
+| Per-widget boxes (upstream's model) | 9 | 129,522 | 508 ms | 2.4x |
+| Dirty tiles, 16px | 20 | 10,240 | 41.4 ms | 29x |
+| Dirty tiles, 8px | 45 | 5,760 | 26.6 ms | 45x |
+| **Dirty tiles, 4px** | **95** | **3,040** | **21.6 ms** | **56x** |
+| Dirty tiles, 2px | 268 | 2,144 | 43.8 ms | 27x |
+| Row runs | 5 | 6,278 | 25.4 ms | 47x |
+| Theoretical floor | - | 1,460 | 5.7 ms | 211x |
+
+**Use 4px tiles.** Note 2px sends fewer bytes than 4px yet takes twice as long: past roughly 100
+blits the per-blit cost dominates and finer granularity becomes counterproductive. This is the
+trap in this design, and it is why the cost model above has two terms.
+
+**Merge rule.** Coalescing two dirty rectangles into one saves 0.1 ms of blit overhead and costs
+the wasted bytes in between. At 256 bytes per millisecond, merging pays whenever it adds fewer
+than about **26 bytes, i.e. 13 pixels**, of untouched area. Implement merging against that
+threshold rather than a fixed heuristic.
+
+**Headroom.** At 21.6 ms per typical update the link supports roughly 46 updates per second. A
+1 Hz panel uses about 2% of it, so there is ample room for smooth gauge animation later.
 
 The design is therefore:
 
