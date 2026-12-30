@@ -62,3 +62,35 @@ def test_every_local_import_resolves():
             if not (path.parent / spec).is_file():
                 bad.append(f"{path.name} imports {spec}, which does not exist")
     assert not bad, bad
+
+
+# ------------------------------------------------- the launch scripts
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_the_launch_scripts_use_windows_line_endings():
+    """A .cmd with bare LF endings fails in ways that are hard to read.
+
+    cmd.exe keeps the stray CR as part of the token, so a label or a path
+    silently becomes something else.
+    """
+    for name in ("editor.cmd", "editor-stop.cmd"):
+        data = (ROOT / name).read_bytes()
+        bare = data.count(b"\n") - data.count(b"\r\n")
+        assert bare == 0, f"{name} has {bare} bare LF line endings"
+
+
+def test_the_stop_script_does_not_kill_every_python():
+    """Killing python.exe by name would take out an exported app or a build."""
+    text = (ROOT / "editor-stop.cmd").read_text(encoding="utf-8")
+    assert "app.backend.main" in text, \
+        "the stop script must match the editor's command line, not just python.exe"
+    assert "taskkill" not in text.lower(), \
+        "taskkill /im python.exe would stop unrelated processes"
+
+
+def test_the_start_script_names_the_port_the_editor_serves_on():
+    text = (ROOT / "editor.cmd").read_text(encoding="utf-8")
+    assert "8765" in text
+    assert "app.backend.main:app" in text

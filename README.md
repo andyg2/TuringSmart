@@ -12,9 +12,46 @@ design in browser  ->  save theme  ->  Export  ->  MyTheme.exe  ->  double-click
 
 ## Status
 
-Early. The repository is scaffolded with its assets and format contract in place; the application
-itself is not built yet. See `docs/handoff.md` for current state and `docs/app_spec.md` for the
-full specification.
+Working. The editor runs, panels render pixel-exact against the device, and the export button
+produces a standalone exe that needs nothing installed. See `docs/handoff.md` for current state
+and `docs/app_spec.md` for the full specification.
+
+## Running the editor
+
+```
+editor.cmd          start it, and open it in a browser
+editor-stop.cmd     stop it
+```
+
+Closing the editor's own console window stops it too. It serves on
+<http://127.0.0.1:8765>.
+
+First time, or after pulling:
+
+```
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+### Running an exported app at the same time
+
+Only one process can open the COM port, so an app and the editor cannot both hold it. They do not
+have to: **while the editor is running it owns the port**, and an exported app sends its frames
+through the editor, which puts them on the panel. Close the editor and the app takes the panel
+itself, within about a second. Open it again and the app hands it back, also within about a second.
+
+Nothing needs configuring for that. To test it, start an app and then use `editor.cmd` and
+`editor-stop.cmd` while watching the screen.
+
+The app's own flags, if you want to override the behaviour:
+
+| | |
+|---|---|
+| `--editor URL` | route through an editor somewhere other than the default |
+| `--direct` | take the port first, using the editor only if the port is held |
+| `--no-editor` | never route through an editor |
+
+`editor` and `direct` can also go in `TuringSmart.ini` beside the exe.
 
 ## Why
 
