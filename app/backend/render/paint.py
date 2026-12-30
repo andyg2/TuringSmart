@@ -57,6 +57,25 @@ def font(rel_path: str, size: float) -> skia.Font:
     return f
 
 
+# Fonts a diagnostic can fall back on, best first. Skia's own default typeface
+# is deprecated upstream and warns, so prefer something that actually ships.
+_FALLBACKS = ("roboto/Roboto-Regular.ttf", "roboto-mono/RobotoMono-Regular.ttf",
+              "jetbrains-mono/JetBrainsMono-Regular.ttf")
+
+
+@functools.lru_cache(maxsize=8)
+def fallback_font(size: float) -> skia.Font:
+    """A font for messages drawn by the renderer itself, needing no panel asset.
+
+    Used for the placeholder that stands in for a missing picture, which has to
+    work even when the panel names no font at all.
+    """
+    for rel in _FALLBACKS:
+        if (FONT_DIR / rel).exists():
+            return font(rel, size)
+    return skia.Font(None, size)      # last resort; warns, but still draws
+
+
 def _shader(fill: GradientFill, rect: skia.Rect) -> skia.Shader:
     colors = [color(s.color) for s in fill.stops]
     positions = [s.at for s in fill.stops]

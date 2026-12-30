@@ -6,6 +6,12 @@
  *  The backend still validates everything, so a bad value surfaces as an error
  *  on the stage rather than silently corrupting a panel. */
 import { state, mutate, selectedLayer } from "./store.js";
+import { api } from "./api.js";
+import { pickImage } from "./library.js";
+import {
+  initControls, colourField, sensorField, fontField, anchorGrid, angleDial,
+  gradientBar, helpIcon, HELP, presetRow, IMAGE_LOOKS, TEXT_EFFECTS,
+} from "./controls.js";
 
 const host = document.getElementById("props");
 const title = document.getElementById("props-title");
@@ -16,6 +22,7 @@ let onChange = () => {};
 
 export function init({ sensors, fonts, change }) {
   SENSORS = sensors; FONTS = fonts; onChange = change;
+  initControls({ sensors, fonts, commit, preview: onChange });
 }
 
 // ------------------------------------------------------------ path helpers
@@ -34,6 +41,12 @@ function commit(path, value) {
   onChange();
 }
 
+/** For panel-wide settings, which belong to the document rather than a layer. */
+function commitPanel(path, value) {
+  mutate((p) => set(p, path, value));
+  onChange();
+}
+
 // ------------------------------------------------------------ control atoms
 function field(labelText, ...controls) {
   const d = document.createElement("div");
@@ -41,6 +54,8 @@ function field(labelText, ...controls) {
   if (labelText) {
     const l = document.createElement("label");
     l.textContent = labelText;
+    const help = helpIcon(HELP[labelText]);
+    if (help) l.appendChild(help);
     d.appendChild(l);
   }
   if (controls.length > 1) {
@@ -61,6 +76,13 @@ function groupTitle(t) {
   return d;
 }
 
+function hint(t) {
+  const d = document.createElement("p");
+  d.className = "prop-hint";
+  d.textContent = t;
+  return d;
+}
+
 function num(obj, path, { step = 1, min, max, placeholder } = {}) {
   const i = document.createElement("input");
   i.type = "number"; i.step = step;
@@ -74,11 +96,11 @@ function num(obj, path, { step = 1, min, max, placeholder } = {}) {
   return i;
 }
 
-function text(obj, path, placeholder = "") {
+function text(obj, path, placeholder = "", { commit: put = commit } = {}) {
   const i = document.createElement("input");
   i.type = "text"; i.placeholder = placeholder;
   i.value = get(obj, path) ?? "";
-  i.addEventListener("change", () => commit(path, i.value === "" ? undefined : i.value));
+  i.addEventListener("change", () => put(path, i.value === "" ? undefined : i.value));
   return i;
 }
 
@@ -97,40 +119,125 @@ function select(obj, path, options, { allowEmpty = false } = {}) {
   return s;
 }
 
-function bool(obj, path, labelText) {
+function bool(obj, path, labelText, { commit: put = commit } = {}) {
   const w = document.createElement("label");
   w.className = "checkbox";
   const i = document.createElement("input");
   i.type = "checkbox";
   i.checked = get(obj, path) !== false;
-  i.addEventListener("change", () => commit(path, i.checked));
+  i.addEventListener("change", () => put(path, i.checked));
   w.appendChild(i);
   w.appendChild(document.createTextNode(labelText));
   return w;
 }
 
-/** Hex colour with alpha. A plain text box plus a live swatch beats a native
- *  colour picker here, because the format supports #rrggbbaa and pickers do not. */
-function colour(obj, path, { optional = false } = {}) {
+/** Hex colour with alpha, through the picker. */
+function colour(obj, path, { optional = false, commit: put = commit } = {}) {
+  return colourField(get(obj, path), {
+    optional,
+    onCommit: (hx) => put(path, hx),
+  });
+}
+
+/** A slider with a live readout and a reset. Sliders suit the darkroom
+ *  controls because the useful move is "a bit more" rather than an exact
+ *  number, but the readout keeps the value reproducible in the YAML. */
+function slider(obj, path, { min = 0, max = 2, step = 0.01, fallback = 1 } = {}) {
   const wrap = document.createElement("div");
-  wrap.className = "swatch-row";
-  const sw = document.createElement("div");
-  sw.className = "swatch";
-  const inner = document.createElement("i");
-  sw.appendChild(inner);
+  wrap.className = "slider-row";
   const i = document.createElement("input");
-  i.type = "text"; i.placeholder = optional ? "(none)" : "#rrggbbaa";
-  i.value = get(obj, path) ?? "";
-  const paint = () => { inner.style.background = i.value || "transparent"; };
+  i.type = "range";
+  i.min = min; i.max = max; i.step = step;
+  const current = get(obj, path);
+  i.value = current ?? fallback;
+  const out = document.createElement("output");
+  const paint = () => { out.textContent = Number(i.value).toFixed(step < 0.1 ? 2 : 1); };
   paint();
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.className = "mini";
+  reset.textContent = "reset";
+  reset.title = `Back to ${fallback}`;
+  // Input repaints the number as you drag; only change commits, so one drag is
+  // one undo step and one re-render rather than a hundred.
   i.addEventListener("input", paint);
-  i.addEventListener("change", () => commit(path, i.value === "" ? undefined : i.value));
-  wrap.append(sw, i);
+  i.addEventListener("change", () => commit(path, Number(i.value)));
+  reset.addEventListener("click", () => { i.value = fallback; paint(); commit(path, fallback); });
+  wrap.append(i, out, reset);
+  return wrap;
+}
+
+/** Drag a dot over a thumbnail to say which part of the picture to keep.
+ *  Typing two numbers for this is possible but nobody can predict the result;
+ *  seeing the photo while you drag is the whole point. */
+function focusPad(L) {
+  const wrap = document.createElement("div");
+  wrap.className = "focus-pad";
+  const pic = document.createElement("img");
+  const src = L.source || "";
+  if (src.startsWith("library/")) pic.src = api.imageUrl(src.slice("library/".length));
+  pic.alt = "";
+  const dot = document.createElement("i");
+  const place = () => {
+    const [fx, fy] = L.focus || [0.5, 0.5];
+    dot.style.left = `${fx * 100}%`;
+    dot.style.top = `${fy * 100}%`;
+  };
+  place();
+
+  let dragging = false;
+  const move = (ev) => {
+    const r = wrap.getBoundingClientRect();
+    const fx = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+    const fy = Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
+    dot.style.left = `${fx * 100}%`;
+    dot.style.top = `${fy * 100}%`;
+    return [Number(fx.toFixed(3)), Number(fy.toFixed(3))];
+  };
+  wrap.addEventListener("pointerdown", (ev) => {
+    dragging = true;
+    wrap.setPointerCapture(ev.pointerId);
+    move(ev);
+  });
+  wrap.addEventListener("pointermove", (ev) => { if (dragging) move(ev); });
+  wrap.addEventListener("pointerup", (ev) => {
+    if (!dragging) return;
+    dragging = false;
+    commit("focus", move(ev));
+  });
+
+  if (!pic.src) {
+    const note = document.createElement("span");
+    note.className = "focus-note";
+    note.textContent = "preview needs a library picture";
+    wrap.appendChild(note);
+  } else {
+    wrap.appendChild(pic);
+  }
+  wrap.appendChild(dot);
+  return wrap;
+}
+
+function sourcePicker(L) {
+  const wrap = document.createElement("div");
+  wrap.className = "row";
+  const box = text(L, "source", "library/photo.jpg or a folder");
+  const browse = document.createElement("button");
+  browse.type = "button";
+  browse.className = "mini";
+  browse.textContent = "browse";
+  browse.addEventListener("click", async () => {
+    const chosen = await pickImage();
+    if (!chosen) return;
+    box.value = chosen.source;
+    commit("source", chosen.source);
+  });
+  wrap.append(box, browse);
   return wrap;
 }
 
 /** A fill is either a colour string or a gradient object. */
-function fillEditor(obj, path, { optional = false } = {}) {
+function fillEditor(obj, path, { optional = false, commit: put = commit } = {}) {
   const wrap = document.createElement("div");
   const cur = get(obj, path);
   const kind = cur == null ? "none" : (typeof cur === "string" ? "solid" : cur.type);
@@ -145,83 +252,72 @@ function fillEditor(obj, path, { optional = false } = {}) {
   kindSel.value = kind;
   kindSel.addEventListener("change", () => {
     const k = kindSel.value;
-    if (k === "none") commit(path, undefined);
-    else if (k === "solid") commit(path, typeof cur === "string" ? cur : "#ff8c00");
+    if (k === "none") put(path, undefined);
+    else if (k === "solid") put(path, typeof cur === "string" ? cur : "#ff8c00");
     else {
       const stops = (cur && cur.stops) || [{ at: 0, color: "#ff5a00" }, { at: 1, color: "#ffc828" }];
-      commit(path, { type: k, stops, ...(k === "linear" ? { angle: cur?.angle ?? 0 } : {}) });
+      put(path, { type: k, stops, ...(k === "linear" ? { angle: cur?.angle ?? 0 } : {}) });
     }
   });
   wrap.appendChild(kindSel);
 
   if (kind === "solid") {
-    const c = colour(obj, path);
+    const c = colour(obj, path, { commit: put });
     c.style.marginTop = "6px";
     wrap.appendChild(c);
   } else if (kind !== "none") {
-    const stops = cur.stops || [];
+    const stops = JSON.parse(JSON.stringify(cur.stops || []));
     const box = document.createElement("div");
     box.style.marginTop = "6px";
-    stops.forEach((st, idx) => {
-      const row = document.createElement("div");
-      row.className = "stop";
-      row.appendChild(num(obj, `${path}.stops.${idx}.at`, { step: 0.05, min: 0, max: 1 }));
-      row.appendChild(colour(obj, `${path}.stops.${idx}.color`));
-      if (stops.length > 2) {
-        const del = document.createElement("button");
-        del.textContent = "\u2715";
-        del.title = "remove stop";
-        del.addEventListener("click", () => {
-          const next = stops.filter((_, k) => k !== idx);
-          commit(`${path}.stops`, next);
-        });
-        row.appendChild(del);
-      }
-      box.appendChild(row);
-    });
-    const add = document.createElement("button");
-    add.textContent = "+ stop";
-    add.addEventListener("click", () =>
-      commit(`${path}.stops`, [...stops, { at: 1, color: "#ffffff" }]));
-    box.appendChild(add);
-    if (kind === "linear") box.appendChild(field("angle", num(obj, `${path}.angle`, { step: 5 })));
+    box.appendChild(gradientBar(stops, {
+      onCommit: (next) => put(`${path}.stops`,
+        [...next].sort((a, b) => a.at - b.at)),
+    }));
+    if (kind === "linear") {
+      box.appendChild(field("angle",
+        angleDial(cur.angle ?? 0, null, (deg) => put(`${path}.angle`, deg))));
+    }
+    box.appendChild(gradientPresets(path, put));
     wrap.appendChild(box);
   }
   return wrap;
 }
 
-function bindPicker(obj, path) {
-  const s = document.createElement("select");
-  const blank = document.createElement("option");
-  blank.value = ""; blank.textContent = "(static)";
-  s.appendChild(blank);
-  for (const p of SENSORS) {
-    const o = document.createElement("option");
-    o.value = p.path;
-    o.textContent = p.has_history ? `${p.path}  ~` : p.path;
-    s.appendChild(o);
+/** Ready-made gradients. Nobody wants to invent a four-stop ramp from nothing;
+ *  starting from one that already works and nudging it is far quicker. */
+const GRADIENTS = {
+  ember:    [{ at: 0, color: "#ff5a00" }, { at: 1, color: "#ffc828" }],
+  ice:      [{ at: 0, color: "#0ea5e9" }, { at: 1, color: "#a5f3fc" }],
+  lime:     [{ at: 0, color: "#15803d" }, { at: 1, color: "#86efac" }],
+  grape:    [{ at: 0, color: "#6d28d9" }, { at: 1, color: "#f0abfc" }],
+  heat:     [{ at: 0, color: "#22c55e" }, { at: 0.6, color: "#fbbf24" }, { at: 1, color: "#ef4444" }],
+  steel:    [{ at: 0, color: "#1e293b" }, { at: 1, color: "#94a3b8" }],
+  "fade out": [{ at: 0, color: "#ff8c00" }, { at: 1, color: "#ff8c0000" }],
+};
+
+function gradientPresets(path, put = commit) {
+  const row = document.createElement("div");
+  row.className = "preset-row";
+  for (const [name, stops] of Object.entries(GRADIENTS)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "preset-chip";
+    b.title = name;
+    b.style.background =
+      `linear-gradient(to right, ${stops.map((s) => `${s.color} ${s.at * 100}%`).join(", ")})`;
+    b.addEventListener("click", () =>
+      put(`${path}.stops`, JSON.parse(JSON.stringify(stops))));
+    row.appendChild(b);
   }
-  s.value = get(obj, path) ?? "";
-  s.addEventListener("change", () => commit(path, s.value === "" ? undefined : s.value));
-  return s;
+  return row;
+}
+
+function bindPicker(obj, path) {
+  return sensorField(get(obj, path) ?? "", (v) => commit(path, v));
 }
 
 function fontPicker(obj, path) {
-  const s = document.createElement("select");
-  for (const fam of FONTS) {
-    const g = document.createElement("optgroup");
-    g.label = fam.family;
-    for (const p of fam.paths) {
-      const o = document.createElement("option");
-      o.value = p;
-      o.textContent = p.split("/")[1].replace(/\.(ttf|otf)$/i, "");
-      g.appendChild(o);
-    }
-    s.appendChild(g);
-  }
-  s.value = get(obj, path) ?? "";
-  s.addEventListener("change", () => commit(path, s.value));
-  return s;
+  return fontField(get(obj, path) ?? "", (v) => commit(path, v));
 }
 
 const ANCHORS = ["top-left", "top", "top-right", "left", "center", "right",
@@ -280,7 +376,7 @@ function common(L, out) {
     out.push(field("centre x / y", num(L, "at.x"), num(L, "at.y")));
   } else {
     out.push(field("x / y", num(L, "at.x"), num(L, "at.y")));
-    out.push(field("anchor", select(L, "at.anchor", ANCHORS)));
+    out.push(field("anchor", anchorGrid(L.at?.anchor, (v) => commit("at.anchor", v))));
   }
   if (L.size && typeof L.size === "object") {
     out.push(field("width / height",
@@ -303,10 +399,46 @@ const FORMS = {
     out.push(field("shadow", shadowEditor(L, "shadow")));
   },
   image(L, out) {
-    out.push(groupTitle("image"));
-    out.push(field("source", text(L, "source", "file in examples/")));
+    out.push(groupTitle("picture"));
+    out.push(field("source", sourcePicker(L)));
     out.push(field("fit", select(L, "fit", ["cover", "contain", "stretch", "none"])));
+    if (L.fit === "cover") {
+      out.push(field("keep this part", focusPad(L)));
+    }
+    if (L.fit === "contain") {
+      out.push(field("letterbox", fillEditor(L, "background", { optional: true })));
+    }
     out.push(field("corner radius", num(L, "radius", { min: 0 })));
+
+    out.push(groupTitle("slideshow"));
+    out.push(hint("Point source at a folder to cycle through it. 0 seconds holds one picture."));
+    out.push(field("seconds each", num(L, "interval", { min: 0, step: 1, placeholder: "0" })));
+    if ((L.interval || 0) > 0) {
+      out.push(field("order", select(L, "order", ["sequential", "shuffle"])));
+    }
+
+    out.push(groupTitle("look"));
+    out.push(presetRow(IMAGE_LOOKS, (v) => {
+      // One undo step for the whole look, not one per slider.
+      mutate((p) => {
+        const live = p.layers.find((x) => x.id === state.selected);
+        if (!live) return;
+        live.adjust = { ...live.adjust, ...v };
+        if (v.tint === null) delete live.adjust.tint;
+      });
+      onChange();
+    }, { title: "Picture look" }));
+    out.push(hint("A starting point. Every one of these is just the sliders below."));
+
+    out.push(groupTitle("adjust"));
+    out.push(field("blur", slider(L, "adjust.blur",
+      { min: 0, max: 60, step: 0.5, fallback: 0 })));
+    out.push(field("brightness", slider(L, "adjust.brightness", { min: 0, max: 2 })));
+    out.push(field("contrast", slider(L, "adjust.contrast", { min: 0, max: 2 })));
+    out.push(field("saturation", slider(L, "adjust.saturation", { min: 0, max: 2 })));
+    out.push(field("vignette", slider(L, "adjust.vignette",
+      { min: 0, max: 1, step: 0.01, fallback: 0 })));
+    out.push(field("tint", colour(L, "adjust.tint", { optional: true })));
   },
   text(L, out) {
     out.push(groupTitle("content"));
@@ -317,6 +449,9 @@ const FORMS = {
     out.push(field("font", fontPicker(L, "font")));
     out.push(field("size", num(L, "size", { min: 1 })));
     out.push(field("fill", fillEditor(L, "fill")));
+    out.push(groupTitle("effect"));
+    out.push(presetRow(TEXT_EFFECTS, (v) => commit("shadow", v.shadow),
+                       { title: "Text effect" }));
     out.push(field("shadow", shadowEditor(L, "shadow")));
   },
   bar(L, out) {
@@ -373,12 +508,42 @@ const FORMS = {
   },
 };
 
+/** Panel-wide settings. Shown when nothing is selected, because "nothing
+ *  selected" previously meant an empty panel of wasted space, and the canvas
+ *  background and dither had nowhere to live at all. */
+function panelForm(P, out) {
+  out.push(groupTitle("canvas"));
+  out.push(field("background", fillEditor(P, "canvas.background",
+    { optional: true, commit: commitPanel })));
+  out.push(field("dither", bool(P, "canvas.dither", "smooth colour banding",
+    { commit: commitPanel })));
+  out.push(hint("The screen shows 16-bit colour. Dithering hides the steps that "
+    + "appear in gradients and glows. It does nothing for photographs, so a "
+    + "picture frame is better with it off."));
+
+  out.push(groupTitle("about this panel"));
+  out.push(field("name", text(P, "meta.name", "Untitled", { commit: commitPanel })));
+  out.push(field("author", text(P, "meta.author", "", { commit: commitPanel })));
+  out.push(field("description", text(P, "meta.description", "", { commit: commitPanel })));
+
+  const counts = {};
+  for (const l of P.layers || []) counts[l.type] = (counts[l.type] || 0) + 1;
+  const summary = Object.entries(counts).map(([k, n]) => `${n} ${k}`).join(", ");
+  out.push(hint(`${(P.layers || []).length} layers: ${summary || "none yet"}.`));
+}
+
 export function render() {
   const L = selectedLayer();
   host.innerHTML = "";
   if (!L) {
-    title.textContent = "Properties";
-    host.innerHTML = '<div class="empty">Select a layer to edit it.</div>';
+    title.textContent = "Panel";
+    if (!state.panel) {
+      host.innerHTML = '<div class="empty">Open or create a panel.</div>';
+      return;
+    }
+    const out = [];
+    panelForm(state.panel, out);
+    out.forEach((el) => host.appendChild(el));
     return;
   }
   title.textContent = `${L.id} \u00b7 ${L.type}`;

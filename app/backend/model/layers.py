@@ -53,6 +53,36 @@ class RectLayer(LayerBase):
     shadow: Optional[Shadow] = None
 
 
+class Adjust(Base):
+    """Darkroom controls for an image layer.
+
+    Applied after fitting, so blur and vignette are in output pixels and do not
+    change when the source photo is swapped for one of a different size.
+    """
+
+    blur: float = Field(default=0.0, ge=0.0, le=200.0,
+                        description="gaussian blur radius in pixels")
+    brightness: float = Field(default=1.0, ge=0.0, le=3.0)
+    contrast: float = Field(default=1.0, ge=0.0, le=3.0)
+    saturation: float = Field(default=1.0, ge=0.0, le=3.0,
+                              description="0 is greyscale")
+    vignette: float = Field(default=0.0, ge=0.0, le=1.0,
+                            description="darkening toward the corners")
+    tint: Optional[Color] = Field(
+        default=None,
+        description="colour laid over the image; use an alpha such as #0b1020aa")
+
+    def is_identity(self) -> bool:
+        """True when nothing would change, so the work can be skipped."""
+        return (self.blur == 0 and self.brightness == 1 and self.contrast == 1
+                and self.saturation == 1 and self.vignette == 0 and self.tint is None)
+
+    def key(self) -> tuple:
+        """Hashable form, for the render cache."""
+        return (self.blur, self.brightness, self.contrast, self.saturation,
+                self.vignette, self.tint)
+
+
 class ImageLayer(LayerBase):
     """A picture, or a slideshow of them.
 
@@ -76,6 +106,7 @@ class ImageLayer(LayerBase):
                     "(0.5, 0.3) keeps faces in frame on a portrait panel.")
     background: OptionalFill = Field(
         default=None, description="fills the letterbox when fit is contain")
+    adjust: Adjust = Field(default_factory=Adjust)
 
     @field_validator("focus")
     @classmethod

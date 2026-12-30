@@ -4,6 +4,8 @@ import { state, subscribe, setPanel, mutate, undo, redo, selectedLayer, select }
 import * as canvas from "./canvas.js";
 import * as layers from "./layers.js";
 import * as props from "./props.js";
+import { initLibrary } from "./library.js";
+import { initGallery, pickExample } from "./gallery.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -32,6 +34,18 @@ async function boot() {
     sensors: sensors.paths,
     fonts: fonts.families,
     change: () => canvas.requestRender(),
+  });
+
+  initLibrary();
+  initGallery();
+  $("gallery").addEventListener("click", async () => {
+    const chosen = await pickExample();
+    if (!chosen) return;
+    setPanel(chosen.panel, chosen.name);
+    // The name box is written imperatively, not driven by state, so it has to
+    // be set here too or the next Save would overwrite whatever was open.
+    $("panel-name").value = chosen.name;
+    toast(`started from ${chosen.name}`, "ok");
   });
 
   buildAddMenu();
@@ -84,8 +98,14 @@ async function refreshPanelList() {
       o.value = `panel:${n}`; o.textContent = n; g.appendChild(o); });
   }
   const g2 = document.createElement("optgroup"); g2.label = "Examples"; sel.appendChild(g2);
-  examples.examples.forEach((n) => { const o = document.createElement("option");
-    o.value = `example:${n}`; o.textContent = n.replace(".panel.yaml", ""); g2.appendChild(o); });
+  // The examples endpoint describes each panel now, rather than naming a file.
+  examples.examples.forEach((ex) => {
+    const o = document.createElement("option");
+    o.value = `example:${ex.file}`;
+    o.textContent = ex.name || ex.file.replace(".panel.yaml", "");
+    o.title = (ex.description || "").replace(/\s+/g, " ").trim();
+    g2.appendChild(o);
+  });
 }
 
 function buildAddMenu() {

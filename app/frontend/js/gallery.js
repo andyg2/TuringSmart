@@ -1,0 +1,90 @@
+/** Starting points, shown as panels rather than as filenames.
+ *
+ *  A list of yaml names tells you nothing about what a panel looks like, and
+ *  the fastest way to learn what this editor can do is to open something that
+ *  already works and take it apart. */
+import { api } from "./api.js";
+
+const dialog = document.getElementById("gallery-dialog");
+const grid = document.getElementById("gallery-grid");
+
+let resolveChoice = null;
+
+function card(ex) {
+  const el = document.createElement("button");
+  el.className = "gal-card";
+  el.type = "button";
+
+  const pic = document.createElement("img");
+  pic.src = `/api/examples/${encodeURIComponent(ex.file)}/thumb`;
+  pic.alt = "";
+  pic.loading = "lazy";
+
+  const body = document.createElement("div");
+  body.className = "gal-body";
+
+  const h = document.createElement("strong");
+  h.textContent = ex.name;
+
+  const d = document.createElement("span");
+  d.className = "gal-desc";
+  // Descriptions are folded YAML, so they arrive with newlines in them.
+  d.textContent = (ex.description || "").replace(/\s+/g, " ").trim();
+
+  const meta = document.createElement("span");
+  meta.className = "gal-meta";
+  meta.textContent = `${ex.size || ""} \u00b7 ${ex.layers} layers`;
+
+  body.append(h, d, meta);
+
+  if (ex.error) {
+    el.classList.add("broken");
+    d.textContent = ex.error;
+  }
+
+  el.append(pic, body);
+  el.addEventListener("click", async () => {
+    const done = resolveChoice;
+    resolveChoice = null;
+    dialog.close();
+    if (!done) return;
+    try {
+      const got = await api.example(ex.file);
+      done({ panel: got.panel, name: ex.name });
+    } catch (err) {
+      done(null);
+      alert(`Could not open ${ex.name}: ${err.message}`);
+    }
+  });
+  return el;
+}
+
+/** Resolves with { panel, name }, or null if dismissed. */
+export function pickExample() {
+  return new Promise((resolve) => {
+    resolveChoice = resolve;
+    grid.textContent = "";
+    const loading = document.createElement("p");
+    loading.className = "lib-empty";
+    loading.textContent = "rendering previews...";
+    grid.appendChild(loading);
+    dialog.showModal();
+
+    api.examples()
+      .then((d) => {
+        grid.textContent = "";
+        (d.examples || []).forEach((ex) => grid.appendChild(card(ex)));
+      })
+      .catch((err) => { loading.textContent = err.message; });
+  });
+}
+
+export function initGallery() {
+  document.getElementById("gallery-close")
+    .addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    const done = resolveChoice;
+    resolveChoice = null;
+    if (done) done(null);
+  });
+}

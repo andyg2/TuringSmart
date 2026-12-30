@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 import skia
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageFilter
 
 from ..model.layers import (BarLayer, ImageLayer, Layer, LineGraphLayer, RadialLayer,
                             RectLayer, TextLayer, TextSpec)
@@ -20,6 +20,7 @@ from ..model.geometry import Size
 from ..model.panel import Panel
 from ..sensors.base import Snapshot
 from . import paint as P
+from .paint import parse_color
 
 
 def _rect(x: float, y: float, w: float, h: float) -> skia.Rect:
@@ -77,6 +78,10 @@ def _folder_pictures(folder: str, stamp: float) -> tuple[str, ...]:
 
 def pictures_for(layer: ImageLayer, base: Path) -> tuple[str, ...]:
     """Every picture this layer can show. One entry for a plain file source."""
+    if not layer.source.strip():
+        # An empty source would resolve to the base directory, which is a real
+        # folder, and the layer would quietly show whatever happens to be in it.
+        return ()
     src = (base / layer.source).resolve() if not Path(layer.source).is_absolute() \
         else Path(layer.source)
     if src.is_dir():
@@ -108,9 +113,52 @@ def current_picture(layer: ImageLayer, snap, base: Path) -> str | None:
     return shots[step % len(shots)]
 
 
+@functools.lru_cache(maxsize=16)
+def _vignette_mask(w: int, h: int, strength: float) -> Image.Image:
+    """A radial darkening mask, strongest in the corners.
+
+    Built from the normalised distance to centre so it stays round-ish on a
+    non-square box rather than tracking the aspect ratio into an oval.
+    """
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    nx = (xx - (w - 1) / 2) / max(w / 2, 1)
+    ny = (yy - (h - 1) / 2) / max(h / 2, 1)
+    d = np.sqrt(nx * nx + ny * ny) / np.sqrt(2.0)      # 0 centre, 1 corner
+    shade = 1.0 - strength * np.clip(d, 0, 1) ** 2
+    return Image.fromarray((np.clip(shade, 0, 1) * 255).astype(np.uint8), "L")
+
+
+def _apply_adjust(img: Image.Image, blur: float, brightness: float, contrast: float,
+                  saturation: float, vignette: float, tint: str | None) -> Image.Image:
+    """The darkroom, in the order a darkroom would do it.
+
+    Blur first, so it works on the real pixels rather than on tinted ones;
+    tone next; then tint and vignette, which are things laid over the result.
+    """
+    if blur > 0:
+        img = img.filter(ImageFilter.GaussianBlur(blur))
+    if brightness != 1.0:
+        img = ImageEnhance.Brightness(img).enhance(brightness)
+    if contrast != 1.0:
+        img = ImageEnhance.Contrast(img).enhance(contrast)
+    if saturation != 1.0:
+        img = ImageEnhance.Color(img).enhance(saturation)
+    if tint is not None:
+        r, g, b, a = parse_color(tint)
+        if a > 0:
+            wash = Image.new("RGBA", img.size, (r, g, b, a))
+            img = Image.alpha_composite(img, wash)
+    if vignette > 0:
+        shade = _vignette_mask(img.width, img.height, vignette)
+        rgb = Image.composite(img.convert("RGB"),
+                              Image.new("RGB", img.size, (0, 0, 0)), shade)
+        img = Image.merge("RGBA", (*rgb.split(), img.split()[3]))
+    return img
+
+
 @functools.lru_cache(maxsize=24)
 def _fitted(path: str, stamp: float, tw: int, th: int, fit: str,
-            fx: float, fy: float) -> tuple[bytes, int, int]:
+            fx: float, fy: float, adjust: tuple = ()) -> tuple[bytes, int, int]:
     """Decode, scale and crop once. Decoding a camera JPEG every frame would
     cost more than the whole rest of the composite."""
     img = Image.open(path).convert("RGBA")
@@ -128,26 +176,68 @@ def _fitted(path: str, stamp: float, tw: int, th: int, fit: str,
             left = min(max(0, round(left)), max(0, img.width - tw))
             top = min(max(0, round(top)), max(0, img.height - th))
             img = img.crop((left, top, left + tw, top + th))
+    if adjust:
+        img = _apply_adjust(img, *adjust)
     return img.tobytes(), img.width, img.height
+
+
+def _draw_missing(canvas, layer: ImageLayer, note: str) -> None:
+    """Draw a placeholder where a picture should be.
+
+    A missing picture must not take the whole panel down with it. In the editor
+    this says what is wrong exactly where the problem is, which beats a message
+    under the stage; in an exported app it means the clock and the gauges keep
+    working while one photo is missing.
+    """
+    w = layer.size.w if layer.size else 120.0
+    h = layer.size.h if layer.size else 90.0
+    x, y = layer.at.top_left(w, h)
+    box = _rect(x, y, w, h)
+
+    back = skia.Paint(Color=skia.Color(32, 20, 20, 255), AntiAlias=True)
+    canvas.drawRoundRect(box, layer.radius, layer.radius, back)
+    edge = skia.Paint(Color=skia.Color(190, 80, 80, 255), AntiAlias=True,
+                      Style=skia.Paint.kStroke_Style, StrokeWidth=1.0)
+    canvas.drawRoundRect(box, layer.radius, layer.radius, edge)
+
+    canvas.save()
+    canvas.clipRect(box)
+    hatch = skia.Paint(Color=skia.Color(190, 80, 80, 60), AntiAlias=True, StrokeWidth=1.0)
+    step = 10
+    for i in range(int(-h), int(w) + 1, step):
+        canvas.drawLine(x + i, y + h, x + i + h, y, hatch)
+
+    fnt = P.fallback_font(min(11.0, max(7.0, h / 7)))
+    ink = skia.Paint(Color=skia.Color(255, 190, 190, 255), AntiAlias=True)
+    for n, line in enumerate(note.split("\n")[:3]):
+        tw = fnt.measureText(line) or 1.0
+        canvas.drawString(line, x + max(2.0, (w - tw) / 2),
+                          y + h / 2 + (n - 0.5) * (fnt.getSize() + 2), fnt, ink)
+    canvas.restore()
 
 
 def _draw_image(canvas, layer: ImageLayer, snap, base: Path) -> None:
     path = current_picture(layer, snap, base)
     if path is None:
-        raise FileNotFoundError(
-            f"image layer {layer.id!r}: no pictures at {base / layer.source}")
+        _draw_missing(canvas, layer, f"no pictures in\n{Path(layer.source).name or '(no source)'}")
+        return
     try:
         stamp = Path(path).stat().st_mtime
-    except FileNotFoundError as e:
-        raise FileNotFoundError(f"image layer {layer.id!r}: {path} not found") from e
-    except OSError as e:
-        raise FileNotFoundError(f"image layer {layer.id!r}: {path} not readable") from e
+    except OSError:
+        _draw_missing(canvas, layer, f"missing\n{Path(path).name}")
+        return
     if layer.size is not None:
         tw, th = int(layer.size.w), int(layer.size.h)
     else:
         with Image.open(path) as probe:
             tw, th = probe.width, probe.height
-    raw, iw, ih = _fitted(path, stamp, tw, th, layer.fit, *layer.focus)
+    adjust = () if layer.adjust.is_identity() else layer.adjust.key()
+    try:
+        raw, iw, ih = _fitted(path, stamp, tw, th, layer.fit, *layer.focus, adjust)
+    except (OSError, ValueError):
+        # A file that exists but is not a picture, or is truncated.
+        _draw_missing(canvas, layer, f"unreadable\n{Path(path).name}")
+        return
     img = Image.frombytes("RGBA", (iw, ih), raw)
 
     x, y = layer.at.top_left(img.width, img.height)

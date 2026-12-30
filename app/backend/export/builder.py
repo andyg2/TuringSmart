@@ -40,29 +40,71 @@ def referenced_fonts(panel: Panel) -> set[str]:
     return fonts
 
 
-def referenced_images(panel: Panel) -> set[str]:
-    """Image sources that can be embedded.
+def _is_slideshow(layer: ImageLayer, source_dir: Path) -> bool:
+    """A folder of photos, which is read at runtime rather than embedded."""
+    if layer.interval > 0:
+        return True
+    path = Path(layer.source)
+    if not path.is_absolute():
+        path = Path(source_dir) / path
+    return path.is_dir()
 
-    A slideshow pointing at a folder is deliberately left out: the whole point
+
+def plan_images(panel: Panel, source_dir: Path) -> tuple[Panel, dict[str, str], list[str]]:
+    """Decide what the exe carries and rewrite the panel to match.
+
+    A single picture is embedded wherever it lives, including outside the repo,
+    so the exe stays self-contained. A folder of photos is not: the whole point
     of a picture frame is adding photos without rebuilding, and a holiday folder
-    would make the exe enormous. Those stay as a path the runtime reads at
-    startup, which is the one case where the exe is not fully self-contained.
+    would make the exe enormous, so it stays a path read at startup.
+
+    Returns the rewritten panel, a map of absolute source -> path inside the
+    bundle, and the sources left outside it.
     """
-    out: set[str] = set()
-    for layer in panel.layers:
+    copied: dict[str, str] = {}
+    external: list[str] = []
+    taken: set[str] = set()
+    doc = panel.model_copy(deep=True)
+
+    for layer in doc.layers:
         if not isinstance(layer, ImageLayer):
             continue
-        if Path(layer.source).is_absolute() or layer.interval > 0:
+        if _is_slideshow(layer, source_dir):
+            external.append(layer.source)
             continue
-        out.add(layer.source)
-    return out
+        src = Path(layer.source)
+        if not src.is_absolute():
+            src = Path(source_dir) / src
+        src = src.resolve()
+        if str(src) in copied:
+            layer.source = copied[str(src)]
+            continue
+        # Two photos from different folders can share a basename, so number
+        # the second rather than letting it quietly replace the first.
+        stem, suffix = src.stem, src.suffix
+        name = f"{stem}{suffix}"
+        n = 2
+        while name.lower() in taken:
+            name = f"{stem}-{n}{suffix}"
+            n += 1
+        taken.add(name.lower())
+        rel = f"images/{name}"
+        copied[str(src)] = rel
+        layer.source = rel
+
+    return doc, copied, sorted(set(external))
 
 
-def external_sources(panel: Panel) -> list[str]:
+def referenced_images(panel: Panel, source_dir: Path = Path(".")) -> set[str]:
+    """Sources that will be embedded, as they appear in the original panel."""
+    return {layer.source for layer in panel.layers
+            if isinstance(layer, ImageLayer) and not _is_slideshow(layer, source_dir)}
+
+
+def external_sources(panel: Panel, source_dir: Path = Path(".")) -> list[str]:
     """Sources the exe will read from disk rather than carry inside itself."""
     return sorted({layer.source for layer in panel.layers
-                   if isinstance(layer, ImageLayer)
-                   and (Path(layer.source).is_absolute() or layer.interval > 0)})
+                   if isinstance(layer, ImageLayer) and _is_slideshow(layer, source_dir)})
 
 
 @dataclass
@@ -93,13 +135,14 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
         panel_dir.mkdir(parents=True)
         fonts_dir.mkdir(parents=True)
 
-        (panel_dir / "panel.yaml").write_text(panel.to_yaml(), encoding="utf-8")
+        embedded, copied, external = plan_images(panel, Path(source_dir))
+        (panel_dir / "panel.yaml").write_text(embedded.to_yaml(), encoding="utf-8")
 
-        images = sorted(referenced_images(panel))
-        for rel in images:
-            src = (Path(source_dir) / rel).resolve()
+        images = sorted(copied.values())
+        for abs_src, rel in sorted(copied.items()):
+            src = Path(abs_src)
             if not src.is_file():
-                raise FileNotFoundError(f"image layer references missing file: {rel}")
+                raise FileNotFoundError(f"image layer references missing file: {abs_src}")
             dest = panel_dir / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dest)
@@ -155,6 +198,6 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
         return BuildResult(exe=exe, size=exe.stat().st_size,
                            seconds=round(time.monotonic() - started, 1),
                            fonts=fonts, images=images, log_tail=tail,
-                           external=external_sources(panel))
+                           external=external)
     finally:
         shutil.rmtree(staging, ignore_errors=True)

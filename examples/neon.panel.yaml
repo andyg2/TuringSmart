@@ -1,0 +1,98 @@
+turingsmart: 1
+meta:
+  name: Neon
+  author: andyg2
+  description: >
+    Glow everywhere. Every bright element carries a shadow of its own colour,
+    which is what reads as neon; the panel stays dark so the glow has somewhere
+    to fall. A good test of whether dithering is earning its keep.
+
+canvas:
+  size: '3.5"'
+  orientation: portrait
+  dither: true
+  background:
+    type: radial
+    center: [0.5, 0.35]
+    stops:
+      - {at: 0.0, color: '#161033'}
+      - {at: 1.0, color: '#05030d'}
+
+layers:
+  - {id: title, type: text, at: {x: 160, y: 30, anchor: center}, text: SYSTEM,
+     font: generale-mono/GeneraleMonoA.ttf, size: 15, fill: '#ff2d95',
+     shadow: {blur: 16, color: '#ff2d95cc'}}
+
+  - id: cpu-ring
+    type: radial
+    bind: cpu.percent
+    at: {x: 160, y: 150}
+    radius: 70
+    thickness: 6
+    start: 90
+    sweep: 360
+    cap: round
+    track: '#1b1540'
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: '#00f5d4'}
+        - {at: 0.5, color: '#ff2d95'}
+        - {at: 1.0, color: '#00f5d4'}
+    shadow: {blur: 22, color: '#00f5d4aa'}
+    text: {format: '{value:.0f}', size: 52, fill: '#ffffff', offset: [0, -6]}
+
+  - {id: cpu-cap, type: text, at: {x: 160, y: 188, anchor: center}, text: CPU LOAD,
+     size: 10, fill: '#7a6fb0'}
+
+  - id: gpu-ring
+    type: radial
+    bind: gpu.percent
+    at: {x: 78, y: 290}
+    radius: 42
+    thickness: 5
+    start: 90
+    sweep: 360
+    cap: round
+    track: '#1b1540'
+    fill: '#b14aff'
+    shadow: {blur: 16, color: '#b14affaa'}
+    text: {format: '{value:.0f}%', size: 22, fill: '#ffffff'}
+  - {id: gpu-cap, type: text, at: {x: 78, y: 342, anchor: center}, text: GPU,
+     size: 10, fill: '#7a6fb0'}
+
+  - id: ram-ring
+    type: radial
+    bind: memory.virtual.percent
+    at: {x: 242, y: 290}
+    radius: 42
+    thickness: 5
+    start: 90
+    sweep: 360
+    cap: round
+    track: '#1b1540'
+    fill: '#00f5d4'
+    shadow: {blur: 16, color: '#00f5d4aa'}
+    text: {format: '{value:.0f}%', size: 22, fill: '#ffffff'}
+  - {id: ram-cap, type: text, at: {x: 242, y: 342, anchor: center}, text: MEMORY,
+     size: 10, fill: '#7a6fb0'}
+
+  - id: net
+    type: linegraph
+    bind: net.eth.down
+    at: {x: 26, y: 376}
+    size: {w: 268, h: 56}
+    history: 90
+    autoscale: true
+    stroke: {width: 2, fill: '#ff2d95', cap: round, join: round}
+    under:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: '#ff2d9566'}
+        - {at: 1.0, color: '#ff2d9500'}
+    baseline: '#2a1f55'
+
+  - {id: clock, type: text, at: {x: 160, y: 456, anchor: center}, bind: date.hour,
+     font: generale-mono/GeneraleMonoA.ttf, size: 16, fill: '#00f5d4',
+     shadow: {blur: 14, color: '#00f5d4aa'}}

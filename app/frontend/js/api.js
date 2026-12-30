@@ -39,4 +39,17 @@ export const api = {
     post("/api/export", { panel, name, console: consoleWindow }),
   exportStatus: () => req("/api/export"),
   releaseDevice: () => post("/api/device/release", {}),
+
+  // --------------------------------------------------------------- library
+  library: () => req("/api/library"),
+  uploadImage: (file) => {
+    const body = new FormData();
+    body.append("file", file, file.name);
+    // No Content-Type header: the browser must set the multipart boundary.
+    return req("/api/library", { method: "POST", body });
+  },
+  deleteImage: (name) =>
+    req(`/api/library/${encodeURIComponent(name)}`, { method: "DELETE" }),
+  thumbUrl: (name) => `/api/library/${encodeURIComponent(name)}/thumb`,
+  imageUrl: (name) => `/api/library/${encodeURIComponent(name)}/full`,
 };

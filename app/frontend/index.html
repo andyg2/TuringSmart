@@ -13,6 +13,7 @@
   <div class="group">
     <select id="panel-list" title="Saved panels"></select>
     <button id="open" title="Open the selected panel">Open</button>
+    <button id="gallery" title="Start from a ready-made panel">Gallery</button>
     <input id="panel-name" placeholder="panel name" size="14">
     <button id="save" class="primary">Save</button>
   </div>
@@ -91,6 +92,37 @@
   <div class="dlg-actions">
     <button id="export-cancel">Close</button>
     <button id="export-go" class="primary">Build</button>
+  </div>
+</dialog>
+
+<dialog id="gallery-dialog">
+  <h2>Start from a panel</h2>
+  <p class="hint">Each of these is a working panel. Opening one replaces what is on the
+     stage, so save first if you want to keep it. Taking one apart is the quickest way
+     to see how a layer is put together.</p>
+  <div id="gallery-grid" class="gal-grid"></div>
+  <div class="dlg-actions"><button id="gallery-close">Close</button></div>
+</dialog>
+
+<dialog id="library-dialog">
+  <h2>Pictures</h2>
+  <p class="hint">Pictures are kept in the project's <code>library</code> folder and referenced as
+     <code>library/&lt;name&gt;</code>. A single picture is embedded in an exported app;
+     a whole folder, used as a slideshow, is read from disk instead.</p>
+
+  <div id="library-drop" class="lib-drop">
+    <div id="library-grid" class="lib-grid"></div>
+    <p id="library-empty" class="lib-empty" hidden>
+      No pictures yet. Drop some here, or use Add pictures below.
+    </p>
+  </div>
+
+  <div id="library-status" class="library-status"></div>
+  <div class="dlg-actions">
+    <label class="button-like">Add pictures
+      <input id="library-file" type="file" accept="image/*" multiple hidden />
+    </label>
+    <button id="library-close">Close</button>
   </div>
 </dialog>
 

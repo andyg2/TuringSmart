@@ -1,0 +1,462 @@
+/** Higher-level property controls, built on the colour picker and the combo.
+ *
+ *  These exist because the first editor used the plainest possible control for
+ *  every field, and plain controls turned out to be the slow part of designing
+ *  a panel: a text box for a colour you cannot see, a list of sixty sensor
+ *  paths, fonts named rather than shown, an angle typed in degrees. Each
+ *  control here replaces typing with looking. */
+import { openPicker, parseHex, toHex, isLight } from "./colour.js";
+import { openCombo } from "./combo.js";
+
+let SENSORS = [];
+let FONTS = [];
+let COMMIT = () => {};
+let PREVIEW = () => {};
+
+export function initControls({ sensors, fonts, commit, preview }) {
+  SENSORS = sensors || [];
+  FONTS = fonts || [];
+  COMMIT = commit;
+  PREVIEW = preview || (() => {});
+  injectFontFaces();
+}
+
+// -------------------------------------------------------------- font faces
+// Previews must be drawn in the real typeface, so the browser needs the same
+// files the renderer uses. One stylesheet, built once, reused by every picker.
+let fontsInjected = false;
+export function fontFaceName(path) {
+  return `tsf-${path.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`;
+}
+
+function injectFontFaces() {
+  if (fontsInjected || !FONTS.length) return;
+  fontsInjected = true;
+  const css = [];
+  for (const fam of FONTS) {
+    for (const p of fam.paths) {
+      const [family, face] = p.split("/");
+      css.push(`@font-face{font-family:"${fontFaceName(p)}";` +
+               `src:url("/api/fonts/file/${encodeURIComponent(family)}/${encodeURIComponent(face)}");` +
+               `font-display:swap;}`);
+    }
+  }
+  const style = document.createElement("style");
+  style.id = "ts-font-faces";
+  style.textContent = css.join("\n");
+  document.head.appendChild(style);
+}
+
+// ------------------------------------------------------------- help bubbles
+/** Plain-language notes. Keyed by the field label, so a field gets help by
+ *  being named, and an unexplained field simply has no icon. */
+export const HELP = {
+  id: "A name for this layer. It only identifies the layer in this editor; it is never drawn.",
+  opacity: "How solid the whole layer is, 0 to 1. Separate from any colour's own alpha, and applied to the finished layer.",
+  anchor: "Which part of the layer sits at the x,y point. Centre is usually what you want for text and gauges.",
+  binding: "The reading this layer follows. Values shown are from the simulator, so you can design without the real machine being busy.",
+  format: "How the number is written. {value:.1f} is one decimal place, {unit} adds the unit, {text} is the preformatted reading.",
+  "min / max": "The range the reading is mapped across. Leave empty to use the sensor's own range.",
+  fit: "cover fills the box and crops the overflow. contain fits the whole picture and leaves gaps. stretch distorts it. none draws it at its own size.",
+  "keep this part": "When cropping, the part of the picture to keep. Drag the dot onto the faces.",
+  "seconds each": "How long each picture is shown when the source is a folder. 0 holds the first picture.",
+  blur: "Softens the picture. Useful behind text: a blurred photo stays recognisable but stops competing with the numbers.",
+  brightness: "Multiplies the whole picture's brightness. Below 1 darkens it.",
+  contrast: "Pushes tones apart from the midpoint. Below 1 flattens the picture toward grey.",
+  saturation: "How strong the colours are. 0 is black and white.",
+  vignette: "Darkens the corners, pulling the eye to the middle.",
+  tint: "A colour laid over the picture. Use a low opacity; it is what makes a photo sit behind text instead of fighting it.",
+  "history points": "How many past readings the graph holds. More points means a longer, flatter history in the same width.",
+  "start / sweep (deg)": "Where the arc begins and how far it travels. 0 is to the right, and it runs clockwise.",
+  "segments / gap": "Breaks the arc into ticks. 0 segments draws one continuous arc.",
+  track: "The unfilled part of the gauge, behind the value.",
+  "fill under": "Shades the area beneath the line. A gradient fading to transparent reads well on a small screen.",
+  baseline: "A line at the bottom of the plot area.",
+  letterbox: "Fills the gaps left when a picture is fitted whole rather than cropped.",
+  source: "A single picture, or a folder to cycle through. Pictures added here live in the project's library folder.",
+  dither: "Smooths colour banding when the panel's 16-bit colour cannot hold a gradient. Helps gradients and glows; does nothing for photographs.",
+};
+
+export function helpIcon(text) {
+  if (!text) return null;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "help-dot";
+  b.textContent = "?";
+  b.setAttribute("aria-label", text);
+  b.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const was = document.querySelector(".help-bubble");
+    was?.remove();
+    if (was && was.dataset.for === text) return;
+    const bub = document.createElement("div");
+    bub.className = "help-bubble";
+    bub.dataset.for = text;
+    bub.textContent = text;
+    document.body.appendChild(bub);
+    const r = b.getBoundingClientRect();
+    bub.style.top = `${r.bottom + 6}px`;
+    bub.style.left = `${Math.max(8, Math.min(window.innerWidth - bub.offsetWidth - 8, r.left - 180))}px`;
+    const shut = () => {
+      bub.remove();
+      document.removeEventListener("pointerdown", away, true);
+      document.removeEventListener("keydown", key, true);
+    };
+    const away = (e) => {
+      if (bub.contains(e.target) || b.contains(e.target)) return;
+      shut();
+    };
+    const key = (e) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();      // not the app's "deselect layer"
+      shut();
+    };
+    setTimeout(() => {
+      document.addEventListener("pointerdown", away, true);
+      document.addEventListener("keydown", key, true);
+    }, 0);
+  });
+  return b;
+}
+
+// ---------------------------------------------------------------- colour
+/** A swatch that opens the picker. The swatch shows the real colour over a
+ *  chequerboard, so alpha is visible rather than implied. */
+export function colourField(value, { optional = false, onCommit, onLive } = {}) {
+  const wrap = document.createElement("div");
+  wrap.className = "colour-field";
+
+  const sw = document.createElement("button");
+  sw.type = "button";
+  sw.className = "colour-swatch";
+  const cap = document.createElement("span");
+  sw.appendChild(cap);
+
+  let shown = value;
+  const paint = (v) => {
+    shown = v;
+    const rgba = parseHex(v);
+    sw.style.setProperty("--c", v || "transparent");
+    sw.classList.toggle("empty", !v);
+    cap.textContent = v ? toHex(rgba) : "none";
+    cap.className = rgba && isLight(rgba) && rgba[3] > 120 ? "on-light" : "";
+  };
+  paint(value);
+
+  sw.addEventListener("click", () =>
+    openPicker(sw, shown, {
+      optional,
+      onChange: (hx) => { paint(hx); onLive?.(hx); },
+      onCommit: (hx) => { paint(hx); onCommit?.(hx); },
+    }));
+
+  wrap.appendChild(sw);
+  return wrap;
+}
+
+// ---------------------------------------------------------------- sensors
+// Keyed on the real path roots the backend serves. Plain words, because the
+// point of the group is to let you find a reading without knowing our names.
+const SENSOR_GROUPS = {
+  cpu: "Processor", gpu: "Graphics", memory: "Memory", disk: "Storage",
+  net: "Network", date: "Clock", weather: "Weather",
+  uptime: "This machine", ping: "This machine",
+};
+// Extra words that should find a reading even though they are not in its path.
+const SENSOR_ALIASES = {
+  cpu: "processor core load",
+  gpu: "graphics card video",
+  memory: "ram swap",
+  disk: "drive storage space",
+  net: "network wifi ethernet bandwidth up down",
+  date: "clock time day",
+  uptime: "how long running",
+  ping: "latency lag network",
+  weather: "outside temperature forecast",
+};
+
+export function sensorField(current, onPick, { allowNone = true } = {}) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "picker-button";
+
+  const paint = () => {
+    const found = SENSORS.find((p) => p.path === current);
+    const unknown = Boolean(current) && !found;
+    b.textContent = current || "(not bound)";
+    b.classList.toggle("unset", !current);
+    // A binding that does not exist reads as zero and says nothing, which is a
+    // miserable thing to debug. Say so here, where it can be fixed.
+    b.classList.toggle("bad", unknown);
+    if (unknown) b.textContent = `${current}  - no such reading`;
+    b.title = unknown
+      ? `No reading is called "${current}". It will show as zero.`
+      : found
+        ? `${found.path}\nnow: ${found.text ?? found.value}${found.unit || ""}`
+        : "Choose a reading for this layer to follow";
+  };
+  paint();
+
+  b.addEventListener("click", () => {
+    const items = [];
+    if (allowNone) {
+      items.push({ value: "", label: "(not bound)", group: "", hint: "a fixed value" });
+    }
+    for (const p of SENSORS) {
+      const head = p.path.split(".")[0];
+      const reading = p.text ?? (p.value != null ? `${Math.round(p.value * 10) / 10}` : "");
+      items.push({
+        value: p.path,
+        label: p.path,
+        group: SENSOR_GROUPS[head] || head,
+        hint: `${reading}${p.unit || ""}${p.has_history ? "  graphable" : ""}`,
+        // Searched but not shown, so "lag" finds ping and "ram" finds memory.
+        alias: SENSOR_ALIASES[head] || "",
+      });
+    }
+    openCombo(b, items, current || "", (v) => {
+      current = v;
+      paint();
+      onPick(v === "" ? undefined : v);
+    }, { placeholder: "search readings, e.g. cpu temp" });
+  });
+  return b;
+}
+
+// ------------------------------------------------------------------ fonts
+export function fontField(current, onPick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "picker-button font-button";
+
+  const paint = () => {
+    b.textContent = current ? current.split("/")[1].replace(/\.(ttf|otf)$/i, "") : "(default)";
+    b.style.fontFamily = current ? `"${fontFaceName(current)}"` : "";
+    b.classList.toggle("unset", !current);
+    b.title = current || "Choose a typeface";
+  };
+  paint();
+
+  b.addEventListener("click", () => {
+    const items = [];
+    for (const fam of FONTS) {
+      for (const p of fam.paths) {
+        items.push({
+          value: p,
+          label: p.split("/")[1].replace(/\.(ttf|otf)$/i, ""),
+          group: fam.family,
+          hint: "AaBb 0123",
+          // Draw each row in its own typeface: the only honest preview.
+          render: (main, node) => {
+            main.style.fontFamily = `"${fontFaceName(p)}"`;
+            const hint = node.querySelector(".combo-hint");
+            if (hint) hint.style.fontFamily = `"${fontFaceName(p)}"`;
+          },
+        });
+      }
+    }
+    openCombo(b, items, current || "", (v) => { current = v; paint(); onPick(v); },
+              { placeholder: "search fonts" });
+  });
+  return b;
+}
+
+// ----------------------------------------------------------------- anchors
+const ANCHOR_GRID = [
+  ["top-left", "top", "top-right"],
+  ["left", "center", "right"],
+  ["bottom-left", "bottom", "bottom-right"],
+];
+
+/** Nine buttons laid out the way the anchors actually sit. A dropdown of nine
+ *  compass words makes you translate; this one you just point at. */
+export function anchorGrid(current, onPick) {
+  const g = document.createElement("div");
+  g.className = "anchor-grid";
+  for (const row of ANCHOR_GRID) {
+    for (const name of row) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "anchor-cell";
+      b.title = name;
+      b.classList.toggle("on", (current || "top-left") === name);
+      b.addEventListener("click", () => {
+        g.querySelectorAll(".anchor-cell").forEach((c) => c.classList.remove("on"));
+        b.classList.add("on");
+        onPick(name);
+      });
+      g.appendChild(b);
+    }
+  }
+  return g;
+}
+
+// ---------------------------------------------------------------- an angle
+/** Drag the handle round the dial. Degrees are still shown and typeable,
+ *  because "exactly 90" is a thing people want. */
+export function angleDial(value, onLive, onCommit) {
+  const wrap = document.createElement("div");
+  wrap.className = "angle-row";
+  const dial = document.createElement("div");
+  dial.className = "angle-dial";
+  const hand = document.createElement("i");
+  dial.appendChild(hand);
+  const box = document.createElement("input");
+  box.type = "number"; box.step = 5; box.className = "angle-num";
+
+  let deg = Number(value) || 0;
+  const paint = () => {
+    hand.style.transform = `rotate(${deg}deg)`;
+    if (document.activeElement !== box) box.value = Math.round(deg);
+  };
+  paint();
+
+  let down = false;
+  const at = (ev) => {
+    const r = dial.getBoundingClientRect();
+    const a = Math.atan2(ev.clientY - (r.top + r.height / 2),
+                         ev.clientX - (r.left + r.width / 2));
+    deg = (Math.round((a * 180) / Math.PI) + 360) % 360;
+    if (ev.shiftKey) deg = Math.round(deg / 15) * 15;   // shift snaps
+    paint();
+  };
+  dial.addEventListener("pointerdown", (ev) => {
+    down = true; dial.setPointerCapture(ev.pointerId); at(ev); onLive?.(deg);
+  });
+  dial.addEventListener("pointermove", (ev) => { if (down) { at(ev); onLive?.(deg); } });
+  dial.addEventListener("pointerup", () => { if (down) { down = false; onCommit(deg); } });
+  box.addEventListener("change", () => { deg = Number(box.value) || 0; paint(); onCommit(deg); });
+
+  wrap.append(dial, box);
+  return wrap;
+}
+
+// -------------------------------------------------------------- gradients
+/** A gradient drawn as a gradient, with its stops sitting on it where they
+ *  belong. Dragging a stop is the one action nobody needs explained. */
+export function gradientBar(stops, { onCommit }) {
+  const wrap = document.createElement("div");
+  wrap.className = "grad-wrap";
+
+  const bar = document.createElement("div");
+  bar.className = "grad-bar";
+  const paintBar = () => {
+    const sorted = [...stops].sort((a, b) => a.at - b.at);
+    bar.style.background =
+      `linear-gradient(to right, ${sorted.map((s) => `${s.color} ${s.at * 100}%`).join(", ")})`;
+  };
+
+  const handles = document.createElement("div");
+  handles.className = "grad-handles";
+
+  const rebuild = () => {
+    paintBar();
+    handles.textContent = "";
+    stops.forEach((st, i) => {
+      const h = document.createElement("button");
+      h.type = "button";
+      h.className = "grad-stop";
+      h.style.left = `${st.at * 100}%`;
+      h.style.setProperty("--c", st.color);
+      h.title = `${st.color} at ${Math.round(st.at * 100)}%\nDrag to move, click to recolour` +
+                (stops.length > 2 ? ", right-click to remove" : "");
+
+      let moved = false, down = false;
+      h.addEventListener("pointerdown", (ev) => {
+        down = true; moved = false; h.setPointerCapture(ev.pointerId); ev.preventDefault();
+      });
+      h.addEventListener("pointermove", (ev) => {
+        if (!down) return;
+        moved = true;
+        const r = bar.getBoundingClientRect();
+        st.at = Number(Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)).toFixed(3));
+        h.style.left = `${st.at * 100}%`;
+        paintBar();
+      });
+      h.addEventListener("pointerup", () => {
+        if (!down) return;
+        down = false;
+        if (moved) onCommit([...stops]);
+        else openPicker(h, st.color, {
+          onChange: (hx) => { st.color = hx; h.style.setProperty("--c", hx); paintBar(); },
+          onCommit: (hx) => { st.color = hx; onCommit([...stops]); },
+        });
+      });
+      h.addEventListener("contextmenu", (ev) => {
+        ev.preventDefault();
+        if (stops.length <= 2) return;
+        onCommit(stops.filter((_, n) => n !== i));
+      });
+      handles.appendChild(h);
+    });
+  };
+  rebuild();
+
+  // Click the bar itself to drop a new stop, coloured as the gradient is there.
+  bar.addEventListener("dblclick", (ev) => {
+    const r = bar.getBoundingClientRect();
+    const at = Number(((ev.clientX - r.left) / r.width).toFixed(3));
+    const sorted = [...stops].sort((a, b) => a.at - b.at);
+    const after = sorted.filter((s) => s.at <= at).pop() || sorted[0];
+    onCommit([...stops, { at, color: after.color }]);
+  });
+
+  wrap.append(bar, handles);
+  const note = document.createElement("p");
+  note.className = "prop-hint";
+  note.textContent = "Drag a stop to move it, click it to recolour, double-click the bar to add one.";
+  wrap.appendChild(note);
+  return wrap;
+}
+
+// ------------------------------------------------------------------ presets
+/** One-click looks.
+ *
+ *  Every one of these is reachable by hand from the sliders and colour fields,
+ *  so none of it is new capability. What it buys is a starting point: knowing
+ *  that a photo behind text wants roughly "dim it, desaturate it, blur it a
+ *  little, tint it toward the panel background" is the kind of thing you learn
+ *  by fiddling for ten minutes, and there is no reason everyone should have to.
+ */
+export const IMAGE_LOOKS = {
+  "as shot": { blur: 0, brightness: 1, contrast: 1, saturation: 1, vignette: 0, tint: null },
+  "behind text": { blur: 3, brightness: 0.45, contrast: 0.9, saturation: 0.7,
+                   vignette: 0.45, tint: "#0b0e1699" },
+  cinematic: { blur: 0, brightness: 0.9, contrast: 1.25, saturation: 0.85,
+               vignette: 0.6, tint: "#0b204033" },
+  "black and white": { blur: 0, brightness: 1.05, contrast: 1.2, saturation: 0,
+                       vignette: 0.3, tint: null },
+  frosted: { blur: 18, brightness: 1.05, contrast: 0.85, saturation: 0.8,
+             vignette: 0, tint: "#ffffff1f" },
+  ember: { blur: 0, brightness: 0.95, contrast: 1.15, saturation: 1.15,
+           vignette: 0.5, tint: "#ff6a0026" },
+  night: { blur: 2, brightness: 0.5, contrast: 1.1, saturation: 0.5,
+           vignette: 0.7, tint: "#0a1c3acc" },
+  faded: { blur: 0, brightness: 1.1, contrast: 0.75, saturation: 0.6,
+           vignette: 0, tint: "#f5e6d033" },
+};
+
+export const TEXT_EFFECTS = {
+  none: { shadow: undefined },
+  "soft shadow": { shadow: { blur: 6, dx: 0, dy: 2, color: "#000000a0" } },
+  "hard shadow": { shadow: { blur: 0, dx: 2, dy: 2, color: "#000000cc" } },
+  glow: { shadow: { blur: 14, dx: 0, dy: 0, color: "#ff8c00cc" } },
+  "cool glow": { shadow: { blur: 14, dx: 0, dy: 0, color: "#50c8ffcc" } },
+  "readable on photo": { shadow: { blur: 9, dx: 0, dy: 1, color: "#000000e6" } },
+};
+
+/** A row of named buttons that each apply a bundle of values. */
+export function presetRow(presets, apply, { title: label } = {}) {
+  const wrap = document.createElement("div");
+  wrap.className = "look-row";
+  for (const [name, values] of Object.entries(presets)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "look-chip";
+    b.textContent = name;
+    b.title = label ? `${label}: ${name}` : name;
+    b.addEventListener("click", () => apply(values));
+    wrap.appendChild(b);
+  }
+  return wrap;
+}

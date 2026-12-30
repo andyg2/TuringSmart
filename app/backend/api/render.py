@@ -35,7 +35,7 @@ def _compositor(panel: Panel) -> Compositor:
     if hit is not None:
         _CACHE[key] = hit
         return hit
-    comp = Compositor(panel, base_dir=EXAMPLES)
+    comp = Compositor(panel, base_dir=ROOT)  # so library/x.png resolves
     _CACHE[key] = comp
     while len(_CACHE) > _CACHE_MAX:
         _CACHE.popitem(last=False)
@@ -100,6 +100,23 @@ def list_fonts() -> dict:
     return {"families": families}
 
 
+@router.get("/fonts/file/{family}/{face}")
+def font_file(family: str, face: str) -> Response:
+    """Serve a font file so the editor can preview a face in its own typeface.
+
+    Names are resolved against the font directory and re-checked afterwards: a
+    family or face containing a traversal lands outside it and is refused.
+    """
+    path = (FONT_DIR / family / face).resolve()
+    if not path.is_relative_to(FONT_DIR.resolve()) or path.suffix.lower() not in (".ttf", ".otf"):
+        raise HTTPException(400, "not a font in the font directory")
+    if not path.is_file():
+        raise HTTPException(404, f"no such font: {family}/{face}")
+    kind = "font/otf" if path.suffix.lower() == ".otf" else "font/ttf"
+    return Response(path.read_bytes(), media_type=kind,
+                    headers={"Cache-Control": "max-age=3600"})
+
+
 @router.get("/sizes")
 def list_sizes() -> dict:
     return {"sizes": [
@@ -108,9 +125,46 @@ def list_sizes() -> dict:
     ]}
 
 
+def _safe_example(name: str) -> Path:
+    path = (EXAMPLES / name).resolve()
+    if not path.is_relative_to(EXAMPLES.resolve()) or path.suffix != ".yaml":
+        raise HTTPException(400, "not an example panel")
+    if not path.is_file():
+        raise HTTPException(404, f"no example named {name!r}")
+    return path
+
+
 @router.get("/examples")
 def list_examples() -> dict:
-    return {"examples": sorted(p.name for p in EXAMPLES.glob("*.panel.yaml"))}
+    """Starting points, with enough detail for a gallery to describe them."""
+    out = []
+    for path in sorted(EXAMPLES.glob("*.panel.yaml")):
+        entry = {"file": path.name, "name": path.stem.replace(".panel", ""),
+                 "description": "", "layers": 0, "size": None}
+        try:
+            panel = Panel.from_yaml(path.read_text(encoding="utf-8"))
+            entry.update(
+                name=(panel.meta.name if panel.meta else None) or entry["name"],
+                description=(panel.meta.description if panel.meta else "") or "",
+                layers=len(panel.layers),
+                size=panel.canvas.size,
+            )
+        except Exception as e:                      # a broken example is worth
+            entry["error"] = f"{type(e).__name__}: {e}"   # seeing, not hiding
+        out.append(entry)
+    return {"examples": out}
+
+
+@router.get("/examples/{name}/thumb")
+def example_thumb(name: str, phase: float = 3.0) -> Response:
+    """A rendered preview, so the gallery shows the panel rather than its name."""
+    path = _safe_example(name)
+    panel = Panel.from_yaml(path.read_text(encoding="utf-8"))
+    img = Compositor(panel, base_dir=ROOT).frame(stub.snapshot(phase))
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, "WEBP", quality=82)
+    return Response(buf.getvalue(), media_type="image/webp",
+                    headers={"Cache-Control": "max-age=30"})
 
 
 @router.get("/examples/{name}")

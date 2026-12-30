@@ -1,0 +1,55 @@
+turingsmart: 1
+meta:
+  name: Minimal
+  author: andyg2
+  description: >
+    Four readings, nothing else. Built to be legible from across a desk: big
+    numbers, one accent colour, and a hairline between rows instead of boxes.
+
+canvas:
+  size: '3.5"'
+  orientation: portrait
+  background: '#0a0c12'
+
+layers:
+  - {id: clock, type: text, at: {x: 160, y: 40, anchor: center}, bind: date.hour,
+     font: jetbrains-mono/JetBrainsMono-Light.ttf, size: 44, fill: '#f2f5fa'}
+  - {id: day, type: text, at: {x: 160, y: 66, anchor: center}, bind: date.day,
+     size: 12, fill: '#55607a'}
+
+  # Row 1 ---------------------------------------------------------------
+  - {id: r1, type: rect, at: {x: 24, y: 120}, size: {w: 272, h: 1}, fill: '#1c2232'}
+  - {id: cpu-l, type: text, at: {x: 24, y: 142}, text: CPU, size: 12, fill: '#55607a'}
+  - {id: cpu-v, type: text, at: {x: 296, y: 150, anchor: right}, bind: cpu.percent,
+     format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf,
+     size: 34, fill: '#ff8c00'}
+  - {id: cpu-t, type: text, at: {x: 24, y: 160}, bind: cpu.temperature,
+     format: '{value:.0f}{unit}', size: 12, fill: '#3e4760'}
+
+  # Row 2 ---------------------------------------------------------------
+  - {id: r2, type: rect, at: {x: 24, y: 196}, size: {w: 272, h: 1}, fill: '#1c2232'}
+  - {id: gpu-l, type: text, at: {x: 24, y: 218}, text: GPU, size: 12, fill: '#55607a'}
+  - {id: gpu-v, type: text, at: {x: 296, y: 226, anchor: right}, bind: gpu.percent,
+     format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf,
+     size: 34, fill: '#f2f5fa'}
+  - {id: gpu-t, type: text, at: {x: 24, y: 236}, bind: gpu.temperature,
+     format: '{value:.0f}{unit}', size: 12, fill: '#3e4760'}
+
+  # Row 3 ---------------------------------------------------------------
+  - {id: r3, type: rect, at: {x: 24, y: 272}, size: {w: 272, h: 1}, fill: '#1c2232'}
+  - {id: ram-l, type: text, at: {x: 24, y: 294}, text: MEMORY, size: 12, fill: '#55607a'}
+  - {id: ram-v, type: text, at: {x: 296, y: 302, anchor: right}, bind: memory.virtual.percent,
+     format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf,
+     size: 34, fill: '#f2f5fa'}
+
+  # Row 4 ---------------------------------------------------------------
+  - {id: r4, type: rect, at: {x: 24, y: 348}, size: {w: 272, h: 1}, fill: '#1c2232'}
+  - {id: net-l, type: text, at: {x: 24, y: 370}, text: NETWORK, size: 12, fill: '#55607a'}
+  - {id: net-v, type: text, at: {x: 296, y: 378, anchor: right}, bind: net.eth.down,
+     format: '{value:.1f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf,
+     size: 34, fill: '#f2f5fa'}
+  - {id: net-u, type: text, at: {x: 296, y: 396, anchor: right}, text: 'MB/s down',
+     size: 11, fill: '#3e4760'}
+
+  - {id: up, type: text, at: {x: 160, y: 452, anchor: center}, bind: uptime.formatted,
+     size: 11, fill: '#2b3348'}

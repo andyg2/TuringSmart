@@ -89,14 +89,23 @@ def test_focus_changes_which_part_survives_the_crop(photos, tmp_path):
     assert left.getdata() != right.getdata(), "focus had no effect on the crop"
 
 
-def test_missing_folder_reports_clearly(tmp_path):
+def test_a_missing_folder_draws_a_placeholder(tmp_path):
+    """A picture frame whose folder has gone must not kill the display."""
     panel = Panel.model_validate({
-        "canvas": {"size": '3.5"'},
+        "canvas": {"size": '3.5"', "background": "#000000"},
         "layers": [{"type": "image", "id": "p", "at": {"x": 0, "y": 0},
-                    "size": {"w": 40, "h": 40},
+                    "size": {"w": 200, "h": 150},
                     "source": str(tmp_path / "nope"), "interval": 5}]})
-    with pytest.raises(FileNotFoundError, match="no pictures"):
-        Compositor(panel, base_dir=tmp_path).frame(Snapshot())
+    img = Compositor(panel, base_dir=tmp_path).frame(Snapshot())
+
+    import numpy as np
+    a = np.asarray(img.convert("RGB"), np.int16)
+    inside = a[10:140, 10:190]
+    outside = a[300:400, 10:190]
+    assert inside.max() > 40, "nothing was drawn where the picture should be"
+    assert outside.max() < 20, "the placeholder spilled outside the layer"
+    # Rendered in red, so it reads as a fault rather than as a design choice.
+    assert inside[:, :, 0].mean() > inside[:, :, 2].mean() + 3
 
 
 @pytest.mark.parametrize("focus", [[-0.1, 0.5], [0.5, 1.2]])

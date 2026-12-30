@@ -1,6 +1,7 @@
 /** Layer tree: ordering, visibility, selection. Paint order is list order, so
  *  the first entry is drawn first and sits at the back. */
 import { state, select, mutate, uniqueId, selectedLayer } from "./store.js";
+import { pickImage } from "./library.js";
 
 const list = document.getElementById("layer-list");
 
@@ -17,7 +18,12 @@ const TEMPLATES = {
   linegraph: () => ({ type: "linegraph", bind: "cpu.percent", at: { x: 20, y: 20 },
                       size: { w: 260, h: 60 }, history: 60, autoscale: true,
                       stroke: { width: 2, fill: "#50c8ff", cap: "round", join: "round" } }),
-  image: () => ({ type: "image", at: { x: 0, y: 0 }, source: "background.png", fit: "cover" }),
+  // Sized to the canvas, because an image layer is nearly always a background.
+  // The source is filled in by the picker; an empty one draws a placeholder
+  // rather than a working-looking layer pointing at a file nobody has.
+  image: () => ({ type: "image", at: { x: 0, y: 0 },
+                  size: { w: state.canvas[0], h: state.canvas[1] },
+                  source: "", fit: "cover", focus: [0.5, 0.5] }),
 };
 
 export function addLayer(kind) {
@@ -25,6 +31,18 @@ export function addLayer(kind) {
   const l = { id: uniqueId(kind), visible: true, opacity: 1, ...base };
   mutate((p) => p.layers.push(l));
   select(l.id);
+
+  // A picture layer is useless until it has a picture, so ask straight away
+  // rather than leaving a placeholder for the user to work out.
+  if (kind === "image") {
+    pickImage().then((chosen) => {
+      if (!chosen) return;
+      mutate((p) => {
+        const live = p.layers.find((x) => x.id === l.id);
+        if (live) live.source = chosen.source;
+      });
+    });
+  }
 }
 
 export function duplicateLayer() {
