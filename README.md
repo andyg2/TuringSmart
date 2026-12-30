@@ -74,6 +74,10 @@ The app's own flags, if you want to override the behaviour:
 
 https://github.com/user-attachments/assets/29281fd7-55e0-4e43-b248-d6ae06770725
 
+#### The possibilities are endless!
+
+https://github.com/user-attachments/assets/552f95f9-d8e7-43d6-92ce-01e87b88cbbe
+
 
 
 ## Why
