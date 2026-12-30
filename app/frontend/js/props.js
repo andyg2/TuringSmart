@@ -77,6 +77,23 @@ function commitLive(path, value) {
   onChange();
 }
 
+/** A live change from a text box, which must keep its focus.
+ *
+ *  commitLive goes through mutate, which announces the change, and that
+ *  rebuilds this whole form: the box being typed in would be replaced after
+ *  the first character. This writes the value into the layer and asks only
+ *  for the canvas to redraw. The undo snapshot is still taken first, and the
+ *  commit when the box loses focus closes the edit and redraws the form.
+ */
+function typeLive(path, value) {
+  beginGesture();
+  const L = state.panel.layers.find((l) => l.id === state.selected);
+  if (!L) return;
+  set(L, path, value);
+  state.dirty = true;
+  onChange();
+}
+
 function commitPanelLive(path, value) {
   beginGesture();
   mutate((p) => set(p, path, value), { transient: true });
@@ -574,7 +591,8 @@ const FORMS = {
     out.push(field("binding", bindPicker(L, "bind")));
     if (L.bind) {
       out.push(field("format",
-        formatField(L.format, L.bind, (v) => commit("format", v), { phase: state.phase })));
+        formatField(L.format, L.bind, (v) => commit("format", v),
+                    { phase: state.phase, onLive: (v) => typeLive("format", v) })));
     }
     else out.push(field("text", text(L, "text")));
     out.push(groupTitle("style"));
@@ -621,7 +639,7 @@ const FORMS = {
     } else {
       out.push(field("format",
         formatField(L.text.format, L.bind, (v) => commit("text.format", v),
-                    { phase: state.phase })));
+                    { phase: state.phase, onLive: (v) => typeLive("text.format", v) })));
       out.push(field("font", fontPicker(L, "text.font")));
       out.push(field("size", num(L, "text.size", { min: 1 })));
       out.push(field("fill", fillEditor(L, "text.fill")));

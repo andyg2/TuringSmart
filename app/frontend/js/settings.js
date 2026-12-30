@@ -27,15 +27,35 @@ let KINDS = {};
 let saved = [];           // the connectors as the server has them
 let notify = () => {};    // the toast function, set by initSettings
 
-/** Readings this machine cannot supply, so the page opens on the real problem. */
+/** Every reading the open panel is bound to, at any depth. */
+function boundByPanel() {
+  const out = new Set();
+  const walk = (o) => {
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    if (!o || typeof o !== "object") return;
+    for (const [k, v] of Object.entries(o)) {
+      if (k.startsWith("bind") && typeof v === "string" && v) out.add(v);
+      else walk(v);
+    }
+  };
+  walk(state.panel?.layers);
+  return out;
+}
+
+/** Readings the open panel uses that this machine cannot supply.
+ *
+ *  Only the panel's own: it listed every reading the machine lacks, so a
+ *  rates panel was warned about a GPU frame rate it never shows.
+ */
 async function showMissing() {
   const box = $("settings-missing");
   try {
     const s = await api.sensors();
-    const missing = s.unavailable || [];
+    const used = boundByPanel();
+    const missing = (s.unavailable || []).filter((p) => used.has(p));
     if (!missing.length) {
       box.className = "note ok";
-      box.textContent = "Every reading in the picker is available on this machine.";
+      box.textContent = "Every reading this panel takes from this machine is available.";
       return;
     }
     box.className = "note";
@@ -43,8 +63,9 @@ async function showMissing() {
       `<strong>${missing.length} reading${missing.length === 1 ? " is" : "s are"} `
       + `not available on this machine</strong>`
       + `<br>${missing.join(", ")}`
-      + `<br><span class="dim">A panel bound to one of these shows 0 on the `
-      + `screen, however good it looks in the editor.</span>`;
+      + `<br><span class="dim">This panel uses ${missing.length === 1 ? "it" : "them"}, `
+      + `and shows 0 for ${missing.length === 1 ? "it" : "them"} on the screen, `
+      + `however good it looks in the editor.</span>`;
   } catch {
     box.textContent = "";
   }

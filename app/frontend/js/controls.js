@@ -440,7 +440,8 @@ const FORMATS = [
   ["{text}", "the sensor's own wording"],
 ];
 
-export function formatField(current, binding, onCommit, { phase = 0 } = {}) {
+export function formatField(current, binding, onCommit,
+                            { phase = 0, onLive = null } = {}) {
   const wrap = document.createElement("div");
   wrap.className = "format-field";
 
@@ -472,8 +473,23 @@ export function formatField(current, binding, onCommit, { phase = 0 } = {}) {
   };
   preview();
 
-  box.addEventListener("input", preview);
-  box.addEventListener("change", () => onCommit(box.value === "" ? undefined : box.value));
+  // Every keystroke and every paste reaches the panel, not just the last one.
+  // A format is the one field where the effect cannot be guessed from the
+  // text, so waiting for the box to lose focus meant typing blind. The live
+  // update leaves this box alone; the commit when editing ends is what
+  // redraws the form.
+  let live = false;
+  const value = () => (box.value === "" ? undefined : box.value);
+  box.addEventListener("input", () => {
+    preview();
+    if (onLive) { live = true; onLive(value()); }
+  });
+  box.addEventListener("change", () => { live = false; onCommit(value()); });
+  // Typed and then put back as it was: the browser fires no "change" for
+  // that, which would leave the edit open and fold the next one into it.
+  box.addEventListener("blur", () => {
+    if (live) { live = false; onCommit(value()); }
+  });
 
   const chips = document.createElement("div");
   chips.className = "look-row";
