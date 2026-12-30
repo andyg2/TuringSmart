@@ -87,6 +87,11 @@ _live_cache: dict = {"at": 0.0, "live": {}, "unavailable": set(), "error": None}
 LIVE_TTL = 30.0
 
 
+def clear_live_cache() -> None:
+    """Forget what the sensors last said. For tests, and after settings change."""
+    _live_cache.update(at=0.0, live={}, unavailable=set(), error=None)
+
+
 def _live_readings() -> dict:
     """What the real sensors report here, and what they cannot report at all.
 

@@ -33,6 +33,14 @@ export const api = {
   deletePanel: (name) =>
     req(`/api/panels/${encodeURIComponent(name)}`, { method: "DELETE" }),
   device: () => req("/api/device"),
+  settings: () => req("/api/settings"),
+  // req passes options straight to fetch, so the body must be encoded here.
+  putSettings: (body) =>
+    req("/api/settings", { method: "PUT", headers: JSON_HEADERS,
+                           body: JSON.stringify(body) }),
+  testConnector: (kind, url) =>
+    post("/api/settings/test", { kind, url, suggest: true }),
+  findMonitor: () => req("/api/settings/monitor"),
   push: (panel, phase, brightness = 50, forceFull = false) =>
     post("/api/device/push", { panel, phase, brightness, force_full: forceFull }),
   startExport: (panel, name, consoleWindow) =>

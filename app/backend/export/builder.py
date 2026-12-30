@@ -118,6 +118,22 @@ class BuildResult:
     external: list[str] = field(default_factory=list)
 
 
+def _stage_settings(target: Path) -> None:
+    """Copy the current connector settings in beside the panel.
+
+    Only the connectors: `monitor_path` is remembered for the settings page and
+    is of no use to a built app, which never launches anything.
+    """
+    import json
+
+    from .. import settings as store
+
+    data = store.load()
+    target.write_text(json.dumps(
+        {"connectors": data.get("connectors") or [], "monitor_path": ""}, indent=2),
+        encoding="utf-8")
+
+
 def _write_icon(path: Path) -> None:
     from runtime.tray import make_icon
     make_icon(size=256).save(path, sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (256, 256)])
@@ -161,6 +177,7 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
                          encoding="utf-8")
         icon = staging / "icon.ico"
         _write_icon(icon)
+        _stage_settings(staging / "settings.json")
 
         sep = ";" if sys.platform == "win32" else ":"
         cmd = [
@@ -178,6 +195,11 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
             "--hidden-import", "pystray._win32",
             "--add-data", f"{panel_dir}{sep}panel",
             "--add-data", f"{staging / 'assets'}{sep}assets",
+            # The connector settings travel with the build, so a panel reading
+            # CPU temperature still reads it once exported. Without this the
+            # exe would quietly fall back to zero, which is exactly the failure
+            # the settings page exists to prevent.
+            "--add-data", f"{staging / 'settings.json'}{sep}.",
             "--exclude-module", "tkinter",
             "--exclude-module", "unittest",
             "--exclude-module", "pytest",

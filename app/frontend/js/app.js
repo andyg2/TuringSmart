@@ -8,6 +8,7 @@ import { initLibrary } from "./library.js";
 import { initGallery, pickExample } from "./gallery.js";
 import { refreshCost } from "./cost.js";
 import { unavailableBindings } from "./controls.js";
+import { initSettings } from "./settings.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -38,6 +39,7 @@ async function boot() {
     change: () => { canvas.requestRender(); refreshCost(); },
   });
 
+  initSettings(toast);
   initLibrary();
   initGallery();
   const keys = $("keys-dialog");

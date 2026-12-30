@@ -47,3 +47,4 @@ desktop.ini
 /build/
 *.spec
 /panel/
+/settings.json

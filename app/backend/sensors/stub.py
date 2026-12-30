@@ -18,6 +18,11 @@ _BASE: dict[str, tuple[float, str]] = {
     "cpu.frequency": (4200.0, " MHz"),
     "cpu.temperature": (62.0, " C"),
     "cpu.fan_speed": (1450.0, " RPM"),
+    # Fillable from a connector, so offered for binding even though nothing
+    # built in can supply them. Without a stub entry they are not in the
+    # editor's picker at all, and a reading you cannot choose is no use.
+    "cpu.power": (78.0, " W"),
+    "system.temperature": (34.0, " C"),
     "cpu.load.1": (3.4, ""),
     "cpu.load.5": (2.9, ""),
     "cpu.load.15": (2.1, ""),
@@ -54,6 +59,7 @@ _BASE: dict[str, tuple[float, str]] = {
 # Paths that wobble when animated, and by how much (peak deviation).
 _VOLATILE: dict[str, float] = {
     "cpu.percent": 28.0, "cpu.temperature": 9.0, "cpu.frequency": 600.0,
+    "cpu.power": 22.0, "system.temperature": 3.0,
     "gpu.percent": 32.0, "gpu.temperature": 7.0, "gpu.fps": 25.0,
     "memory.virtual.percent": 5.0, "net.eth.down": 10.0, "net.eth.up": 1.1,
     "ping": 8.0, "cpu.fan_speed": 220.0, "gpu.fan_speed": 300.0,

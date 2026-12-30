@@ -57,6 +57,40 @@ def read_config(explicit: str | None) -> dict:
     return cfg
 
 
+def probe_and_exit() -> None:
+    """Say what this machine can read, and where the settings came from."""
+    import time
+
+    from app.backend import settings as store
+    from app.backend.sensors.live import LiveSensors
+
+    print(f"settings: {store.path()}")
+    data = store.load()
+    conns = data.get("connectors") or []
+    if not conns:
+        print("connectors: none configured")
+    for c in conns:
+        state = "on" if c.get("enabled", True) else "off"
+        print(f"connector: {c.get('kind')} {c.get('url')} ({state}), "
+              f"{len(c.get('mapping') or {})} readings mapped")
+
+    sensors = LiveSensors()
+    time.sleep(1.1)        # cpu_percent needs a gap to measure against
+    snap = sensors.snapshot()
+    if sensors._extra_error:
+        print(f"connector problem: {sensors._extra_error}")
+    print()
+    print(f"{'reading':<28} {'value':>12}   state")
+    for path in snap.paths():
+        r = snap.reading(path)
+        shown = r.text if r.text is not None else f"{r.value:.1f}{r.unit}"
+        state = "not available here" if path in sensors.unavailable else ""
+        if path in sensors._extra:
+            state = "from the connector"
+        print(f"{path:<28} {shown:>12}   {state}")
+    raise SystemExit(0)
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="TuringSmart", add_help=True)
     ap.add_argument("--config", help="path to a TuringSmart.ini")
@@ -69,6 +103,11 @@ def main(argv: list[str] | None = None) -> None:
     # lets you watch a build run without closing the editor first.
     ap.add_argument("--editor", metavar="URL",
                     help=f"the editor to route through (default {DEFAULT_EDITOR})")
+    # Worth having in the built app rather than only in the editor: once an exe
+    # is on another machine, "why is this gauge zero" has to be answerable
+    # there, without a Python install to poke at it with.
+    ap.add_argument("--probe", action="store_true",
+                    help="print what this machine can read, and exit")
     route = ap.add_mutually_exclusive_group()
     route.add_argument("--direct", action="store_true",
                        help="take the panel directly, using the editor only if "
@@ -86,6 +125,9 @@ def main(argv: list[str] | None = None) -> None:
         cfg["editor"] = args.editor
     if args.direct:
         cfg["prefer_direct"] = True
+
+    if args.probe:
+        probe_and_exit()
 
     paint.set_asset_dir(bundle.asset_dir())
     try:

@@ -1,0 +1,239 @@
+{
+ "id": 0,
+ "Text": "Sensor",
+ "Min": "",
+ "Value": "",
+ "Max": "",
+ "Children": [
+  {
+   "id": 1,
+   "Text": "ANDY-RIG",
+   "Min": "",
+   "Value": "",
+   "Max": "",
+   "Children": [
+    {
+     "id": 2,
+     "Text": "AMD Ryzen 7 5800X",
+     "HardwareId": "/amdcpu/0",
+     "Min": "",
+     "Value": "",
+     "Max": "",
+     "Children": [
+      {
+       "id": 3,
+       "Text": "Voltages",
+       "Min": "",
+       "Value": "",
+       "Max": "",
+       "Children": [
+        {
+         "id": 4,
+         "Text": "Core (SVI2 TFN)",
+         "SensorId": "/amdcpu/0/voltage/0",
+         "Type": "Voltage",
+         "Min": "1,012 V",
+         "Value": "1,375 V",
+         "Max": "1,500 V",
+         "Children": []
+        }
+       ]
+      },
+      {
+       "id": 5,
+       "Text": "Temperatures",
+       "Min": "",
+       "Value": "",
+       "Max": "",
+       "Children": [
+        {
+         "id": 6,
+         "Text": "Core (Tctl/Tdie)",
+         "SensorId": "/amdcpu/0/temperature/0",
+         "Type": "Temperature",
+         "Min": "32,5 °C",
+         "Value": "58,4 °C",
+         "Max": "79,1 °C",
+         "Children": []
+        },
+        {
+         "id": 7,
+         "Text": "CCD1 (Tdie)",
+         "SensorId": "/amdcpu/0/temperature/1",
+         "Type": "Temperature",
+         "Min": "30,0 °C",
+         "Value": "54,2 °C",
+         "Max": "71,0 °C",
+         "Children": []
+        }
+       ]
+      },
+      {
+       "id": 8,
+       "Text": "Load",
+       "Min": "",
+       "Value": "",
+       "Max": "",
+       "Children": [
+        {
+         "id": 9,
+         "Text": "CPU Total",
+         "SensorId": "/amdcpu/0/load/0",
+         "Type": "Load",
+         "Min": "1,2 %",
+         "Value": "23,8 %",
+         "Max": "100,0 %",
+         "Children": []
+        }
+       ]
+      },
+      {
+       "id": 10,
+       "Text": "Clocks",
+       "Min": "",
+       "Value": "",
+       "Max": "",
+       "Children": [
+        {
+         "id": 11,
+         "Text": "Core #1",
+         "SensorId": "/amdcpu/0/clock/1",
+         "Type": "Clock",
+         "Min": "2200,0 MHz",
+         "Value": "4653,2 MHz",
+         "Max": "4850,0 MHz",
+         "Children": []
+        }
+       ]
+      },
+      {
+       "id": 12,
+       "Text": "Powers",
+       "Min": "",
+       "Value": "",
+       "Max": "",
+       "Children": [
+        {
+         "id": 13,
+         "Text": "Package",
+         "SensorId": "/amdcpu/0/power/0",
+         "Type": "Power",
+         "Min": "18,0 W",
+         "Value": "76,5 W",
+         "Max": "142,0 W",
+         "Children": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "Text": "Nuvoton NCT6798D",
+     "HardwareId": "/lpc/nct6798d",
+     "Min": "",
+     "Value": "",
+     "Max": "",
+     "Children": [
+      {
+       "id": 15,
+       "Text": "Fans",
+       "Min": "",
+       "Value": "",
+       "Max": "",
+       "Children": [
+        {
+         "id": 16,
+         "Text": "CPU Fan",
+         "SensorId": "/lpc/nct6798d/fan/1",
+         "Type": "Fan",
+         "Min": "0 RPM",
+         "Value": "1114 RPM",
+         "Max": "1680 RPM",
+         "Children": []
+        },
+        {
+         "id": 17,
+         "Text": "System Fan #2",
+         "SensorId": "/lpc/nct6798d/fan/2",
+         "Type": "Fan",
+         "Min": "0 RPM",
+         "Value": "842 RPM",
+         "Max": "1200 RPM",
+         "Children": []
+        }
+       ]
+      },
+      {
+       "id": 18,
+       "Text": "Temperatures",
+       "Min": "",
+       "Value": "",
+       "Max": "",
+       "Children": [
+        {
+         "id": 19,
+         "Text": "Motherboard",
+         "SensorId": "/lpc/nct6798d/temperature/2",
+         "Type": "Temperature",
+         "Min": "28,0 °C",
+         "Value": "34,0 °C",
+         "Max": "41,0 °C",
+         "Children": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "Text": "NVIDIA GeForce RTX 3070",
+     "HardwareId": "/gpu-nvidia/0",
+     "Min": "",
+     "Value": "",
+     "Max": "",
+     "Children": [
+      {
+       "id": 21,
+       "Text": "Temperatures",
+       "Min": "",
+       "Value": "",
+       "Max": "",
+       "Children": [
+        {
+         "id": 22,
+         "Text": "GPU Core",
+         "SensorId": "/gpu-nvidia/0/temperature/0",
+         "Type": "Temperature",
+         "Min": "35,0 °C",
+         "Value": "55,0 °C",
+         "Max": "74,0 °C",
+         "Children": []
+        }
+       ]
+      },
+      {
+       "id": 23,
+       "Text": "Fans",
+       "Min": "",
+       "Value": "",
+       "Max": "",
+       "Children": [
+        {
+         "id": 24,
+         "Text": "GPU Fan",
+         "SensorId": "/gpu-nvidia/0/fan/0",
+         "Type": "Fan",
+         "Min": "",
+         "Value": "",
+         "Max": "",
+         "Children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

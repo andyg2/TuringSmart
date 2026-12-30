@@ -57,6 +57,14 @@ class LiveSensors:
         psutil.cpu_percent(interval=None)  # prime the delta
         self._start_ping_thread()
         self.unavailable: set[str] = set()
+        # Readings from a connector the user configured, such as a hardware
+        # monitor they installed themselves. Refreshed on its own slow clock:
+        # a temperature does not change meaningfully in a second and reading it
+        # goes over HTTP, which must not sit in the frame path.
+        self._extra: dict[str, tuple[float, str]] = {}
+        self._extra_at = 0.0
+        self._extra_error: str | None = None
+        self._connectors_loaded = False
 
     # ------------------------------------------------------------- helpers
     @staticmethod
@@ -115,6 +123,54 @@ class LiveSensors:
         return self._slow
 
     # -------------------------------------------------------------- public
+    # A connector read costs a round trip, so it is not done per frame.
+    EXTRA_EVERY = 4.0
+
+    def _refresh_extra(self) -> None:
+        """Re-read the configured connectors, at most every EXTRA_EVERY seconds.
+
+        Failure is silent to the panel and recorded for the editor: a monitor
+        that has been closed must leave the panel showing its last known value
+        rather than taking the runtime down.
+        """
+        now = time.monotonic()
+        if self._connectors_loaded and now - self._extra_at < self.EXTRA_EVERY:
+            return
+        self._extra_at = now
+        self._connectors_loaded = True
+        try:
+            from ..settings import load as load_settings
+            from .connectors import build as build_connector
+
+            found: dict[str, tuple[float, str]] = {}
+            errors = []
+            for entry in load_settings().get("connectors") or []:
+                if not entry.get("enabled", True):
+                    continue
+                mapping = entry.get("mapping") or {}
+                if not mapping:
+                    continue
+                try:
+                    probe = build_connector(entry).probe()
+                except Exception as e:
+                    errors.append(f"{entry.get('kind')}: {e}")
+                    continue
+                if not probe.ok:
+                    errors.append(probe.detail)
+                    continue
+                by_id = {sensor.id: sensor for sensor in probe.sensors}
+                for path, chosen in mapping.items():
+                    sensor_id = chosen.get("sensor_id") if isinstance(chosen, dict) else chosen
+                    sensor = by_id.get(sensor_id)
+                    if sensor is not None:
+                        unit = (chosen.get("unit") if isinstance(chosen, dict) else "") \
+                            or sensor.unit
+                        found[path] = (sensor.value, unit)
+            self._extra = found
+            self._extra_error = "; ".join(errors) if errors and not found else None
+        except Exception as e:
+            self._extra_error = f"{type(e).__name__}: {e}"
+
     def snapshot(self) -> Snapshot:
         snap = Snapshot(at=time.monotonic())
         unavailable: set[str] = set()
@@ -211,6 +267,16 @@ class LiveSensors:
             put(p, 0.0, u); unavailable.add(p)
         snap.readings["weather.description"] = Reading(text="")
         unavailable.add("weather.description")
+
+        # Anything a connector supplies overrides the built-in zero and stops
+        # being reported as unavailable, which is what makes the editor's
+        # warning disappear once a monitor is wired up.
+        self._refresh_extra()
+        for path, (value, unit) in self._extra.items():
+            snap.readings[path] = Reading(value=value, unit=unit)
+            self._push(path, value)
+            snap.histories[path] = list(self._hist[path])
+            unavailable.discard(path)
 
         self.unavailable = unavailable
         return snap

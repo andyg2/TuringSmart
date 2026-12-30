@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import editor, export, render, library
+from .api import editor, export, render, library, settings_api
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -34,6 +34,7 @@ app.include_router(render.router)
 app.include_router(editor.router)
 app.include_router(export.router)
 app.include_router(library.router)
+app.include_router(settings_api.router)
 
 
 @app.get("/api/health")

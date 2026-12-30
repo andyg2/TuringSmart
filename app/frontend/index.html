@@ -14,6 +14,7 @@
     <select id="panel-list" title="Saved panels"></select>
     <button id="open" title="Open the selected panel">Open</button>
     <button id="gallery" title="Start from a ready-made panel">Gallery</button>
+    <button id="settings" title="Connect a hardware monitor for readings this machine cannot supply on its own">Settings</button>
     <input id="panel-name" placeholder="panel name" size="14">
     <button id="save" class="primary">Save</button>
   </div>
@@ -132,6 +133,42 @@
      to see how a layer is put together.</p>
   <div id="gallery-grid" class="gal-grid"></div>
   <div class="dlg-actions"><button id="gallery-close">Close</button></div>
+</dialog>
+
+<dialog id="settings-dialog">
+  <h2>Settings</h2>
+  <p class="dim">
+    Some readings cannot be taken without software that reads the hardware
+    directly. Nothing of that kind is bundled here: install a monitor you trust,
+    turn on its web server, and point this at it.
+  </p>
+
+  <div id="settings-missing" class="note"></div>
+
+  <h3>Hardware monitor</h3>
+  <div class="field">
+    <label for="conn-kind">How to read it</label>
+    <select id="conn-kind"></select>
+    <p class="hint" id="conn-hint"></p>
+  </div>
+  <div class="field">
+    <label for="conn-url">Address</label>
+    <div class="row">
+      <input id="conn-url" type="text" spellcheck="false" autocomplete="off">
+      <button id="conn-test">Test</button>
+    </div>
+    <p class="hint" id="conn-result"></p>
+  </div>
+
+  <div id="conn-mapping"></div>
+
+  <div id="settings-found" class="hint"></div>
+
+  <menu>
+    <button id="settings-close">Close</button>
+    <button id="settings-clear">Remove connector</button>
+    <button id="settings-save" class="primary" disabled>Save</button>
+  </menu>
 </dialog>
 
 <dialog id="library-dialog">

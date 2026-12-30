@@ -742,3 +742,17 @@ kbd {
 .picker-button.warn { border-color: var(--accent); color: var(--accent); }
 .combo-hint.warn { color: var(--accent); }
 .toast.warn { border-left-color: var(--accent); }
+
+/* Settings ---------------------------------------------------------------- */
+#settings-dialog { width: min(640px, 94vw); }
+#settings-dialog h3 { margin: 16px 0 6px; font-size: 12px; color: var(--dim);
+  text-transform: uppercase; letter-spacing: .06em; }
+#settings-dialog .row { display: flex; gap: 6px; }
+#settings-dialog .row input { flex: 1; }
+#settings-dialog select { width: 100%; }
+.note { padding: 9px 11px; border-radius: var(--radius); background: var(--sunken);
+  border-left: 3px solid var(--accent); font-size: 12px; line-height: 1.5; }
+.note.ok { border-left-color: var(--ok); }
+.hint { font-size: 11px; color: var(--dim); margin: 4px 0 0; line-height: 1.5; }
+.hint.ok { color: var(--ok); }
+.hint.warn { color: var(--accent); }

@@ -490,6 +490,36 @@ if it is held, `--no-editor` to never route through one. Both also settable in `
   and wrong for a vanished editor, where the panel is sitting there free. It cost 1.9 s instead of
   0.9 s.
 
+## Readings this machine cannot take on its own
+
+`cpu.temperature` reads 0 on Windows because psutil cannot read it at all, and the editor's preview
+invents a plausible 70 C, so a panel bound to it looked finished and showed nothing. Two parts to
+the answer.
+
+**Saying so.** `/api/sensors` reports, per reading, whether this machine can supply it. The editor
+marks such a binding on the button and in the picker, and warns when a panel is opened.
+
+**Fixing it.** A Settings page connects a hardware monitor the user installed themselves; nothing
+of that kind is bundled, because it needs a driver that reads the hardware directly. Three kinds:
+LibreHardwareMonitor over its web server (preferred: works from any process, no elevation on our
+side), the same over WMI, and any JSON over HTTP, which keeps the project from being tied to one
+monitor.
+
+Setting one up is test-then-save. The test reports what it found and suggests a mapping with its
+runners-up; nothing is applied until confirmed, because a machine reports several temperatures and
+the wrong one reads like a believable CPU figure. On the captured fixture the guesses are right:
+`Core (Tctl/Tdie)` over `CCD1` and `Motherboard`, `CPU Fan` over `System Fan #2`.
+
+Settings travel into an exe at build time, so an exported panel keeps its readings, and
+`TuringSmart.settings.json` beside the exe overrides them. `--probe` makes a built exe print what it
+can read and where its settings came from, so "why is this gauge zero" is answerable on a machine
+with no Python.
+
+**Tested against a captured `data.json` shape served by a stand-in, not against a live
+LibreHardwareMonitor**, which is not installed here. The shape, the locale-comma values and the
+recursive tree are taken from the documented format; the first real install may still turn up
+something the fixture does not cover.
+
 ## Next task
 
 Crop, scale, adjust, gradients, panels and blur, so a background can be built in the editor instead

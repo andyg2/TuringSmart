@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from app.backend.api import render
 from app.backend.main import app
 from app.backend.model.panel import Panel
 
@@ -183,12 +184,20 @@ def test_the_sensor_list_says_which_readings_this_machine_cannot_give():
         assert by_path[path]["unavailable"] is True
 
 
-def test_cpu_temperature_is_reported_unavailable_on_windows():
+def test_cpu_temperature_is_unavailable_with_no_connector(tmp_path, monkeypatch):
     """psutil cannot read CPU temperature on Windows at all, so the runtime
-    hardcodes 0. That is the exact case that looked right in the editor."""
+    hardcodes 0. That is the exact case that looked right in the editor.
+
+    Pointed at an empty settings file on purpose: with a hardware monitor
+    configured this reading is available, and reading the developer's own
+    settings made this pass or fail by accident.
+    """
     import sys
 
+    monkeypatch.setenv("TURINGSMART_SETTINGS", str(tmp_path / "settings.json"))
+    render.clear_live_cache()
     got = client.get("/api/sensors").json()
+    render.clear_live_cache()
     if got["live_error"]:
         pytest.skip(f"live sensors unavailable here: {got['live_error']}")
     if sys.platform != "win32":
