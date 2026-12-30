@@ -248,3 +248,32 @@ def test_a_glow_costs_more_to_keep_on_screen_than_a_flat_shape():
     glow = client.post("/api/cost", json={"panel": panel_with(True)}).json()
     assert glow["tick"]["bytes"] > flat["tick"]["bytes"] * 1.5, \
         f"a 30px glow should cost noticeably more: {flat['tick']} vs {glow['tick']}"
+
+
+def test_a_slideshow_reports_what_a_picture_change_costs():
+    """Sampling a few quiet seconds would call a picture frame free.
+
+    Between pictures a slideshow sends almost nothing; changing picture sends a
+    whole frame. Reporting only the quiet part is the kind of true-but-useless
+    number that makes someone set a 2 second interval.
+    """
+    root = Path(__file__).resolve().parents[1]
+    panel = Panel.from_yaml((root / "examples" / "frame.panel.yaml")
+                            .read_text(encoding="utf-8"))
+    got = client.post("/api/cost",
+                      json={"panel": panel.model_dump(mode="json"), "ticks": 6}).json()
+
+    assert got["periodic"] is not None, "a slideshow reported no periodic cost"
+    assert got["periodic"]["seconds"] == 20
+    # A 320x480 frame at 16 bits is 300 KB; the change must be of that order.
+    assert got["periodic"]["bytes"] > 250_000, got["periodic"]
+    assert got["periodic"]["ms"] > 900, got["periodic"]
+    assert got["tick"]["bytes"] < got["periodic"]["bytes"] / 10
+
+
+def test_a_panel_without_a_slideshow_reports_no_periodic_cost():
+    root = Path(__file__).resolve().parents[1]
+    panel = Panel.from_yaml((root / "examples" / "minimal.panel.yaml")
+                            .read_text(encoding="utf-8"))
+    got = client.post("/api/cost", json={"panel": panel.model_dump(mode="json")}).json()
+    assert got["periodic"] is None

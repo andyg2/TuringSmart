@@ -19,6 +19,24 @@ let inFlight = false;
 function describe(c) {
   const kb = c.tick.bytes / 1024;
   const ms = c.tick.ms;
+  const p = c.periodic;
+
+  // A slideshow is nearly free between pictures and a whole frame when one
+  // changes. Reporting only the quiet part would call it cheap when it is not.
+  if (p && p.bytes > c.tick.bytes * 4) {
+    const every = p.seconds;
+    el.className = "cost ok";
+    el.textContent = kb < 0.5
+      ? `idle · ${(p.bytes / 1024).toFixed(0)} KB every ${every}s`
+      : `${kb.toFixed(1)} KB/tick · ${(p.bytes / 1024).toFixed(0)} KB every ${every}s`;
+    el.title =
+      `Between pictures this sends ${kb.toFixed(1)} KB a tick, about ${Math.round(ms)} ms.\n` +
+      `Changing picture sends ${(p.bytes / 1024).toFixed(0)} KB, about ` +
+      `${(p.ms / 1000).toFixed(1)} s, every ${every} seconds.\n\n` +
+      `The whole image changes, so there is nothing to send less of. Keep the ` +
+      `interval generous: at ${every}s this is ${Math.round(p.ms / (every * 10))}% of the time.`;
+    return;
+  }
   // Thresholds from the measured designs: Minimal sits near 10 KB and feels
   // instant; Neon at 76 KB takes a third of a second per update.
   const band = ms < 120 ? "ok" : ms < 300 ? "warm" : "hot";

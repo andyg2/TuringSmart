@@ -14,6 +14,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
+from ..model.layers import ImageLayer
 from ..model.panel import SIZES, Panel
 from ..render.compositor import Compositor, is_dynamic
 from ..render.paint import FONT_DIR
@@ -151,6 +152,18 @@ def cost(req: CostRequest) -> dict:
         ticks.append((sink.rects, sink.bytes))
     composite_ms = (time.perf_counter() - t0) * 1000 / (req.ticks + 1)
 
+    # A slideshow spends almost nothing between pictures and a whole frame when
+    # one changes, so sampling a few seconds says "free" about a panel that is
+    # not. Cross one interval deliberately and report that separately.
+    periodic = None
+    intervals = [L.interval for L in panel.layers
+                 if isinstance(L, ImageLayer) and L.interval > 0]
+    if intervals:
+        step = min(intervals)
+        sink.rects = sink.bytes = 0
+        streamer.update(comp.frame(stub.snapshot(req.phase + req.ticks + step)))
+        periodic = {"seconds": step, "bytes": sink.bytes, "rects": sink.rects}
+
     per_tick = sorted(b for _, b in ticks)
     median = per_tick[len(per_tick) // 2]
     worst = per_tick[-1]
@@ -173,6 +186,8 @@ def cost(req: CostRequest) -> dict:
                  "ms": round(millis(full_bytes, full_rects), 1)},
         "tick": {"bytes": median, "rects": rects, "ms": round(millis(median, rects), 1)},
         "worst": {"bytes": worst, "ms": round(millis(worst, rects), 1)},
+        "periodic": None if periodic is None else {
+            **periodic, "ms": round(millis(periodic["bytes"], periodic["rects"]), 1)},
         "composite_ms": round(composite_ms, 1),
         "share_of_full": round(median / full_bytes, 3) if full_bytes else 0.0,
     }
