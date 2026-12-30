@@ -290,7 +290,8 @@ $("export-go").addEventListener("click", async () => {
   $("export-go").disabled = true;
   showExportStatus("Building. This takes about half a minute...");
   try {
-    await api.startExport(state.panel, name, $("export-console").checked);
+    await api.startExport(state.panel, name, $("export-console").checked,
+                          $("export-admin").checked);
   } catch (e) {
     $("export-go").disabled = false;
     return showExportStatus(e.message, "err");

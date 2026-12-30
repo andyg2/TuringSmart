@@ -44,8 +44,8 @@ export const api = {
   recommend: () => req("/api/settings/recommend"),
   push: (panel, phase, brightness = 50, forceFull = false) =>
     post("/api/device/push", { panel, phase, brightness, force_full: forceFull }),
-  startExport: (panel, name, consoleWindow) =>
-    post("/api/export", { panel, name, console: consoleWindow }),
+  startExport: (panel, name, consoleWindow, admin = false) =>
+    post("/api/export", { panel, name, console: consoleWindow, admin }),
   exportStatus: () => req("/api/export"),
   releaseDevice: () => post("/api/device/release", {}),
 

@@ -116,6 +116,7 @@ class BuildResult:
     images: list[str]
     log_tail: str
     external: list[str] = field(default_factory=list)
+    admin: bool = False
 
 
 def _stage_settings(target: Path) -> None:
@@ -140,8 +141,17 @@ def _write_icon(path: Path) -> None:
 
 
 def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
-          onefile: bool = True) -> BuildResult:
-    """Stage the panel and run PyInstaller. Returns the finished exe."""
+          onefile: bool = True, admin: bool = False) -> BuildResult:
+    """Stage the panel and run PyInstaller. Returns the finished exe.
+
+    `admin` asks Windows for elevation at launch. It is off by default and
+    should stay that way for most builds: it costs a prompt every time, stops
+    unelevated programs launching it, needs a scheduled task to start with
+    Windows, and makes antivirus heuristics less friendly. It does **not** on
+    its own let the app read a CPU temperature: that needs a driver which this
+    project does not ship. It is for the case where a monitor publishes its
+    readings so that only an equally elevated process can see them.
+    """
     exe_name = safe_name(name)
     started = time.monotonic()
     staging = Path(tempfile.mkdtemp(prefix="turingsmart-build-"))
@@ -209,6 +219,8 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
         ]
         cmd.append("--onefile" if onefile else "--onedir")
         cmd.append("--console" if console else "--windowed")
+        if admin:
+            cmd.append("--uac-admin")
 
         DIST.mkdir(exist_ok=True)
         proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=900)
@@ -219,6 +231,7 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
 
         return BuildResult(exe=exe, size=exe.stat().st_size,
                            seconds=round(time.monotonic() - started, 1),
+                           admin=admin,
                            fonts=fonts, images=images, log_tail=tail,
                            external=external)
     finally:

@@ -515,6 +515,23 @@ Settings travel into an exe at build time, so an exported panel keeps its readin
 can read and where its settings came from, so "why is this gauge zero" is answerable on a machine
 with no Python.
 
+### Running the exe elevated
+
+An export option, off by default, which adds `--uac-admin` so Windows asks for elevation at launch.
+Verified by reading `requestedExecutionLevel` back out of the built exe: `requireAdministrator`
+against `asInvoker` for an ordinary build.
+
+It is worth being clear what it buys, because the obvious hope is wrong. **Elevation does not let
+the app read a CPU temperature.** Admin rights let you load a driver; they are not one. Core
+temperatures come from MSR/SMN reads that need a kernel driver, which is exactly what the monitors
+bundle and exactly why they get flagged. Elevation only helps where a monitor publishes its
+readings so that just an equally elevated process can see them.
+
+The costs are real: a prompt on every launch, no starting with Windows without a scheduled task, no
+launching it from an ordinary program, and a build antivirus looks at more closely. `--probe`
+reports whether the process is actually elevated, since that is the first thing anyone tries when a
+gauge reads zero.
+
 ### What can actually read a CPU temperature
 
 The settings page opens by probing, not guessing, and lists every option with the reason it cannot

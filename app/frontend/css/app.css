@@ -764,3 +764,4 @@ kbd {
 .rec button { margin-top: 7px; }
 .tag { font-size: 10px; text-transform: uppercase; letter-spacing: .06em;
   color: var(--ok); border: 1px solid var(--ok); border-radius: 3px; padding: 1px 5px; }
+#export-admin-note { margin: 2px 0 10px 22px; max-width: 46em; }
