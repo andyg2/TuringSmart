@@ -42,6 +42,7 @@ export const api = {
     post("/api/settings/test", { kind, url, suggest: true }),
   findMonitor: () => req("/api/settings/monitor"),
   recommend: () => req("/api/settings/recommend"),
+  elevation: () => req("/api/settings/elevation"),
   push: (panel, phase, brightness = 50, forceFull = false) =>
     post("/api/device/push", { panel, phase, brightness, force_full: forceFull }),
   startExport: (panel, name, consoleWindow, admin = false) =>

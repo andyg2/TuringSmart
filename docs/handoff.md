@@ -521,16 +521,22 @@ An export option, off by default, which adds `--uac-admin` so Windows asks for e
 Verified by reading `requestedExecutionLevel` back out of the built exe: `requireAdministrator`
 against `asInvoker` for an ordinary build.
 
-It is worth being clear what it buys, because the obvious hope is wrong. **Elevation does not let
-the app read a CPU temperature.** Admin rights let you load a driver; they are not one. Core
-temperatures come from MSR/SMN reads that need a kernel driver, which is exactly what the monitors
-bundle and exactly why they get flagged. Elevation only helps where a monitor publishes its
-readings so that just an equally elevated process can see them.
+The dialog does not explain elevation; it says whether you need it. `GET /api/settings/elevation`
+probes the configured connector and commits to one of three answers:
 
-The costs are real: a prompt on every launch, no starting with Windows without a scheduled task, no
-launching it from an ordinary program, and a build antivirus looks at more closely. `--probe`
-reports whether the process is actually elevated, since that is the first thing anyone tries when a
-gauge reads zero.
+| Verdict | When | What it says |
+|---|---|---|
+| `no` | the connector read fine unelevated | you do not need this, and naming the connector |
+| `maybe` | Windows refused access to it | an elevated build would match the monitor |
+| `no-help` | it is not there, or the address is wrong | fix that instead; it is not a permissions problem |
+
+That replaced a paragraph about integrity levels which left the reader to work out whether it
+applied to them. The connector has just been probed, so the answer was already known.
+
+**Elevation does not let the app read a CPU temperature.** Admin rights let you load a driver; they
+are not one. Core temperatures come from MSR/SMN reads that need a kernel driver, which is exactly
+what the monitors bundle and exactly why they get flagged. `--probe` reports whether the process is
+actually elevated, since that is the first thing anyone tries when a gauge reads zero.
 
 ### What can actually read a CPU temperature
 

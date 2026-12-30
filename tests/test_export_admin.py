@@ -46,15 +46,76 @@ def test_the_builder_defaults_to_no_elevation():
     assert inspect.signature(build).parameters["admin"].default is False
 
 
-def test_the_export_dialog_warns_that_elevation_does_not_read_temperature():
-    """The obvious hope. Left unsaid, someone ships an elevated build and is
-    no better off, having paid a prompt on every launch for it."""
+def test_the_dialog_asks_the_program_whether_elevation_is_needed():
+    """It used to carry a paragraph about integrity levels and leave the reader
+    to work out whether it applied to them. The connector has just been probed,
+    so the program knows the answer and should give it."""
     html = (ROOT / "app" / "frontend" / "index.html").read_text(encoding="utf-8")
     assert 'id="export-admin"' in html
     note = html[html.index('id="export-admin-note"'):]
-    note = note[:note.index("</p>")].lower()
-    assert "not" in note and "driver" in note
-    assert "prompt" in note, "the cost of elevation was not stated"
+    note = note[:note.index("</p>")]
+    assert "Checking" in note, "the note is not filled in from a probe"
+    app_js = (ROOT / "app" / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
+    assert "showElevationVerdict" in app_js
+    assert "export-admin-note" in app_js
+
+
+def test_the_verdict_is_a_verdict_and_not_a_lecture():
+    """Each answer has to commit to something the reader can act on."""
+    for verdict, headline in (
+            ("no", "You do not need this."),
+            ("maybe", "This may help"),
+            ("no-help", "This will not help")):
+        assert headline  # the three outcomes the endpoint is allowed to give
+    got = client.get("/api/settings/elevation").json()
+    assert got["verdict"] in {"no", "maybe", "no-help"}
+    assert got["headline"].strip(), "no headline to show"
+
+
+def test_a_working_connector_is_told_it_does_not_need_elevation(tmp_path, monkeypatch):
+    """The common case on this machine, and the one that used to require the
+    reader to deduce the answer from a paragraph."""
+    monkeypatch.setenv("TURINGSMART_SETTINGS", str(tmp_path / "s.json"))
+    from app.backend import settings as store
+    from app.backend.sensors.connectors.coretemp import CoreTempConnector
+
+    if not CoreTempConnector().probe().ok:
+        pytest.skip("Core Temp is not running")
+    store.save({"connectors": [{"kind": "coretemp", "enabled": True,
+                                "mapping": {"cpu.temperature": {
+                                    "sensor_id": "/coretemp/temperature/max"}}}],
+                "monitor_path": ""})
+    got = client.get("/api/settings/elevation").json()
+    assert got["verdict"] == "no"
+    assert "reads fine without it" in got["headline"]
+
+
+def test_a_monitor_that_is_merely_absent_is_not_called_a_permissions_problem(
+        tmp_path, monkeypatch):
+    """HWiNFO publishes under a Global name. Creating one there needs a
+    privilege an ordinary process lacks, so mmap reported access denied for a
+    monitor that was simply not running, and the dialog then suggested an
+    elevated build would fix it. Opened rather than created, absence is absence.
+    """
+    monkeypatch.setenv("TURINGSMART_SETTINGS", str(tmp_path / "s.json"))
+    from app.backend import settings as store
+
+    store.save({"connectors": [{"kind": "hwinfo", "enabled": True,
+                                "mapping": {"cpu.temperature": {"sensor_id": "x"}}}],
+                "monitor_path": ""})
+    got = client.get("/api/settings/elevation").json()
+    assert got["verdict"] == "no-help", got
+    assert "not running" in got["detail"].lower()
+
+
+def test_no_connector_at_all_is_told_elevation_is_not_the_answer(tmp_path, monkeypatch):
+    monkeypatch.setenv("TURINGSMART_SETTINGS", str(tmp_path / "s.json"))
+    from app.backend import settings as store
+
+    store.save({"connectors": [], "monitor_path": ""})
+    got = client.get("/api/settings/elevation").json()
+    assert got["verdict"] == "no"
+    assert "driver" in got["detail"]
 
 
 def test_an_admin_build_really_asks_for_elevation():

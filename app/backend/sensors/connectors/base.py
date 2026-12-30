@@ -37,6 +37,25 @@ class Probe:
     ok: bool = False
     detail: str = ""
     sensors: list[Sensor] = field(default_factory=list)
+    # True when the failure was Windows refusing access rather than nothing
+    # being there. This is the only case where running elevated could change
+    # the answer, so it is recorded rather than left for someone to guess at.
+    permission: bool = False
+
+
+def looks_like_access_denied(exc: BaseException) -> bool:
+    """Whether an exception is Windows refusing access.
+
+    Checked by number where possible: error 5 is ERROR_ACCESS_DENIED. The text
+    is a fallback, because WMI surfaces the same refusal through a COM error
+    that carries no useful errno.
+    """
+    if isinstance(exc, PermissionError):
+        return True
+    if getattr(exc, "winerror", None) == 5:
+        return True
+    text = str(exc).lower()
+    return "access is denied" in text or "access denied" in text
 
 
 class Connector(Protocol):

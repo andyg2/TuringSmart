@@ -19,12 +19,16 @@ right and be wrong.
 """
 from __future__ import annotations
 
-import mmap
 import struct
 
+from . import shm
 from .base import Probe, Sensor
 
 TAG = "CoreTempMappingObject"
+
+
+class _Refused(Exception):
+    """Windows refused the mapping, rather than there being nothing there."""
 
 # uiLoad[256] uiTjMax[128] uiCoreCnt uiCPUCnt fTemp[256]
 # fVID fCPUSpeed fFSBSpeed fMultiplier sCPUName[100] ucFahrenheit ucDeltaToTjMax
@@ -33,29 +37,23 @@ SIZE = 2686
 MAX_CORES = 64          # sanity bound; the block declares 256 slots
 
 
-def _read_block(tag: str = TAG) -> bytes | None:
-    """The shared block, or None if nothing is publishing one.
+def _read_block(tag: str = TAG) -> shm.Block:
+    """The shared block, opened rather than created.
 
-    Windows does not fail when the named mapping does not exist: it creates a
-    fresh, zero-filled one under that name. So "did the map succeed" says
-    nothing, and the only honest test is whether the contents look like Core
-    Temp wrote them. A running Core Temp always reports at least one core.
+    Opened through `shm` so that nothing-there and not-allowed stay distinct:
+    `mmap` would create a zero-filled block of our own under the same name and
+    report success, which reads as a monitor publishing nothing.
     """
+    block = shm.read(tag, SIZE)
+    if block.state != "ok":
+        return block
     try:
-        m = mmap.mmap(-1, SIZE, tagname=tag, access=mmap.ACCESS_READ)
-    except Exception:
-        return None
-    try:
-        raw = m.read(SIZE)
-    finally:
-        m.close()
-    try:
-        core_cnt, cpu_cnt = struct.unpack_from("<2I", raw, _COUNTS)
+        core_cnt, cpu_cnt = struct.unpack_from("<2I", block.data, _COUNTS)
     except struct.error:
-        return None
+        return shm.Block("absent", detail="Core Temp's block was too short to read.")
     if core_cnt == 0 or cpu_cnt == 0:
-        return None            # the block we just created ourselves, all zeros
-    return raw
+        return shm.Block("absent", detail="Core Temp's block holds no cores yet.")
+    return block
 
 
 class CoreTempConnector:
@@ -65,11 +63,16 @@ class CoreTempConnector:
         self.tag = tag or TAG
 
     def probe(self) -> Probe:
-        raw = _read_block(self.tag)
-        if raw is None:
+        block = _read_block(self.tag)
+        if block.state == "refused":
+            return Probe(permission=True,
+                         detail=f"{block.detail} Core Temp is running elevated and this "
+                                f"is not.")
+        if block.state != "ok":
             return Probe(detail="Core Temp is not running, or is not publishing its "
                                 "shared memory. Start Core Temp and try again; "
                                 "nothing needs configuring in it.")
+        raw = block.data
         try:
             load = struct.unpack_from("<256I", raw, _LOAD)
             tjmax = struct.unpack_from("<128I", raw, _TJMAX)

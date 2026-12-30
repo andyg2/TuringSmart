@@ -16,9 +16,9 @@ reports plainly when it finds something it does not understand.
 """
 from __future__ import annotations
 
-import mmap
 import struct
 
+from . import shm
 from .base import Probe, Sensor
 
 TAG = "Global\\HWiNFO_SENS_SM2"
@@ -46,25 +46,30 @@ class HwinfoConnector:
     def __init__(self, tag: str = TAG):
         self.tag = tag or TAG
 
+    refused: str = ""
+
     def _map(self, size: int) -> bytes | None:
         """Read `size` bytes of the shared block, or None if it is not there.
 
-        Windows will not map a length of zero, and will not map more than the
-        object actually holds, so the size cannot be guessed: the header is read
-        first and says how much there is.
+        The size cannot be guessed, so the header is read first and says how
+        much there is. Opened rather than created: HWiNFO publishes under a
+        `Global\\` name, and creating there needs a privilege an ordinary
+        process lacks, so `mmap` made a monitor that is merely not running look
+        exactly like one we are not allowed to read.
         """
-        try:
-            block = mmap.mmap(-1, size, tagname=self.tag, access=mmap.ACCESS_READ)
-        except Exception:
+        block = shm.read(self.tag, size)
+        if block.state == "refused":
+            self.refused = block.detail
             return None
-        try:
-            return block[:size]
-        finally:
-            block.close()
+        return block.data if block.state == "ok" else None
 
     def probe(self) -> Probe:
         head = self._map(_HEADER.size)
         if head is None:
+            if self.refused:
+                return Probe(permission=True,
+                             detail=f"{self.refused} HWiNFO is running elevated and this "
+                                    f"is not.")
             return Probe(detail="HWiNFO is not running, or Shared Memory Support is "
                                 "off. Turn it on in HWiNFO: Settings, Main Settings, "
                                 "Shared Memory Support. In the free build it switches "

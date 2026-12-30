@@ -18,7 +18,7 @@ import json
 import urllib.error
 import urllib.request
 
-from .base import Probe, Sensor, parse_number, parse_unit
+from .base import Probe, Sensor, looks_like_access_denied, parse_number, parse_unit
 
 # LibreHardwareMonitor's default. OpenHardwareMonitor uses the same port.
 DEFAULT_URL = "http://localhost:8085/data.json"
@@ -114,8 +114,12 @@ class WmiConnector:
             conn = wmi.WMI(namespace=self.namespace)
             rows = conn.Sensor()
         except Exception as e:
-            return Probe(detail=f"Could not read {self.namespace}: {e}. The monitor must be "
-                                f"running, and may need to be run as administrator.")
+            if looks_like_access_denied(e):
+                return Probe(permission=True,
+                             detail=f"Windows refused access to {self.namespace} ({e}). "
+                                    f"The monitor is running elevated and this is not.")
+            return Probe(detail=f"Could not read {self.namespace}: {e}. The monitor must "
+                                f"be running, and may need to be run as administrator.")
         found = []
         for row in rows:
             value = parse_number(getattr(row, "Value", None))

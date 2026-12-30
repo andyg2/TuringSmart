@@ -273,11 +273,40 @@ function showExportStatus(text, kind = "") {
   box.innerHTML = text;
 }
 
+/** Say whether an elevated build is needed, rather than explaining elevation.
+ *
+ * The connector has just been probed from this unelevated process, so the
+ * answer is known: it either read fine, was refused, or is not there, and only
+ * the middle case can be fixed by elevating. Asking the reader to work that out
+ * from a paragraph about integrity levels was work the program can do.
+ */
+async function showElevationVerdict() {
+  const note = $("export-admin-note");
+  const box = $("export-admin");
+  note.className = "hint";
+  note.textContent = "Checking whether this is needed...";
+  try {
+    const v = await api.elevation();
+    note.className = v.verdict === "maybe" ? "hint warn" : "hint";
+    note.textContent = `${v.headline} ${v.detail}`;
+    // Not disabled: it stays available for a case neither of us predicted.
+    // Unticked and plainly labelled is enough.
+    box.title = v.headline;
+  } catch {
+    note.className = "hint";
+    note.textContent = "Adds a prompt on every launch. Only needed when a monitor "
+      + "publishes readings an ordinary program may not read.";
+  }
+}
+
+
 $("export").addEventListener("click", () => {
   $("export-name").value = state.name || "Panel";
   $("export-status").className = "export-status hidden";
   $("export-go").disabled = false;
+  $("export-admin").checked = false;
   dlg.showModal();
+  showElevationVerdict();
 });
 
 $("export-cancel").addEventListener("click", () => {
