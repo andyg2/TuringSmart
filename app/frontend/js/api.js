@@ -35,4 +35,7 @@ export const api = {
   device: () => req("/api/device"),
   push: (panel, phase, brightness = 50) =>
     post("/api/device/push", { panel, phase, brightness }),
+  startExport: (panel, name, consoleWindow) =>
+    post("/api/export", { panel, name, console: consoleWindow }),
+  exportStatus: () => req("/api/export"),
 };

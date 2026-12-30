@@ -128,3 +128,92 @@ class Display:
         """Push a whole frame. M6 will replace this with dirty-rect diffing."""
         arr = np.asarray(img.convert("RGB"))
         return self.blit_many([(0, 0, self.width, self.height)], to_rgb565(arr))
+
+
+class FrameStreamer:
+    """Sends only what changed, as one write per update.
+
+    Measured on the panel: 250 KB/s, and cost is (pixel_bytes + 6 per rect) / 256
+    milliseconds. So the job is to minimise bytes, and rectangles are nearly free
+    at 6 bytes each. Merging only ever happens where it wastes nothing:
+
+      1. mark dirty 3px tiles (the measured optimum granularity)
+      2. join horizontally adjacent tiles in a row    -> zero waste
+      3. join vertically stacked runs of equal extent -> zero waste
+
+    A full frame is 1,200 ms. A typical tick is nearer 13 ms.
+    """
+
+    TILE = 3
+
+    def __init__(self, display: "Display") -> None:
+        self.display = display
+        self._prev: np.ndarray | None = None
+        self.last_rects = 0
+        self.last_bytes = 0
+
+    def reset(self) -> None:
+        """Force the next update to send a full frame."""
+        self._prev = None
+
+    def _rects(self, cur: np.ndarray) -> list[tuple[int, int, int, int]]:
+        t = self.TILE
+        h, w = cur.shape
+        diff = cur != self._prev
+        th, tw = (h + t - 1) // t, (w + t - 1) // t
+        # Pad so the frame divides evenly into tiles, then reduce each tile to
+        # one dirty flag with a pair of any() calls rather than a Python loop.
+        pad = np.zeros((th * t, tw * t), dtype=bool)
+        pad[:h, :w] = diff
+        tiles = pad.reshape(th, t, tw, t).any(axis=(1, 3))
+        if not tiles.any():
+            return []
+
+        runs: list[tuple[int, int, int]] = []  # (row, x0 tile, x1 tile exclusive)
+        for ty in range(th):
+            row = tiles[ty]
+            if not row.any():
+                continue
+            idx = np.flatnonzero(row)
+            breaks = np.flatnonzero(np.diff(idx) > 1)
+            starts = np.concatenate(([idx[0]], idx[breaks + 1]))
+            ends = np.concatenate((idx[breaks], [idx[-1]])) + 1
+            runs.extend((ty, int(a), int(b)) for a, b in zip(starts, ends))
+
+        # Stack vertically where the horizontal extent matches exactly.
+        out: list[tuple[int, int, int, int]] = []
+        open_runs: dict[tuple[int, int], tuple[int, int]] = {}  # extent -> (ty0, ty1)
+        for ty, a, b in runs:
+            key = (a, b)
+            cur_run = open_runs.get(key)
+            if cur_run and cur_run[1] == ty:
+                open_runs[key] = (cur_run[0], ty + 1)
+            else:
+                if cur_run:
+                    out.append(self._box(key, cur_run, w, h))
+                open_runs[key] = (ty, ty + 1)
+        for key, span in open_runs.items():
+            out.append(self._box(key, span, w, h))
+        return out
+
+    def _box(self, extent: tuple[int, int], span: tuple[int, int],
+             w: int, h: int) -> tuple[int, int, int, int]:
+        t = self.TILE
+        x0, x1 = extent[0] * t, min(extent[1] * t, w)
+        y0, y1 = span[0] * t, min(span[1] * t, h)
+        return x0, y0, x1 - x0, y1 - y0
+
+    def update(self, img: Image.Image) -> tuple[int, int]:
+        """Push the changed parts of a frame. Returns (rect count, bytes sent)."""
+        cur = to_rgb565(np.asarray(img.convert("RGB")))
+        if self._prev is None or self._prev.shape != cur.shape:
+            rects = [(0, 0, cur.shape[1], cur.shape[0])]
+        else:
+            rects = self._rects(cur)
+        if rects:
+            self.last_bytes = self.display.blit_many(rects, cur)
+        else:
+            self.last_bytes = 0
+        self.last_rects = len(rects)
+        self._prev = cur
+        return self.last_rects, self.last_bytes

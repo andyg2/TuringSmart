@@ -1,0 +1,247 @@
+meta:
+  name: Demo
+  author: andyg2
+  description: Exercises every layer type on a 3.5 inch portrait panel.
+canvas:
+  size: 3.5"
+  background:
+    type: linear
+    stops:
+    - at: 0.0
+      color: '#121826'
+    - at: 1.0
+      color: '#070a12'
+    angle: 90.0
+layers:
+- id: clock
+  type: text
+  at:
+    x: 160.0
+    y: 26.0
+    anchor: center
+  bind: date.hour
+  size: 26.0
+  fill: '#e6ebf5'
+- id: day
+  type: text
+  at:
+    x: 160.0
+    y: 48.0
+    anchor: center
+  bind: date.day
+  size: 12.0
+  fill: '#6b7689'
+- bind: cpu.percent
+  id: cpu-gauge
+  type: radial
+  at:
+    x: 160.0
+    y: 150.0
+  radius: 64.0
+  thickness: 15.0
+  start: 130.0
+  sweep: 280.0
+  segments: 26
+  gap: 3.5
+  track: '#232b3d'
+  fill:
+    type: sweep
+    stops:
+    - at: 0.0
+      color: '#ff5a00'
+    - at: 0.5
+      color: '#ffc828'
+    - at: 1.0
+      color: '#ff5a00'
+  shadow:
+    blur: 10.0
+    color: '#ff8c0070'
+  text:
+    size: 40.0
+    fill: '#ffffff'
+    format: '{value:.0f}%'
+    offset:
+    - 0.0
+    - -4.0
+- id: cpu-label
+  type: text
+  at:
+    x: 160.0
+    y: 182.0
+    anchor: center
+  text: CPU
+  size: 13.0
+  fill: '#7c879b'
+- id: cpu-temp
+  type: text
+  at:
+    x: 160.0
+    y: 222.0
+    anchor: center
+  bind: cpu.temperature
+  format: '{value:.0f}{unit}'
+  size: 15.0
+  fill: '#ff9d33'
+- id: panel-bg
+  type: rect
+  at:
+    x: 16.0
+    y: 244.0
+  size:
+    w: 288.0
+    h: 118.0
+  radius: 12.0
+  fill: '#ffffff12'
+  stroke:
+    width: 1.0
+    fill: '#ffffff26'
+- id: ram-label
+  type: text
+  at:
+    x: 30.0
+    y: 258.0
+  text: RAM
+  size: 11.0
+  fill: '#7c879b'
+- id: ram-value
+  type: text
+  at:
+    x: 290.0
+    y: 258.0
+    anchor: top-right
+  bind: memory.virtual.percent
+  format: '{value:.0f}%'
+  size: 11.0
+  fill: '#cfd6e4'
+- bind: memory.virtual.percent
+  id: ram-bar
+  type: bar
+  at:
+    x: 30.0
+    y: 274.0
+  size:
+    w: 260.0
+    h: 9.0
+  radius: 4.5
+  track: '#ffffff14'
+  fill:
+    type: linear
+    stops:
+    - at: 0.0
+      color: '#2bd6a4'
+    - at: 1.0
+      color: '#17a2ff'
+- id: gpu-label
+  type: text
+  at:
+    x: 30.0
+    y: 296.0
+  text: GPU
+  size: 11.0
+  fill: '#7c879b'
+- id: gpu-value
+  type: text
+  at:
+    x: 290.0
+    y: 296.0
+    anchor: top-right
+  bind: gpu.percent
+  format: '{value:.0f}%'
+  size: 11.0
+  fill: '#cfd6e4'
+- bind: gpu.percent
+  id: gpu-bar
+  type: bar
+  at:
+    x: 30.0
+    y: 312.0
+  size:
+    w: 260.0
+    h: 9.0
+  radius: 4.5
+  track: '#ffffff14'
+  fill:
+    type: linear
+    stops:
+    - at: 0.0
+      color: '#7a5cff'
+    - at: 1.0
+      color: '#e45cff'
+- id: disk-label
+  type: text
+  at:
+    x: 30.0
+    y: 334.0
+  text: DISK
+  size: 11.0
+  fill: '#7c879b'
+- id: disk-value
+  type: text
+  at:
+    x: 290.0
+    y: 334.0
+    anchor: top-right
+  bind: disk.percent
+  format: '{value:.0f}%'
+  size: 11.0
+  fill: '#cfd6e4'
+- bind: disk.percent
+  id: disk-bar
+  type: bar
+  at:
+    x: 30.0
+    y: 350.0
+  size:
+    w: 260.0
+    h: 9.0
+  radius: 4.5
+  track: '#ffffff14'
+  fill: '#4f87ff'
+- bind: net.eth.down
+  id: net-graph
+  type: linegraph
+  at:
+    x: 16.0
+    y: 394.0
+  size:
+    w: 288.0
+    h: 58.0
+  history: 90
+  autoscale: true
+  under:
+    type: linear
+    stops:
+    - at: 0.0
+      color: '#50c8ff55'
+    - at: 1.0
+      color: '#50c8ff00'
+    angle: 90.0
+  baseline: '#ffffff1a'
+- id: net-label
+  type: text
+  at:
+    x: 20.0
+    y: 378.0
+  text: NET DOWN
+  size: 10.0
+  fill: '#6b7689'
+- id: net-value
+  type: text
+  at:
+    x: 300.0
+    y: 378.0
+    anchor: top-right
+  bind: net.eth.down
+  format: '{value:.1f}{unit}'
+  size: 10.0
+  fill: '#50c8ff'
+- id: uptime
+  type: text
+  at:
+    x: 160.0
+    y: 466.0
+    anchor: center
+  bind: uptime.formatted
+  format: up {value}
+  size: 10.0
+  fill: '#4e5869'

@@ -1,7 +1,7 @@
 # Handoff
 
 **Last updated:** 2026-12-30
-**State:** M0, M1 and M2 complete. The editor runs: open it, design a panel, save it, push it to the screen. M3 (the theme.yaml importer) is next.
+**State:** M0, M1, M2 and M5 complete, and the dirty-rect transmission from M6 landed with it. The editor runs, and Export .exe produces a standalone app that drives the panel from live sensors. M3 is cancelled. M4 (the background editor) is next.
 
 ## Where things stand
 
@@ -152,15 +152,61 @@ layout rules, which is CLAUDE.md rule 1.
 and dragging one would have written `size.w` onto a number. Test for the `Size` type, not for the
 attribute name.
 
-## Next task: M3, the theme.yaml importer
+## M3 is cancelled
 
-Read a stock theme folder and produce a TuringSmart panel. The 39 themes in `assets/templates/`
-are the fixtures: every one should import without error, and the result should render recognisably.
-They are parser fixtures, not design references.
+The theme.yaml importer was dropped on request: the point of this project is designing new panels,
+not reproducing stock ones. `assets/templates/` stays only as sample art.
 
-`schema/default.yaml` enumerates every stock sensor and the widget types each accepts;
-`schema/theme_example.yaml` documents every property. Map stock `"R, G, B"` colours to hex, the
-fixed `STATS` tree to `bind` paths, and `BACKGROUND_IMAGE` fake transparency to real alpha.
+## M5 is done
+
+`Export .exe` in the editor produces a single file that needs nothing beside it.
+
+| | |
+|---|---|
+| Size | 41 MB, built in about 30 seconds |
+| Embedded | the panel document, its images, and only the fonts it references (one font, 200 KB, not the 9 MB library) |
+| Sensors | live, via psutil, plus NVML for NVIDIA GPUs with no elevation needed |
+| Interface | tray icon with a live status line, Reconnect, and Quit |
+| Config | optional `TuringSmart.ini` beside the exe for brightness and interval; none required |
+| Footprint | 6.6 MB RAM, 4 threads |
+
+Verified by copying the exe to an empty folder with no repository, no virtualenv and no Python, and
+running it against the panel.
+
+### Live sensors
+
+`app/backend/sensors/live.py`. Anything unavailable reads zero and is listed in `unavailable`
+rather than raising, so a panel bound to a sensor the machine lacks shows 0 instead of killing the
+runtime on someone else's hardware. On this machine 7 paths are unavailable: CPU temperature and
+fan need LibreHardwareMonitor and administrator rights, and weather needs an API key.
+
+Network interfaces are auto-selected as the two busiest non-virtual ones, which picked `Ethernet`
+and `wt0` correctly here. Ping is a TCP connect time, so no raw sockets and no elevation.
+
+### Dirty-rect transmission (M6's core, landed early)
+
+A runtime pushing full frames at 1,200 ms would have been a poor deliverable, so `FrameStreamer`
+came forward from M6. It marks dirty 3px tiles, then merges only where merging wastes nothing:
+horizontally adjacent tiles in a row, then vertically stacked runs of equal extent.
+
+Measured on the panel with the demo: first frame 1,279 ms, then **62 ms a tick, 21x faster**. That
+is higher than the 12.9 ms synthetic figure because this panel redraws a 288x58 line graph every
+tick. The cost model predicted 60 ms, so the implementation is behaving exactly as modelled.
+
+Still outstanding from M6: **RGB565 dithering**. Gradients will band on a 16-bit wire until it is done.
+
+### Traps this milestone added
+
+- A windowed PyInstaller build has no console, so errors must reach a MessageBox. Device problems
+  are phrased for a person ("The display is in use by another program"), never as a traceback.
+- Only one build at a time. PyInstaller shares a work directory and concurrent builds collide.
+- `--hidden-import numpy` is still mandatory, and now `pystray._win32` too.
+
+## Next task: M4, the background editor
+
+Crop, scale, adjust, gradients, panels and blur, so a background can be built in the editor instead
+of prepared elsewhere. Today an image layer needs a file already on disk, which is the main gap
+left in the editor.
 
 ## What was imported, and what was left out
 

@@ -155,6 +155,65 @@ $("push").addEventListener("click", async () => {
   finally { btn.disabled = false; btn.textContent = "Push to screen"; }
 });
 
+// ------------------------------------------------------------------ export
+const dlg = $("export-dialog");
+let pollTimer = null;
+
+function showExportStatus(text, kind = "") {
+  const box = $("export-status");
+  box.className = `export-status ${kind}`;
+  box.innerHTML = text;
+}
+
+$("export").addEventListener("click", () => {
+  $("export-name").value = state.name || "Panel";
+  $("export-status").className = "export-status hidden";
+  $("export-go").disabled = false;
+  dlg.showModal();
+});
+
+$("export-cancel").addEventListener("click", () => {
+  clearInterval(pollTimer);
+  dlg.close();
+});
+
+$("export-go").addEventListener("click", async () => {
+  const name = $("export-name").value.trim() || "Panel";
+  $("export-go").disabled = true;
+  showExportStatus("Building. This takes about half a minute...");
+  try {
+    await api.startExport(state.panel, name, $("export-console").checked);
+  } catch (e) {
+    $("export-go").disabled = false;
+    return showExportStatus(e.message, "err");
+  }
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    let job;
+    try { job = await api.exportStatus(); } catch { return; }
+    if (job.state === "running") {
+      showExportStatus(`Building. This takes about half a minute...\n${job.elapsed}s elapsed`);
+      return;
+    }
+    clearInterval(pollTimer);
+    $("export-go").disabled = false;
+    if (job.state === "done") {
+      const mb = (job.size / 1e6).toFixed(1);
+      const embedded = [
+        `${job.fonts.length} font${job.fonts.length === 1 ? "" : "s"}`,
+        job.images.length ? `${job.images.length} image${job.images.length === 1 ? "" : "s"}` : null,
+      ].filter(Boolean).join(" and ");
+      showExportStatus(
+        `Built in ${job.seconds}s.\n\n<code>${job.exe}</code>\n\n` +
+        `${mb} MB, with the panel and ${embedded} embedded. ` +
+        `Copy it anywhere and run it.`, "ok");
+      toast("export finished", "ok");
+    } else {
+      showExportStatus(job.error || "the build failed", "err");
+    }
+  }, 1200);
+});
+
 $("layer-up").addEventListener("click", () => layers.moveLayer(1));
 $("layer-down").addEventListener("click", () => layers.moveLayer(-1));
 $("layer-dup").addEventListener("click", () => layers.duplicateLayer());

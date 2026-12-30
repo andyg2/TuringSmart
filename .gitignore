@@ -41,3 +41,8 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# Built executables
+/dist/
+/build/
+*.spec

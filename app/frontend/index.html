@@ -38,6 +38,7 @@
   <div class="group right">
     <span id="device-dot" class="dot" title="device status"></span>
     <button id="push" title="Send this panel to the screen">Push to screen</button>
+    <button id="export" class="primary" title="Build a standalone .exe for this panel">Export .exe</button>
   </div>
 </header>
 
@@ -75,6 +76,22 @@
     <div id="props" class="props"></div>
   </aside>
 </main>
+
+<dialog id="export-dialog">
+  <h2>Export a standalone app</h2>
+  <p class="hint">Builds a single .exe that shows this panel with live sensor data.
+     The panel, its images and its fonts are embedded, so nothing else is needed to run it.</p>
+  <label class="dlg-field">Application name
+    <input id="export-name" type="text" maxlength="48" />
+  </label>
+  <label class="checkbox"><input id="export-console" type="checkbox" />
+    Show a console window (for diagnosing a build that will not start)</label>
+  <div id="export-status" class="export-status hidden"></div>
+  <div class="dlg-actions">
+    <button id="export-cancel">Close</button>
+    <button id="export-go" class="primary">Build</button>
+  </div>
+</dialog>
 
 <div id="toast" class="toast hidden"></div>
 <script type="module" src="/js/app.js"></script>

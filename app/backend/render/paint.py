@@ -3,14 +3,25 @@ from __future__ import annotations
 
 import functools
 import math
+import os
 from pathlib import Path
 
 import skia
 
 from ..model.style import Fill, GradientFill, Shadow, SolidFill, Stroke, parse_color
 
-ASSETS = Path(__file__).resolve().parents[3] / "assets"
+# In a PyInstaller bundle the source tree is gone, so the asset root has to be
+# redirectable. The exported runtime calls set_asset_dir() with its own folder.
+ASSETS = Path(os.environ.get("TURINGSMART_ASSETS")
+               or Path(__file__).resolve().parents[3] / "assets")
 FONT_DIR = ASSETS / "fonts"
+
+
+def set_asset_dir(path: "Path | str") -> None:
+    global ASSETS, FONT_DIR
+    ASSETS = Path(path)
+    FONT_DIR = ASSETS / "fonts"
+    typeface.cache_clear()
 
 _CAPS = {"butt": skia.Paint.kButt_Cap, "round": skia.Paint.kRound_Cap,
          "square": skia.Paint.kSquare_Cap}

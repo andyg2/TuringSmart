@@ -12,11 +12,13 @@ httpx2==2.18.4
 idna==3.22
 iniconfig==2.3.1
 numpy==2.6.0
+nvidia-ml-py==13.620.70
 opentelemetry-api==1.46.2
 packaging==26.4
 pefile==2024.8.26
 pillow==13.0.0
 pluggy==1.7.0
+psutil==7.2.2
 pybind11==3.1.0
 pydantic==2.14.4
 pydantic_core==2.50.5
@@ -24,11 +26,13 @@ Pygments==2.21.1
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.11
 pyserial==3.5
+pystray==0.19.5
 pytest==9.2.0
 python-dotenv==1.2.5
 pywin32-ctypes==0.2.3
 PyYAML==6.0.5
 setuptools==84.2.1
+six==1.17.0
 skia-python==144.1
 starlette==1.11.2
 truststore==0.10.5

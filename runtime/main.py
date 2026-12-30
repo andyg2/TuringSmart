@@ -1,0 +1,104 @@
+"""Entry point for an exported TuringSmart panel.
+
+Everything is embedded: the panel document, its images, and only the fonts it
+actually uses. No sidecar files are required. An optional TuringSmart.ini beside
+the exe can override the defaults.
+"""
+from __future__ import annotations
+
+import argparse
+import configparser
+import sys
+from pathlib import Path
+
+from app.backend.model.panel import Panel
+from app.backend.render import paint
+
+from . import bundle
+from .loop import PanelRunner
+from .tray import run_tray
+
+DEFAULTS = {"brightness": 50, "interval": 1.0}
+
+
+def fatal(message: str) -> None:
+    """Report and exit. A windowed exe has no console to print to."""
+    if sys.platform == "win32" and bundle.is_frozen():
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, message, "TuringSmart", 0x10)
+    else:
+        print(f"error: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def read_config(explicit: str | None) -> dict:
+    """Overrides from TuringSmart.ini beside the exe, if present."""
+    cfg = dict(DEFAULTS)
+    path = Path(explicit) if explicit else (
+        Path(sys.executable).parent if bundle.is_frozen() else Path.cwd()) / "TuringSmart.ini"
+    if not path.is_file():
+        return cfg
+    parser = configparser.ConfigParser()
+    try:
+        parser.read(path, encoding="utf-8")
+        section = parser["turingsmart"] if parser.has_section("turingsmart") else parser["DEFAULT"]
+        if "brightness" in section:
+            cfg["brightness"] = max(0, min(100, section.getint("brightness")))
+        if "interval" in section:
+            cfg["interval"] = max(0.1, section.getfloat("interval"))
+    except (configparser.Error, ValueError, KeyError) as e:
+        fatal(f"could not read {path}:\n\n{e}")
+    return cfg
+
+
+def main(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(prog="TuringSmart", add_help=True)
+    ap.add_argument("--config", help="path to a TuringSmart.ini")
+    ap.add_argument("--brightness", type=int, help="0-100")
+    ap.add_argument("--interval", type=float, help="seconds between updates")
+    ap.add_argument("--frames", type=int, metavar="N",
+                    help="draw N frames and exit, instead of running in the tray")
+    args = ap.parse_args(argv)
+
+    cfg = read_config(args.config)
+    if args.brightness is not None:
+        cfg["brightness"] = max(0, min(100, args.brightness))
+    if args.interval is not None:
+        cfg["interval"] = max(0.1, args.interval)
+
+    paint.set_asset_dir(bundle.asset_dir())
+    try:
+        panel = Panel.from_yaml(bundle.panel_file().read_text(encoding="utf-8"))
+    except FileNotFoundError as e:
+        fatal(f"This build has no panel embedded.\n\n{e}")
+    except Exception as e:
+        fatal(f"The embedded panel could not be read.\n\n{type(e).__name__}: {e}")
+
+    runner = PanelRunner(panel, bundle.panel_dir(),
+                         interval=cfg["interval"], brightness=cfg["brightness"],
+                         max_frames=args.frames)
+
+    if args.frames:
+        runner.start()
+        runner.wait(timeout=30 + args.frames * cfg["interval"])
+        runner.stop()
+        if runner.stats.error:
+            fatal(runner.stats.error)
+        print(runner.stats.summary())
+        return
+
+    runner.start()
+    # Surface a dead device immediately rather than leaving a silent tray icon.
+    runner.wait(timeout=2.0)
+    if runner.stats.error:
+        fatal(runner.stats.error)
+
+    try:
+        run_tray(runner, title=f"TuringSmart - {panel.meta.name or 'panel'}",
+                 on_quit=runner.stop)
+    finally:
+        runner.stop()
+
+
+if __name__ == "__main__":
+    main()
