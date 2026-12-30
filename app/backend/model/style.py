@@ -6,9 +6,9 @@ Colours are hex with optional alpha. Fills accept either a bare colour string
 from __future__ import annotations
 
 import re
-from typing import Annotated, Literal, Union
+from typing import Annotated, Literal, Optional, Union
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_serializer
 
 _HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 
@@ -28,7 +28,11 @@ def parse_color(value: str) -> tuple[int, int, int, int]:
 
 
 class Base(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # validate_default is essential, not tidiness: fields like `fill: Fill =
+    # "#ffffff"` default to a raw string, and without validation the coercion
+    # into SolidFill never runs. The renderer then sees a str where it expects a
+    # fill model and crashes on the first panel that omits the field.
+    model_config = ConfigDict(extra="forbid", validate_default=True)
 
 
 class Stop(Base):
@@ -39,6 +43,18 @@ class Stop(Base):
 class SolidFill(Base):
     type: Literal["solid"] = "solid"
     color: Color
+
+    @model_serializer
+    def _serialize(self) -> str:
+        """Round-trip as the shorthand string the panel was written with.
+
+        Dumping with exclude_defaults would otherwise drop `type: solid`, since
+        it is the field's default, leaving a bare {color: ...} that the
+        discriminated union cannot resolve on reload. Emitting the shorthand
+        sidesteps that and keeps saved panels readable. GradientFill is
+        unaffected: its `type` has no default, so it always survives.
+        """
+        return self.color
 
 
 class GradientFill(Base):
@@ -57,11 +73,17 @@ def _coerce_fill(v: object) -> object:
     return v
 
 
-Fill = Annotated[
-    Union[SolidFill, GradientFill],
-    BeforeValidator(_coerce_fill),
-    Field(discriminator="type"),
-]
+def _coerce_optional_fill(v: object) -> object:
+    return None if v is None else _coerce_fill(v)
+
+
+# The coercion has to sit outside the discriminated union, and be re-applied for
+# the optional form: a BeforeValidator buried inside Annotated[...] does not run
+# when that type is wrapped in Optional, so bare colour strings would be rejected.
+_FillUnion = Annotated[Union[SolidFill, GradientFill], Field(discriminator="type")]
+
+Fill = Annotated[_FillUnion, BeforeValidator(_coerce_fill)]
+OptionalFill = Annotated[Optional[_FillUnion], BeforeValidator(_coerce_optional_fill)]
 
 
 class Stroke(Base):

@@ -6,7 +6,9 @@ click==8.5.1
 colorama==0.4.6
 fastapi==0.170.4
 h11==0.16.0
+httpcore2==2.18.4
 httptools==0.9.0
+httpx2==2.18.4
 idna==3.22
 iniconfig==2.3.1
 numpy==2.6.0
@@ -21,6 +23,7 @@ pydantic_core==2.50.5
 Pygments==2.21.1
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.11
+pyserial==3.5
 pytest==9.2.0
 python-dotenv==1.2.5
 pywin32-ctypes==0.2.3
@@ -28,6 +31,7 @@ PyYAML==6.0.5
 setuptools==84.2.1
 skia-python==144.1
 starlette==1.11.2
+truststore==0.10.5
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 uvicorn==0.58.0

@@ -10,10 +10,13 @@ from typing import Annotated, Literal, Optional, Union
 from pydantic import Field
 
 from .geometry import At, Size
-from .style import Base, Color, Fill, Shadow, Stroke
+from .style import Base, Color, Fill, OptionalFill, Shadow, Stroke
 
 
 class LayerBase(Base):
+    # NOTE: each subclass declares `type` WITHOUT a default. It is the union's
+    # discriminator, and a defaulted field is omitted by exclude_defaults when
+    # saving, producing a panel that cannot be loaded back.
     id: str = Field(min_length=1)
     visible: bool = True
     opacity: float = Field(default=1.0, ge=0.0, le=1.0)
@@ -41,17 +44,17 @@ class TextSpec(Base):
 
 
 class RectLayer(LayerBase):
-    type: Literal["rect"] = "rect"
+    type: Literal["rect"]
     at: At
     size: Size
     radius: float = Field(default=0.0, ge=0.0)
-    fill: Optional[Fill] = None
+    fill: OptionalFill = None
     stroke: Optional[Stroke] = None
     shadow: Optional[Shadow] = None
 
 
 class ImageLayer(LayerBase):
-    type: Literal["image"] = "image"
+    type: Literal["image"]
     at: At
     source: str
     size: Optional[Size] = None
@@ -60,7 +63,7 @@ class ImageLayer(LayerBase):
 
 
 class TextLayer(LayerBase):
-    type: Literal["text"] = "text"
+    type: Literal["text"]
     at: At
     text: Optional[str] = Field(default=None, description="static text; ignored when bind is set")
     bind: Optional[str] = None
@@ -73,18 +76,18 @@ class TextLayer(LayerBase):
 
 
 class BarLayer(LayerBase, Bound):
-    type: Literal["bar"] = "bar"
+    type: Literal["bar"]
     at: At
     size: Size
     direction: Literal["right", "left", "up", "down"] = "right"
     radius: float = Field(default=0.0, ge=0.0)
-    track: Optional[Fill] = None
+    track: OptionalFill = None
     fill: Fill = "#ff8c00"
     shadow: Optional[Shadow] = None
 
 
 class RadialLayer(LayerBase, Bound):
-    type: Literal["radial"] = "radial"
+    type: Literal["radial"]
     at: At = Field(description="the arc centre; anchor is ignored and treated as center")
     radius: float = Field(gt=0)
     thickness: float = Field(gt=0)
@@ -93,20 +96,20 @@ class RadialLayer(LayerBase, Bound):
     segments: int = Field(default=0, ge=0, description="0 means a continuous arc")
     gap: float = Field(default=0.0, ge=0.0, description="degrees between segments")
     cap: Literal["butt", "round", "square"] = "butt"
-    track: Optional[Fill] = "#2d3442"
+    track: OptionalFill = "#2d3442"
     fill: Fill = "#ff8c00"
     shadow: Optional[Shadow] = None
     text: Optional[TextSpec] = None
 
 
 class LineGraphLayer(LayerBase, Bound):
-    type: Literal["linegraph"] = "linegraph"
+    type: Literal["linegraph"]
     at: At
     size: Size
     history: int = Field(default=60, ge=2)
     autoscale: bool = False
     stroke: Stroke = Stroke(width=2, fill="#50c8ff", cap="round", join="round")
-    under: Optional[Fill] = Field(default=None, description="fill beneath the line")
+    under: OptionalFill = Field(default=None, description="fill beneath the line")
     baseline: Optional[Color] = None
 
 

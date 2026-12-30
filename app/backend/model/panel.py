@@ -7,7 +7,7 @@ import yaml
 from pydantic import Field, model_validator
 
 from .layers import Layer
-from .style import Base, Fill
+from .style import Base, OptionalFill
 
 # Verified against the reference install's background dimensions.
 SIZES: dict[str, tuple[int, int]] = {
@@ -33,7 +33,7 @@ class Canvas(Base):
     orientation: Literal["portrait", "landscape"] = "portrait"
     width: Optional[int] = Field(default=None, gt=0)
     height: Optional[int] = Field(default=None, gt=0)
-    background: Optional[Fill] = "#000000"
+    background: OptionalFill = "#000000"
 
     @model_validator(mode="after")
     def _check(self) -> "Canvas":

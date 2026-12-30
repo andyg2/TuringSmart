@@ -1,0 +1,274 @@
+"""Compose a panel into a full RGBA frame with Skia.
+
+The whole frame is always composited. Working out what changed and sending only
+that is the transport layer's job, not this module's. Keeping them separate is
+what gives us real alpha and removes ghosting.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import skia
+from PIL import Image
+
+from ..model.layers import (BarLayer, ImageLayer, Layer, LineGraphLayer, RadialLayer,
+                            RectLayer, TextLayer, TextSpec)
+from ..model.panel import Panel
+from ..sensors.base import Snapshot
+from . import paint as P
+
+
+def _rect(x: float, y: float, w: float, h: float) -> skia.Rect:
+    return skia.Rect.MakeXYWH(x, y, w, h)
+
+
+def _draw_text(canvas, s: str, x: float, y: float, anchor: str, fnt, pnt) -> None:
+    """Place text by its box, not its baseline, so anchors behave predictably."""
+    w = fnt.measureText(s)
+    m = fnt.getMetrics()
+    ascent, descent = -m.fAscent, m.fDescent
+    h = ascent + descent
+    fx = {"left": 0.0, "top-left": 0.0, "bottom-left": 0.0,
+          "top": 0.5, "center": 0.5, "bottom": 0.5,
+          "right": 1.0, "top-right": 1.0, "bottom-right": 1.0}.get(anchor, 0.0)
+    fy = {"top-left": 0.0, "top": 0.0, "top-right": 0.0,
+          "left": 0.5, "center": 0.5, "right": 0.5,
+          "bottom-left": 1.0, "bottom": 1.0, "bottom-right": 1.0}.get(anchor, 0.0)
+    canvas.drawString(s, x - w * fx, y - h * fy + ascent, fnt, pnt)
+
+
+def _draw_rect(canvas, layer: RectLayer, snap, base) -> None:
+    x, y = layer.at.top_left(layer.size.w, layer.size.h)
+    r = _rect(x, y, layer.size.w, layer.size.h)
+    if layer.fill is not None:
+        p = P.with_shadow(P.fill_paint(layer.fill, r), layer.shadow)
+        canvas.drawRoundRect(r, layer.radius, layer.radius, p)
+    if layer.stroke is not None:
+        canvas.drawRoundRect(r, layer.radius, layer.radius, P.stroke_paint(layer.stroke, r))
+
+
+def _draw_image(canvas, layer: ImageLayer, snap, base: Path) -> None:
+    src = (base / layer.source).resolve()
+    if not src.exists():
+        raise FileNotFoundError(f"image layer {layer.id!r}: {src} not found")
+    img = Image.open(src).convert("RGBA")
+    tw = layer.size.w if layer.size else img.width
+    th = layer.size.h if layer.size else img.height
+    if layer.fit == "stretch":
+        img = img.resize((int(tw), int(th)), Image.LANCZOS)
+    elif layer.fit in ("cover", "contain"):
+        scale = (max if layer.fit == "cover" else min)(tw / img.width, th / img.height)
+        img = img.resize((max(1, int(img.width * scale)), max(1, int(img.height * scale))),
+                         Image.LANCZOS)
+        if layer.fit == "cover":  # centre crop to the target box
+            left, top = (img.width - tw) / 2, (img.height - th) / 2
+            img = img.crop((int(left), int(top), int(left + tw), int(top + th)))
+    x, y = layer.at.top_left(img.width, img.height)
+    ski = skia.Image.frombytes(img.tobytes(), (img.width, img.height), skia.kRGBA_8888_ColorType)
+    if layer.radius > 0:
+        canvas.save()
+        canvas.clipRRect(skia.RRect.MakeRectXY(_rect(x, y, img.width, img.height),
+                                               layer.radius, layer.radius), doAntiAlias=True)
+        canvas.drawImage(ski, x, y)
+        canvas.restore()
+    else:
+        canvas.drawImage(ski, x, y)
+
+
+def _draw_text_layer(canvas, layer: TextLayer, snap: Snapshot, base) -> None:
+    s = snap.text(layer.bind, layer.format) if layer.bind else (layer.text or "")
+    fnt = P.font(layer.font, layer.size)
+    w, h = fnt.measureText(s) or 1.0, layer.size
+    x, y = layer.at.x, layer.at.y
+    p = P.with_shadow(P.fill_paint(layer.fill, _rect(x - w / 2, y - h / 2, w, h)), layer.shadow)
+    _draw_text(canvas, s, x, y, layer.at.anchor, fnt, p)
+
+
+def _draw_bar(canvas, layer: BarLayer, snap: Snapshot, base) -> None:
+    x, y = layer.at.top_left(layer.size.w, layer.size.h)
+    w, h = layer.size.w, layer.size.h
+    outer = _rect(x, y, w, h)
+    if layer.track is not None:
+        canvas.drawRoundRect(outer, layer.radius, layer.radius, P.fill_paint(layer.track, outer))
+    f = layer.fraction(snap.value(layer.bind))
+    if f <= 0:
+        return
+    if layer.direction in ("right", "left"):
+        fw = w * f
+        fr = _rect(x if layer.direction == "right" else x + w - fw, y, fw, h)
+    else:
+        fh = h * f
+        fr = _rect(x, y + h - fh if layer.direction == "up" else y, w, fh)
+    # Gradient stops map across the whole bar, not the filled part, so colour
+    # at a given value stays put as the bar grows.
+    p = P.with_shadow(P.fill_paint(layer.fill, outer), layer.shadow)
+    canvas.save()
+    canvas.clipRect(fr, doAntiAlias=True)
+    canvas.drawRoundRect(outer, layer.radius, layer.radius, p)
+    canvas.restore()
+
+
+def _arc(oval: skia.Rect, start: float, sweep: float) -> skia.Path:
+    path = skia.Path()
+    path.addArc(oval, start, sweep)
+    return path
+
+
+def _draw_radial(canvas, layer: RadialLayer, snap: Snapshot, base) -> None:
+    cx, cy, r = layer.at.x, layer.at.y, layer.radius
+    oval = skia.Rect.MakeLTRB(cx - r, cy - r, cx + r, cy + r)
+    f = layer.fraction(snap.value(layer.bind))
+
+    def arc_paint(fill, shadow=None):
+        p = P.fill_paint(fill, oval)
+        p.setStyle(skia.Paint.kStroke_Style)
+        p.setStrokeWidth(layer.thickness)
+        p.setStrokeCap(P.cap_style(layer.cap))
+        return P.with_shadow(p, shadow)
+
+    # Accumulate every segment into two paths and draw each with ONE paint.
+    # Drawing per segment rebuilds the gradient shader each time, and a shadow
+    # filter per segment forces an offscreen layer per segment: together that
+    # cost 70 ms on a 26 segment gauge. One path, one paint, one pass.
+    lit_path, track_path = skia.Path(), skia.Path()
+    if layer.segments > 0:
+        step = layer.sweep / layer.segments
+        lit = round(layer.segments * f)
+        for i in range(layer.segments):
+            sw = step - layer.gap
+            if sw <= 0:
+                continue
+            (lit_path if i < lit else track_path).addArc(
+                oval, layer.start + i * step + layer.gap / 2, sw)
+    else:
+        track_path.addArc(oval, layer.start, layer.sweep)
+        if f > 0:
+            lit_path.addArc(oval, layer.start, layer.sweep * f)
+
+    if layer.track is not None and not track_path.isEmpty():
+        canvas.drawPath(track_path, arc_paint(layer.track))
+    if not lit_path.isEmpty():
+        canvas.drawPath(lit_path, arc_paint(layer.fill, layer.shadow))
+
+    if layer.text is not None:
+        spec: TextSpec = layer.text
+        s = snap.text(layer.bind, spec.format)
+        fnt = P.font(spec.font, spec.size)
+        p = P.fill_paint(spec.fill, oval)
+        _draw_text(canvas, s, cx + spec.offset[0], cy + spec.offset[1], "center", fnt, p)
+
+
+def _draw_linegraph(canvas, layer: LineGraphLayer, snap: Snapshot, base) -> None:
+    x, y = layer.at.top_left(layer.size.w, layer.size.h)
+    w, h = layer.size.w, layer.size.h
+    box = _rect(x, y, w, h)
+    hist = snap.history(layer.bind, layer.history)
+    lo, hi = (min(hist), max(hist)) if layer.autoscale else (layer.min, layer.max)
+    if hi == lo:
+        hi = lo + 1.0
+    step = w / max(1, len(hist) - 1)
+    pts = [(x + i * step, y + h - (max(lo, min(hi, v)) - lo) / (hi - lo) * h)
+           for i, v in enumerate(hist)]
+
+    if layer.under is not None:
+        area = skia.Path()
+        area.moveTo(pts[0][0], y + h)
+        for px, py in pts:
+            area.lineTo(px, py)
+        area.lineTo(pts[-1][0], y + h)
+        area.close()
+        canvas.drawPath(area, P.fill_paint(layer.under, box))
+
+    if layer.baseline is not None:
+        bp = skia.Paint(AntiAlias=True, Color=P.color(layer.baseline), StrokeWidth=1,
+                        Style=skia.Paint.kStroke_Style)
+        canvas.drawLine(x, y + h, x + w, y + h, bp)
+
+    line = skia.Path()
+    line.moveTo(*pts[0])
+    for px, py in pts[1:]:
+        line.lineTo(px, py)
+    canvas.drawPath(line, P.stroke_paint(layer.stroke, box))
+
+
+_DISPATCH = {
+    RectLayer: _draw_rect, ImageLayer: _draw_image, TextLayer: _draw_text_layer,
+    BarLayer: _draw_bar, RadialLayer: _draw_radial, LineGraphLayer: _draw_linegraph,
+}
+
+
+def is_dynamic(layer: Layer) -> bool:
+    """True when a layer's appearance depends on sensor values."""
+    return getattr(layer, "bind", None) is not None
+
+
+class Compositor:
+    """Renders frames for one panel, caching everything that cannot change.
+
+    A full-canvas linear gradient costs about 16 ms to rasterise against 0.15 ms
+    for a solid fill, and static labels and panels cost real time too. None of it
+    changes between frames, so the background and every static layer are baked
+    once into a base image and blitted in a fraction of a millisecond.
+    """
+
+    def __init__(self, panel: Panel, *, base_dir: Path | str = ".") -> None:
+        self.panel = panel
+        self.base_dir = Path(base_dir)
+        self.width, self.height = panel.canvas.resolve()
+        self._base: skia.Image | None = None
+
+    def invalidate(self) -> None:
+        """Drop the cached static layers. Call after editing the panel."""
+        self._base = None
+
+    def _draw_layer(self, canvas, layer: Layer) -> None:
+        draw = _DISPATCH[type(layer)]
+        if layer.opacity < 1.0:
+            canvas.saveLayerAlpha(None, int(layer.opacity * 255))
+            draw(canvas, layer, _EMPTY, self.base_dir)
+            canvas.restore()
+        else:
+            draw(canvas, layer, _EMPTY, self.base_dir)
+
+    def _build_base(self) -> skia.Image:
+        surface = skia.Surface(self.width, self.height)
+        with surface as canvas:
+            canvas.clear(skia.Color(0, 0, 0, 0))
+            if self.panel.canvas.background is not None:
+                full = _rect(0, 0, self.width, self.height)
+                canvas.drawRect(full, P.fill_paint(self.panel.canvas.background, full))
+            for layer in self.panel.layers:
+                if layer.visible and not is_dynamic(layer):
+                    self._draw_layer(canvas, layer)
+        return surface.makeImageSnapshot()
+
+    def frame(self, snap: Snapshot) -> Image.Image:
+        """Composite one frame as an RGBA PIL image."""
+        if self._base is None:
+            self._base = self._build_base()
+        surface = skia.Surface(self.width, self.height)
+        with surface as canvas:
+            canvas.drawImage(self._base, 0, 0)
+            for layer in self.panel.layers:
+                if not layer.visible or not is_dynamic(layer):
+                    continue
+                draw = _DISPATCH[type(layer)]
+                if layer.opacity < 1.0:
+                    canvas.saveLayerAlpha(None, int(layer.opacity * 255))
+                    draw(canvas, layer, snap, self.base_dir)
+                    canvas.restore()
+                else:
+                    draw(canvas, layer, snap, self.base_dir)
+        # colorType is mandatory: bare toarray() returns native BGRA, which
+        # silently swaps red and blue. See tests/test_channel_order.py.
+        return Image.fromarray(
+            surface.toarray(colorType=skia.kRGBA_8888_ColorType), "RGBA")
+
+
+_EMPTY = Snapshot()
+
+
+def render(panel: Panel, snap: Snapshot, *, base_dir: Path | str = ".") -> Image.Image:
+    """One-shot render. Prefer Compositor when rendering repeatedly."""
+    return Compositor(panel, base_dir=base_dir).frame(snap)

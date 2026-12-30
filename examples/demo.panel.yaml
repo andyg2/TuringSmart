@@ -1,0 +1,196 @@
+turingsmart: 1
+meta:
+  name: Demo
+  author: andyg2
+  description: Exercises every layer type on a 3.5 inch portrait panel.
+
+canvas:
+  size: '3.5"'
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: '#121826'}
+      - {at: 1.0, color: '#070a12'}
+
+layers:
+  - id: clock
+    type: text
+    at: {x: 160, y: 26, anchor: center}
+    bind: date.hour
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 26
+    fill: '#e6ebf5'
+
+  - id: day
+    type: text
+    at: {x: 160, y: 48, anchor: center}
+    bind: date.day
+    format: '{value}'
+    size: 12
+    fill: '#6b7689'
+
+  # CPU: segmented radial with a sweep gradient and a glow
+  - id: cpu-gauge
+    type: radial
+    bind: cpu.percent
+    at: {x: 160, y: 150}
+    radius: 64
+    thickness: 15
+    start: 130
+    sweep: 280
+    segments: 26
+    gap: 3.5
+    cap: butt
+    track: '#232b3d'
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: '#ff5a00'}
+        - {at: 0.5, color: '#ffc828'}
+        - {at: 1.0, color: '#ff5a00'}
+    shadow: {blur: 10, color: '#ff8c0070'}
+    text:
+      format: '{value:.0f}%'
+      size: 40
+      fill: '#ffffff'
+      offset: [0, -4]
+
+  - id: cpu-label
+    type: text
+    at: {x: 160, y: 182, anchor: center}
+    text: CPU
+    size: 13
+    fill: '#7c879b'
+
+  - id: cpu-temp
+    type: text
+    at: {x: 160, y: 222, anchor: center}
+    bind: cpu.temperature
+    format: '{value:.0f}{unit}'
+    size: 15
+    fill: '#ff9d33'
+
+  # Glass panel behind the readouts, proving real alpha over the gradient
+  - id: panel-bg
+    type: rect
+    at: {x: 16, y: 244}
+    size: {w: 288, h: 118}
+    radius: 12
+    fill: '#ffffff12'
+    stroke: {width: 1, fill: '#ffffff26'}
+
+  - id: ram-label
+    type: text
+    at: {x: 30, y: 258}
+    text: RAM
+    size: 11
+    fill: '#7c879b'
+  - id: ram-value
+    type: text
+    at: {x: 290, y: 258, anchor: top-right}
+    bind: memory.virtual.percent
+    format: '{value:.0f}%'
+    size: 11
+    fill: '#cfd6e4'
+  - id: ram-bar
+    type: bar
+    bind: memory.virtual.percent
+    at: {x: 30, y: 274}
+    size: {w: 260, h: 9}
+    radius: 4.5
+    track: '#ffffff14'
+    fill:
+      type: linear
+      stops:
+        - {at: 0.0, color: '#2bd6a4'}
+        - {at: 1.0, color: '#17a2ff'}
+
+  - id: gpu-label
+    type: text
+    at: {x: 30, y: 296}
+    text: GPU
+    size: 11
+    fill: '#7c879b'
+  - id: gpu-value
+    type: text
+    at: {x: 290, y: 296, anchor: top-right}
+    bind: gpu.percent
+    format: '{value:.0f}%'
+    size: 11
+    fill: '#cfd6e4'
+  - id: gpu-bar
+    type: bar
+    bind: gpu.percent
+    at: {x: 30, y: 312}
+    size: {w: 260, h: 9}
+    radius: 4.5
+    track: '#ffffff14'
+    fill:
+      type: linear
+      stops:
+        - {at: 0.0, color: '#7a5cff'}
+        - {at: 1.0, color: '#e45cff'}
+
+  - id: disk-label
+    type: text
+    at: {x: 30, y: 334}
+    text: DISK
+    size: 11
+    fill: '#7c879b'
+  - id: disk-value
+    type: text
+    at: {x: 290, y: 334, anchor: top-right}
+    bind: disk.percent
+    format: '{value:.0f}%'
+    size: 11
+    fill: '#cfd6e4'
+  - id: disk-bar
+    type: bar
+    bind: disk.percent
+    at: {x: 30, y: 350}
+    size: {w: 260, h: 9}
+    radius: 4.5
+    track: '#ffffff14'
+    fill: '#4f87ff'
+
+  # Network history, with a soft fill under the line
+  - id: net-graph
+    type: linegraph
+    bind: net.eth.down
+    at: {x: 16, y: 394}
+    size: {w: 288, h: 58}
+    history: 90
+    autoscale: true
+    under:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: '#50c8ff55'}
+        - {at: 1.0, color: '#50c8ff00'}
+    stroke: {width: 2, fill: '#50c8ff', cap: round, join: round}
+    baseline: '#ffffff1a'
+
+  - id: net-label
+    type: text
+    at: {x: 20, y: 378}
+    text: NET DOWN
+    size: 10
+    fill: '#6b7689'
+  - id: net-value
+    type: text
+    at: {x: 300, y: 378, anchor: top-right}
+    bind: net.eth.down
+    format: '{value:.1f}{unit}'
+    size: 10
+    fill: '#50c8ff'
+
+  - id: uptime
+    type: text
+    at: {x: 160, y: 466, anchor: center}
+    bind: uptime.formatted
+    format: 'up {value}'
+    size: 10
+    fill: '#4e5869'

@@ -1,0 +1,101 @@
+"""Deterministic stub sensors.
+
+Values sit at a plausible mid-load rather than idle, so a panel under design
+looks like a working machine. Deterministic by default so renders are
+reproducible in tests; pass a phase to animate.
+"""
+from __future__ import annotations
+
+import math
+import time
+from datetime import datetime
+
+from .base import Reading, Snapshot
+
+# path -> (value, unit)
+_BASE: dict[str, tuple[float, str]] = {
+    "cpu.percent": (67.0, "%"),
+    "cpu.frequency": (4200.0, " MHz"),
+    "cpu.temperature": (62.0, " C"),
+    "cpu.fan_speed": (1450.0, " RPM"),
+    "cpu.load.1": (3.4, ""),
+    "cpu.load.5": (2.9, ""),
+    "cpu.load.15": (2.1, ""),
+    "gpu.percent": (50.0, "%"),
+    "gpu.memory.percent": (61.0, "%"),
+    "gpu.memory.used": (9830.0, " MB"),
+    "gpu.memory.total": (16384.0, " MB"),
+    "gpu.temperature": (67.0, " C"),
+    "gpu.fps": (120.0, " FPS"),
+    "gpu.fan_speed": (1800.0, " RPM"),
+    "gpu.frequency": (2520.0, " MHz"),
+    "memory.virtual.percent": (73.0, "%"),
+    "memory.virtual.used": (23.4, " GB"),
+    "memory.virtual.free": (8.6, " GB"),
+    "memory.virtual.total": (32.0, " GB"),
+    "memory.swap.percent": (12.0, "%"),
+    "disk.percent": (44.0, "%"),
+    "disk.used": (440.0, " GB"),
+    "disk.free": (560.0, " GB"),
+    "disk.total": (1000.0, " GB"),
+    "net.eth.up": (1.2, " MB/s"),
+    "net.eth.down": (11.8, " MB/s"),
+    "net.eth.uploaded": (4.7, " GB"),
+    "net.eth.downloaded": (82.3, " GB"),
+    "net.wlo.up": (0.3, " MB/s"),
+    "net.wlo.down": (2.1, " MB/s"),
+    "uptime.seconds": (284_400.0, " s"),
+    "ping": (14.0, " ms"),
+    "weather.temperature": (28.0, " C"),
+    "weather.temperature_felt": (31.0, " C"),
+    "weather.humidity": (74.0, "%"),
+}
+
+# Paths that wobble when animated, and by how much (peak deviation).
+_VOLATILE: dict[str, float] = {
+    "cpu.percent": 28.0, "cpu.temperature": 9.0, "cpu.frequency": 600.0,
+    "gpu.percent": 32.0, "gpu.temperature": 7.0, "gpu.fps": 25.0,
+    "memory.virtual.percent": 5.0, "net.eth.down": 10.0, "net.eth.up": 1.1,
+    "ping": 8.0, "cpu.fan_speed": 220.0, "gpu.fan_speed": 300.0,
+}
+
+_HISTORY = 120
+
+
+def _wobble(path: str, base: float, amp: float, t: float) -> float:
+    """Smooth, deterministic, path-dependent variation. Clamped at zero."""
+    seed = sum(ord(c) for c in path)
+    v = (math.sin(t * 0.9 + seed) * 0.6 + math.sin(t * 2.3 + seed * 0.7) * 0.3
+         + math.sin(t * 5.1 + seed * 1.3) * 0.1)
+    return max(0.0, base + v * amp)
+
+
+def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
+    """Build a full stub snapshot. `phase` advances the animation."""
+    snap = Snapshot()
+    for path, (base, unit) in _BASE.items():
+        amp = _VOLATILE.get(path, 0.0)
+        value = _wobble(path, base, amp, phase) if amp else base
+        if path.endswith(("percent",)) or unit == "%":
+            value = min(100.0, value)
+        snap.readings[path] = Reading(value=value, unit=unit)
+        if amp:
+            snap.histories[path] = [
+                min(100.0, _wobble(path, base, amp, phase - (_HISTORY - 1 - i) * 0.25))
+                if unit == "%" else _wobble(path, base, amp, phase - (_HISTORY - 1 - i) * 0.25)
+                for i in range(_HISTORY)
+            ]
+
+    now = datetime.now() if live_clock else datetime(2026, 12, 30, 13, 45, 0)
+    snap.readings["date.day"] = Reading(text=now.strftime("%a %d %b"), unit="")
+    snap.readings["date.hour"] = Reading(text=now.strftime("%H:%M:%S"), unit="")
+    up = int(_BASE["uptime.seconds"][0])
+    snap.readings["uptime.formatted"] = Reading(
+        text=f"{up // 86400}d {up % 86400 // 3600:02d}:{up % 3600 // 60:02d}", unit="")
+    snap.readings["weather.description"] = Reading(text="light rain", unit="")
+    return snap
+
+
+def animated() -> Snapshot:
+    """Stub snapshot driven by the wall clock, for live preview."""
+    return snapshot(phase=time.time() % 1000.0)

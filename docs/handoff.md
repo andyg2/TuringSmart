@@ -1,7 +1,7 @@
 # Handoff
 
 **Last updated:** 2026-12-30
-**State:** M0 complete, M1 starting. Architecture settled and de-risked by spike. No app code yet.
+**State:** M0 and M1 complete. Panel model, Skia compositor and render API all working, verified on hardware. M2 (the browser editor) is next.
 
 ## Where things stand
 
@@ -61,23 +61,65 @@ M6 before designing any refresh strategy that assumes headroom.
 **Remember to dither** when converting to RGB565. The panel is 16-bit; the compositor is 24-bit.
 Gradients will band without it.
 
-## Next task: M1
+## M1 is done
 
-Goal: `POST /api/render` takes a panel document plus a sensor snapshot and returns a PNG.
+`POST /api/render` takes a panel document plus a phase and returns a PNG from the same compositor
+the runtime will use. Verified end to end: a panel document renders and pushes to the physical
+screen via `tools/render_panel.py --push`.
 
-1. Define the TuringSmart panel format properly. Section 6 of the spec is a sketch, not a schema.
-   Model it with pydantic.
-2. Build the Skia compositor: layer stack to RGBA frame. Widget kinds first needed are text, bar,
-   radial and line graph.
-3. Stub sensor provider with realistic mid-load values.
-4. Expose the render endpoint.
+Built:
 
-Note the acceptance test from v1 of the spec, diffing against the 39 shipped `preview.png` files,
-**no longer applies**. We are not porting upstream's renderer, so pixel parity is meaningless.
-Judge M1 by whether a hand-written panel document renders correctly and legibly.
+| Module | Purpose |
+|--------|---------|
+| `app/backend/model/` | `style.py` (colours, fills, gradients, strokes, shadows), `geometry.py` (anchored placement), `layers.py` (6 layer types), `panel.py` (canvas and document) |
+| `app/backend/render/` | `paint.py` (model to Skia paints, font cache), `compositor.py` (layer stack to RGBA frame, with static-layer caching) |
+| `app/backend/sensors/` | `base.py` (Reading, Snapshot), `stub.py` (39 deterministic binding paths with history) |
+| `app/backend/api/render.py` | render, sensors, fonts, sizes, examples |
+| `examples/demo.panel.yaml` | 19 layers exercising every layer type |
+| `tests/` | 33 tests |
 
-The imported templates remain useful as parser fixtures for M3, when the `theme.yaml` importer is
-built. They are not design references.
+Run it: `uvicorn app.backend.main:app --reload --port 8765`
+Render one: `python tools/render_panel.py examples/demo.panel.yaml --push`
+
+### Compositor performance, measured
+
+Composite time for the 19-layer demo went from 86.8 ms to **26.6 ms**, roughly 38 fps, 2.7% of a
+second at 1 Hz. Three fixes got it there, and each is a trap worth remembering:
+
+1. **A full-canvas linear gradient costs 16 ms; a solid fill costs 0.15 ms.** A hundredfold
+   difference, on the CPU rasteriser. This is why `Compositor` bakes the background and every
+   static layer into a cached base image and blits it each frame.
+2. **Never apply a shadow or gradient per sub-shape.** Drawing 26 radial segments each with its
+   own drop shadow cost 70 ms, because an image filter forces an offscreen layer per call, and the
+   gradient shader was rebuilt 26 times. Accumulating all segments into one path and drawing once
+   with one paint fixed it. It also looks better: one merged glow instead of 26 overlapping ones.
+3. **Readback is 8 ms** and is now the floor. Unavoidable without a different surface strategy.
+
+### Traps found the hard way in M1
+
+- **`surface.toarray()` returns native BGRA, not RGBA.** Red and blue come out swapped, and the
+  image looks entirely plausible otherwise. Always pass
+  `colorType=skia.kRGBA_8888_ColorType`. This has bitten twice now, so
+  `tests/test_channel_order.py` guards it.
+- **A `BeforeValidator` does not run when its annotated type is wrapped in `Optional`.** That is
+  why `style.py` defines `Fill` and `OptionalFill` separately rather than using `Optional[Fill]`.
+  Without it, `track: "#222"` is rejected while `fill: "#222"` is accepted, which is baffling.
+- **`validate_default=True` is load-bearing.** Fields like `fill: Fill = "#ffffff"` default to a
+  raw string, and without default validation the coercion never runs, so the renderer receives a
+  `str` where it expects a fill model and crashes. Any panel omitting an optional fill would have
+  failed. A test caught it.
+- **A discriminator field must not have a default.** `type: Literal["text"] = "text"` is dropped by
+  `exclude_defaults=True` when saving, producing a document that cannot be loaded back. Every
+  layer's `type` is required for this reason. `SolidFill` instead serialises to its shorthand
+  colour string, which sidesteps the same problem and keeps saved panels readable.
+
+## Next task: M2, the browser editor
+
+Canvas, layer tree, property panel, drag and resize, open and save. The backend contract it needs
+already exists: `/api/render`, `/api/sensors`, `/api/fonts`, `/api/sizes`, `/api/examples`.
+
+Remember rule 1 in CLAUDE.md: the browser draws drag handles and hit boxes only. The picture comes
+from `/api/render`, debounced. Do not reimplement layout in JavaScript.
 
 ## What was imported, and what was left out
 
