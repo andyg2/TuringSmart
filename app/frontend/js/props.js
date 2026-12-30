@@ -5,12 +5,13 @@
  *  a gradient, bindings, anchors) that a generic form would be worse to use.
  *  The backend still validates everything, so a bad value surfaces as an error
  *  on the stage rather than silently corrupting a panel. */
-import { state, mutate, selectedLayer } from "./store.js";
+import { state, mutate, checkpoint, selectedLayer } from "./store.js";
 import { api } from "./api.js";
 import { pickImage } from "./library.js";
 import {
   initControls, colourField, sensorField, fontField, anchorGrid, angleDial,
   gradientBar, helpIcon, HELP, presetRow, IMAGE_LOOKS, TEXT_EFFECTS,
+  BAR_STYLES, DIAL_STYLES, GRAPH_STYLES,
 } from "./controls.js";
 
 const host = document.getElementById("props");
@@ -37,13 +38,47 @@ function set(o, path, v) {
 
 function commit(path, value) {
   const id = state.selected;
-  mutate((p) => set(p.layers.find((l) => l.id === id), path, value));
+  const started = gestureOpen;      // a preview already took the snapshot
+  gestureOpen = false;
+  mutate((p) => set(p.layers.find((l) => l.id === id), path, value),
+         { transient: started });
   onChange();
 }
 
 /** For panel-wide settings, which belong to the document rather than a layer. */
 function commitPanel(path, value) {
-  mutate((p) => set(p, path, value));
+  const started = gestureOpen;
+  gestureOpen = false;
+  mutate((p) => set(p, path, value), { transient: started });
+  onChange();
+}
+
+/** Mid-gesture preview.
+ *
+ *  The undo snapshot has to be taken before the first preview, not on release:
+ *  by then the panel already holds a dragged value, and undo would restore to
+ *  wherever the gesture happened to pass rather than where it started. So the
+ *  first live change opens a gesture, every later one is transient, and the
+ *  commit closes it without taking a second snapshot.
+ */
+let gestureOpen = false;
+
+function beginGesture() {
+  if (gestureOpen) return;
+  checkpoint();
+  gestureOpen = true;
+}
+
+function commitLive(path, value) {
+  beginGesture();
+  const id = state.selected;
+  mutate((p) => set(p.layers.find((l) => l.id === id), path, value), { transient: true });
+  onChange();
+}
+
+function commitPanelLive(path, value) {
+  beginGesture();
+  mutate((p) => set(p, path, value), { transient: true });
   onChange();
 }
 
@@ -133,8 +168,11 @@ function bool(obj, path, labelText, { commit: put = commit } = {}) {
 
 /** Hex colour with alpha, through the picker. */
 function colour(obj, path, { optional = false, commit: put = commit } = {}) {
+  const live = put === commitPanel ? commitPanelLive : commitLive;
   return colourField(get(obj, path), {
     optional,
+    // Watching the panel change as you drag is most of the value of a picker.
+    onLive: (hx) => live(path, hx),
     onCommit: (hx) => put(path, hx),
   });
 }
@@ -160,7 +198,7 @@ function slider(obj, path, { min = 0, max = 2, step = 0.01, fallback = 1 } = {})
   reset.title = `Back to ${fallback}`;
   // Input repaints the number as you drag; only change commits, so one drag is
   // one undo step and one re-render rather than a hundred.
-  i.addEventListener("input", paint);
+  i.addEventListener("input", () => { paint(); commitLive(path, Number(i.value)); });
   i.addEventListener("change", () => commit(path, Number(i.value)));
   reset.addEventListener("click", () => { i.value = fallback; paint(); commit(path, fallback); });
   wrap.append(i, out, reset);
@@ -281,6 +319,31 @@ function fillEditor(obj, path, { optional = false, commit: put = commit } = {}) 
     wrap.appendChild(box);
   }
   return wrap;
+}
+
+/** Apply a bundle of properties as one undo step.
+ *
+ *  A null in a preset means "remove this", which is how a style can turn off
+ *  something the previous style switched on. Leaving it as null would fail
+ *  validation, and leaving it alone would make the styles depend on the order
+ *  you clicked them in.
+ */
+function applyPreset(values) {
+  const id = state.selected;
+  mutate((p) => {
+    const L = p.layers.find((x) => x.id === id);
+    if (!L) return;
+    for (const [key, v] of Object.entries(values)) {
+      if (v === null) delete L[key];
+      else if (v && typeof v === "object" && !Array.isArray(v) && key === "adjust") {
+        L.adjust = { ...L.adjust, ...v };
+        for (const [k, inner] of Object.entries(v)) if (inner === null) delete L.adjust[k];
+      } else {
+        L[key] = JSON.parse(JSON.stringify(v));
+      }
+    }
+  });
+  onChange();
 }
 
 /** Ready-made gradients. Nobody wants to invent a four-stop ramp from nothing;
@@ -418,16 +481,8 @@ const FORMS = {
     }
 
     out.push(groupTitle("look"));
-    out.push(presetRow(IMAGE_LOOKS, (v) => {
-      // One undo step for the whole look, not one per slider.
-      mutate((p) => {
-        const live = p.layers.find((x) => x.id === state.selected);
-        if (!live) return;
-        live.adjust = { ...live.adjust, ...v };
-        if (v.tint === null) delete live.adjust.tint;
-      });
-      onChange();
-    }, { title: "Picture look" }));
+    out.push(presetRow(IMAGE_LOOKS, (v) => applyPreset({ adjust: v }),
+                       { title: "Picture look" }));
     out.push(hint("A starting point. Every one of these is just the sliders below."));
 
     out.push(groupTitle("adjust"));
@@ -457,6 +512,7 @@ const FORMS = {
   bar(L, out) {
     boundFields(L, out);
     out.push(groupTitle("style"));
+    out.push(presetRow(BAR_STYLES, applyPreset, { title: "Bar style" }));
     out.push(field("direction", select(L, "direction", ["right", "left", "up", "down"])));
     out.push(field("corner radius", num(L, "radius", { min: 0, step: 0.5 })));
     out.push(field("track", fillEditor(L, "track", { optional: true })));
@@ -465,6 +521,8 @@ const FORMS = {
   },
   radial(L, out) {
     boundFields(L, out);
+    out.push(groupTitle("style"));
+    out.push(presetRow(DIAL_STYLES, applyPreset, { title: "Dial style" }));
     out.push(groupTitle("geometry"));
     out.push(field("radius / thickness",
       num(L, "radius", { min: 1 }), num(L, "thickness", { min: 1 })));
@@ -502,6 +560,7 @@ const FORMS = {
     out.push(field("history points", num(L, "history", { min: 2 })));
     out.push(field("", bool(L, "autoscale", "autoscale to data")));
     out.push(groupTitle("style"));
+    out.push(presetRow(GRAPH_STYLES, applyPreset, { title: "Graph style" }));
     out.push(field("line", strokeEditor(L, "stroke")));
     out.push(field("fill under", fillEditor(L, "under", { optional: true })));
     out.push(field("baseline", colour(L, "baseline", { optional: true })));

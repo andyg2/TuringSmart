@@ -366,7 +366,58 @@ Gradient ramp, local average error against the true 24-bit image: **1.63 -> 1.34
 7.00 -> 4.25. On a photograph it is 1.745 -> 1.908, i.e. slightly worse, which is why it is a
 per-panel setting (`canvas.dither`) rather than a global.
 
-## Next task: M4, the background editor
+## M4: the background editor, and the controls around it
+
+**Pictures.** `library/` holds images imported through the editor; panels reference them as
+`library/<name>`. Uploads are confined to that folder twice over: the incoming name is reduced to a
+bare filename, and every path is re-checked against the library root before it is opened. Either
+alone would do; both means a mistake in one is not a way out of the folder.
+
+**The darkroom.** `ImageLayer.adjust`: blur, brightness, contrast, saturation, vignette, tint.
+Applied **after** fitting, so the numbers mean the same thing when the photo is swapped for one of
+a different size. Results are cached on path, mtime, target size, fit, focus and the adjustment
+tuple, because decoding a camera JPEG costs more than the whole rest of the composite.
+
+**A missing picture no longer takes the panel down.** It draws a hatched placeholder naming the
+file. In the editor that puts the message where the problem is; in an exported app it means a
+missing photo costs you the photo rather than the display. Three cases are covered: file gone,
+folder gone, file present but unreadable.
+
+**Export.** A single picture is embedded wherever it lives, including outside the repo, with its
+source rewritten to `images/<name>` and same-name collisions numbered. A slideshow folder is
+deliberately left outside and listed under `external`.
+
+### Controls
+
+| Was | Is |
+|---|---|
+| Hex in a text box | Picker: saturation square, hue and alpha strips, palette, recents, opacity presets, all over a chequerboard so alpha is visible |
+| A `<select>` of ~35 sensor paths | Searchable, grouped, showing each reading's current value; aliases so "lag" finds ping and "ram" finds memory; an unknown binding is flagged red |
+| A `<select>` of 66 font names | Searchable, grouped, **each row drawn in its own typeface** (`/api/fonts/file/...` serves the same files the renderer uses) |
+| Nine compass words in a dropdown | A 3x3 grid laid out the way the anchors sit |
+| Gradient stops as number pairs | The gradient itself, with draggable stops, click to recolour, double-click to add, right-click to remove, plus an angle dial and seven ready-made ramps |
+| Nothing selected: empty panel | Panel-wide settings: canvas background, dither, and what the panel is |
+
+Presets for every layer type (8 picture looks, 6 text effects, 4 bar, 4 dial, 4 graph). All of them
+are reachable by hand; what they buy is a starting point.
+
+**Live preview with clean undo.** Dragging a colour or a slider updates the panel as you drag. The
+undo snapshot is taken at the **first** preview, not on release: by release the panel already holds
+a dragged value, and undo would land wherever the gesture passed. `props.js` tracks an open gesture
+for this.
+
+**On the stage:** dragging snaps to canvas edges and centres and to every other layer's edges and
+centres, showing the lines it caught; Alt holds it free. Guides live in their own layer because the
+overlay is rebuilt on every render.
+
+**Layer list:** drag to reorder (paint order is list order, and the step buttons made a twenty-layer
+move nineteen clicks).
+
+**Demos:** Minimal, Neon and Overlook, plus a gallery that renders each example rather than listing
+filenames. `test_every_example_binds_to_readings_that_exist` guards them: a binding with a typo
+reads zero and says nothing, and two of my own panels were guilty of exactly that.
+
+## Next task
 
 Crop, scale, adjust, gradients, panels and blur, so a background can be built in the editor instead
 of prepared elsewhere. Today an image layer needs a file already on disk, which is the main gap

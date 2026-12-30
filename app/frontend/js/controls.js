@@ -460,3 +460,48 @@ export function presetRow(presets, apply, { title: label } = {}) {
   }
   return wrap;
 }
+
+/** Styles for the data layers. Same intent as the picture looks: a shape that
+ *  already reads well at 320 pixels wide, to start from rather than discover. */
+export const BAR_STYLES = {
+  slim: { size: { w: 200, h: 4 }, radius: 2, track: "#ffffff1f", fill: "#ff8c00" },
+  chunky: { size: { w: 200, h: 14 }, radius: 7, track: "#ffffff14",
+            fill: { type: "linear", stops: [{ at: 0, color: "#ff5a00" },
+                                            { at: 1, color: "#ffc828" }] } },
+  "heat ramp": { size: { w: 200, h: 10 }, radius: 5, track: "#20283a",
+                 fill: { type: "linear", stops: [{ at: 0, color: "#22c55e" },
+                                                 { at: 0.6, color: "#fbbf24" },
+                                                 { at: 1, color: "#ef4444" }] } },
+  hairline: { size: { w: 200, h: 2 }, radius: 1, track: "#ffffff14", fill: "#50c8ff" },
+};
+
+export const DIAL_STYLES = {
+  ring: { radius: 54, thickness: 6, start: 90, sweep: 360, segments: 0, cap: "round",
+          track: "#20283a", fill: "#ff8c00" },
+  segmented: { radius: 60, thickness: 14, start: 130, sweep: 280, segments: 26, gap: 3.5,
+               cap: "butt", track: "#232b3d",
+               fill: { type: "sweep", stops: [{ at: 0, color: "#ff5a00" },
+                                              { at: 0.5, color: "#ffc828" },
+                                              { at: 1, color: "#ff5a00" }] } },
+  gauge: { radius: 58, thickness: 10, start: 150, sweep: 240, segments: 0, cap: "round",
+           track: "#20283a",
+           fill: { type: "sweep", stops: [{ at: 0, color: "#22c55e" },
+                                          { at: 1, color: "#ef4444" }] } },
+  "thin ring": { radius: 62, thickness: 3, start: 90, sweep: 360, segments: 0,
+                 cap: "round", track: "#1b2234", fill: "#50c8ff" },
+};
+
+export const GRAPH_STYLES = {
+  line: { stroke: { width: 2, fill: "#50c8ff", cap: "round", join: "round" },
+          under: null, baseline: null },
+  filled: { stroke: { width: 2, fill: "#50c8ff", cap: "round", join: "round" },
+            under: { type: "linear", angle: 90,
+                     stops: [{ at: 0, color: "#50c8ff66" }, { at: 1, color: "#50c8ff00" }] },
+            baseline: null },
+  sparkline: { stroke: { width: 1.2, fill: "#8290ab", cap: "round", join: "round" },
+               under: null, baseline: "#232c42" },
+  warm: { stroke: { width: 2, fill: "#ff8c00", cap: "round", join: "round" },
+          under: { type: "linear", angle: 90,
+                   stops: [{ at: 0, color: "#ff8c0059" }, { at: 1, color: "#ff8c0000" }] },
+          baseline: "#2a2232" },
+};
