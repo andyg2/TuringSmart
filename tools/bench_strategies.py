@@ -18,7 +18,7 @@ import numpy as np
 import serial
 from PIL import Image, ImageDraw, ImageFont
 
-from bench_device import W, H, blit, cmd, find_port, set_orientation, to_rgb565_le
+from bench_device import W, H, blit, cmd, find_port, set_orientation, to_rgb565_le, wake
 
 FONT = "assets/fonts/jetbrains-mono/JetBrainsMono-Bold.ttf"
 
@@ -75,6 +75,7 @@ def main() -> None:
     ser = serial.Serial(port, 115200, timeout=1, write_timeout=30, rtscts=True)
     chunk = W * 8
     try:
+        wake(ser)
         set_orientation(ser)
         blit(ser, fa, 0, 0, chunk)
         time.sleep(0.3)
@@ -119,7 +120,9 @@ def main() -> None:
         print("\nbudget at 250 KB/s: 256000 bytes/s = 128000 pixels/s = "
               f"{128000 / (W * H) * 100:.0f}% of a full frame per second")
     finally:
-        blit(ser, fb, 0, 0, chunk)
+        # Leave something clearly visible. A dark frame reads as a dead panel.
+        from device_test import test_pattern
+        blit(ser, test_pattern(), 0, 0, chunk)
         ser.close()
 
 

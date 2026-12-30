@@ -25,6 +25,7 @@ from serial.tools.list_ports import comports
 DISPLAY_BITMAP = 197
 SET_ORIENTATION = 121
 SET_BRIGHTNESS = 110
+SCREEN_ON = 109
 PORTRAIT = 0
 W, H = 320, 480
 
@@ -65,6 +66,22 @@ def set_orientation(ser: serial.Serial) -> None:
     ser.flush()
 
 
+def wake(ser: serial.Serial, brightness: int = 50) -> None:
+    """Turn the panel on and set a visible brightness.
+
+    Always call this before blitting. Skipping it is why an early benchmark run
+    looked like a dead device: the pixels arrived correctly into a dark panel.
+    Device brightness is inverted, 0 brightest and 255 darkest.
+    """
+    ser.write(cmd(0, 0, 0, 0, SCREEN_ON))
+    ser.flush()
+    time.sleep(0.1)
+    level = int(255 - (max(0, min(100, brightness)) / 100) * 255)
+    ser.write(cmd(level, 0, 0, 0, SET_BRIGHTNESS))
+    ser.flush()
+    time.sleep(0.1)
+
+
 def blit(ser: serial.Serial, img: Image.Image, x: int, y: int, chunk: int) -> float:
     """Send one rectangle. Returns seconds for command + data + flush."""
     data = to_rgb565_le(img)
@@ -100,6 +117,7 @@ def main() -> None:
     print(f"port {port}, opening at 115200 with RTS/CTS\n")
     ser = serial.Serial(port, 115200, timeout=1, write_timeout=30, rtscts=True)
     try:
+        wake(ser)
         set_orientation(ser)
         time.sleep(0.2)
 
