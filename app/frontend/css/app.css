@@ -699,3 +699,17 @@ kbd {
   color: var(--fg);
   font: 10px/1.6 var(--mono);
 }
+
+/* Running cost ------------------------------------------------------------ */
+.cost {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  color: var(--dim);
+  cursor: help;
+  font-variant-numeric: tabular-nums;
+}
+.cost.ok   { color: var(--ok);     background: #2bd6a414; }
+.cost.warm { color: #ffc828;       background: #ffc82814; }
+.cost.hot  { color: var(--danger); background: #ff5a6a1a; }

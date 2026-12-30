@@ -195,3 +195,56 @@ def test_a_photo_folder_stays_outside_the_exe(tmp_path):
     assert doc.layers[0].source == str(folder), "the folder path was rewritten away"
     assert referenced_images(panel) == set()
     assert external_sources(panel) == [str(folder)]
+
+
+# ----------------------------------------------------------------- push cost
+
+def test_cost_report_matches_what_a_push_would_send():
+    """The estimate drives a design decision, so it must count real bytes."""
+    import numpy as np
+
+    from app.backend.device.rev_a import FrameStreamer
+    from app.backend.render.compositor import Compositor
+    from app.backend.sensors import stub
+
+    root = Path(__file__).resolve().parents[1]
+    panel = Panel.from_yaml((root / "examples" / "minimal.panel.yaml")
+                            .read_text(encoding="utf-8"))
+
+    sent = []
+
+    class Sink:
+        def blit_many(self, rects, src):
+            n = sum(w * h * 2 + 6 for _, _, w, h in rects)
+            sent.append((len(rects), n))
+            return n
+
+    comp = Compositor(panel, base_dir=root)
+    st = FrameStreamer(Sink())
+    st.update(comp.frame(stub.snapshot(0)))
+    for i in range(1, 7):
+        st.update(comp.frame(stub.snapshot(i)))
+
+    reported = client.post("/api/cost", json={
+        "panel": panel.model_dump(mode="json"), "phase": 0, "ticks": 6}).json()
+
+    ticks = sorted(n for _, n in sent[1:])
+    assert reported["tick"]["bytes"] == ticks[len(ticks) // 2]
+    assert reported["full"]["bytes"] == sent[0][1]
+    assert 0 < reported["share_of_full"] < 1
+
+
+def test_a_glow_costs_more_to_keep_on_screen_than_a_flat_shape():
+    """The whole point of the report: blur spreads one change over a wide area."""
+    def panel_with(shadow):
+        layer = {"type": "text", "id": "v", "at": {"x": 160, "y": 240, "anchor": "center"},
+                 "bind": "cpu.percent", "format": "{value:.0f}%", "size": 48,
+                 "fill": "#ffffff", "font": "roboto/Roboto-Regular.ttf"}
+        if shadow:
+            layer["shadow"] = {"blur": 30, "color": "#ff8c00cc"}
+        return {"canvas": {"size": '3.5"', "background": "#000000"}, "layers": [layer]}
+
+    flat = client.post("/api/cost", json={"panel": panel_with(False)}).json()
+    glow = client.post("/api/cost", json={"panel": panel_with(True)}).json()
+    assert glow["tick"]["bytes"] > flat["tick"]["bytes"] * 1.5, \
+        f"a 30px glow should cost noticeably more: {flat['tick']} vs {glow['tick']}"

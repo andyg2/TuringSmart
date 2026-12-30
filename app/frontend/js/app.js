@@ -6,6 +6,7 @@ import * as layers from "./layers.js";
 import * as props from "./props.js";
 import { initLibrary } from "./library.js";
 import { initGallery, pickExample } from "./gallery.js";
+import { refreshCost } from "./cost.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,7 +34,7 @@ async function boot() {
   props.init({
     sensors: sensors.paths,
     fonts: fonts.families,
-    change: () => canvas.requestRender(),
+    change: () => { canvas.requestRender(); refreshCost(); },
   });
 
   initLibrary();
@@ -337,6 +338,7 @@ subscribe((what) => {
       $("canvas-orientation").value = state.panel.canvas.orientation ?? "portrait";
     }
     canvas.requestRender();
+    refreshCost();
   }
 });
 

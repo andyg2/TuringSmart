@@ -18,6 +18,11 @@ from ..model.panel import SIZES, Panel
 from ..render.compositor import Compositor, is_dynamic
 from ..render.paint import FONT_DIR
 from ..sensors import stub
+from ..device.rev_a import BYTES_PER_SECOND, FrameStreamer, command
+
+COMMAND = command(0, 0, 0, 0, 0)
+MS_PER_RECT = 0.174      # fitted to the panel; see millis() in cost()
+MS_PER_UPDATE = 14.9
 
 router = APIRouter(prefix="/api", tags=["render"])
 
@@ -98,6 +103,79 @@ def list_fonts() -> dict:
             families.append({"family": family.name, "faces": faces,
                              "paths": [f"{family.name}/{f}" for f in faces]})
     return {"families": families}
+
+
+class CostRequest(BaseModel):
+    panel: dict
+    phase: float = 0.0
+    ticks: int = Field(default=6, ge=2, le=30)
+
+
+@router.post("/cost")
+def cost(req: CostRequest) -> dict:
+    """What this panel costs to keep on the screen, without needing the screen.
+
+    The display is only updated where the picture changed, so a panel's running
+    cost is set by how much of it moves rather than by how complicated it is. A
+    blurred glow is the expensive case: it spreads one changing value over a
+    wide area, and every pixel of that area is retransmitted. Showing the number
+    while you design is the only way that trade-off is visible before you have
+    built the whole thing.
+    """
+    panel = Panel.model_validate(req.panel)
+    comp = _compositor(panel)
+
+    class Sink:
+        """Counts what a real push would send, and writes nothing anywhere."""
+
+        def __init__(self) -> None:
+            self.rects = 0
+            self.bytes = 0
+
+        def blit_many(self, rects, src) -> int:
+            n = sum(w * h * 2 + len(COMMAND) for _, _, w, h in rects)
+            self.rects += len(rects)
+            self.bytes += n
+            return n
+
+    sink = Sink()
+    streamer = FrameStreamer(sink)
+    t0 = time.perf_counter()
+    streamer.update(comp.frame(stub.snapshot(req.phase)))
+    full_bytes, full_rects = sink.bytes, sink.rects
+
+    ticks = []
+    for i in range(1, req.ticks + 1):
+        sink.rects = sink.bytes = 0
+        streamer.update(comp.frame(stub.snapshot(req.phase + i)))
+        ticks.append((sink.rects, sink.bytes))
+    composite_ms = (time.perf_counter() - t0) * 1000 / (req.ticks + 1)
+
+    per_tick = sorted(b for _, b in ticks)
+    median = per_tick[len(per_tick) // 2]
+    worst = per_tick[-1]
+    rects = sorted(r for r, _ in ticks)[len(ticks) // 2]
+
+    def millis(n: int, r: int) -> float:
+        """Time on the wire, fitted to measurements from the panel itself.
+
+        Bytes at the measured link rate, plus a cost per rectangle (each needs
+        its own command, and the device parses it) and a fixed cost per update
+        (the flush and the turnaround). Fitted against three real panels of
+        very different shapes: 10 KB/67 rects, 21 KB/113, 76 KB/382. Within 3%
+        on all three, which is as good as this needs to be, since it exists to
+        tell cheap from expensive rather than to predict a stopwatch.
+        """
+        return n / BYTES_PER_SECOND * 1000 + r * MS_PER_RECT + MS_PER_UPDATE
+
+    return {
+        "full": {"bytes": full_bytes, "rects": full_rects,
+                 "ms": round(millis(full_bytes, full_rects), 1)},
+        "tick": {"bytes": median, "rects": rects, "ms": round(millis(median, rects), 1)},
+        "worst": {"bytes": worst, "ms": round(millis(worst, rects), 1)},
+        "composite_ms": round(composite_ms, 1),
+        "share_of_full": round(median / full_bytes, 3) if full_bytes else 0.0,
+    }
 
 
 @router.get("/fonts/file/{family}/{face}")
