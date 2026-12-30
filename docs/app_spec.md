@@ -1,242 +1,268 @@
 # TuringSmart - Application Specification
 
-**Status:** Draft v1 (2026-12-30)
+**Status:** Draft v2 (2026-12-30)
 **Owner:** andyg2
+
+v2 supersedes v1. The format and renderer decisions changed after a spike; see
+"Revision history" at the end for what changed and why.
 
 ## 1. Purpose
 
-TuringSmart is a web-based visual editor for Turing Smart Screen themes. It lets you lay out a
-display interface in a browser, see a pixel-exact preview, save it as a standard theme folder, and
-export it as a **single self-contained Windows executable** that drives the screen with no Python
-install and no separate system monitor application.
+TuringSmart is a web-based visual editor for Turing Smart Screen panels. You design a display
+layout in a browser, see a live preview, save it, and export it as a **single self-contained
+Windows executable** that drives the screen with no Python install and no supporting files.
 
-The headline flow is:
-
-> design in browser -> save theme -> click Export -> receive `MyTheme.exe` -> double-click, screen lights up
+> design in browser -> save -> Export -> `MyPanel.exe` -> double-click
 
 ## 2. Scope
 
 ### In scope
-- Browser UI for placing, moving, resizing and styling every widget the theme format supports.
-- Pixel-exact preview rendered by the same PIL pipeline the real display uses.
-- Load and save standard `theme.yaml` + `background.png` theme folders.
-- Asset management: background upload, font picker, image library.
-- Export of a standalone `.exe` that renders the designed theme on the physical device.
-- Live push to an attached screen over the COM port while editing.
+- Browser UI for designing panels: layers, widgets, styling, data binding.
+- Live preview rendered by the same engine the exported runtime uses.
+- TuringSmart's own panel format, with one-way import of stock `theme.yaml` files.
+- Built-in background editor: crop, scale, adjust, draw panels and gradients, blur.
+- Export to a standalone `.exe` with the panel **fully embedded**, no sidecar files.
+- Exported runtime runs with a tray icon and clean shutdown.
+- Live push to an attached screen over COM while editing.
 - All upstream display sizes, with 3.5" built and tested first.
 
 ### Out of scope (v1)
-- Packaging the **editor itself** as an executable. The editor stays a local web app that you start
-  from a terminal. Only the exported theme runtime is an exe.
-- Replacing Turing System Monitor as a general purpose always-on daemon with a config wizard.
-- Any hosted or multi-user version. TuringSmart runs on localhost against the local filesystem.
-- Designing new sensor types. We consume the sensor catalogue the theme format already defines.
+- Packaging the **editor** as an executable. It stays a local web app started from a terminal.
+- Exporting back to stock `theme.yaml`. Import is one-way.
+- Any hosted or multi-user version. TuringSmart runs on localhost against local files.
+- New sensor types beyond the catalogue in section 7.
 
-## 3. Hard constraints
+## 3. Decisions and their rationale
 
-### 3.1 Theme format compatibility is non-negotiable
-Any theme TuringSmart writes **must** load unmodified in upstream `turing-smart-screen-python`, and
-any upstream theme **must** open in TuringSmart. The YAML schema is a fixed external contract, not
-ours to extend. `schema/theme_example.yaml` and `schema/default.yaml` are the source of truth and
-are copied verbatim from the reference install.
+| Decision | Choice | Why |
+|----------|--------|-----|
+| Panel format | **Own format**, one-way import of `theme.yaml` | The owner designs their own panels and does not need stock-app compatibility. The stock format cannot express layers, alpha, gradients or shadows, and those are wanted. |
+| Renderer | **Skia** (`skia-python`) | Real 2D engine: anti-aliasing, paths, gradients, blend modes, blur, shadows. Pillow needs manual work for all of these and draws aliased arcs. Measured, not assumed; see section 4.3. |
+| Compositing | Full RGBA frame in memory, dirty-rect transmission | Decouples compositing from transport. Gives real alpha and removes text ghosting, at the same bandwidth cost as upstream's approach. |
+| Exported exe | Panel fully embedded, tray icon, clean shutdown | A single file to hand to someone, with no loose assets to lose. |
+| Display sizes | All upstream sizes, parameterised; 3.5" first | Nearly free up front, expensive to retrofit. |
 
-If a feature needs data the format cannot express, the feature is wrong, not the format.
+## 4. Hard constraints
 
-### 3.2 There is no alpha compositing
-The renderer has no transparency model. A widget that appears to sit on a gradient is actually
-re-sampling the background image at its own coordinates, via `BACKGROUND_IMAGE: background.png`.
-Consequences for the editor:
+### 4.1 Compositing is in memory, transmission is incremental
 
-- Every text, graph, radial and line graph widget needs either `BACKGROUND_COLOR` (solid fill) or
-  `BACKGROUND_IMAGE` (fake transparency). The editor must always set one.
-- Glow, glass, gradients and shadows have to be baked into `background.png`. The editor cannot
-  offer them as live widget effects.
-- Moving a widget changes what it re-samples, so the preview must re-render rather than translate
-  pixels.
+**Confirmed device behaviour (rev A, `lcd_comm_rev_a.py`).** The panel's native primitive is a
+rectangle blit, not a frame push:
 
-### 3.3 Ghosting
-Variable-width text leaves fragments of the previous value behind, because only the widget's own
-box is repainted. The editor must prevent this by default:
+1. `SendCommand(DISPLAY_BITMAP, x0, y0, x1, y1)` sets an inclusive destination rectangle.
+   `DISPLAY_BITMAP` is command byte 197.
+2. The pixels for that rectangle are streamed row-major as **RGB565 little-endian**, 2 bytes per
+   pixel, chunked into `display_width * 8` byte serial writes.
 
-- Warn when a text widget uses a proportional font without a fixed `WIDTH`/`HEIGHT`.
-- Offer one-click "pin size to widest value" using the sensor's maximum string (for example `100%`,
-  `9999 MHz`, `1011.8 M/s`).
-- Prefer monospace fonts in the default picker ordering.
+A full-frame push is just the degenerate case where the rectangle is the whole screen
+(320 x 480 x 2 = 307,200 bytes). The hardware is built for patching, so patching is free to us.
 
-### 3.4 Licensing
-Upstream `turing-smart-screen-python` is **GPL-3.0**. TuringSmart copies its assets and YAML schema
-and will port its render and display code, so this repository is a derivative work.
+Other hardware revisions differ; rev C has a compressed BGRA path. The driver layer therefore
+exposes a single `blit(rect, pixels)` and each revision implements it as it must.
+
+**Bandwidth is unresolved.** The port opens at `115200` with RTS/CTS. If that rate is real, a full
+frame takes about 27 seconds and is unusable. If the baud setting is ignored, as is common on USB
+CDC ports, real throughput may be far higher. This needs measuring on the physical device at M6.
+Dirty-rect transmission is correct either way; the uncertainty only affects how aggressive we can
+be.
+
+The design is therefore:
+
+1. Composite the entire frame in memory as RGBA, with layers, alpha, gradients and shadows.
+2. Diff against the previously transmitted frame.
+3. Transmit only the changed rectangles.
+
+Two consequences follow, and both are improvements over the stock app:
+
+- **Real transparency works.** Upstream has none because each widget drew into its own small image
+  and shipped that rectangle, so it had nothing to composite against. Holding the whole frame
+  removes that limitation entirely. Transparency is not a hardware restriction.
+- **Ghosting disappears.** Stock themes suffer debris when a value narrows, because only a
+  widget's own box is repainted. A full composite overwrites the previous value every time, so
+  neither fixed widget widths nor monospace fonts are required for correctness. They become purely
+  aesthetic choices.
+
+Note the difference from upstream precisely: their rectangles are **widget bounding boxes fixed at
+design time**; ours are **actually changed pixels discovered at run time**. Same primitive, but
+ours never retransmits unchanged pixels inside a widget box, costs nothing for a widget whose
+value did not change, and composites overlapping translucent layers correctly.
+
+### 4.1.1 Dither on the way out
+The wire format is RGB565: 5 bits red, 6 green, 5 blue. The compositor works at 8 bits per channel,
+so every frame is quantised on transmission. Smooth gradients, which the format now supports, will
+band visibly on a 16-bit panel unless the RGB565 conversion dithers. Build dithering into the
+conversion from the start rather than retrofitting it after the first gradient looks wrong.
+
+### 4.2 Import is one-way and lossy by nature
+Stock `theme.yaml` files import as a starting point. Nothing exports back. An imported panel is a
+TuringSmart panel from that moment on. Do not add a `theme.yaml` writer without revisiting this.
+
+### 4.3 Measured costs, not estimated
+From a spike on 2026-12-30, Python 3.12.10 on Windows:
+
+| Measurement | Result |
+|-------------|--------|
+| `skia-python` on Python 3.12 Windows | Installs and imports cleanly |
+| PyInstaller `--onefile` with Skia, no numpy | 14.9 MB, **fails at runtime** |
+| PyInstaller `--onefile` with Skia + numpy | **28 MB, runs standalone and renders correctly** |
+
+`skia-python` imports `numpy` lazily, so PyInstaller does not detect it. The build **must** pass
+`--hidden-import numpy` or the exe dies with `ModuleNotFoundError` the first time it is run on a
+clean machine. This cost a build cycle to find; do not remove that flag.
+
+Budget roughly 30 MB for a finished export once fonts and panel assets are embedded.
+
+### 4.4 Licensing
+The display drivers will be ported from `turing-smart-screen-python`, which is **GPL-3.0**. That
+makes this repository a derivative work regardless of the format and renderer being our own.
 
 - Private use triggers no obligation. The repo is private.
-- If an exported `.exe` or the editor is ever distributed, it must be GPL-3.0 with source offered.
-- Bundled fonts carry their own licences, preserved in `assets/fonts/*/LICENSE*` and `OFL*`.
+- Distributing an exported exe or the editor requires GPL-3.0 and a source offer.
+- Bundled fonts keep their own licences, preserved in `assets/fonts/*/`.
 
-## 4. Architecture
-
-Decision: **Python backend + browser UI.** Chosen so that preview uses the real renderer rather
-than a reimplementation, so the editor can read and write theme folders directly, so it can reach
-the COM port, and so PyInstaller can produce the exported exe from the same codebase.
+## 5. Architecture
 
 ```
-browser (canvas editor, property panel)
+browser (layer tree, canvas, property panel, background editor)
     |  HTTP + JSON, debounced
     v
 FastAPI backend (localhost)
-    |-- schema/      pydantic models <-> theme.yaml
-    |-- render/      PIL pipeline, ported from upstream
-    |-- sensors/     live (LHM/psutil) and stub providers
-    |-- device/      COM discovery, per-revision drivers
-    +-- export/      PyInstaller build of runtime + theme
+    |-- model/      pydantic models for the TuringSmart panel format
+    |-- render/     Skia compositor: layers -> RGBA frame
+    |-- importers/  theme.yaml -> panel model
+    |-- sensors/    live (LHM/psutil) and stub providers
+    |-- device/     COM discovery, per-revision drivers, dirty-rect push
+    +-- export/     PyInstaller build of runtime + embedded panel
 ```
 
-### 4.1 Interaction split
-Dragging a widget must feel instant, but the authoritative image comes from PIL. So:
+### 5.1 One renderer
+Preview and the exported runtime share the **same Skia compositor**. The browser canvas draws drag
+handles and hit boxes only. If pixel layout logic appears in JavaScript, that is a bug.
 
-- The browser draws **approximate** widget boxes on a canvas overlay for hit-testing and dragging.
-- On change (debounced, roughly 150 ms) the backend re-renders the full frame and returns a PNG.
-- The PNG is the truth. The overlay is only a handle layer.
+### 5.2 Preview data
+Preview defaults to stub sensors with plausible mid-load values. A toggle switches to live sensors.
+Because ghosting is no longer possible (section 4.1), stub values no longer need to be the widest
+plausible string; they should simply look realistic.
 
-This keeps one renderer, not two, which is the whole reason for the Python backend.
-
-### 4.2 Preview data
-Preview defaults to **stub sensors** so values look like a loaded machine rather than an idle one,
-matching how upstream preview images show `67 C` and `50%`. A toggle switches to live sensors for
-checking real string widths. Stub values must include each sensor's widest plausible string so
-ghosting problems show up at design time.
-
-### 4.3 Export pipeline
-1. Validate the theme against the schema.
-2. Collect the theme folder, plus **only the fonts actually referenced** by the theme.
-3. Stage the `runtime/` package, which is a trimmed display driver loop with no editor code.
-4. Run PyInstaller `--onefile`, embedding the theme folder as bundled data.
-5. Return the exe for download.
+### 5.3 Export pipeline
+1. Validate the panel model.
+2. Collect the panel, its images, and only the fonts it actually references.
+3. Serialise the lot into a single embedded data blob.
+4. Stage `runtime/`, which contains the compositor, drivers and tray shell, and no editor code.
+5. Run PyInstaller `--onefile --hidden-import numpy`.
+6. Return the exe.
 
 The exported exe must:
-- Auto-discover the COM port and sensor backend by default (`AUTO`/`AUTO`).
-- Write a `TuringSmart.ini` beside itself on first run for overrides (COM port, brightness,
-  network interface names, ping host).
-- Accept `--config <path>` to point elsewhere.
-- Exit cleanly with a readable message when no display is found, never a stack trace.
+- Auto-discover the COM port and sensor backend.
+- Show a tray icon with the panel name, and quit cleanly from its menu.
+- Exit with a readable message when no display is found, never a stack trace.
+- Carry no sidecar files. Everything is embedded.
 
-## 5. Display sizes
+## 6. The TuringSmart panel format
 
-Canvas dimensions derive from `DISPLAY_SIZE` plus `DISPLAY_ORIENTATION`. Verified against the
-reference install:
+Sketch, to be finalised in M1. YAML on disk, JSON over the wire.
 
-| DISPLAY_SIZE | Landscape | Portrait  |
-|--------------|-----------|-----------|
-| 0.96"        | 160x80    | 80x160    |
-| 2.1"         | 480x480   | 480x480   |
-| 3.5"         | 480x320   | 320x480   |
-| 4.6"         | 960x320   | 320x960   |
-| 5"           | 800x480   | 480x800   |
-| 5.2"         | 1280x720  | 720x1280  |
-| 8"           | 1280x800  | 800x1280  |
-| 8.8"         | 1920x480  | 480x1920  |
-
-Reverse orientation is a runtime config concern, not a theme property, and is not editable here.
-
-**Primary target: 3.5" (Turing Smart Screen, hardware revision A).** Build and test against it
-first; keep every dimension parameterised so the others are configuration, not code changes.
-
-## 6. Theme format reference
-
-A theme is a folder containing `theme.yaml`, `background.png`, and optionally `preview.png`.
-Fonts are referenced by relative path into a shared font directory and are never copied into the
-theme folder.
-
-### 6.1 Top level
-
-| Key | Purpose |
-|-----|---------|
-| `author` | Credit string. A leading `@` is treated as a GitHub username. |
-| `display.DISPLAY_SIZE` | One of the sizes in section 5. |
-| `display.DISPLAY_ORIENTATION` | `portrait` or `landscape`. |
-| `display.DISPLAY_RGB_LED` | Backplate LED colour, flagship hardware only. |
-| `static_images` | Named image overlays, drawn in declaration order, back to front. |
-| `static_text` | Named fixed text, drawn in declaration order. |
-| `STATS` | The sensor widget tree. |
-
-### 6.2 Widget types
-
-| Type | Renders | Key properties |
-|------|---------|----------------|
-| `TEXT` | A sensor value as text | `X`, `Y`, `WIDTH`, `HEIGHT`, `FONT`, `FONT_SIZE`, `FONT_COLOR`, `ALIGN`, `ANCHOR`, `SHOW_UNIT` |
-| `GRAPH` | Horizontal bar fill | `X`, `Y`, `WIDTH`, `HEIGHT`, `MIN_VALUE`, `MAX_VALUE`, `BAR_COLOR`, `BAR_OUTLINE` |
-| `RADIAL` | Arc gauge, optionally segmented, optional centre text | `X`, `Y`, `RADIUS`, `WIDTH`, `ANGLE_START`, `ANGLE_END`, `ANGLE_STEPS`, `ANGLE_SEP`, `CLOCKWISE`, `BAR_COLOR`, `SHOW_TEXT` |
-| `LINE_GRAPH` | Rolling history plot | `X`, `Y`, `WIDTH`, `HEIGHT`, `HISTORY_SIZE`, `AUTOSCALE`, `LINE_COLOR`, `LINE_WIDTH`, `AXIS`, `AXIS_COLOR`, `AXIS_FONT` |
-
-Every widget also takes `SHOW` plus exactly one of `BACKGROUND_COLOR` or `BACKGROUND_IMAGE`.
-`ANCHOR` follows Pillow text anchor codes. Colours are `R, G, B` strings, not hex.
-
-Each sensor group carries an `INTERVAL` in seconds controlling refresh rate. Short intervals on
-many widgets cause visible tearing and high CPU, so the editor should warn below 1 second.
-
-### 6.3 Sensor catalogue
-
-Authoritative list, from `schema/default.yaml`. "All four" means TEXT, GRAPH, RADIAL, LINE_GRAPH.
-
-| Group | Sensor | Widgets |
-|-------|--------|---------|
-| CPU | `PERCENTAGE`, `FREQUENCY`, `TEMPERATURE`, `FAN_SPEED` | All four |
-| CPU | `LOAD.ONE`, `LOAD.FIVE`, `LOAD.FIFTEEN` | TEXT |
-| GPU | `PERCENTAGE`, `MEMORY_PERCENT`, `TEMPERATURE`, `FPS`, `FAN_SPEED`, `FREQUENCY` | All four |
-| GPU | `MEMORY_USED`, `MEMORY_TOTAL` | TEXT |
-| GPU | `MEMORY` | Deprecated, read for compatibility, never write |
-| MEMORY | `VIRTUAL` | GRAPH, RADIAL, LINE_GRAPH, plus `USED`/`FREE`/`TOTAL`/`PERCENT_TEXT` |
-| MEMORY | `SWAP` | GRAPH, RADIAL, LINE_GRAPH |
-| DISK | `USED` | GRAPH, RADIAL, LINE_GRAPH, TEXT, PERCENT_TEXT |
-| DISK | `TOTAL`, `FREE` | TEXT |
-| NET | `ETH.*`, `WLO.*` with `UPLOAD`, `DOWNLOAD` | TEXT, LINE_GRAPH |
-| NET | `ETH.*`, `WLO.*` with `UPLOADED`, `DOWNLOADED` | TEXT |
-| DATE | `DAY`, `HOUR` | TEXT, locale formatted |
-| UPTIME | `SECONDS`, `FORMATTED` | TEXT |
-| WEATHER | `TEMPERATURE`, `TEMPERATURE_FELT`, `HUMIDITY`, `WEATHER_DESCRIPTION`, `UPDATE_TIME` | TEXT |
-| PING | - | All four |
-| CUSTOM | User-supplied data provider | `INTERVAL` |
-
-Weather requires an OpenWeatherMap 3.0 API key. The editor must mark weather widgets as
-"needs an API key at runtime" so a theme is not silently blank on someone else's machine.
-
-## 7. Repository layout
-
-```
-TuringSmart/
-├── CLAUDE.md               instructions for Claude Code sessions
-├── README.md
-├── app/
-│   ├── backend/            FastAPI, renderer, sensors, device, export
-│   └── frontend/           browser editor
-├── runtime/                trimmed display loop bundled into exported exes
-├── assets/
-│   ├── fonts/              7 Latin families with licences and preview images
-│   ├── backgrounds/        example blank canvases per size
-│   └── templates/          39 working 3.5" starter themes
-│       └── _other-sizes/   theme.yaml + preview only, layout reference
-├── schema/                 theme_example.yaml, default.yaml (verbatim upstream)
-├── tools/                  scale_theme.py, font-preview.py
-└── docs/                   app_spec.md, handoff.md
+```yaml
+turingsmart: 1
+meta:   { name: My Panel, author: andyg2 }
+canvas: { size: 3.5", orientation: portrait, background: "#0e1220" }
+layers:
+  - id: backdrop
+    type: image
+    source: bg.png
+    fit: cover
+    opacity: 0.85
+  - id: cpu
+    type: radial
+    bind: cpu.percent
+    at:   { x: 160, y: 120, anchor: center }
+    geometry: { radius: 72, thickness: 16, start: 120, sweep: 300, segments: 20, gap: 5 }
+    style:
+      track:  { color: "#2d3442" }
+      fill:   { type: sweep-gradient, stops: ["#ff5a00", "#ffc828", "#ff5a00"] }
+      shadow: { blur: 7, color: "#ff8c00a0" }
+      cap: round
 ```
 
-## 8. Milestones
+Differences from the stock format that justify owning it:
 
-| ID | Deliverable | Notes |
-|----|-------------|-------|
-| M0 | Repo, assets, specification | Complete |
-| M1 | Schema models and PIL renderer; `POST /api/render` returns a PNG | Port from upstream source. Unblocks everything. |
-| M2 | Browser editor: canvas, widget tree, property panel, drag and resize, open and save | The bulk of the UI work. |
-| M3 | Asset management: background upload, font picker with previews, size and orientation switching | |
-| M4 | Export to standalone exe | The headline feature. |
-| M5 | Live push to attached device over COM | Needs the physical 3.5" screen to test. |
-| M6 | Validation and linting: ghosting, overlap, off-canvas, missing fonts, interval warnings | Can land incrementally from M2. |
+| Capability | Stock `theme.yaml` | TuringSmart |
+|------------|--------------------|-------------|
+| Layers with z-order and opacity | No | Yes |
+| Real alpha | No | Yes |
+| Gradients | No | Linear, radial, sweep |
+| Shadows and blur | No | Yes |
+| Colour model | `"R, G, B"` strings | Hex with alpha |
+| Data binding | Position in a fixed tree | Explicit `bind:` path |
+| Reusable groups | No | Planned |
+| Relative anchoring across sizes | No | Planned |
 
-M1 is the gate. Nothing in the UI can be trusted until the preview is the real renderer.
+## 7. Sensor catalogue
 
-## 9. Open questions
+Bindings use dotted paths. The underlying set is inherited from the stock format, since the sensor
+backends are the same.
 
-1. Should exported exes embed a fixed theme, or support swapping the theme folder beside the exe?
-2. Does the exported runtime need a tray icon and clean shutdown, or is a console window fine?
-3. Should TuringSmart write themes directly into the Turing System Monitor install so the existing
-   app picks them up, or only export to a chosen folder?
-4. Is a built-in background image editor wanted (crop, darken, add panels), or is baking artwork
-   externally in a real image editor the expected workflow?
+| Prefix | Bindings |
+|--------|----------|
+| `cpu.` | `percent`, `frequency`, `temperature`, `fan_speed`, `load.1`, `load.5`, `load.15` |
+| `gpu.` | `percent`, `memory.percent`, `memory.used`, `memory.total`, `temperature`, `fps`, `fan_speed`, `frequency` |
+| `memory.` | `virtual.percent`, `virtual.used`, `virtual.free`, `virtual.total`, `swap.percent` |
+| `disk.` | `used`, `free`, `total`, `percent` |
+| `net.` | `eth.up`, `eth.down`, `eth.uploaded`, `eth.downloaded`, and the same under `wlo.` |
+| `date.` | `day`, `hour` (locale formatted) |
+| `uptime.` | `seconds`, `formatted` |
+| `weather.` | `temperature`, `temperature_felt`, `humidity`, `description`, `updated` |
+| `ping` | Round-trip to the configured host |
+
+Weather needs an OpenWeatherMap 3.0 API key. The reference install has none configured, so weather
+bindings render blank there. The editor must mark them as needing a key at runtime.
+
+## 8. Display sizes
+
+Verified against the reference install's background dimensions:
+
+| Size | Landscape | Portrait |
+|------|-----------|----------|
+| 0.96" | 160x80 | 80x160 |
+| 2.1" | 480x480 | 480x480 |
+| 3.5" | 480x320 | 320x480 |
+| 4.6" | 960x320 | 320x960 |
+| 5" | 800x480 | 480x800 |
+| 5.2" | 1280x720 | 720x1280 |
+| 8" | 1280x800 | 800x1280 |
+| 8.8" | 1920x480 | 480x1920 |
+
+**Primary target: 3.5", hardware revision A, 320x480 portrait.**
+
+## 9. Milestones
+
+| ID | Deliverable |
+|----|-------------|
+| M0 | Repo, assets, specification. Complete. |
+| M1 | Panel model (pydantic) + Skia compositor + `POST /api/render` returning a PNG. **In progress.** |
+| M2 | Browser editor: canvas, layer tree, property panel, drag and resize, open and save |
+| M3 | `theme.yaml` importer |
+| M4 | Background editor: crop, scale, adjust, gradients, panels, blur |
+| M5 | Export to standalone exe with tray icon |
+| M6 | Live push to device over COM with dirty-rect diffing |
+
+M1 gates everything. Nothing in the UI is trustworthy until the compositor is real.
+
+## 10. Deferred
+
+- Whether TuringSmart writes panels into the stock install directly. Deferred by the owner until
+  the shape of the tool is clearer.
+- Reusable component groups and relative anchoring in the format. Designed for, not yet built.
+
+## Revision history
+
+**v2, 2026-12-30.** Three v1 assumptions were wrong and are corrected here.
+
+1. v1 made stock `theme.yaml` compatibility a non-negotiable constraint. The owner only designs
+   their own panels, so compatibility bought nothing while blocking layers, alpha and gradients.
+   Now an own format with one-way import.
+2. v1 stated "there is no alpha compositing" as a hard constraint. Reading the upstream source
+   showed it is a consequence of their per-widget partial-repaint approach, not a hardware limit.
+   Compositing a full frame in memory lifts it, and removes text ghosting as a side effect.
+3. v1 assumed Pillow and estimated a Skia-based exe at 50-60 MB. Measured: **28 MB**, standalone
+   and working. The estimate was wrong by roughly half, and the renderer choice changed with it.
