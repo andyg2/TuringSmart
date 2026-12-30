@@ -18,7 +18,7 @@ from .render import EXAMPLES, ROOT, _compositor
 
 router = APIRouter(prefix="/api", tags=["editor"])
 
-PANELS = ROOT / "panels"
+from ..paths import PANELS
 PANELS.mkdir(exist_ok=True)
 
 _SAFE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _-]{0,62}$")

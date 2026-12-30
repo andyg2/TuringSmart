@@ -17,7 +17,7 @@ from ..export.builder import build, safe_name
 from ..model.panel import Panel
 
 router = APIRouter()
-EXAMPLES = Path(__file__).resolve().parents[3] / "examples"
+from ..paths import EXAMPLES
 
 _lock = threading.Lock()
 _job: dict = {"state": "idle"}

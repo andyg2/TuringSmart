@@ -15,7 +15,27 @@ Working. The editor runs, panels render pixel-exact against the device, and the 
 produces a standalone exe that needs nothing installed. See `docs/handoff.md` for current state
 and `docs/app_spec.md` for the full specification.
 
-## Running the editor
+## Getting it
+
+Download **TuringSmart-Editor-n.n.n.exe** from the latest release and run it. That is the whole
+editor in one file, with nothing to install: it opens in your browser and sits in the tray, and you
+quit it from the tray icon. Your panels, pictures, settings and built apps are kept in
+`Documents\TuringSmart`.
+
+### Making a release
+
+Push a tag of the form `n.n.n`:
+
+```
+git tag 0.2.0
+git push origin 0.2.0
+```
+
+GitHub Actions runs the tests, builds the editor and the player with `tools/build_release.py`,
+starts the built editor to check it serves, renders and builds an app, and publishes the release.
+The same script builds both exes locally, into `build/release/`.
+
+## Running the editor from source
 
 ```
 editor.cmd          start it, and open it in a browser

@@ -1,0 +1,87 @@
+name: Release
+
+# Push a tag of the form n.n.n (or vn.n.n) to build and publish a release:
+#
+#     git tag 0.2.0 && git push origin 0.2.0
+#
+# Run by hand from the Actions tab to build without publishing; the exes are
+# then attached to the run as an artifact.
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: python -m pip install -r requirements.txt
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then v="${GITHUB_REF_NAME#v}"; else v="$(python -c 'from app.backend.version import VERSION; print(VERSION)')"; fi
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not n.n.n: $v"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Test
+        run: python -m pytest tests -q
+
+      - name: Build
+        run: python tools/build_release.py --version ${{ steps.version.outputs.version }}
+
+      - name: Self-check the built editor
+        shell: pwsh
+        run: |
+          $env:TURINGSMART_HOME = "$env:RUNNER_TEMP\home"
+          $p = Start-Process -FilePath build\release\TuringSmart-Editor.exe `
+                 -ArgumentList '--check','--port','8799','--log',"$env:RUNNER_TEMP\check.log" `
+                 -Wait -PassThru
+          Get-Content "$env:RUNNER_TEMP\check.log"
+          if ($p.ExitCode -ne 0) { throw "self-check failed with exit code $($p.ExitCode)" }
+
+      - name: Name the files
+        shell: bash
+        run: |
+          v=${{ steps.version.outputs.version }}
+          mv build/release/TuringSmart-Editor.exe "build/release/TuringSmart-Editor-$v.exe"
+          mv build/release/TuringSmartPlayer.exe "build/release/TuringSmartPlayer-$v.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TuringSmart-${{ steps.version.outputs.version }}
+          path: build/release/*.exe
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${{ steps.version.outputs.version }}
+          cat > notes.md <<EOF
+          **TuringSmart-Editor-$v.exe** is the whole editor in one file: download it and run it.
+          It opens in your browser and sits in the tray; quit it from the tray icon.
+          Your panels, pictures, settings and built apps are kept in Documents\\TuringSmart.
+
+          TuringSmartPlayer-$v.exe is the runtime the editor's Build EXE uses. It is already inside
+          the editor, so most people do not need it.
+          EOF
+          gh release create "$GITHUB_REF_NAME" build/release/*.exe \
+            --title "TuringSmart $v" --notes-file notes.md --generate-notes

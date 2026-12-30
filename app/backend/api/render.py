@@ -27,8 +27,7 @@ MS_PER_UPDATE = 14.9
 
 router = APIRouter(prefix="/api", tags=["render"])
 
-ROOT = Path(__file__).resolve().parents[3]
-EXAMPLES = ROOT / "examples"
+from ..paths import DATA as ROOT, EXAMPLES  # ROOT: where library/x.png resolves
 
 # Compositors cache their static layers, so reuse one per distinct panel.
 _CACHE: "OrderedDict[str, Compositor]" = OrderedDict()

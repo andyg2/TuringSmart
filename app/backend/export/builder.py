@@ -19,8 +19,7 @@ from ...backend.model.layers import ImageLayer, RadialLayer, TextLayer
 from ...backend.model.panel import Panel
 from ..render import paint
 
-ROOT = Path(__file__).resolve().parents[3]
-DIST = ROOT / "dist"
+from ..paths import BUILT as DIST, PLAYER, RESOURCES as ROOT
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9 _-]")
 
 
@@ -193,8 +192,95 @@ def _write_icon(path: Path) -> None:
     make_icon(size=256).save(path, sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (256, 256)])
 
 
+def player_available() -> bool:
+    return PLAYER.is_file()
+
+
 def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
           onefile: bool = True) -> BuildResult:
+    """Build the app: from the bundled player when there is one, else PyInstaller.
+
+    The frozen editor always has a player and cannot run PyInstaller. Running
+    from source there is usually no player, and PyInstaller builds an exe
+    carrying only the connectors this panel uses.
+    """
+    if player_available() and (not console or getattr(sys, "frozen", False)):
+        return build_from_player(panel, name, source_dir=source_dir)
+    return build_with_pyinstaller(panel, name, source_dir=source_dir,
+                                  console=console, onefile=onefile)
+
+
+def _stage(panel: Panel, staging: Path, source_dir: Path) -> tuple[list[str], list[str], list[str]]:
+    """Write panel/, assets/fonts/ and settings.json into staging."""
+    panel_dir = staging / "panel"
+    fonts_dir = staging / "assets" / "fonts"
+    panel_dir.mkdir(parents=True, exist_ok=True)
+    fonts_dir.mkdir(parents=True, exist_ok=True)
+
+    embedded, copied, external = plan_images(panel, Path(source_dir))
+    (panel_dir / "panel.yaml").write_text(embedded.to_yaml(), encoding="utf-8")
+
+    images = sorted(copied.values())
+    for abs_src, rel in sorted(copied.items()):
+        src = Path(abs_src)
+        if not src.is_file():
+            raise FileNotFoundError(f"image layer references missing file: {abs_src}")
+        dest = panel_dir / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dest)
+
+    fonts = sorted(referenced_fonts(panel))
+    font_root = paint.FONT_DIR.resolve()
+    for rel in fonts:
+        src = (paint.FONT_DIR / rel).resolve()
+        # Confined twice: the panel model refuses such a path already, and
+        # this keeps a copy from reaching outside the build folder anyway.
+        if not src.is_relative_to(font_root):
+            raise ValueError(f"font {rel} is not in the font folder")
+        if not src.is_file():
+            raise FileNotFoundError(f"panel references missing font: {rel}")
+        dest = fonts_dir / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dest)
+    _stage_settings(staging / "settings.json")
+    return fonts, images, external
+
+
+def build_from_player(panel: Panel, name: str, *, source_dir: Path,
+                      player: Path | None = None) -> BuildResult:
+    """Copy the prebuilt player and append the panel to it. Takes a second."""
+    import io
+    import zipfile
+
+    from runtime.bundle import append_payload
+
+    player = Path(player or PLAYER)
+    exe_name = safe_name(name)
+    started = time.monotonic()
+    staging = Path(tempfile.mkdtemp(prefix="turingsmart-build-"))
+    try:
+        fonts, images, external = _stage(panel, staging, source_dir)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in sorted(staging.rglob("*")):
+                if f.is_file():
+                    z.write(f, f.relative_to(staging).as_posix())
+        DIST.mkdir(parents=True, exist_ok=True)
+        exe = DIST / f"{exe_name}.exe"
+        tmp = exe.with_suffix(".exe.part")
+        shutil.copyfile(player, tmp)
+        append_payload(tmp, buf.getvalue())
+        tmp.replace(exe)
+        return BuildResult(exe=exe, size=exe.stat().st_size,
+                           seconds=round(time.monotonic() - started, 1),
+                           fonts=fonts, images=images, log_tail="built from the player",
+                           external=external)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
+def build_with_pyinstaller(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
+                           onefile: bool = True) -> BuildResult:
     """Stage the panel and run PyInstaller. Returns the finished exe."""
     exe_name = safe_name(name)
     started = time.monotonic()

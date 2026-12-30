@@ -28,7 +28,6 @@ Windows executable** that drives the screen with no Python install and no suppor
 - All upstream display sizes, with 3.5" built and tested first.
 
 ### Out of scope (v1)
-- Packaging the **editor** as an executable. It stays a local web app started from a terminal.
 - Reading or writing stock `theme.yaml`.
 - Any hosted or multi-user version. TuringSmart runs on localhost against local files.
 - A hosted or shared catalogue of sources. Each source is configured on the machine using it.
@@ -218,7 +217,20 @@ value can never pass for a real one.
 
 Editor files are served with `Cache-Control: no-cache`, so a reload always runs the current code.
 
-### 5.3 Export pipeline
+### 5.3 The editor as a program
+The editor ships as one exe (`TuringSmart-Editor-n.n.n.exe`), built by GitHub Actions when an
+`n.n.n` tag is pushed. It starts the server on 127.0.0.1:8765, opens the browser and sits in the
+tray. The program's own files (page, examples, fonts) are unpacked from the exe; everything the user
+makes goes to `Documents\TuringSmart` (panels, library, settings.json, Built apps).
+
+A frozen program cannot run PyInstaller, so the editor carries a prebuilt **player**: the runtime
+with no panel. Build EXE copies the player and appends the panel to the copy as a zip, followed by
+its length and a 16-byte marker. The player unpacks it into its own temporary folder at start-up.
+PyInstaller's loader searches back from the end of the file for its archive, so the appended data
+does not disturb it. A build takes about a second. Running from source without a player, Build EXE
+still uses PyInstaller.
+
+### 5.4 Export pipeline
 1. Validate the panel model.
 2. Collect the panel, its images, and only the fonts it actually references.
 3. Serialise the lot into a single embedded data blob.

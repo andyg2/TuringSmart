@@ -64,6 +64,12 @@ def probe_and_exit() -> None:
     from app.backend import settings as store
     from app.backend.sensors.live import LiveSensors
 
+    try:
+        panel = Panel.from_yaml(bundle.panel_file().read_text(encoding="utf-8"))
+        print(f"panel: {(panel.meta.name if panel.meta else None) or 'unnamed'}, "
+              f"{len(panel.layers)} layers")
+    except Exception as e:
+        print(f"panel: none embedded ({e})")
     print(f"settings: {store.path()}")
     data = store.load()
     conns = data.get("connectors") or []
@@ -92,6 +98,9 @@ def probe_and_exit() -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
+    # First, before settings or the panel are read: an app built by the frozen
+    # editor carries them appended to the exe rather than inside its archive.
+    bundle.unpack_payload()
     ap = argparse.ArgumentParser(prog="TuringSmart", add_help=True)
     ap.add_argument("--config", help="path to a TuringSmart.ini")
     ap.add_argument("--brightness", type=int, help="0-100")
@@ -114,7 +123,11 @@ def main(argv: list[str] | None = None) -> None:
                             "the port is already held")
     route.add_argument("--no-editor", action="store_true",
                        help="never route through an editor, even if one is running")
+    ap.add_argument("--log", metavar="FILE",
+                    help="write output here; the exe has no console to print to")
     args = ap.parse_args(argv)
+    if args.log:
+        sys.stdout = sys.stderr = open(args.log, "w", encoding="utf-8", buffering=1)
 
     cfg = read_config(args.config)
     if args.brightness is not None:

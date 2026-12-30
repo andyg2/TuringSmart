@@ -13,12 +13,13 @@ from fastapi.staticfiles import StaticFiles
 
 from .api import editor, export, render, library, settings_api
 
-FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
+from .paths import FRONTEND
+from .version import VERSION
 
 app = FastAPI(
     title="TuringSmart",
     description="Visual editor for Turing Smart Screen panels.",
-    version="0.1.0",
+    version=VERSION,
 )
 
 # The editor is served from the same origin in production; permissive during

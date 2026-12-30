@@ -12,7 +12,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[2]
+from .paths import DATA as ROOT
+
 SETTINGS = Path(os.environ.get("TURINGSMART_SETTINGS") or (ROOT / "settings.json"))
 
 

@@ -20,8 +20,7 @@ from PIL import Image, UnidentifiedImageError
 
 router = APIRouter(prefix="/api/library", tags=["library"])
 
-ROOT = Path(__file__).resolve().parents[3]
-LIBRARY = ROOT / "library"
+from ..paths import DATA as ROOT, LIBRARY
 PICTURE_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
 MAX_BYTES = 40 * 1024 * 1024
 THUMB = 160

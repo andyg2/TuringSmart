@@ -613,6 +613,15 @@ panel file can come from someone else. The checks, all in `app/backend/safety.py
 Not changed, by design: a built exe carries the data source settings, tokens included, because
 the app needs them to read its sources. Anyone given the exe can extract them.
 
+## The editor as a release (2026-12-31)
+
+`tools/build_release.py` builds `TuringSmartPlayer.exe` and then `TuringSmart-Editor.exe`, which
+carries the player. `.github/workflows/release.yml` runs it on an `n.n.n` tag: tests, build, a
+self-check of the built editor (`--check` serves the page, renders an example and builds an app from
+the player), then a GitHub release. `app/launcher.py` is the entry point; `app/backend/paths.py`
+decides where files are read from and written to. A windowed exe has no stdout, so both the
+editor and the player take `--log FILE`. `--probe` on a built app now names its embedded panel.
+
 ## Next task
 
 Nothing is queued. Candidates: a security and validation pass over the API (started 2026-12-31),
