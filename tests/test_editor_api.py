@@ -193,3 +193,18 @@ def test_force_full_resets_the_streamer(monkeypatch, demo):
                 json={"panel": demo, "phase": 0, "brightness": 50, "force_full": True})
     assert resets == [True], "force_full must reset the streamer"
     ed._release_device()
+
+
+def test_device_status_reports_transport_settings():
+    """A stale server has twice looked like a hardware fault.
+
+    GROW in particular cannot be checked from software behaviour, so the
+    running value is exposed to make a stale process obvious.
+    """
+    from app.backend.device.rev_a import FrameStreamer
+
+    t = client.get("/api/device").json()["transport"]
+    assert t["grow"] == FrameStreamer.GROW >= 1
+    assert t["tile"] == FrameStreamer.TILE
+    assert t["gap"] == FrameStreamer.GAP
+    assert ":" in t["started"]

@@ -101,11 +101,19 @@ def delete_panel(name: str) -> dict:
 
 @router.get("/device")
 def device_status() -> dict:
-    from ..device.rev_a import DeviceNotFound, find_port
+    """Connection state, plus the transport settings this process actually loaded.
+
+    The settings are reported because a stale server has twice looked like a
+    hardware fault: the code on disk was correct while the running process
+    still held the old driver.
+    """
+    from ..device.rev_a import DeviceNotFound, FrameStreamer, find_port
+    transport = {"tile": FrameStreamer.TILE, "grow": FrameStreamer.GROW,
+                 "gap": FrameStreamer.GAP, "started": _STARTED}
     try:
-        return {"connected": True, "port": find_port()}
+        return {"connected": True, "port": find_port(), "transport": transport}
     except DeviceNotFound as e:
-        return {"connected": False, "detail": str(e)}
+        return {"connected": False, "detail": str(e), "transport": transport}
 
 
 class PushRequest(BaseModel):
@@ -120,6 +128,7 @@ class PushRequest(BaseModel):
 # a short idle period, because holding the COM port would stop an exported exe
 # (or the stock app) from using the panel while the editor sits open.
 IDLE_CLOSE = 20.0
+_STARTED = time.strftime('%H:%M:%S')
 _dev_lock = threading.Lock()
 _dev: dict = {"display": None, "streamer": None, "size": None, "used": 0.0}
 

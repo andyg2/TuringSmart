@@ -307,6 +307,23 @@ had breaks in them.
 
 Cost: 75 ms to 116 ms per tick, still 11x faster than a full frame. Not optional.
 
+**Confirmed in the real workflow**: nudge a layer in the editor and push, repeatedly, with no
+artefacts. That is the test that counts, and it is the one that kept failing before.
+
+### Two lessons about testing this
+
+The first "confirmation" was worth nothing. The run animated 45 frames and the final frame was
+clean, but intermediate frames were not, and only the final one was ever seen. A test of a
+transient fault has to make the damage **accumulate** or it proves nothing.
+
+The second attempt accumulated correctly but slid the shapes 22px a frame, which dirties almost
+everything and produces large contiguous rectangles. Large rectangles were never the failing case.
+**The failing case is a 1px nudge**, which dirties only thin slivers and produces exactly the small
+tight rectangles the device mishandles. A test has to move things by a pixel, not by twenty.
+
+Both mistakes have the same shape as measuring bytes on the wire instead of pixels on the glass:
+a test that looks thorough while exercising the wrong thing.
+
 ## Next task: M4, the background editor
 
 Crop, scale, adjust, gradients, panels and blur, so a background can be built in the editor instead
