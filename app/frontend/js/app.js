@@ -164,7 +164,10 @@ $("push").addEventListener("click", async () => {
   btn.disabled = true; btn.textContent = "Pushing...";
   try {
     const r = await api.push(state.panel, state.phase, 60);
-    toast(`sent ${r.bytes.toLocaleString()} bytes in ${r.ms} ms (${r.kbps} KB/s)`, "ok");
+    toast(r.full
+      ? `Full frame sent in ${(r.ms / 1000).toFixed(1)}s. Pushes from here only send what changes.`
+      : `Updated ${r.rects} areas, ${(r.bytes / 1024).toFixed(1)} KB in ${Math.round(r.ms)} ms`,
+      "ok");
   } catch (e) { toast(e.message, "err"); }
   finally { btn.disabled = false; btn.textContent = "Push to screen"; }
 });

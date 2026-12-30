@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import io
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -113,19 +114,75 @@ class PushRequest(BaseModel):
     brightness: int = Field(default=50, ge=0, le=100)
 
 
+# A push reuses the open connection, so the second and later pushes send only
+# what changed: roughly 70 ms instead of 1.3 s. The connection is dropped after
+# a short idle period, because holding the COM port would stop an exported exe
+# (or the stock app) from using the panel while the editor sits open.
+IDLE_CLOSE = 20.0
+_dev_lock = threading.Lock()
+_dev: dict = {"display": None, "streamer": None, "size": None, "used": 0.0}
+
+
+def _release_device() -> None:
+    display = _dev.get("display")
+    if display is not None:
+        try:
+            display.close()
+        except Exception:
+            pass
+    _dev.update(display=None, streamer=None, size=None)
+
+
+def _reap_idle() -> None:
+    if _dev["display"] is not None and time.monotonic() - _dev["used"] > IDLE_CLOSE:
+        _release_device()
+
+
+def _acquire(size: tuple[int, int], brightness: int):
+    """Open, or reuse, the panel connection. Returns (display, streamer)."""
+    from ..device.rev_a import Display, FrameStreamer
+    _reap_idle()
+    if _dev["display"] is not None and _dev["size"] != size:
+        _release_device()   # canvas changed; the device needs reconfiguring
+    if _dev["display"] is None:
+        display = Display(size[0], size[1], brightness=brightness)
+        _dev.update(display=display, streamer=FrameStreamer(display), size=size)
+    else:
+        _dev["display"].set_brightness(brightness)
+    _dev["used"] = time.monotonic()
+    return _dev["display"], _dev["streamer"]
+
+
 @router.post("/device/push")
 def push(req: PushRequest) -> dict:
-    """Send the panel to the screen. Full frame for now; M6 adds dirty rects."""
-    from ..device.rev_a import DeviceNotFound, Display
+    """Send the panel to the screen, transmitting only what changed."""
+    from ..device.rev_a import DeviceNotFound
     comp = _compositor(req.panel)
     img = comp.frame(stub.snapshot(req.phase))
-    try:
-        t0 = time.perf_counter()
-        with Display(comp.width, comp.height, brightness=req.brightness) as d:
-            sent = d.show(img)
-        ms = (time.perf_counter() - t0) * 1000
-    except DeviceNotFound as e:
-        raise HTTPException(status_code=503, detail=str(e)) from e
-    except Exception as e:  # serial failures surface as a readable message
-        raise HTTPException(status_code=502, detail=f"device error: {e}") from e
-    return {"bytes": sent, "ms": round(ms, 1), "kbps": round(sent / ms, 1)}
+    size = (comp.width, comp.height)
+    with _dev_lock:
+        try:
+            t0 = time.perf_counter()
+            _, streamer = _acquire(size, req.brightness)
+            rects, sent = streamer.update(img)
+            ms = (time.perf_counter() - t0) * 1000
+        except DeviceNotFound as e:
+            _release_device()
+            raise HTTPException(status_code=503, detail=str(e)) from e
+        except Exception as e:
+            # The cable may have been pulled. Drop the connection so the next
+            # push reconnects and redraws whole, rather than diffing against a
+            # frame the device no longer holds.
+            _release_device()
+            raise HTTPException(status_code=502, detail=f"device error: {e}") from e
+    return {"bytes": sent, "rects": rects, "ms": round(ms, 1),
+            "kbps": round(sent / ms, 1) if ms else 0.0,
+            "full": rects <= 1 and sent > 100_000}
+
+
+@router.post("/device/release")
+def release_device() -> dict:
+    """Let go of the COM port, so an exported exe can take over."""
+    with _dev_lock:
+        _release_device()
+    return {"released": True}

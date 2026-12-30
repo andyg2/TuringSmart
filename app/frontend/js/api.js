@@ -38,4 +38,5 @@ export const api = {
   startExport: (panel, name, consoleWindow) =>
     post("/api/export", { panel, name, console: consoleWindow }),
   exportStatus: () => req("/api/export"),
+  releaseDevice: () => post("/api/device/release", {}),
 };

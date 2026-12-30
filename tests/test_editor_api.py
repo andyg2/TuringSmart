@@ -109,3 +109,59 @@ def test_frontend_is_served():
     for asset in ["/js/app.js", "/js/store.js", "/js/canvas.js",
                   "/js/layers.js", "/js/props.js", "/js/api.js", "/css/app.css"]:
         assert client.get(asset).status_code == 200, asset
+
+
+def test_release_is_safe_when_nothing_is_open():
+    """Releasing an unopened port must not error."""
+    assert client.post("/api/device/release").json() == {"released": True}
+    assert client.post("/api/device/release").json() == {"released": True}
+
+
+def test_push_reports_incremental_fields(monkeypatch, demo):
+    """A push says how many areas it updated, so the editor can show it."""
+    from app.backend.api import editor as ed
+
+    class FakeStreamer:
+        def __init__(self, *a): pass
+        def update(self, _img): return 7, 1234
+
+    class FakeDisplay:
+        def __init__(self, *a, **k): pass
+        def set_brightness(self, _p): pass
+        def close(self): pass
+
+    import app.backend.device.rev_a as rev
+    monkeypatch.setattr(rev, "Display", FakeDisplay)
+    monkeypatch.setattr(rev, "FrameStreamer", FakeStreamer)
+    ed._release_device()
+    body = client.post("/api/device/push",
+                       json={"panel": demo, "phase": 0, "brightness": 50}).json()
+    assert body["rects"] == 7 and body["bytes"] == 1234
+    assert body["full"] is False
+    ed._release_device()
+
+
+def test_canvas_size_change_reopens_the_device(monkeypatch, demo):
+    """A different canvas needs the device reconfigured, not a stale streamer."""
+    from app.backend.api import editor as ed
+    opened = []
+
+    class FakeDisplay:
+        def __init__(self, w, h, **k): opened.append((w, h))
+        def set_brightness(self, _p): pass
+        def close(self): pass
+
+    class FakeStreamer:
+        def __init__(self, *a): pass
+        def update(self, _img): return 1, 10
+
+    import app.backend.device.rev_a as rev
+    monkeypatch.setattr(rev, "Display", FakeDisplay)
+    monkeypatch.setattr(rev, "FrameStreamer", FakeStreamer)
+    ed._release_device()
+    client.post("/api/device/push", json={"panel": demo, "phase": 0, "brightness": 50})
+    wide = {**demo, "canvas": {**demo["canvas"], "orientation": "landscape"}}
+    client.post("/api/device/push", json={"panel": wide, "phase": 0, "brightness": 50})
+    assert len(opened) == 2, "canvas change must reopen the display"
+    assert opened[0] != opened[1]
+    ed._release_device()

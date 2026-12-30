@@ -248,6 +248,37 @@ Both sweeps were redone against the real demo panel rather than a synthetic delt
 - Only one build at a time. PyInstaller shares a work directory and concurrent builds collide.
 - `--hidden-import numpy` is still mandatory, and now `pystray._win32` too.
 
+## Running the editor
+
+```
+.venv/Scripts/python -m uvicorn app.backend.main:app --port 8765 --reload
+```
+
+**Restart it after changing backend code.** Python loads modules once, so editing a driver does
+not reach a running server. This cost a debugging round: the protocol fix was in the file and the
+editor was still pushing through the broken code. `--reload` handles it, and watchfiles is now a
+dependency so it actually works.
+
+If the port will not bind, find the real owner by start time, because `Get-CimInstance` with a
+CommandLine filter misses uvicorn's children:
+
+```powershell
+Get-NetTCPConnection -LocalPort 8765 | Select State,OwningProcess,CreationTime
+Get-Process python | Select Id,StartTime      # match CreationTime to find the pid
+```
+
+### Push is incremental
+
+The editor keeps the panel connection open between pushes, so only the first one sends a full
+frame. Measured: 1,324 ms to open and draw, then 73-108 ms per push, **12x faster**.
+
+The connection is dropped after 20 seconds idle, and `POST /api/device/release` drops it on
+demand. Holding the COM port forever would stop an exported exe, or the stock app, from using the
+panel while the editor sits open.
+
+A canvas size change reopens the device, and any device error drops the connection so the next
+push redraws whole rather than diffing against a frame the panel no longer holds.
+
 ## Next task: M4, the background editor
 
 Crop, scale, adjust, gradients, panels and blur, so a background can be built in the editor instead
