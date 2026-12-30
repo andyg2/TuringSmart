@@ -31,7 +31,10 @@ TIMEOUT = 8.0
 CACHE_FOR = 3600.0
 DEFAULT_BASE = "EUR"
 DEFAULT_SYMBOLS = ("USD", "GBP", "JPY")
-MAX_SYMBOLS = 12
+# Enough for every currency the service publishes, with room to spare. It was
+# 12, chosen when the page offered a fixed grid of twelve to tick; the page now
+# ticks whatever came back, so the cap only has to stop a pathological URL.
+MAX_SYMBOLS = 64
 
 
 @dataclass
@@ -67,24 +70,30 @@ class ExchangeConnector:
             return None
         symbols = tuple(dict.fromkeys(
             p for p in rest if len(p) == 3 and p.isalpha() and p != head))
-        if not symbols:
-            # The base has to come out of the defaults as well, or typing a
-            # bare "USD" shows a row reading 1 USD = 1 USD.
-            symbols = tuple(c for c in DEFAULT_SYMBOLS if c != head)
+        # A bare base means every rate the service publishes against it. The
+        # readings to keep are ticked on the settings page like any other
+        # source's, so a curated short list here would only hide most of the
+        # choices before anyone saw them.
         return head, symbols[:MAX_SYMBOLS]
 
     def _fetch(self, base: str, symbols: tuple[str, ...]) -> dict:
         if self._cache is not None:
             at, doc = self._cache
             if time.monotonic() - at < CACHE_FOR and doc.get("base") == base:
-                if all(s in doc.get("rates", {}) for s in symbols):
+                # Asking for everything is not answered from a cached subset.
+                if symbols and all(s in doc.get("rates", {}) for s in symbols):
                     return doc
-        query = urllib.parse.urlencode(
-            {"base": base, "symbols": ",".join(symbols)})
+                if not symbols and doc.get("all"):
+                    return doc
+        fields = {"base": base}
+        if symbols:
+            fields["symbols"] = ",".join(symbols)
+        query = urllib.parse.urlencode(fields)
         url = f"{self.endpoint.rstrip('/')}/latest?{query}"
         req = urllib.request.Request(url, headers={"Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=self.timeout) as r:
             doc = json.loads(r.read().decode("utf-8", "replace"))
+        doc["all"] = not symbols
         self._cache = (time.monotonic(), doc)
         return doc
 
@@ -155,13 +164,25 @@ class ExchangeConnector:
 # name their reading when it is saved and a path that appears only once a
 # particular connector is configured would leave the picker different on every
 # machine. These are the ones the service has always carried.
+# Every currency the rates service publishes, as its own /currencies lists
+# them. All of them, because any of them can be the base: the list to tick is
+# whatever comes back against it, but the base has to be chosen first, from
+# here. It was the twelve a fixed grid of checkboxes once showed, which left
+# eighteen currencies impossible to use as a base.
 FX_NAMES = {
-    "USD": "US Dollar",          "EUR": "Euro",
-    "GBP": "Pound Sterling",     "JPY": "Japanese Yen",
-    "CHF": "Swiss Franc",        "AUD": "Australian Dollar",
-    "CAD": "Canadian Dollar",    "CNY": "Chinese Yuan",
-    "INR": "Indian Rupee",       "SGD": "Singapore Dollar",
-    "PHP": "Philippine Peso",    "ZAR": "South African Rand",
+    "AUD": "Australian Dollar", "BRL": "Brazilian Real",
+    "CAD": "Canadian Dollar", "CHF": "Swiss Franc",
+    "CNY": "Chinese Renminbi Yuan", "CZK": "Czech Koruna",
+    "DKK": "Danish Krone", "EUR": "Euro", "GBP": "British Pound",
+    "HKD": "Hong Kong Dollar", "HUF": "Hungarian Forint",
+    "IDR": "Indonesian Rupiah", "ILS": "Israeli New Shekel",
+    "INR": "Indian Rupee", "ISK": "Icelandic Kr\u00f3na", "JPY": "Japanese Yen",
+    "KRW": "South Korean Won", "MXN": "Mexican Peso",
+    "MYR": "Malaysian Ringgit", "NOK": "Norwegian Krone",
+    "NZD": "New Zealand Dollar", "PHP": "Philippine Peso",
+    "PLN": "Polish Z\u0142oty", "RON": "Romanian Leu", "SEK": "Swedish Krona",
+    "SGD": "Singapore Dollar", "THB": "Thai Baht", "TRY": "Turkish Lira",
+    "USD": "United States Dollar", "ZAR": "South African Rand",
 }
 FX_CODES = tuple(FX_NAMES)
 FX_PATHS = tuple(f"fx.{c.lower()}" for c in FX_CODES)

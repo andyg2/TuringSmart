@@ -8,6 +8,7 @@
 import { api } from "./api.js";
 import { openPicker, parseHex, toHex, isLight } from "./colour.js";
 import { openCombo } from "./combo.js";
+import { emit } from "./store.js";
 
 let SENSORS = [];
 let OFFERS = [];
@@ -24,6 +25,10 @@ let PREVIEW = () => {};
 export function updateSensors(sensors, offers) {
   SENSORS = sensors || [];
   OFFERS = offers || [];
+  // Redraw what was drawn from the old list. A binding field paints itself
+  // once, so removing the source behind it left it showing a working reading
+  // with no Connect button until some unrelated change redrew the panel.
+  emit("sensors");
 }
 
 export function initControls({ sensors, offers, fonts, commit, preview }) {
@@ -173,9 +178,26 @@ export function colourField(value, { optional = false, onCommit, onLive } = {}) 
  *  Dispatched rather than called: the picker is built before the settings
  *  module exists, and a direct import between them is a cycle.
  */
-function openConnectorSettings(kind) {
+/** Which kind of source would supply a path nothing supplies now.
+ *
+ *  /weather2/temperature_2m was waiting on a weather source, and saying so is
+ *  the difference between a dead end and one press. A dotted name like
+ *  cpu.temperature names no source, so there is nothing to guess and the
+ *  button opens the page without choosing for anybody.
+ */
+function kindBehind(path) {
+  if (!path || !path.startsWith("/")) return null;
+  const prefix = path.slice(1).split("/")[0];
+  const base = prefix.replace(/[0-9]+$/, "");
+  const offer = OFFERS.find((o) => o.source === base);
+  return offer ? { kind: offer.kind, prefix } : null;
+}
+
+function openConnectorSettings(kind, prefix) {
+  // The prefix as well as the kind, so a dead /weather2/... binding opens the
+  // second weather source rather than whichever weather source comes first.
   document.dispatchEvent(new CustomEvent("turingsmart:connect", {
-    detail: { kind },
+    detail: { kind, prefix },
   }));
 }
 
@@ -262,9 +284,19 @@ export function unavailableBindings(panel) {
 
 
 export function sensorField(current, onPick, { allowNone = true } = {}) {
+  // A wrapper, because a binding with nothing behind it gets a second button
+  // beside the first. Without it the only route to fixing one is to know that
+  // the picker's own list ends with an offer to connect something.
+  const wrap = document.createElement("div");
+  wrap.className = "bind-field";
   const b = document.createElement("button");
   b.type = "button";
   b.className = "picker-button";
+
+  const fix = document.createElement("button");
+  fix.type = "button";
+  fix.className = "bind-fix hidden";
+  fix.textContent = "Connect";
 
   const paint = () => {
     const found = SENSORS.find((p) => p.path === current);
@@ -283,6 +315,20 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
     const missing = Boolean(found && found.unavailable);
     b.classList.toggle("warn", missing);
     if (missing) b.textContent = `${current}  - 0 on this machine`;
+
+    // Nothing supplies this. Offer the page that could, and say which source
+    // it is: /weather2/... was waiting on a weather source.
+    const behind = unknown ? kindBehind(current) : null;
+    fix.classList.toggle("hidden", !unknown);
+    fix.textContent = behind ? "Connect" : "Settings";
+    fix.title = behind
+      ? `Set up the source that supplies ${current}`
+      : `Open settings`;
+    fix.onclick = (ev) => {
+      ev.stopPropagation();
+      openConnectorSettings(behind ? behind.kind : null,
+                            behind ? behind.prefix : null);
+    };
 
     b.title = unknown
       ? `No reading is called "${current}". It will show as zero.`
@@ -353,7 +399,9 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
       onPick(v === "" ? undefined : v);
     }, { placeholder: "search readings, e.g. cpu temp" });
   });
-  return b;
+  wrap.appendChild(b);
+  wrap.appendChild(fix);
+  return wrap;
 }
 
 // ----------------------------------------------------------------- formats

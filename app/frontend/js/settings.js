@@ -1,12 +1,21 @@
 /**
- * The settings page: connecting a hardware monitor.
+ * The settings page: the sources a panel reads from.
  *
- * The flow is test-then-save on purpose. A connector that cannot be reached is
- * the normal state while you are setting one up, so the page has to be able to
- * say what is wrong without first saving something broken. And the mapping is
- * always shown for confirmation rather than applied silently: a machine reports
- * several temperatures, and the wrong one reads like a plausible CPU figure
- * that nobody notices is wrong.
+ * Each source gets its own section holding everything it needs - its own
+ * settings and its own list of readings. Nothing is shared between them.
+ *
+ * It used to be one form that every source took turns using, and that form
+ * was the cause of a run of bugs rather than a victim of them: an address left
+ * over from the previous kind, a readings list belonging to whichever source
+ * was tested last, and a number for a new source that was really the number of
+ * the one before it. A section per source cannot have any of those, because
+ * there is nothing for a source to leave behind.
+ *
+ * A source in the list is one that answered. Adding probes first and refuses
+ * to add anything that returned no data; changing a source's settings probes
+ * again and refuses to apply a change that stops it working. Ticks are not
+ * settings and apply straight away, so a source that has since gone offline
+ * can still be switched off by unticking it.
  */
 import { api } from "./api.js";
 import { state } from "./store.js";
@@ -15,13 +24,8 @@ import { updateSensors } from "./controls.js";
 const $ = (id) => document.getElementById(id);
 
 let KINDS = {};
-let probed = null;        // the last successful test
-let dirty = false;
-
-function setDirty(on) {
-  dirty = on;
-  $("conn-save").disabled = !on;
-}
+let saved = [];           // the connectors as the server has them
+let notify = () => {};    // the toast function, set by initSettings
 
 /** Readings this machine cannot supply, so the page opens on the real problem. */
 async function showMissing() {
@@ -31,361 +35,214 @@ async function showMissing() {
     const missing = s.unavailable || [];
     if (!missing.length) {
       box.className = "note ok";
-      box.textContent = "Every reading this project knows about is available on this machine.";
+      box.textContent = "Every reading in the picker is available on this machine.";
       return;
     }
     box.className = "note";
     box.innerHTML =
-      `<strong>${missing.length} readings are not available on this machine</strong>` +
-      `<br>${missing.join(", ")}` +
-      `<br><span class="dim">A panel bound to one of these shows 0 on the screen, ` +
-      `however good it looks in the editor.</span>`;
+      `<strong>${missing.length} reading${missing.length === 1 ? " is" : "s are"} `
+      + `not available on this machine</strong>`
+      + `<br>${missing.join(", ")}`
+      + `<br><span class="dim">A panel bound to one of these shows 0 on the `
+      + `screen, however good it looks in the editor.</span>`;
   } catch {
     box.textContent = "";
   }
 }
 
-/** What actually works here, probed rather than guessed.
+// ------------------------------------------------------- naming a source
+
+/** What a panel calls this source: the prefix its readings carry.
  *
- * Probing is the only honest test: a program being installed says nothing about
- * whether it is running or whether its shared memory is switched on, and a
- * recommendation made from the installed list would suggest things that then
- * fail, which is worse than suggesting nothing.
+ *  "Weather2", because that is the first thing in every path it supplies.
+ *  The kind's own label, "Weather (Open-Meteo)", names the software rather
+ *  than this particular source, and says nothing when there are three.
  */
-async function renderRecommendations(onUse) {
-  const box = $("settings-recommend");
-  box.textContent = "Checking what this machine can read...";
-  let r;
-  try {
-    r = await api.recommend();
-  } catch {
-    box.textContent = "";
-    return;
-  }
-  box.innerHTML = "";
-
-  for (const o of r.options) {
-    const row = document.createElement("div");
-    row.className = o.ok ? "rec ok" : "rec";
-
-    const head = document.createElement("div");
-    head.className = "rec-head";
-    head.innerHTML = `<strong>${o.label}</strong>` +
-      (o.ok ? ` <span class="tag">works now</span>` : ` <span class="dim">not available</span>`);
-    row.appendChild(head);
-
-    const detail = document.createElement("p");
-    detail.className = "hint";
-    detail.textContent = o.detail;
-    row.appendChild(detail);
-
-    if (o.ok) {
-      const fills = document.createElement("p");
-      fills.className = "hint ok";
-      fills.textContent = o.fills.length
-        ? `Would fill: ${o.fills.join(", ")}`
-        : "Reachable, but nothing it reports matches a reading this project uses.";
-      row.appendChild(fills);
-
-      if (o.fills.length) {
-        const use = document.createElement("button");
-        use.textContent = `Use ${o.label}`;
-        use.addEventListener("click", () => onUse(o.kind));
-        row.appendChild(use);
-      }
-    }
-    box.appendChild(row);
-  }
-
-  if (r.installed.length) {
-    const inst = document.createElement("p");
-    inst.className = "hint";
-    inst.innerHTML = "<strong>Already installed here:</strong> " + r.installed
-      .map((i) => `${i.label} - ${i.note}`).join("<br>");
-    box.appendChild(inst);
-  }
+function sourceName(entry) {
+  const info = KINDS[entry.kind] || {};
+  const base = info.source || entry.kind;
+  return base.charAt(0).toUpperCase() + base.slice(1) + (entry.instance || 1);
 }
 
+function sourceTitle(entry) {
+  // A rates source keeps its ticked currencies in its address as well, which
+  // made the title a list of thirty codes. The base is what tells two apart.
+  const where = (KINDS[entry.kind] || {}).choices ? baseOf(entry) : entry.url;
+  return where ? `${sourceName(entry)} (${where})` : sourceName(entry);
+}
 
+/** The path a reading of this source's is bound by. */
+function bindingPath(entry, sensorId) {
+  const info = KINDS[entry.kind] || {};
+  const name = info.source || entry.kind;
+  let tail = String(sensorId).replace(/^\/+/, "");
+  if (tail.startsWith(`${name}/`)) tail = tail.slice(name.length + 1);
+  return `/${name}${entry.instance || 1}/${tail}`;
+}
 
-/** Switch to a recommended connector and test it straight away.
+// ------------------------------------------------- the fields a kind needs
+
+/** Which boxes this kind of source has any use for.
  *
- * One press rather than three: pick the kind, fill the address, test. The
- * mapping still has to be confirmed, because that is the step where a wrong
- * guess becomes a believable wrong number.
+ *  A source that reads shared memory has nothing to address; one that reads
+ *  the weather wants coordinates; Home Assistant wants a token and Prometheus
+ *  a query. Showing every box for every kind would make each one look harder
+ *  to set up than it is.
  */
-async function useKind(kind) {
-  $("conn-kind").value = kind;
+function fieldsFor(kind) {
   const info = KINDS[kind] || {};
-  $("conn-hint").textContent = info.hint || "";
-  $("conn-url").value = info.default_url || "";
-  showUrlField();
-  await test();
-}
-
-
-/** Show only the boxes this connector has any use for.
- *
- *  A connector that reads shared memory has nothing to address; one that reads
- *  the weather wants coordinates rather than a URL; Home Assistant wants a
- *  token and Prometheus a query. Showing all of them at once would make every
- *  connector look harder to set up than it is.
- */
-/** Split "GBP: USD, EUR" into a base and the codes ticked against it. */
-function splitCurrencies(value) {
-  const raw = (value || "").toUpperCase();
-  const [head, tail] = raw.includes(":")
-    ? [raw.slice(0, raw.indexOf(":")), raw.slice(raw.indexOf(":") + 1)]
-    : [raw, ""];
-  const codes = tail.replace(/,/g, " ").split(/\s+/).filter(Boolean);
-  return { base: head.trim(), codes };
-}
-
-/** The base currency to pick, and the rates to tick against it.
- *
- *  The base is left out of the list: a currency is worth exactly one of
- *  itself, so a row for it would read 1 and tell nobody anything.
- */
-function paintChoices(info, chosenCodes, base) {
-  const baseSel = $("conn-base");
-  const all = info.choices || [];
-  if (baseSel.options.length !== all.length) {
-    baseSel.textContent = "";
-    for (const c of all) {
-      const o = document.createElement("option");
-      o.value = c.code;
-      o.textContent = `${c.code} - ${c.name}`;
-      baseSel.appendChild(o);
-    }
-  }
-  if (base) baseSel.value = base;
-
-  baseSel.dataset.was = baseSel.value;
-  const picked = new Set(chosenCodes);
-  const host = $("conn-choices");
-  host.textContent = "";
-  for (const c of all) {
-    if (c.code === baseSel.value) continue;      // never against itself
-    const label = document.createElement("label");
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.value = c.code;
-    box.checked = picked.has(c.code);
-    box.addEventListener("change", () => setDirty(true));
-    const code = document.createElement("code");
-    code.textContent = c.code;
-    const name = document.createElement("span");
-    name.textContent = c.name;
-    label.appendChild(box);
-    label.appendChild(code);
-    label.appendChild(name);
-    host.appendChild(label);
-  }
-}
-
-function tickedCurrencies() {
-  return [...$("conn-choices").querySelectorAll("input:checked")]
-    .map((b) => b.value);
-}
-
-function showUrlField() {
-  const kind = $("conn-kind").value;
-  const info = KINDS[kind] || {};
-  const picks = Boolean(info.choices);
-  // The typed address and the picker are two ways to say the same thing, so
-  // only one of them is ever on screen.
-  $("conn-url-field").style.display = info.needs && !picks ? "" : "none";
-  $("conn-base-field").className = `field${picks ? "" : " hidden"}`;
-  $("conn-choices-field").className = `field${picks ? "" : " hidden"}`;
-  if (picks && !$("conn-choices").children.length) {
-    const { base, codes } = splitCurrencies(
-      $("conn-url").value || info.default_url);
-    paintChoices(info, codes, base);
-  }
-  $("conn-url-label").textContent =
-    info.needs === "coords" ? "Latitude, longitude"
-    : info.needs === "currencies" ? "Currencies"
-    : info.needs === "namespace" ? "Namespace"
-    : "Address";
-  $("conn-url").placeholder =
-    info.needs === "coords" ? "51.5, -0.13"
-    : info.needs === "currencies" ? "GBP: USD, EUR, JPY"
-    : (info.default_url || "");
-  $("conn-token-field").className = `field${info.token ? "" : " hidden"}`;
-  $("conn-query-field").className = `field${info.query ? "" : " hidden"}`;
-  $("conn-topic-field").className = `field${info.topic ? "" : " hidden"}`;
-}
-
-/** Everything the current connector needs, as the API wants it. */
-function connectorEntry() {
-  const kind = $("conn-kind").value;
-  const info = KINDS[kind] || {};
-  const instance = editing >= 0 ? saved[editing].instance : newInstance;
-  // A connector with nothing to address does not get an address. Keeping one
-  // meant a Core Temp saved after a weather source carried the coordinates
-  // left in the box, which made it look like a different source from the Core
-  // Temp already in the list, so both were saved and both were read.
-  const entry = { kind, url: info.needs ? $("conn-url").value.trim() : "" };
+  const out = [];
   if (info.choices) {
-    entry.url = `${$("conn-base").value}: ${tickedCurrencies().join(", ")}`;
+    out.push({ key: "base", label: "Base currency", type: "select",
+               options: info.choices.map((c) => ({ value: c.code,
+                                                   text: `${c.code} - ${c.name}` })),
+               hint: "Every rate is shown as what one of this buys. It is "
+                   + "never listed against itself." });
+  } else if (info.needs) {
+    out.push({
+      key: "url",
+      label: info.needs === "coords" ? "Latitude, longitude"
+           : info.needs === "namespace" ? "Namespace"
+           : "Address",
+      type: "text",
+      placeholder: info.needs === "coords" ? "51.5, -0.13" : (info.default_url || ""),
+    });
   }
-  if (info.token) entry.token = $("conn-token").value;
-  if (info.query) entry.query = $("conn-query").value.trim();
-  if (info.topic) entry.topic = $("conn-topic").value.trim() || "#";
-  // Which source of this kind this is, as the last test settled it. Fixed
-  // once saved: renumbering would move every panel bound to /weather2/...
-  // onto a different town.
-  entry.instance = instance || 1;
+  if (info.token) {
+    out.push({ key: "token", label: "Access token", type: "password",
+               hint: "Home Assistant: your profile, Security, Create token. "
+                   + "Kept on this machine and sent to that address only." });
+  }
+  if (info.query) {
+    out.push({ key: "query", label: "Query", type: "text",
+               hint: "A PromQL query returning one value per series. Blank "
+                   + "gives the node_exporter readings a panel usually wants." });
+  }
+  if (info.topic) {
+    out.push({ key: "topic", label: "Topic", type: "text", placeholder: "#",
+               hint: "Which topics to subscribe to. # is everything. Only "
+                   + "topics something has published to since connecting "
+                   + "can be seen." });
+  }
+  return out;
+}
+
+/** The field boxes for one source, as DOM, with their current values. */
+function buildFields(root, kind, values) {
+  root.textContent = "";
+  for (const f of fieldsFor(kind)) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const id = `f-${Math.random().toString(36).slice(2, 9)}`;
+    const label = document.createElement("label");
+    label.setAttribute("for", id);
+    label.textContent = f.label;
+    wrap.appendChild(label);
+
+    let input;
+    if (f.type === "select") {
+      input = document.createElement("select");
+      for (const o of f.options) {
+        const opt = document.createElement("option");
+        opt.value = o.value;
+        opt.textContent = o.text;
+        input.appendChild(opt);
+      }
+    } else {
+      input = document.createElement("input");
+      input.type = f.type;
+      input.spellcheck = false;
+      input.autocomplete = "off";
+      if (f.placeholder) input.placeholder = f.placeholder;
+    }
+    input.id = id;
+    input.dataset.key = f.key;
+    input.value = values[f.key] ?? "";
+    wrap.appendChild(input);
+
+    if (f.hint) {
+      const hint = document.createElement("p");
+      hint.className = "hint";
+      hint.textContent = f.hint;
+      wrap.appendChild(hint);
+    }
+    root.appendChild(wrap);
+  }
+}
+
+function readFields(root) {
+  const out = {};
+  for (const el of root.querySelectorAll("[data-key]")) {
+    out[el.dataset.key] = el.value.trim();
+  }
+  return out;
+}
+
+/** The settings as the API wants them, from one section's boxes.
+ *
+ *  A source with nothing to address does not get an address. Carrying one
+ *  meant a Core Temp saved after a weather source kept the coordinates, which
+ *  made it look like a different source from the Core Temp already connected,
+ *  so both were saved and both were read.
+ */
+function entryFrom(kind, fields, instance) {
+  const info = KINDS[kind] || {};
+  const entry = { kind, instance: instance || 0, url: "" };
+  if (info.choices) {
+    // The base and nothing else. A base on its own asks the service for every
+    // rate it publishes, and the ticks decide which of those a panel can
+    // bind. Putting the ticked codes in the address as well meant the next
+    // look at the source only asked for those, so a currency once unticked
+    // dropped out of the list and could never be ticked again.
+    entry.url = fields.base || "";
+  } else if (info.needs) {
+    entry.url = fields.url || "";
+  }
+  if (info.token) entry.token = fields.token || "";
+  if (info.query) entry.query = fields.query || "";
+  if (info.topic) entry.topic = fields.topic || "#";
   return entry;
 }
 
+/** The base currency a rates source is set to. */
+function baseOf(entry) {
+  const head = String(entry.url || "").split(":")[0].trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(head) ? head : "";
+}
 
-async function test() {
-  const result = $("conn-result");
-  result.className = "hint";
-  result.textContent = "Testing...";
-  try {
-    // Editing an existing source keeps its number; a new one has none yet, so
-    // the server works out which it would be. Sending a number here and
-    // having it honoured is how a second weather source came back numbered 1
-    // and offered every path the first one already owned.
-    const probe = { ...connectorEntry(),
-                    instance: editing >= 0 ? saved[editing].instance : 0 };
-    const r = await api.testConnector(probe);
-    if (r.instance) newInstance = r.instance;
-    probed = r.ok ? r : null;
-    result.className = r.ok ? "hint ok" : "hint warn";
-    result.textContent = r.detail;
-    found = r.ok ? (r.found || []) : [];
-    // Everything ticked on a first look: a source was connected in order to
-    // read it, so collecting all of it is the better guess, and cutting a list
-    // down is quicker than building one up.
-    const already = editing >= 0 ? Object.values(saved[editing].mapping || {}) : [];
-    picked = already.length
-      ? new Set(found.filter((f) => already.includes(f.source)).map((f) => f.source))
-      : new Set(found.map((f) => f.source));
-    $("conn-found-filter").value = "";
-    renderFound();
-    setDirty(Boolean(r.ok));
-  } catch (e) {
-    probed = null;
-    result.className = "hint warn";
-    result.textContent = e.message;
-    setDirty(false);
+// ------------------------------------------------------ the readings list
+
+/** Which of this source's readings the open panel is using. */
+function usedPaths() {
+  const out = new Set();
+  for (const layer of (state.panel && state.panel.layers) || []) {
+    if (layer.bind) out.add(layer.bind);
   }
+  return out;
 }
 
-/** Connectors already saved, which the form edits one of at a time.
+/** The list of readings inside one source's section.
  *
- *  Several at once is the normal case rather than an advanced one: a hardware
- *  monitor reads the processor, a weather service reads outside, and a Home
- *  Assistant reads the tank in the garden. No one source has all three, so a
- *  page that kept only the last one saved would make most of these useless.
+ *  The dot says whether the open panel is using that reading, which is the
+ *  thing worth knowing before unticking one.
  */
-let saved = [];
-let editing = -1;          // index into `saved`, or -1 for a new one
-
-function describe(entry) {
-  const info = KINDS[entry.kind] || {};
-  const fills = Object.keys(entry.mapping || {});
-  const where = entry.url ? ` - ${entry.url}` : "";
-  // The number, because with three weather sources connected "Removing
-  // Weather (Open-Meteo)" does not say which one is about to go.
-  const n = entry.instance > 1 ? ` ${entry.instance}` : "";
-  return { label: (info.label || entry.kind) + n + where, fills };
-}
-
-/** The list of saved connectors, above the form that edits one. */
-function renderSaved(toast) {
-  const host = $("conn-list");
+function renderReadings(section, found, picked, filter) {
+  const host = section.querySelector(".found-grid");
+  const note = section.querySelector(".found-note");
+  const used = usedPaths();
   host.textContent = "";
-  if (!saved.length) {
-    host.className = "conn-list empty-list";
-    host.textContent = "No sources connected yet.";
-    return;
-  }
-  host.className = "conn-list";
-  saved.forEach((entry, i) => {
-    const { label, fills } = describe(entry);
-    const row = document.createElement("div");
-    row.className = "conn-row" + (i === editing ? " editing" : "")
-                  + (entry.enabled === false ? " off" : "");
 
-    const on = document.createElement("input");
-    on.type = "checkbox";
-    on.checked = entry.enabled !== false;
-    on.title = "Use this source";
-    on.addEventListener("change", async () => {
-      saved[i].enabled = on.checked;
-      await persist(toast);
-    });
-
-    const text = document.createElement("div");
-    text.className = "conn-row-text";
-    const strong = document.createElement("strong");
-    strong.textContent = label;
-    const small = document.createElement("span");
-    small.textContent = fills.length
-      ? `supplies ${fills.join(", ")}`
-      : "supplies nothing yet";
-    text.appendChild(strong);
-    text.appendChild(small);
-
-    const edit = document.createElement("button");
-    edit.textContent = "Edit";
-    edit.addEventListener("click", () => loadIntoForm(i));
-
-    const remove = document.createElement("button");
-    remove.className = "danger";
-    remove.textContent = "Remove";
-    remove.addEventListener("click", async () => {
-      if (!confirmRemoval(entry)) return;
-      saved.splice(i, 1);
-      if (editing === i) { editing = -1; clearForm(); }
-      else if (editing > i) editing -= 1;
-      await persist(toast);
-    });
-
-    row.appendChild(on);
-    row.appendChild(text);
-    row.appendChild(edit);
-    row.appendChild(remove);
-    host.appendChild(row);
-  });
-}
-
-// Everything the last test found, and which of them to collect.
-// newInstance is the number a source being added would get, so the paths
-// shown while setting it up are the ones it will actually be saved with.
-let newInstance = 1;
-let found = [];
-let picked = new Set();
-
-/** Show what the source returned, as a list to tick.
- *
- *  A response can carry hundreds of values - a Home Assistant with every light
- *  in the house, a Prometheus with a series per disk - and only the person
- *  looking at it knows which three belong on a panel. So nothing is assumed:
- *  everything found is listed, with the value it has right now, because a name
- *  alone is often not enough to tell which of four similar readings is wanted.
- */
-function renderFound(filter = "") {
-  const host = $("conn-found");
-  const note = $("conn-found-note");
-  $("conn-found-field").className = `field${found.length ? "" : " hidden"}`;
-  host.textContent = "";
-  if (!found.length) { note.textContent = ""; return; }
-
-  const needle = filter.trim().toLowerCase();
+  const needle = (filter || "").trim().toLowerCase();
   const shown = needle
-    ? found.filter((f) => `${f.source} ${f.path} ${f.name}`.toLowerCase()
+    ? found.filter((f) => `${f.path} ${f.name} ${f.source}`.toLowerCase()
                             .includes(needle))
     : found;
 
   if (!shown.length) {
     const p = document.createElement("div");
     p.className = "nothing";
-    p.textContent = `Nothing matches "${filter.trim()}".`;
+    p.textContent = needle ? `Nothing matches "${filter.trim()}".`
+                           : "This source returned no readings.";
     host.appendChild(p);
   }
 
@@ -396,54 +253,307 @@ function renderFound(filter = "") {
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = picked.has(f.source);
-    box.addEventListener("change", () => {
-      if (box.checked) picked.add(f.source); else picked.delete(f.source);
-      note.textContent = summary();
-      setDirty(true);
-    });
+    box.dataset.source = f.source;
 
-    // The path a panel binds, first, because that is the reading's name now.
-    // What the source itself calls it goes underneath, for checking against
-    // the source's own screen.
-    const where = document.createElement("div");
+    const dot = document.createElement("span");
+    dot.className = "found-dot" + (used.has(f.path) ? " used" : "");
+    dot.title = used.has(f.path) ? "the open panel reads this" : "";
+
+    const where = document.createElement("code");
     where.className = "found-where";
     where.textContent = f.path;
-    const as = document.createElement("em");
-    as.className = "found-as";
-    as.textContent = f.name && f.name !== f.source
-      ? `${f.name}  -  ${f.source}`
-      : f.source;
-    where.appendChild(as);
 
-    const value = document.createElement("div");
+    const value = document.createElement("span");
     value.className = "found-value";
     value.textContent = f.text
       ? f.text
       : `${Math.round(f.value * 1000) / 1000}${f.unit || ""}`;
 
     row.appendChild(box);
+    row.appendChild(dot);
     row.appendChild(where);
     row.appendChild(value);
     host.appendChild(row);
   }
-  note.textContent = summary(needle ? shown.length : 0);
+
+  const n = picked.size;
+  note.textContent = needle
+    ? `${n} of ${found.length} collected  -  showing ${shown.length}`
+    : `${n} of ${found.length} collected`;
 }
 
-function summary(filtered = 0) {
-  const n = picked.size;
-  const of = `${n} of ${found.length} collected`;
-  return filtered ? `${of}  -  showing ${filtered}` : of;
+// ---------------------------------------------------- one source's section
+
+/** Everything one connected source needs, in its own collapsible section.
+ *
+ *  The header alone is enough to see what is connected; the body is built and
+ *  probed only when it is opened, so a page with six sources does not make six
+ *  network calls to show a list.
+ */
+function buildSection(entry, i) {
+  const section = document.createElement("section");
+  section.className = "conn-src";
+
+  const header = document.createElement("div");
+  header.className = "conn-head";
+
+  const twisty = document.createElement("button");
+  twisty.type = "button";
+  twisty.className = "twisty";
+  twisty.setAttribute("aria-expanded", "false");
+  twisty.textContent = "\u25b8";
+
+  const title = document.createElement("strong");
+  title.textContent = sourceTitle(entry);
+
+  const count = document.createElement("span");
+  count.className = "conn-count";
+  const n = Object.keys(entry.mapping || {}).length;
+  count.textContent = n ? `${n} reading${n === 1 ? "" : "s"}`
+                        : "nothing collected";
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "danger conn-x";
+  remove.title = `Remove ${sourceName(entry)}`;
+  remove.textContent = "\u00d7";
+  remove.addEventListener("click", async (ev) => {
+    ev.stopPropagation();
+    if (!confirmRemoval(entry)) return;
+    saved.splice(i, 1);
+    await persist();
+    notify(`${sourceName(entry)} removed`, "ok");
+  });
+
+  header.appendChild(twisty);
+  header.appendChild(title);
+  header.appendChild(count);
+  header.appendChild(remove);
+
+  const body = document.createElement("div");
+  body.className = "conn-body hidden";
+
+  let opened = false;
+  const toggle = async () => {
+    const open = body.classList.contains("hidden");
+    body.classList.toggle("hidden", !open);
+    twisty.textContent = open ? "\u25be" : "\u25b8";
+    twisty.setAttribute("aria-expanded", String(open));
+    section.classList.toggle("open", open);
+    if (open && !opened) {
+      opened = true;
+      await fillBody(section, body, entry, i);
+    }
+  };
+  twisty.addEventListener("click", toggle);
+  title.addEventListener("click", toggle);
+
+  section.appendChild(header);
+  section.appendChild(body);
+  return section;
+}
+
+/** The inside of a section: this source's own settings and its readings.
+ *
+ *  Probed on opening rather than remembered, because a saved list of readings
+ *  is a list of what the source had last time. A reading that has since gone
+ *  would otherwise sit there with a stale value and a tick beside it.
+ */
+async function fillBody(section, body, entry, i) {
+  body.textContent = "";
+
+  const fields = document.createElement("div");
+  fields.className = "conn-fields";
+  const info = KINDS[entry.kind] || {};
+  buildFields(fields, entry.kind, info.choices
+    ? { base: baseOf(entry) }
+    : { url: entry.url, token: entry.token, query: entry.query, topic: entry.topic });
+  body.appendChild(fields);
+
+  if (info.hint) {
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = info.hint;
+    body.appendChild(hint);
+  }
+
+  const apply = document.createElement("button");
+  apply.type = "button";
+  apply.className = "primary";
+  apply.textContent = "Save changes";
+  apply.disabled = true;
+  if (fieldsFor(entry.kind).length) {
+    const applyRow = document.createElement("div");
+    applyRow.className = "field conn-apply";
+    applyRow.appendChild(apply);
+    const said = document.createElement("p");
+    said.className = "hint";
+    applyRow.appendChild(said);
+    body.appendChild(applyRow);
+    for (const el of fields.querySelectorAll("[data-key]")) {
+      el.addEventListener("input", () => { apply.disabled = false; said.textContent = ""; });
+      el.addEventListener("change", () => { apply.disabled = false; said.textContent = ""; });
+    }
+    apply.addEventListener("click", async () => {
+      said.className = "hint";
+      said.textContent = "Checking...";
+      apply.disabled = true;
+      const next = entryFrom(entry.kind, readFields(fields), entry.instance);
+      let r;
+      try {
+        r = await api.testConnector({ ...next, instance: entry.instance });
+      } catch (e) {
+        r = { ok: false, detail: e.message };
+      }
+      if (!r.ok) {
+        // The change is not applied. A source in this list is one that
+        // answered, and a setting that stops it answering would leave a
+        // section that looks connected and supplies nothing.
+        said.className = "hint warn";
+        said.textContent = `${r.detail}  -  the change was not saved.`;
+        apply.disabled = false;
+        return;
+      }
+      // Keep the ticks that still name a reading this source returns.
+      const alive = new Set((r.found || []).map((f) => f.source));
+      const keep = {};
+      for (const [path, src] of Object.entries(entry.mapping || {})) {
+        if (alive.has(src)) keep[path] = src;
+      }
+      saved[i] = { ...saved[i], ...next, instance: entry.instance,
+                   mapping: keep };
+      said.className = "hint ok";
+      said.textContent = r.detail;
+      await persist();
+      notify(`${sourceName(saved[i])} updated`, "ok");
+    });
+  }
+
+  const tools = document.createElement("div");
+  tools.className = "row choice-actions";
+  const allWrap = document.createElement("label");
+  allWrap.className = "all-box";
+  const all = document.createElement("input");
+  all.type = "checkbox";
+  const allText = document.createElement("span");
+  allText.textContent = "Select all";
+  allWrap.appendChild(all);
+  allWrap.appendChild(allText);
+  const filter = document.createElement("input");
+  filter.type = "search";
+  filter.spellcheck = false;
+  filter.placeholder = "filter, e.g. temp";
+  tools.appendChild(allWrap);
+  tools.appendChild(filter);
+  body.appendChild(tools);
+
+  const grid = document.createElement("div");
+  grid.className = "found-grid";
+  grid.textContent = "Reading this source...";
+  body.appendChild(grid);
+  const note = document.createElement("p");
+  note.className = "hint found-note";
+  body.appendChild(note);
+
+  let r;
+  try {
+    r = await api.testConnector({ ...entry, instance: entry.instance });
+  } catch (e) {
+    r = { ok: false, detail: e.message };
+  }
+  if (!r.ok) {
+    grid.textContent = "";
+    note.className = "hint warn found-note";
+    note.textContent = `${r.detail}  -  readings cannot be listed until this `
+                     + `source answers. Unticking still works from the list it `
+                     + `last returned.`;
+    return;
+  }
+
+  const found = r.found || [];
+  const picked = new Set(Object.values(entry.mapping || {})
+    .filter((src) => found.some((f) => f.source === src)));
+  renderReadings(section, found, picked, "");
+
+  const sync = async () => {
+    const mapping = {};
+    for (const f of found) if (picked.has(f.source)) mapping[f.path] = f.source;
+    saved[i] = { ...saved[i], mapping };
+    await persist({ keepOpen: section });
+  };
+
+  grid.addEventListener("change", async (ev) => {
+    const box = ev.target;
+    if (!box.dataset || !box.dataset.source) return;
+    const f = found.find((x) => x.source === box.dataset.source);
+    if (!box.checked && f && usedPaths().has(f.path)) {
+      // Unticking a reading a layer is bound to drops that layer to 0 on the
+      // glass while it goes on looking right in the editor, which is the one
+      // failure nothing else here warns about.
+      const ok = confirm(
+        `${f.path} is being read by the open panel.\n\n`
+        + `Stop collecting it and that layer reads 0 until something else `
+        + `supplies it.`);
+      if (!ok) { box.checked = true; return; }
+    }
+    if (box.checked) picked.add(box.dataset.source);
+    else picked.delete(box.dataset.source);
+    all.checked = found.every((f) => picked.has(f.source));
+    renderReadings(section, found, picked, filter.value);
+    await sync();
+  });
+
+  // Select all acts on what the filter is showing. Filtering to "temp" and
+  // pressing it plainly means those, and having it tick four hundred other
+  // readings as well would be the opposite of what was asked.
+  all.addEventListener("change", async () => {
+    const needle = filter.value.trim().toLowerCase();
+    for (const f of found) {
+      const hit = !needle
+        || `${f.path} ${f.name} ${f.source}`.toLowerCase().includes(needle);
+      if (!hit) continue;
+      if (all.checked) picked.add(f.source); else picked.delete(f.source);
+    }
+    renderReadings(section, found, picked, filter.value);
+    await sync();
+  });
+  filter.addEventListener("input", () => {
+    renderReadings(section, found, picked, filter.value);
+  });
+  all.checked = found.length > 0 && found.every((f) => picked.has(f.source));
+}
+
+// ------------------------------------------------------------- the list
+
+function renderSaved(keepOpen) {
+  const host = $("conn-list");
+  const wasOpen = [...host.querySelectorAll(".conn-src.open")]
+    .map((el) => el.querySelector("strong").textContent);
+  host.textContent = "";
+  if (!saved.length) {
+    host.className = "conn-list empty-list";
+    host.textContent = "No sources connected yet.";
+    return;
+  }
+  host.className = "conn-list";
+  saved.forEach((entry, i) => {
+    const section = buildSection(entry, i);
+    host.appendChild(section);
+    // Re-opened after a redraw, so ticking a box does not fold the section it
+    // was ticked in. The section that triggered the redraw is left alone: it
+    // already holds the right list and re-opening it would probe again.
+    const title = section.querySelector("strong").textContent;
+    if (section !== keepOpen && wasOpen.includes(title)) {
+      section.querySelector(".twisty").click();
+    }
+  });
 }
 
 /** Readings this source supplies that the open panel is actually using. */
 function bindingsAtRisk(entry) {
   const supplied = new Set(Object.keys(entry.mapping || {}));
-  if (!supplied.size || !state.panel) return [];
-  const used = new Set();
-  for (const layer of state.panel.layers || []) {
-    if (layer.bind && supplied.has(layer.bind)) used.add(layer.bind);
-  }
-  return [...used].sort();
+  if (!supplied.size) return [];
+  return [...usedPaths()].filter((p) => supplied.has(p)).sort();
 }
 
 /** Ask before removing a source the panel is reading from, and only then.
@@ -455,48 +565,29 @@ function bindingsAtRisk(entry) {
 function confirmRemoval(entry) {
   const at_risk = bindingsAtRisk(entry);
   if (!at_risk.length) return true;
-  const { label } = describe(entry);
-  const name = label.split(" - ")[0];
   return confirm(
-    `Removing ${name} will remove the data bindings for `
+    `Removing ${sourceName(entry)} will remove the data bindings for `
     + `${at_risk.join(", ")}.\n\n`
     + `${at_risk.length === 1 ? "That layer reads" : "Those layers read"} 0 `
     + `until something else supplies ${at_risk.length === 1 ? "it" : "them"}.`);
 }
 
-function loadIntoForm(i) {
-  const entry = saved[i];
-  editing = i;
-  $("conn-kind").value = entry.kind;
-  $("conn-url").value = entry.url || "";
-  if (KINDS[entry.kind]?.choices) {
-    const { base, codes } = splitCurrencies(entry.url);
-    paintChoices(KINDS[entry.kind], codes, base);
+/** Keep the "2 connected" counts true without rebuilding the list.
+ *
+ *  Rebuilding would empty a half-filled add form, and saving a change in one
+ *  source's section saves the whole list, so that happens often.
+ */
+function refreshCounts() {
+  for (const row of $("conn-add").querySelectorAll(".kind-row")) {
+    const have = saved.filter((c) => c.kind === row.dataset.kind).length;
+    const count = row.querySelector(".kind-count");
+    if (count) count.textContent = have ? `${have} connected` : "";
   }
-  $("conn-token").value = entry.token || "";
-  $("conn-query").value = entry.query || "";
-  $("conn-topic").value = entry.topic || "";
-  $("conn-hint").textContent = KINDS[entry.kind]?.hint || "";
-  showUrlField();
-  $("conn-save").textContent = "Save changes";
 }
 
-function clearForm() {
-  editing = -1;
-  probed = null;
-  // A number from the source just saved must not carry to the next one.
-  newInstance = 0;
-  found = [];
-  picked = new Set();
-  renderFound();
-  $("conn-result").textContent = "";
-  $("conn-save").textContent = "Add this source";
-}
-
-async function persist(toast) {
+async function persist(opts = {}) {
   try {
     await api.putSettings({ monitor_path: "", connectors: saved });
-    setDirty(false);
     await showMissing();
     // Take the readings again: what a source supplies only becomes bindable
     // once it is actually working, so the picker has to be told.
@@ -504,88 +595,237 @@ async function persist(toast) {
       const fresh = await api.sensors();
       updateSensors(fresh.paths, fresh.offers || []);
     } catch { /* the picker keeps the list it had */ }
-    renderSaved(toast);
+    renderSaved(opts.keepOpen);
+    refreshCounts();
   } catch (e) {
-    toast(e.message, "err");
+    notify(e.message, "err");
   }
 }
 
-async function save(toast) {
-  if (!probed) {
-    toast("test the source first, then pick what it supplies", "err");
+// --------------------------------------------------------- adding a source
+
+/** One short line about a kind, for the list of what can be added.
+ *
+ *  The first sentence of its hint. The rest explains how to set it up, which
+ *  is worth reading once you have chosen and is noise while you are choosing.
+ */
+function shortly(info) {
+  const text = (info.hint || "").trim();
+  const stop = text.indexOf(". ");
+  return stop > 0 ? text.slice(0, stop + 1) : text;
+}
+
+/** The rest of a kind's hint, for under its row once it is opened. The first
+ *  sentence is already on the row itself. */
+function restOf(info) {
+  const text = (info.hint || "").trim();
+  const stop = text.indexOf(". ");
+  return stop > 0 ? text.slice(stop + 2) : "";
+}
+
+/** Everything that can be added, one row each, with its own Add button.
+ *
+ *  A list rather than a dropdown, because a dropdown hides eleven of the
+ *  twelve choices behind the one that happens to be selected, and reads as
+ *  though a source is a setting with one value. Adding a second of the same
+ *  kind is the normal case here - three towns, two machines - so each row
+ *  stays available after it has been used.
+ */
+function renderAddForm(wanted) {
+  const host = $("conn-add");
+  host.textContent = "";
+
+  for (const [kind, info] of Object.entries(KINDS)) {
+    const row = document.createElement("div");
+    row.className = "kind-row";
+    row.dataset.kind = kind;
+
+    const head = document.createElement("div");
+    head.className = "kind-head";
+
+    const text = document.createElement("div");
+    text.className = "kind-text";
+    const name = document.createElement("strong");
+    name.textContent = info.label;
+    const about = document.createElement("span");
+    about.textContent = shortly(info);
+    text.appendChild(name);
+    text.appendChild(about);
+
+    const have = saved.filter((c) => c.kind === kind).length;
+    const count = document.createElement("span");
+    count.className = "kind-count";
+    count.textContent = have ? `${have} connected` : "";
+
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "primary kind-add";
+    add.textContent = "Add";
+
+    head.appendChild(text);
+    head.appendChild(count);
+    head.appendChild(add);
+    row.appendChild(head);
+
+    const body = document.createElement("div");
+    body.className = "kind-body hidden";
+    row.appendChild(body);
+
+    if (!info.here) {
+      // Offering it anyway would be offering something certain to fail: the
+      // test endpoint refuses a kind that cannot run on this machine.
+      add.disabled = true;
+      add.textContent = "Not here";
+      add.title = "This source cannot run on this machine";
+      row.classList.add("off");
+    } else {
+      add.addEventListener("click", () => {
+        if (!fieldsFor(kind).length) {
+          // Nothing to fill in, so pressing Add means add it.
+          attemptAdd(kind, {}, add, ensureSaid(body));
+          return;
+        }
+        const open = body.classList.contains("hidden");
+        body.classList.toggle("hidden", !open);
+        add.textContent = open ? "Cancel" : "Add";
+        if (open && !body.children.length) buildAddBody(body, kind, add);
+      });
+    }
+    host.appendChild(row);
+  }
+
+  // Opened from a layer bound to a reading nothing supplies: the row for the
+  // kind that would supply it is open and ready, rather than somewhere in a
+  // list of twelve.
+  if (wanted && KINDS[wanted]) {
+    const row = host.querySelector(`.kind-row[data-kind="${wanted}"]`);
+    if (row && KINDS[wanted].here && fieldsFor(wanted).length) {
+      row.querySelector(".kind-add").click();
+      row.scrollIntoView({ block: "nearest" });
+    }
+  }
+}
+
+function ensureSaid(body) {
+  let said = body.querySelector(".kind-said");
+  if (!said) {
+    said = document.createElement("p");
+    said.className = "hint kind-said";
+    body.classList.remove("hidden");
+    body.appendChild(said);
+  }
+  return said;
+}
+
+/** The boxes one kind needs, below its row, with its own confirm button. */
+function buildAddBody(body, kind, addButton) {
+  const fields = document.createElement("div");
+  fields.className = "conn-fields";
+  const info = KINDS[kind] || {};
+  const start = {};
+  if (info.choices) start.base = "EUR";
+  else if (info.needs) start.url = info.default_url || "";
+  if (info.topic) start.topic = "#";
+  buildFields(fields, kind, start);
+  body.appendChild(fields);
+
+  if (restOf(info)) {
+    const hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = restOf(info);
+    body.appendChild(hint);
+  }
+
+  const row = document.createElement("div");
+  row.className = "field conn-apply";
+  const go = document.createElement("button");
+  go.type = "button";
+  go.className = "primary";
+  go.textContent = "Add this source";
+  row.appendChild(go);
+  body.appendChild(row);
+  const said = document.createElement("p");
+  said.className = "hint kind-said";
+  body.appendChild(said);
+
+  go.addEventListener("click", () => {
+    attemptAdd(kind, readFields(fields), go, said, body, addButton);
+  });
+  for (const el of fields.querySelectorAll("[data-key]")) {
+    el.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); go.click(); }
+    });
+  }
+}
+
+/** Probe, and add only if something came back.
+ *
+ *  A source that returns no data is not added at all. The list is meant to say
+ *  where readings actually come from, and an entry that never worked would
+ *  make it a list of intentions instead.
+ */
+async function attemptAdd(kind, fields, button, said, body, addButton) {
+  said.className = "hint kind-said";
+  said.textContent = "Checking...";
+  button.disabled = true;
+  // No number is sent. The number a new source gets is the server's to work
+  // out: sending the one the page last saw is how a second weather source
+  // came back numbered 1 and claimed every path the first already owned.
+  const draft = entryFrom(kind, fields, 0);
+  let r;
+  try {
+    r = await api.testConnector({ ...draft, instance: 0 });
+  } catch (e) {
+    r = { ok: false, detail: e.message };
+  }
+  button.disabled = false;
+  if (!r.ok) {
+    said.className = "hint warn kind-said";
+    said.textContent = `${r.detail}  -  nothing was added.`;
     return;
   }
-  // The readings ticked in the list join the ones matched to known paths. A
-  // known path wins where both name the same reading: cpu.temperature is what
-  // a panel binds to, and a second name for the same number would be a second
-  // way to say the same thing.
-  // Each ticked reading is saved under the path its own source gives it,
-  // numbered for this source: /weather2/temperature_2m. There is no
-  // project-wide name to fall back on, deliberately - three weather sources
-  // would have had to share one, and three towns on one panel is the case
-  // that has to work.
-  const mapping = {};
-  for (const f of found) {
-    if (picked.has(f.source)) mapping[f.path] = f.source;
+  const found = r.found || [];
+  if (!found.length) {
+    said.className = "hint warn kind-said";
+    said.textContent = "That answered, but returned no readings, so there "
+                     + "would be nothing to bind. Nothing was added.";
+    return;
   }
-  const entry = { ...connectorEntry(), enabled: true, mapping };
-  // Replacing rather than appending when editing, or pressing Save twice
-  // would quietly leave two copies of the same source both being read.
-  //
-  // The same check catches adding a source that is already in the list: two
-  // Core Temps read the same shared memory and fill the same paths, so the
-  // second silently decides what the panel shows and the list stops being a
-  // description of where the readings come from.
-  const same = saved.findIndex((c, i) => i !== editing
-    && c.kind === entry.kind && (c.url || "") === (entry.url || ""));
-  if (editing >= 0) {
-    saved[editing] = { ...saved[editing], ...entry };
-    if (same >= 0) saved.splice(same, 1);
-  } else if (same >= 0) {
-    saved[same] = { ...saved[same], ...entry };
-    toast("that source was already connected, so it was updated", "ok");
-  } else {
-    saved.push(entry);
+  // Everything ticked to start with: a source is connected in order to read
+  // it, and cutting a list down is quicker than building one up.
+  const entry = { ...draft, instance: r.instance || 1, enabled: true,
+                  mapping: {} };
+  for (const f of found) entry.mapping[f.path] = f.source;
+  saved.push(entry);
+  said.className = "hint ok kind-said";
+  said.textContent = r.detail;
+  await persist();
+  notify(`${sourceName(entry)} added with ${found.length} readings`, "ok");
+  if (body) {
+    body.classList.add("hidden");
+    body.textContent = "";
   }
-  editing = -1;
-  await persist(toast);
-  clearForm();
-  toast("settings saved", "ok");
+  if (addButton) addButton.textContent = "Add";
+  // Open the new one, so the readings to untick are on screen rather than
+  // behind a twisty nobody knows to press.
+  const sections = $("conn-list").querySelectorAll(".conn-src");
+  const last = sections[sections.length - 1];
+  if (last) last.querySelector(".twisty").click();
 }
 
+// ---------------------------------------------------------------- startup
+
 export function initSettings(toast) {
+  notify = toast;
   const dialog = $("settings-dialog");
 
-  const open = async (wanted) => {
+  const open = async (wanted, prefix) => {
     const s = await api.settings();
     KINDS = s.kinds || {};
-
-    const kindSel = $("conn-kind");
-    kindSel.innerHTML = "";
-    for (const [kind, info] of Object.entries(KINDS)) {
-      const o = document.createElement("option");
-      o.value = kind;
-      o.textContent = info.label;
-      kindSel.appendChild(o);
-    }
-
     saved = (s.connectors || []).map((c) => ({ ...c }));
-    editing = -1;
-    kindSel.value = KINDS.coretemp ? "coretemp" : Object.keys(KINDS)[0];
-    $("conn-url").value = KINDS[kindSel.value]?.default_url || "";
-    $("conn-token").value = "";
-    $("conn-query").value = "";
-    $("conn-topic").value = "";
-    $("conn-hint").textContent = KINDS[kindSel.value]?.hint || "";
-    showUrlField();
-    $("conn-result").textContent = "";
-      probed = null;
-    $("conn-save").textContent = "Add this source";
-    renderSaved(toast);
-    setDirty(false);
-
+    renderSaved();
+    renderAddForm(wanted);
     showMissing();
-    renderRecommendations(useKind);
 
     // Say where a monitor already is, if one is installed. Nothing is launched.
     api.findMonitor().then((m) => {
@@ -594,96 +834,31 @@ export function initSettings(toast) {
         : "";
     }).catch(() => {});
 
-    // Opened from the picker rather than the toolbar: start on the connector
-    // whose readings were being looked for, so the answer to "where did the
-    // exchange rates go" is one click rather than a hunt through a list.
-    if (wanted && KINDS[wanted]) {
-      kindSel.value = wanted;
-      kindSel.dispatchEvent(new Event("change"));
-    }
     dialog.showModal();
+    // Opened from a layer bound to a reading nothing supplies. If the source
+    // it named is connected, open that one - /weather2/... means the second
+    // weather source, not whichever comes first. If it is not connected, the
+    // add row for its kind is already open, further down.
+    if (prefix) {
+      const want = prefix.toLowerCase();
+      for (const section of $("conn-list").querySelectorAll(".conn-src")) {
+        const title = section.querySelector("strong").textContent.toLowerCase();
+        if (title.startsWith(want)) {
+          section.querySelector(".twisty").click();
+          section.scrollIntoView({ block: "nearest" });
+          break;
+        }
+      }
+    }
   };
 
   $("settings").addEventListener("click", () => open(null));
   document.addEventListener("turingsmart:connect", (ev) => {
-    open(ev.detail && ev.detail.kind ? ev.detail.kind : null);
+    const d = ev.detail || {};
+    open(d.kind || null, d.prefix || null);
   });
 
-  $("conn-kind").addEventListener("change", () => {
-    const info = KINDS[$("conn-kind").value] || {};
-    $("conn-hint").textContent = info.hint || "";
-    // Always, not just when there is a default: a leftover address from the
-    // previous kind is never right for this one.
-    $("conn-url").value = info.default_url || "";
-    if (info.choices) {
-      // Everything ticked to start with, which is what someone adding a rates
-      // source almost always wants and is quicker to cut down than build up.
-      const { base, codes } = splitCurrencies(info.default_url);
-      paintChoices(info, codes, base);
-    } else {
-      $("conn-choices").textContent = "";
-    }
-    showUrlField();
-    $("conn-result").textContent = "";
-    setDirty(false);
-  });
-
-  // Changing the base repaints the list, because the new base has to come out
-  // of it and the old one has to go back in. What was ticked is kept.
-  $("conn-base").addEventListener("change", () => {
-    const info = KINDS[$("conn-kind").value] || {};
-    // The currency that was the base rejoins the list ticked. It was not
-    // unticked by anyone - it was simply not offered - so coming back off
-    // would quietly drop a rate the panel had been showing.
-    //
-    // Read from the element rather than a variable captured at startup: the
-    // dropdown is empty until a rates connector is chosen, so anything
-    // remembered before that is the empty string.
-    const was = $("conn-base").dataset.was || "";
-    const keep = tickedCurrencies();
-    if (was && was !== $("conn-base").value) keep.push(was);
-    paintChoices(info, keep, $("conn-base").value);
-    setDirty(true);
-  });
-
-  const tickAll = (on) => () => {
-    for (const box of $("conn-choices").querySelectorAll("input"))
-      box.checked = on;
-    setDirty(true);
-  };
-  $("conn-choices-all").addEventListener("click", tickAll(true));
-  $("conn-choices-none").addEventListener("click", tickAll(false));
-
-  // Select all and deselect all act on what the filter is showing, not on
-  // everything found: filtering to "temp" and pressing select all plainly
-  // means those, and having it tick four hundred other readings as well would
-  // be the opposite of what was asked.
-  const tickFound = (on) => () => {
-    const needle = $("conn-found-filter").value.trim().toLowerCase();
-    for (const f of found) {
-      const hit = !needle
-        || `${f.source} ${f.path} ${f.name}`.toLowerCase().includes(needle);
-      if (!hit) continue;
-      if (on) picked.add(f.source); else picked.delete(f.source);
-    }
-    renderFound($("conn-found-filter").value);
-    setDirty(true);
-  };
-  $("conn-found-all").addEventListener("click", tickFound(true));
-  $("conn-found-none").addEventListener("click", tickFound(false));
-  $("conn-found-filter").addEventListener("input", (ev) => {
-    renderFound(ev.target.value);
-  });
-
-  $("conn-test").addEventListener("click", test);
-  $("conn-url").addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter") { ev.preventDefault(); test(); }
-  });
-  $("conn-save").addEventListener("click", () => save(toast));
   $("settings-clear").addEventListener("click", async () => {
-    // This empties the whole list, not the one in the form. It used to say
-    // "Remove connector" and take every source without asking, which was
-    // survivable when there could only be one and is not now.
     if (!saved.length) {
       toast("there are no sources to remove", "err");
       return;
@@ -693,12 +868,8 @@ export function initSettings(toast) {
     if (!confirm(`Remove ${what}? Readings they supply go back to showing 0.`))
       return;
     saved = [];
-    clearForm();
-    await persist(toast);
+    await persist();
     toast("all sources removed", "ok");
   });
-  $("settings-close").addEventListener("click", () => {
-    if (dirty && !confirm("Close without saving the connector?")) return;
-    dialog.close();
-  });
+  $("settings-close").addEventListener("click", () => dialog.close());
 }

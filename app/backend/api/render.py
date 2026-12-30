@@ -165,6 +165,9 @@ def list_sensors(phase: float = 0.0) -> dict:
             have[c["kind"]] = have.get(c["kind"], 0) + 1
     offers = [
         {"kind": kind,
+         # What this kind calls its readings, so the editor can work out which
+         # source a dead binding like /weather2/temperature_2m was waiting on.
+         "source": connectors.source_name(kind),
          "action": (f"Add another {info['label']}" if have.get(kind)
                     else f"Add {info['label']}"),
          "have": have.get(kind, 0),

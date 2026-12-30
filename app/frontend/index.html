@@ -148,85 +148,30 @@
 <dialog id="settings-dialog">
   <h2>Settings</h2>
   <p class="dim">
-    Some readings cannot be taken without software that reads the hardware
-    directly. Nothing of that kind is bundled here: install a monitor you trust,
-    turn on its web server, and point this at it.
+    Readings beyond what this machine measures for itself come from sources:
+    a hardware monitor, the weather, exchange rates, a home hub. Each source's
+    readings are bound by its own name, such as
+    <code>/weather1/temperature_2m</code>.
   </p>
 
   <div id="settings-missing" class="note"></div>
 
-  <h3>What works on this machine</h3>
-  <div id="settings-recommend" class="recommend">Checking...</div>
+  <h3>Connected sources</h3>
+  <!-- One section per source, each holding everything that source needs: its
+       own settings and its own list of readings. Nothing is shared between
+       them. A single form taking turns meant a leftover address from the last
+       source saved, and a readings list that belonged to whichever source was
+       tested most recently. -->
+  <div id="conn-list" class="conn-list empty-list">No sources connected yet.</div>
 
-  <h3>Hardware monitor</h3>
-  <div class="field">
-    <div id="conn-list" class="conn-list empty-list">No sources connected yet.</div>
-    <label for="conn-kind">How to read it</label>
-    <select id="conn-kind"></select>
-    <p class="hint" id="conn-hint"></p>
-  </div>
-  <div class="field" id="conn-url-field">
-    <label for="conn-url" id="conn-url-label">Address</label>
-    <input id="conn-url" type="text" spellcheck="false" autocomplete="off">
-  </div>
-  <div class="field hidden" id="conn-base-field">
-    <label for="conn-base">Base currency</label>
-    <select id="conn-base"></select>
-    <p class="hint">Everything is shown as what one of this buys. It is left
-      out of the list below, since a currency is always worth one of itself.</p>
-  </div>
-  <div class="field hidden" id="conn-choices-field">
-    <label>Rates to collect</label>
-    <div class="row choice-actions">
-      <button id="conn-choices-all" type="button">Select all</button>
-      <button id="conn-choices-none" type="button">Deselect all</button>
-    </div>
-    <div id="conn-choices" class="choice-grid"></div>
-  </div>
-  <div class="field hidden" id="conn-token-field">
-    <label for="conn-token">Access token</label>
-    <input id="conn-token" type="password" spellcheck="false" autocomplete="off">
-    <p class="hint">Home Assistant: your profile, Security, Create token. Stored
-      on this machine only, and sent to that address and nowhere else.</p>
-  </div>
-  <div class="field hidden" id="conn-query-field">
-    <label for="conn-query">Query</label>
-    <input id="conn-query" type="text" spellcheck="false" autocomplete="off">
-    <p class="hint">A PromQL query returning one value per series. Leave it
-      blank for the node_exporter readings a panel usually wants.</p>
-  </div>
-  <div class="field hidden" id="conn-topic-field">
-    <label for="conn-topic">Topic</label>
-    <input id="conn-topic" type="text" spellcheck="false" autocomplete="off"
-           placeholder="#">
-    <p class="hint">Which topics to subscribe to. # is everything. Only topics
-      something has published to since connecting can be seen.</p>
-  </div>
-  <div class="field hidden" id="conn-found-field">
-    <label>Readings to collect</label>
-    <div class="row choice-actions">
-      <button id="conn-found-all" type="button">Select all</button>
-      <button id="conn-found-none" type="button">Deselect all</button>
-      <input id="conn-found-filter" type="search" spellcheck="false"
-             placeholder="filter, e.g. temp">
-    </div>
-    <div id="conn-found" class="found-grid"></div>
-    <p class="hint" id="conn-found-note"></p>
-  </div>
-  <div class="field" id="conn-result-field">
-    <!-- Outside the address box on purpose: Core Temp and HWiNFO have no
-         address, and the button went with the box when it was hidden, so
-         there was no way to try them. -->
-    <button id="conn-test">Test</button>
-    <p class="hint" id="conn-result"></p>
-  </div>
+  <h3>Add a source</h3>
+  <div id="conn-add" class="conn-add"></div>
 
   <div id="settings-found" class="hint"></div>
 
   <menu>
     <button id="settings-close">Close</button>
     <button id="settings-clear">Remove all sources</button>
-    <button id="conn-save" class="primary" disabled>Add this source</button>
   </menu>
 </dialog>
 

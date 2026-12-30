@@ -317,3 +317,29 @@ def test_an_existing_source_keeps_its_number_when_edited():
     if not got.get("ok"):
         pytest.skip(f"rates service unreachable: {got.get('detail')}")
     assert got["instance"] == 3
+
+
+# ------------------------------------------------- what the page is told
+
+def test_each_kind_says_what_it_calls_its_readings_and_whether_it_runs_here():
+    """The page labels a source the way a panel refers to it, "Weather2", and
+    greys out a kind that cannot run on this machine rather than offering
+    something certain to fail."""
+    kinds = client.get("/api/settings").json()["kinds"]
+    assert kinds["open-meteo"]["source"] == "weather"
+    assert kinds["exchange"]["source"] == "fx"
+    assert all(isinstance(k["here"], bool) for k in kinds.values())
+    assert kinds["open-meteo"]["here"], "a web service was marked as not running here"
+
+
+def test_an_offer_says_which_source_it_would_add():
+    """So a dead /weather2/... binding can open the weather source, not just
+    the settings page."""
+    from app.backend.api import render
+
+    render.clear_live_cache()
+    offers = client.get("/api/sensors").json()["offers"]
+    render.clear_live_cache()
+    by_kind = {o["kind"]: o for o in offers}
+    assert by_kind["open-meteo"]["source"] == "weather"
+    assert by_kind["exchange"]["source"] == "fx"

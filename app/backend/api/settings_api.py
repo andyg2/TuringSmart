@@ -51,7 +51,16 @@ class SettingsBody(BaseModel):
 def get_settings() -> dict:
     """Current settings, plus what kinds of connector exist."""
     data = store.load()
-    return {**data, "kinds": C.KINDS, "file": str(store.path())}
+    # Each kind also says what it calls its readings, so the page can label a
+    # source the way a panel refers to it: "Weather2", not "the second
+    # Weather (Open-Meteo)".
+    # Each kind also says what it calls its readings, so the page can label a
+    # source the way a panel refers to it: "Weather2", not "the second
+    # Weather (Open-Meteo)". And whether it can run here at all, so the page
+    # can say so rather than offering something that is certain to fail.
+    kinds = {k: {**v, "source": C.source_name(k), "here": C.runs_here(k)}
+             for k, v in C.KINDS.items()}
+    return {**data, "kinds": kinds, "file": str(store.path())}
 
 
 @router.put("")

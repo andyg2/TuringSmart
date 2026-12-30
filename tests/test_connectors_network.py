@@ -815,3 +815,40 @@ def test_the_real_rates_service_answers_without_an_account():
     assert by_id["/fx/date"].text.count("-") == 2
 
 
+
+
+# ------------------------------------------ rates: the list to tick is uniform
+
+def test_every_published_currency_can_be_the_base():
+    """The base is chosen from a list before anything is fetched. That list was
+    the twelve a fixed grid once showed, which left eighteen of the service's
+    currencies impossible to use as a base."""
+    from app.backend.sensors.connectors.exchange import FX_NAMES, ExchangeConnector
+
+    assert len(FX_NAMES) >= 30
+    for code in FX_NAMES:
+        parsed = ExchangeConnector(base=code)._parse()
+        assert parsed is not None, f"{code} was refused as a base"
+        assert parsed[0] == code
+
+
+def test_a_bare_base_asks_for_every_rate():
+    """The readings to keep are ticked on the settings page like any other
+    source's, so the source has to offer all of them first. A bare base used to
+    fall back to a short curated list."""
+    from app.backend.sensors.connectors.exchange import ExchangeConnector
+
+    base, symbols = ExchangeConnector(base="GBP")._parse()
+    assert base == "GBP"
+    assert symbols == (), "a bare base was narrowed to a curated list"
+
+
+def test_a_bare_base_returns_every_rate_live():
+    from app.backend.sensors.connectors.exchange import ExchangeConnector
+
+    probe = ExchangeConnector(base="GBP").probe()
+    if not probe.ok:
+        pytest.skip(f"rates service unreachable: {probe.detail}")
+    rates = [s for s in probe.sensors if len(s.id) == len("/fx/USD")]
+    assert len(rates) >= 25, f"only {len(rates)} rates came back"
+    assert not any(s.id == "/fx/GBP" for s in rates), "the base was listed against itself"
