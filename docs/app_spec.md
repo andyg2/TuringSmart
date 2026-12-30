@@ -67,60 +67,55 @@ exposes a single `blit(rect, pixels)` and each revision implements it as it must
 | Throughput | **250 KB/s** (256,000 bytes/s, 2.05 Mbit/s), perfectly linear with byte count |
 | Nominal `115200` baud | **Ignored.** Real rate is 22x it, as expected for USB CDC |
 | Serial chunk size | **Irrelevant.** 512 bytes to 307,200 bytes all give 250.0 KB/s. Upstream's `width * 8` chunking is arbitrary |
-| Fixed cost per blit | **~0.1 ms** |
+| Fixed cost per blit | **0.025 ms**, which is just the 6-byte header on the wire |
 | Full 320x480 frame | **1,202 ms**, i.e. 0.83 fps |
 
 So full-frame repaint is not viable: one frame per second would consume 120% of the link.
 
-**Cost model.** `milliseconds = bytes / 256 + 0.1 * number_of_blits`. Both terms matter; the
-second one is easy to overlook and bites at high blit counts.
+**Cost model.** With the update batched into a single serial write (see below), transmission time
+is **purely wire time**, with no per-blit device penalty at all:
+
+```
+milliseconds = (pixel_bytes + 6 * number_of_rectangles) / 256
+```
+
+The 6 bytes are the `DISPLAY_BITMAP` command header. Measured times match this to within 0.1 ms
+across every granularity tested, so there is nothing else to model.
+
+**Two implementation requirements**, both measured, both easy to get wrong:
+
+1. **Batch the whole update into one `write()`.** The protocol is a plain byte stream, so an entire
+   update is just `cmd, data, cmd, data, ...` concatenated. Writing and flushing per rectangle
+   costs up to 3.2x more, because each one is a pair of syscalls plus a flush.
+2. **Convert the frame to RGB565 once, then slice it with numpy.** Cropping with PIL and
+   converting per tile costs 8.7 ms at fine granularity against 0.24 ms for numpy slicing, a 36x
+   difference. That host-side cost is invisible on the wire and easy to misattribute to the device.
 
 **Strategy comparison** on a realistic tick where 5 of 8 readouts changed and a gauge moved,
 730 pixels actually different, 0.48% of the panel (`tools/bench_strategies.py`):
 
-| Strategy | Blits | Bytes | Time | vs full frame |
+| Strategy | Rects | Bytes | Time | vs full frame |
 |----------|-------|-------|------|---------------|
-| Full frame | 1 | 307,200 | 1,202 ms | 1.0x |
+| Full frame | 1 | 307,206 | 1,200 ms | 1.0x |
 | Per-widget boxes (upstream's model) | 9 | 129,522 | 508 ms | 2.4x |
-| Dirty tiles, 16px | 20 | 10,240 | 41.4 ms | 29x |
-| Dirty tiles, 8px | 45 | 5,760 | 26.6 ms | 45x |
-| **Dirty tiles, 4px** | **95** | **3,040** | **21.6 ms** | **56x** |
-| Dirty tiles, 2px | 268 | 2,144 | 43.8 ms | 27x |
-| Row runs | 5 | 6,278 | 25.4 ms | 47x |
+| Dirty tiles 16px, batched | 20 | 10,360 | 40.4 ms | 30x |
+| Dirty tiles 8px, batched | 45 | 6,030 | 23.7 ms | 51x |
+| Dirty tiles 4px, batched | 95 | 3,610 | 14.2 ms | 85x |
+| **Dirty tiles 3px, batched** | **137** | **3,288** | **12.9 ms** | **93x** |
+| Dirty tiles 2px, batched | 268 | 3,752 | 14.7 ms | 82x |
 | Theoretical floor | - | 1,460 | 5.7 ms | 211x |
 
-**Use 4px tiles.** Note 2px sends fewer bytes than 4px yet takes twice as long: past roughly 100
-blits the per-blit cost dominates and finer granularity becomes counterproductive. This is the
-trap in this design, and it is why the cost model above has two terms.
+**Use 3px tiles**, or better, merge rectangles against the rule below. Granularity trades wasted
+pixel area against 6-byte headers: too coarse and you resend unchanged pixels, too fine and the
+headers dominate. 3px happens to be the optimum for this delta; the true optimum depends on the
+change pattern, which is why the merge rule matters more than the tile size.
 
-**Merge rule.** Coalescing two dirty rectangles into one saves 0.1 ms of blit overhead and costs
-the wasted bytes in between. At 256 bytes per millisecond, merging pays whenever it adds fewer
-than about **26 bytes, i.e. 13 pixels**, of untouched area. Implement merging against that
-threshold rather than a fixed heuristic.
+**Merge rule.** Each rectangle costs 6 bytes of header. Two pixels cost 4 bytes. So coalescing two
+rectangles pays whenever it absorbs fewer than **3 untouched pixels**. Implement merging against
+that, not a fixed tile size.
 
-**Headroom.** At 21.6 ms per typical update the link supports roughly 46 updates per second. A
-1 Hz panel uses about 2% of it, so there is ample room for smooth gauge animation later.
-
-The design is therefore:
-
-1. Composite the entire frame in memory as RGBA, with layers, alpha, gradients and shadows.
-2. Diff against the previously transmitted frame.
-3. Transmit only the changed rectangles.
-
-Two consequences follow, and both are improvements over the stock app:
-
-- **Real transparency works.** Upstream has none because each widget drew into its own small image
-  and shipped that rectangle, so it had nothing to composite against. Holding the whole frame
-  removes that limitation entirely. Transparency is not a hardware restriction.
-- **Ghosting disappears.** Stock themes suffer debris when a value narrows, because only a
-  widget's own box is repainted. A full composite overwrites the previous value every time, so
-  neither fixed widget widths nor monospace fonts are required for correctness. They become purely
-  aesthetic choices.
-
-Note the difference from upstream precisely: their rectangles are **widget bounding boxes fixed at
-design time**; ours are **actually changed pixels discovered at run time**. Same primitive, but
-ours never retransmits unchanged pixels inside a widget box, costs nothing for a widget whose
-value did not change, and composites overlapping translucent layers correctly.
+**Headroom.** At 12.9 ms per typical update, a 1 Hz panel uses 1.3% of the link. Full-rate
+animation at 30 fps would use 39%. There is far more headroom than expected.
 
 ### 4.1.1 Dither on the way out
 The wire format is RGB565: 5 bits red, 6 green, 5 blue. The compositor works at 8 bits per channel,

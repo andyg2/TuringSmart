@@ -1,0 +1,116 @@
+"""Layer types for the TuringSmart panel format.
+
+Every layer is positioned by an anchored point. Layers that bind to a sensor
+carry a `bind` path (see app.backend.sensors) plus a value range.
+"""
+from __future__ import annotations
+
+from typing import Annotated, Literal, Optional, Union
+
+from pydantic import Field
+
+from .geometry import At, Size
+from .style import Base, Color, Fill, Shadow, Stroke
+
+
+class LayerBase(Base):
+    id: str = Field(min_length=1)
+    visible: bool = True
+    opacity: float = Field(default=1.0, ge=0.0, le=1.0)
+
+
+class Bound(Base):
+    """Mixin fields for anything driven by a sensor reading."""
+    bind: str = Field(description="sensor path, e.g. cpu.percent")
+    min: float = 0.0
+    max: float = 100.0
+
+    def fraction(self, value: float) -> float:
+        if self.max == self.min:
+            return 0.0
+        return max(0.0, min(1.0, (value - self.min) / (self.max - self.min)))
+
+
+class TextSpec(Base):
+    """Text drawn inside another layer, e.g. the value in a radial's middle."""
+    font: str = "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: float = Field(default=20, gt=0)
+    fill: Fill = "#ffffff"
+    format: str = "{value:.0f}"
+    offset: tuple[float, float] = (0.0, 0.0)
+
+
+class RectLayer(LayerBase):
+    type: Literal["rect"] = "rect"
+    at: At
+    size: Size
+    radius: float = Field(default=0.0, ge=0.0)
+    fill: Optional[Fill] = None
+    stroke: Optional[Stroke] = None
+    shadow: Optional[Shadow] = None
+
+
+class ImageLayer(LayerBase):
+    type: Literal["image"] = "image"
+    at: At
+    source: str
+    size: Optional[Size] = None
+    fit: Literal["cover", "contain", "stretch", "none"] = "cover"
+    radius: float = Field(default=0.0, ge=0.0)
+
+
+class TextLayer(LayerBase):
+    type: Literal["text"] = "text"
+    at: At
+    text: Optional[str] = Field(default=None, description="static text; ignored when bind is set")
+    bind: Optional[str] = None
+    format: str = "{value}"
+    font: str = "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: float = Field(default=20, gt=0)
+    fill: Fill = "#ffffff"
+    align: Literal["left", "center", "right"] = "left"
+    shadow: Optional[Shadow] = None
+
+
+class BarLayer(LayerBase, Bound):
+    type: Literal["bar"] = "bar"
+    at: At
+    size: Size
+    direction: Literal["right", "left", "up", "down"] = "right"
+    radius: float = Field(default=0.0, ge=0.0)
+    track: Optional[Fill] = None
+    fill: Fill = "#ff8c00"
+    shadow: Optional[Shadow] = None
+
+
+class RadialLayer(LayerBase, Bound):
+    type: Literal["radial"] = "radial"
+    at: At = Field(description="the arc centre; anchor is ignored and treated as center")
+    radius: float = Field(gt=0)
+    thickness: float = Field(gt=0)
+    start: float = Field(default=120.0, description="degrees, 0 = 3 o'clock, clockwise")
+    sweep: float = Field(default=300.0, description="degrees of arc")
+    segments: int = Field(default=0, ge=0, description="0 means a continuous arc")
+    gap: float = Field(default=0.0, ge=0.0, description="degrees between segments")
+    cap: Literal["butt", "round", "square"] = "butt"
+    track: Optional[Fill] = "#2d3442"
+    fill: Fill = "#ff8c00"
+    shadow: Optional[Shadow] = None
+    text: Optional[TextSpec] = None
+
+
+class LineGraphLayer(LayerBase, Bound):
+    type: Literal["linegraph"] = "linegraph"
+    at: At
+    size: Size
+    history: int = Field(default=60, ge=2)
+    autoscale: bool = False
+    stroke: Stroke = Stroke(width=2, fill="#50c8ff", cap="round", join="round")
+    under: Optional[Fill] = Field(default=None, description="fill beneath the line")
+    baseline: Optional[Color] = None
+
+
+Layer = Annotated[
+    Union[RectLayer, ImageLayer, TextLayer, BarLayer, RadialLayer, LineGraphLayer],
+    Field(discriminator="type"),
+]

@@ -143,20 +143,47 @@ def main() -> None:
             results.append((label, nbytes, med))
             print(f"{label:<24}{nbytes:>9}{med * 1000:>12.1f}{nbytes / med / 1024:>10.1f}{'':>20}")
 
-        # Derive fixed overhead and marginal rate from the two extremes
-        big = max(results, key=lambda r: r[1])
-        small = min(results, key=lambda r: r[1])
-        if big[1] != small[1]:
-            rate = (big[1] - small[1]) / (big[2] - small[2])  # bytes per second, marginal
-            overhead = small[2] - small[1] / rate
-            print("-" * 75)
-            print(f"marginal throughput : {rate / 1024:.1f} KB/s  ({rate * 8 / 1e6:.2f} Mbit/s)")
-            print(f"fixed cost per blit : {overhead * 1000:.2f} ms")
-            print(f"implied full frames : {1 / (big[2]):.2f} per second")
-            nominal = 115200 / 10
-            print(f"\n115200 baud would be {nominal / 1024:.1f} KB/s; measured is "
-                  f"{rate / nominal:.1f}x that, so the baud setting is "
-                  f"{'nominal and ignored' if rate > nominal * 2 else 'apparently real'}.")
+        # Throughput by least squares over every case. A two-point estimate from
+        # the extremes is noise-dominated and can even yield a negative overhead.
+        xs = np.array([r[1] for r in results], dtype=float)
+        ys = np.array([r[2] for r in results], dtype=float)
+        slope, intercept = np.polyfit(xs, ys, 1)
+        rate = 1.0 / slope
+        print("-" * 75)
+        print(f"throughput (fit)    : {rate / 1024:.1f} KB/s  ({rate * 8 / 1e6:.2f} Mbit/s)")
+        print(f"implied full frames : {1 / (max(ys)):.2f} per second")
+        nominal = 115200 / 10
+        print(f"115200 baud would be {nominal / 1024:.1f} KB/s; measured is "
+              f"{rate / nominal:.1f}x that, so the baud setting is "
+              f"{'nominal and ignored' if rate > nominal * 2 else 'apparently real'}.")
+
+        # Per-blit cost measured directly: same total pixels, increasing blit count.
+        # This is the constant the dirty-rect merge rule depends on, so it is worth
+        # isolating rather than inferring.
+        print("\n--- per-blit overhead: N blits of a 16x16 tile ---")
+        tile = gradient(16, 16)
+        counts, totals = [], []
+        for n in (1, 10, 25, 50, 100, 200):
+            ts = []
+            for _ in range(args.repeats):
+                t0 = time.perf_counter()
+                for i in range(n):
+                    blit(ser, tile, (i * 16) % (W - 16), (i * 16 // (W - 16)) * 16, chunk)
+                ts.append(time.perf_counter() - t0)
+            med = statistics.median(ts)
+            counts.append(n); totals.append(med)
+            print(f"{n:>4} blits ({n * 512:>6} bytes): {med * 1000:>8.2f} ms"
+                  f"  -> {med / n * 1000:>6.3f} ms each")
+        cs, tt = np.array(counts, dtype=float), np.array(totals, dtype=float)
+        per_blit, base = np.polyfit(cs, tt, 1)
+        data_ms = 512 / rate * 1000
+        print(f"\nfit: {per_blit * 1000:.3f} ms per blit, of which {data_ms:.3f} ms is the "
+              f"512 bytes of data")
+        fixed = per_blit * 1000 - data_ms
+        print(f"fixed cost per blit : {fixed:.3f} ms")
+        print(f"merge rule          : coalescing two rects saves {fixed:.3f} ms, so it pays "
+              f"when it wastes fewer than {fixed / 1000 * rate:.0f} bytes "
+              f"({fixed / 1000 * rate / 2:.0f} pixels)")
 
         print("\n--- chunk size sweep, full frame ---")
         img = gradient(W, H)
