@@ -23,10 +23,16 @@ class Reading:
         spec applied to text raises, and we fall back to the bare text rather
         than printing a misleading zero.
         """
+        from ..safety import format_problem
+
         val: float | str = self.text if self.text is not None else self.value
+        # Checked here too, not only when a panel loads: this is the one place
+        # every format reaches, including the format preview's query string.
+        if format_problem(spec):
+            return str(val)
         try:
             return spec.format(value=val, unit=self.unit, text=self.text or "")
-        except (ValueError, TypeError, KeyError, IndexError):
+        except Exception:
             return str(val)
 
 

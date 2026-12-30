@@ -31,13 +31,15 @@ class Meta(Base):
 class Canvas(Base):
     size: Optional[str] = Field(default=None, description='one of SIZES, e.g. 3.5"')
     orientation: Literal["portrait", "landscape"] = "portrait"
-    width: Optional[int] = Field(default=None, gt=0)
+    # The largest Turing screen is 1920 wide. A 100000x100000 canvas would ask
+    # Skia for 40 GB.
+    width: Optional[int] = Field(default=None, gt=0, le=4096)
     dither: bool = Field(
         default=True,
         description="Ordered dither on the way to 16-bit. Helps gradients and "
                     "glows; makes no difference to photographs, which already "
                     "carry their own texture.")
-    height: Optional[int] = Field(default=None, gt=0)
+    height: Optional[int] = Field(default=None, gt=0, le=4096)
     background: OptionalFill = "#000000"
 
     @model_validator(mode="after")
@@ -63,7 +65,7 @@ class Panel(Base):
     turingsmart: int = Field(default=1, description="format version")
     meta: Meta = Meta()
     canvas: Canvas
-    layers: list[Layer] = []
+    layers: list[Layer] = Field(default_factory=list, max_length=1000)
 
     @classmethod
     def from_yaml(cls, text: str) -> "Panel":

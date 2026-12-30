@@ -344,6 +344,10 @@ def font_file(family: str, face: str) -> Response:
     Names are resolved against the font directory and re-checked afterwards: a
     family or face containing a traversal lands outside it and is refused.
     """
+    from ..safety import plain_name
+
+    if not (plain_name(family) and plain_name(face)):
+        raise HTTPException(400, "not a font in the font directory")
     path = (FONT_DIR / family / face).resolve()
     if not path.is_relative_to(FONT_DIR.resolve()) or path.suffix.lower() not in (".ttf", ".otf"):
         raise HTTPException(400, "not a font in the font directory")
@@ -363,6 +367,11 @@ def list_sizes() -> dict:
 
 
 def _safe_example(name: str) -> Path:
+    from ..safety import plain_name
+
+    # Before resolve(): on Windows resolving \\host\share already contacts it.
+    if not plain_name(name):
+        raise HTTPException(400, "not an example panel")
     path = (EXAMPLES / name).resolve()
     if not path.is_relative_to(EXAMPLES.resolve()) or path.suffix != ".yaml":
         raise HTTPException(400, "not an example panel")
@@ -406,7 +415,5 @@ def example_thumb(name: str, phase: float = 3.0) -> Response:
 
 @router.get("/examples/{name}")
 def get_example(name: str) -> dict:
-    path = EXAMPLES / name
-    if not path.is_file() or path.suffix != ".yaml":
-        raise HTTPException(status_code=404, detail=f"no example named {name!r}")
+    path = _safe_example(name)
     return {"name": name, "panel": Panel.from_yaml(path.read_text(encoding="utf-8")).model_dump(mode="json")}

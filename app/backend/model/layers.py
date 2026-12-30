@@ -7,10 +7,48 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Optional, Union
 
-from pydantic import Field, field_validator
+from pydantic import AfterValidator, Field, field_validator
 
+from ..safety import format_problem, is_remote_path, relative_inside
 from .geometry import At, Size
 from .style import Base, Color, Fill, OptionalFill, Shadow, Stroke
+
+# Ceilings. Each is far beyond any real panel, and each stops a panel file
+# from someone else asking for gigabytes: a million-segment dial or a
+# billion-point history hangs the editor and the built app alike.
+MAX_TEXT_SIZE = 1000
+MAX_SEGMENTS = 720
+MAX_HISTORY = 3600
+MAX_LENGTH = 10000        # radii, thicknesses and the like, in pixels
+
+
+def _font_path(v: str) -> str:
+    # Fonts come only from the bundled font folder. A path out of it would let
+    # a panel read, or a build copy, any file on the machine.
+    if not relative_inside(v) or not v.lower().endswith((".ttf", ".otf")):
+        raise ValueError(f"{v!r} is not a font in the font folder")
+    return v
+
+
+def _format(v: str) -> str:
+    problem = format_problem(v)
+    if problem:
+        raise ValueError(problem)
+    return v
+
+
+def _image_source(v: str) -> str:
+    # A local file or folder only. A share such as \\host\pics is contacted
+    # as soon as the panel is drawn, and Windows offers the login's password
+    # hash to it, so opening someone else's panel must not do that.
+    if is_remote_path(v):
+        raise ValueError("a picture must be on this machine, not on a network share or a web address")
+    return v
+
+
+FontPath = Annotated[str, AfterValidator(_font_path)]
+FormatSpec = Annotated[str, AfterValidator(_format)]
+BindPath = Annotated[str, Field(max_length=300)]
 
 
 class LayerBase(Base):
@@ -24,7 +62,7 @@ class LayerBase(Base):
 
 class Bound(Base):
     """Mixin fields for anything driven by a sensor reading."""
-    bind: str = Field(description="sensor path, e.g. cpu.percent")
+    bind: str = Field(max_length=300, description="sensor path, e.g. cpu.percent")
     min: float = 0.0
     max: float = 100.0
 
@@ -36,10 +74,10 @@ class Bound(Base):
 
 class TextSpec(Base):
     """Text drawn inside another layer, e.g. the value in a radial's middle."""
-    font: str = "jetbrains-mono/JetBrainsMono-Bold.ttf"
-    size: float = Field(default=20, gt=0)
+    font: FontPath = "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: float = Field(default=20, gt=0, le=MAX_TEXT_SIZE)
     fill: Fill = "#ffffff"
-    format: str = "{value:.0f}"
+    format: FormatSpec = "{value:.0f}"
     offset: tuple[float, float] = (0.0, 0.0)
 
 
@@ -92,7 +130,8 @@ class ImageLayer(LayerBase):
 
     type: Literal["image"]
     at: At
-    source: str = Field(description="an image file, or a folder of them")
+    source: Annotated[str, AfterValidator(_image_source)] = Field(
+        max_length=1000, description="an image file, or a folder of them")
     size: Optional[Size] = None
     fit: Literal["cover", "contain", "stretch", "none"] = "cover"
     radius: float = Field(default=0.0, ge=0.0)
@@ -119,11 +158,12 @@ class ImageLayer(LayerBase):
 class TextLayer(LayerBase):
     type: Literal["text"]
     at: At
-    text: Optional[str] = Field(default=None, description="static text; ignored when bind is set")
-    bind: Optional[str] = None
-    format: str = "{value}"
-    font: str = "jetbrains-mono/JetBrainsMono-Bold.ttf"
-    size: float = Field(default=20, gt=0)
+    text: Optional[str] = Field(default=None, max_length=2000,
+                                description="static text; ignored when bind is set")
+    bind: Optional[BindPath] = None
+    format: FormatSpec = "{value}"
+    font: FontPath = "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: float = Field(default=20, gt=0, le=MAX_TEXT_SIZE)
     fill: Fill = "#ffffff"
     align: Literal["left", "center", "right"] = "left"
     shadow: Optional[Shadow] = None
@@ -143,12 +183,12 @@ class BarLayer(LayerBase, Bound):
 class RadialLayer(LayerBase, Bound):
     type: Literal["radial"]
     at: At = Field(description="the arc centre; anchor is ignored and treated as center")
-    radius: float = Field(gt=0)
-    thickness: float = Field(gt=0)
+    radius: float = Field(gt=0, le=MAX_LENGTH)
+    thickness: float = Field(gt=0, le=MAX_LENGTH)
     start: float = Field(default=120.0, description="degrees, 0 = 3 o'clock, clockwise")
     sweep: float = Field(default=300.0, description="degrees of arc")
-    segments: int = Field(default=0, ge=0, description="0 means a continuous arc")
-    gap: float = Field(default=0.0, ge=0.0, description="degrees between segments")
+    segments: int = Field(default=0, ge=0, le=MAX_SEGMENTS, description="0 means a continuous arc")
+    gap: float = Field(default=0.0, ge=0.0, le=360.0, description="degrees between segments")
     cap: Literal["butt", "round", "square"] = "butt"
     track: OptionalFill = "#2d3442"
     fill: Fill = "#ff8c00"
@@ -160,7 +200,7 @@ class LineGraphLayer(LayerBase, Bound):
     type: Literal["linegraph"]
     at: At
     size: Size
-    history: int = Field(default=60, ge=2)
+    history: int = Field(default=60, ge=2, le=MAX_HISTORY)
     autoscale: bool = False
     stroke: Stroke = Stroke(width=2, fill="#50c8ff", cap="round", join="round")
     under: OptionalFill = Field(default=None, description="fill beneath the line")

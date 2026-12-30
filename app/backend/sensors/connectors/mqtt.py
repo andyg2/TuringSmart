@@ -210,7 +210,9 @@ class MqttConnector:
             return Probe(detail="Give the address of your MQTT broker, for "
                                 "example localhost:1883")
 
-        key = (host, port, self.topic, self.username)
+        # The password is part of the key: a session kept after a wrong one
+        # would otherwise go on reporting it wrong after it was corrected.
+        key = (host, port, self.topic, self.username, self.password)
         with MqttConnector._sessions_lock:
             session = MqttConnector._sessions.get(key)
             if session is None:

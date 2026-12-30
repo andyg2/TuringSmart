@@ -24,6 +24,9 @@ DIST = ROOT / "dist"
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9 _-]")
 
 
+
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff")
+
 def safe_name(name: str) -> str:
     cleaned = _SAFE_NAME.sub("", name).strip() or "Panel"
     return cleaned[:48]
@@ -76,6 +79,11 @@ def plan_images(panel: Panel, source_dir: Path) -> tuple[Panel, dict[str, str], 
         if not src.is_absolute():
             src = Path(source_dir) / src
         src = src.resolve()
+        # Only pictures go into an app that will be copied to other machines.
+        # A panel naming some other file, a key or a document, must not get
+        # it embedded and handed on.
+        if src.suffix.lower() not in IMAGE_SUFFIXES:
+            raise ValueError(f"{layer.source} is not a picture, so it will not be built in")
         if str(src) in copied:
             layer.source = copied[str(src)]
             continue
@@ -210,8 +218,13 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
             shutil.copy2(src, dest)
 
         fonts = sorted(referenced_fonts(panel))
+        font_root = paint.FONT_DIR.resolve()
         for rel in fonts:
             src = (paint.FONT_DIR / rel).resolve()
+            # Confined twice: the panel model refuses such a path already, and
+            # this keeps a copy from reaching outside the build folder anyway.
+            if not src.is_relative_to(font_root):
+                raise ValueError(f"font {rel} is not in the font folder")
             if not src.is_file():
                 raise FileNotFoundError(f"panel references missing font: {rel}")
             dest = fonts_dir / rel

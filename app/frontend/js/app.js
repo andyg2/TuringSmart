@@ -356,10 +356,20 @@ $("push").addEventListener("click", async () => {
 const dlg = $("export-dialog");
 let pollTimer = null;
 
-function showExportStatus(text, kind = "") {
+/** Status text for the build. Always as text: an error can quote a panel's
+ *  own font or picture names, and a panel can come from someone else. The
+ *  path of a finished exe is the one thing set apart, as code. */
+function showExportStatus(text, kind = "", code = "") {
   const box = $("export-status");
   box.className = `export-status ${kind}`;
-  box.innerHTML = text;
+  box.textContent = "";
+  const parts = text.split("{code}");
+  box.append(parts[0]);
+  if (parts.length > 1) {
+    const c = document.createElement("code");
+    c.textContent = code;
+    box.append(c, parts.slice(1).join(""));
+  }
 }
 
 $("export").addEventListener("click", () => {
@@ -401,9 +411,9 @@ $("export-go").addEventListener("click", async () => {
         job.images.length ? `${job.images.length} image${job.images.length === 1 ? "" : "s"}` : null,
       ].filter(Boolean).join(" and ");
       showExportStatus(
-        `Built in ${job.seconds}s.\n\n<code>${job.exe}</code>\n\n` +
+        `Built in ${job.seconds}s.\n\n{code}\n\n` +
         `${mb} MB, with the panel and ${embedded} embedded. ` +
-        `Copy it anywhere and run it.`, "ok");
+        `Copy it anywhere and run it.`, "ok", job.exe);
       toast("export finished", "ok");
     } else {
       showExportStatus(job.error || "the build failed", "err");

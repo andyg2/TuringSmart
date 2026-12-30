@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-from .base import Probe, Sensor
+from .base import Probe, Sensor, open_url
 
 ENDPOINT = "https://api.open-meteo.com/v1/forecast"
 TIMEOUT = 6.0
@@ -92,7 +92,7 @@ class OpenMeteoConnector:
             "current": ",".join(CURRENT), "timezone": "auto",
         })
         try:
-            with urllib.request.urlopen(url, timeout=self.timeout) as r:
+            with open_url(url, timeout=self.timeout) as r:
                 data = json.loads(r.read().decode("utf-8", "replace"))
         except urllib.error.HTTPError as e:
             reason = ""

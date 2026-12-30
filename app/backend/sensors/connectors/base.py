@@ -108,3 +108,57 @@ def parse_unit(text: object) -> str:
     if not unit:
         return ""
     return unit if unit == "%" else f" {unit}"
+
+
+# ------------------------------------------------------- talking to a source
+
+MAX_REPLY = 8 * 1024 * 1024     # far above any real reply; LHM's is ~200 KB
+
+
+class _NoRedirect(__import__("urllib.request").request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None             # a 30x surfaces as an HTTPError instead
+
+
+class _Capped:
+    """A reply that refuses to read past MAX_REPLY."""
+
+    def __init__(self, response):
+        self._r = response
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self._r.close()
+
+    def read(self, n: int = -1) -> bytes:
+        body = self._r.read(MAX_REPLY + 1)
+        if len(body) > MAX_REPLY:
+            raise ValueError(f"the reply was over {MAX_REPLY // 1024 // 1024} MB")
+        return body if n < 0 else body[:n]
+
+    def __getattr__(self, name):
+        return getattr(self._r, name)
+
+
+def open_url(target, timeout: float):
+    """urlopen for a source's address, with the checks a typed address needs.
+
+    Only http and https: urllib would otherwise read file:// and ftp://, so
+    an address could be used to read files from this machine. The reply is
+    capped in size. A request carrying a token is not redirected, because
+    urllib would send the token on to wherever the redirect pointed.
+    """
+    import urllib.parse
+    import urllib.request
+
+    url = target.full_url if isinstance(target, urllib.request.Request) else str(target)
+    if urllib.parse.urlsplit(url).scheme.lower() not in ("http", "https"):
+        raise ValueError("only http:// and https:// addresses can be used")
+    has_token = (isinstance(target, urllib.request.Request)
+                 and target.get_header("Authorization") is not None)
+    if has_token:
+        opener = urllib.request.build_opener(_NoRedirect())
+        return _Capped(opener.open(target, timeout=timeout))
+    return _Capped(urllib.request.urlopen(target, timeout=timeout))

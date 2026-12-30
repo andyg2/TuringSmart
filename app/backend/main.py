@@ -30,6 +30,44 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Names this server answers to. A page on another site can point its own
+# domain at 127.0.0.1 (DNS rebinding) and then counts as same-origin, but its
+# requests still carry its own domain as the Host, so they are refused here.
+# "testserver" is the name the test client uses.
+ALLOWED_HOSTS = {"127.0.0.1", "localhost", "[::1]", "testserver"}
+ALLOWED_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
+MAX_BODY = 48 * 1024 * 1024     # above the 40 MB picture upload limit
+
+
+@app.middleware("http")
+async def _only_this_machine(request, call_next):
+    """Refuse requests that did not come from the editor or an exported app.
+
+    Host: see ALLOWED_HOSTS. Origin: a browser names the page that sent a
+    request, so a change sent by any other site is refused; the exported app
+    and the test client send no Origin and are unaffected. Size: refused from
+    the declared length, before the body is read.
+    """
+    from fastapi.responses import JSONResponse
+
+    host = (request.headers.get("host") or "").rsplit(":", 1)[0].lower()
+    if host not in ALLOWED_HOSTS:
+        return JSONResponse({"detail": "this server only answers to 127.0.0.1"}, status_code=421)
+    origin = request.headers.get("origin")
+    if origin and request.method not in ("GET", "HEAD", "OPTIONS"):
+        own = {f"http://{request.headers.get('host')}"} | ALLOWED_ORIGINS
+        if origin not in own:
+            return JSONResponse({"detail": "changes are only accepted from the editor itself"},
+                                status_code=403)
+    try:
+        declared = int(request.headers.get("content-length") or 0)
+    except ValueError:
+        declared = 0
+    if declared > MAX_BODY:
+        return JSONResponse({"detail": "request too large"}, status_code=413)
+    return await call_next(request)
+
+
 app.include_router(render.router)
 app.include_router(editor.router)
 app.include_router(export.router)

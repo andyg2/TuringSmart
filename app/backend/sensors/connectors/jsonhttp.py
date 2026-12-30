@@ -11,7 +11,7 @@ import json
 import urllib.error
 import urllib.request
 
-from .base import Probe, Sensor, parse_number, parse_unit
+from .base import Probe, Sensor, parse_number, parse_unit, open_url
 
 TIMEOUT = 2.5
 MAX_SENSORS = 400
@@ -68,7 +68,7 @@ class JsonHttpConnector:
             return Probe(detail="No address given.")
         try:
             req = urllib.request.Request(self.url, headers={"Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with open_url(req, timeout=self.timeout) as r:
                 raw = r.read()
         except urllib.error.HTTPError as e:
             return Probe(detail=f"{self.url} answered {e.code}.")

@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
-from .base import Probe, Sensor, parse_number
+from .base import Probe, Sensor, parse_number, open_url
 
 TIMEOUT = 4.0
 DEFAULT_PORT = 61208
@@ -46,7 +46,7 @@ class GlancesConnector:
         return base
 
     def _fetch(self, url: str):
-        with urllib.request.urlopen(url, timeout=self.timeout) as r:
+        with open_url(url, timeout=self.timeout) as r:
             return json.loads(r.read().decode("utf-8", "replace"))
 
     def probe(self) -> Probe:

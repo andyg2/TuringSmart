@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
-from .base import Probe, Sensor, parse_number
+from .base import Probe, Sensor, parse_number, open_url
 
 TIMEOUT = 4.0
 
@@ -66,7 +66,7 @@ class HomeAssistantConnector:
             "Content-Type": "application/json",
         })
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with open_url(req, timeout=self.timeout) as r:
                 data = json.loads(r.read().decode("utf-8", "replace"))
         except urllib.error.HTTPError as e:
             if e.code == 401:

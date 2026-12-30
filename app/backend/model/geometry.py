@@ -32,5 +32,5 @@ class At(Base):
 
 
 class Size(Base):
-    w: float = Field(gt=0)
-    h: float = Field(gt=0)
+    w: float = Field(gt=0, le=10000)
+    h: float = Field(gt=0, le=10000)

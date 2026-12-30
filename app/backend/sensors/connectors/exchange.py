@@ -22,7 +22,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 
-from .base import Probe, Sensor
+from .base import Probe, Sensor, open_url
 
 ENDPOINT = "https://api.frankfurter.dev/v1"
 TIMEOUT = 8.0
@@ -91,7 +91,7 @@ class ExchangeConnector:
         query = urllib.parse.urlencode(fields)
         url = f"{self.endpoint.rstrip('/')}/latest?{query}"
         req = urllib.request.Request(url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+        with open_url(req, timeout=self.timeout) as r:
             doc = json.loads(r.read().decode("utf-8", "replace"))
         doc["all"] = not symbols
         self._cache = (time.monotonic(), doc)

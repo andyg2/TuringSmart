@@ -87,14 +87,14 @@ OptionalFill = Annotated[Optional[_FillUnion], BeforeValidator(_coerce_optional_
 
 
 class Stroke(Base):
-    width: float = Field(gt=0)
+    width: float = Field(gt=0, le=1000)
     fill: Fill
     cap: Literal["butt", "round", "square"] = "butt"
     join: Literal["miter", "round", "bevel"] = "miter"
 
 
 class Shadow(Base):
-    blur: float = Field(gt=0)
+    blur: float = Field(gt=0, le=200)
     color: Color = "#000000a0"
     dx: float = 0.0
     dy: float = 0.0

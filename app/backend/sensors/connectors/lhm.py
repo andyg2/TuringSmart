@@ -18,7 +18,7 @@ import json
 import urllib.error
 import urllib.request
 
-from .base import Probe, Sensor, looks_like_access_denied, parse_number, parse_unit
+from .base import Probe, Sensor, looks_like_access_denied, parse_number, parse_unit, open_url
 
 # LibreHardwareMonitor's default. OpenHardwareMonitor uses the same port.
 DEFAULT_URL = "http://localhost:8085/data.json"
@@ -72,7 +72,7 @@ class WebConnector:
     def probe(self) -> Probe:
         try:
             req = urllib.request.Request(self.url, headers={"Accept": "application/json"})
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with open_url(req, timeout=self.timeout) as r:
                 raw = r.read()
         except urllib.error.HTTPError as e:
             return Probe(detail=f"{self.url} answered {e.code}. Is this the data.json address?")

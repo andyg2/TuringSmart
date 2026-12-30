@@ -16,7 +16,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-from .base import Probe, Sensor
+from .base import Probe, Sensor, open_url
 
 TIMEOUT = 4.0
 
@@ -64,7 +64,7 @@ class PrometheusConnector:
         query = (self.query or DEFAULT_QUERY).strip()
         full = f"{url}?{urllib.parse.urlencode({'query': query})}"
         try:
-            with urllib.request.urlopen(full, timeout=self.timeout) as r:
+            with open_url(full, timeout=self.timeout) as r:
                 payload = json.loads(r.read().decode("utf-8", "replace"))
         except urllib.error.HTTPError as e:
             # Prometheus explains a bad query in the body, and that explanation

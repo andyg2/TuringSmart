@@ -591,6 +591,28 @@ for saved panels, delete with a confirm.
 pointing at a scratch file. The editor on 8765 holds the user's real sources, and a test once
 added a source to them.
 
+## Validation and sanitising (2026-12-31)
+
+The editor listens on 127.0.0.1, but any web page in the same browser can send it requests, and a
+panel file can come from someone else. The checks, all in `app/backend/safety.py` or the models:
+
+- **Host and Origin** (`main.py`): requests naming another host are refused (DNS rebinding), and
+  changes whose `Origin` is another site are refused. The exported app and the test client send no
+  Origin. Bodies over 48 MB are refused from the declared length.
+- **Names before paths**: example and font names must be bare file names before they touch the
+  filesystem, because on Windows even resolving `\\host\share` contacts the host and offers it
+  the login's password hash.
+- **Panels**: fonts must be inside the font folder; pictures must be local (no shares or URLs);
+  formats may only use `{value}`, `{unit}`, `{text}` with widths up to 999; canvas, history,
+  segments, text size, blur and layer count have ceilings.
+- **Builds** embed only picture files, and fonts only from the font folder.
+- **Data sources**: http and https only (urllib would read `file://`), replies capped at 8 MB, and
+  a request carrying a token is not redirected.
+- **Frontend**: build status is set as text, never HTML.
+
+Not changed, by design: a built exe carries the data source settings, tokens included, because
+the app needs them to read its sources. Anyone given the exe can extract them.
+
 ## Next task
 
 Nothing is queued. Candidates: a security and validation pass over the API (started 2026-12-31),

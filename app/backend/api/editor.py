@@ -268,12 +268,19 @@ async def device_frame(request: Request) -> dict:
         raise HTTPException(422, "no frame in the request body")
     try:
         img = Image.open(io.BytesIO(body))
+        # The size is in the header, so refuse before decoding: no screen is
+        # bigger than 1920 on a side.
+        if img.width > 4096 or img.height > 4096:
+            raise ValueError(f"{img.width}x{img.height} is larger than any screen")
         img.load()
     except Exception as e:
         raise HTTPException(422, f"the body is not an image this can read: {e}") from None
 
     who = request.headers.get("X-Panel-Name", "an exported app")[:60]
-    brightness = max(0, min(100, int(request.headers.get("X-Brightness", "50") or 50)))
+    try:
+        brightness = max(0, min(100, int(request.headers.get("X-Brightness", "50") or 50)))
+    except ValueError:
+        raise HTTPException(422, "X-Brightness must be a whole number") from None
     dither = request.headers.get("X-Dither", "1") not in ("0", "false", "no")
     size = (img.width, img.height)
 

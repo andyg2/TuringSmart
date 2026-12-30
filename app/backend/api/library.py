@@ -99,6 +99,10 @@ async def upload(file: UploadFile = File(...)) -> dict:
                                  f"{MAX_BYTES // 1024 // 1024} MB limit")
     try:
         with Image.open(io.BytesIO(body)) as probe:
+            # A small file can declare an enormous picture, which then takes
+            # gigabytes to thumbnail. 64 megapixels is a large camera photo.
+            if probe.width * probe.height > 64_000_000:
+                raise ValueError("too many pixels")
             probe.verify()
     except Exception:
         raise HTTPException(422, f"{name} is not an image this can read") from None
