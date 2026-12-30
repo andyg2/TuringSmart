@@ -7,15 +7,16 @@ import * as props from "./props.js";
 import { initLibrary } from "./library.js";
 import { initGallery, pickExample } from "./gallery.js";
 import { refreshCost } from "./cost.js";
+import { unavailableBindings } from "./controls.js";
 
 const $ = (id) => document.getElementById(id);
 
-function toast(msg, kind = "") {
+function toast(msg, kind = "", ms = 2600) {
   const t = $("toast");
   t.textContent = msg;
   t.className = `toast ${kind}`;
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.add("hidden"), 2600);
+  toast._t = setTimeout(() => t.classList.add("hidden"), ms);
 }
 
 // ----------------------------------------------------------------- startup
@@ -104,6 +105,33 @@ async function checkDevice() {
   }
 }
 
+/** Say on load if the panel reads sensors this machine cannot supply.
+ *
+ * The preview invents a value for every reading, which is right for designing
+ * against and wrong as the only thing you ever see: such a panel looks
+ * finished in the editor and shows 0 on the glass. Clicking every layer to
+ * find out is not a reasonable thing to ask.
+ */
+let warnedAbout = "";
+
+function warnAboutMissingReadings(panel) {
+  const hits = unavailableBindings(panel);
+  const names = [...new Set(hits.map((h) => h.path))].sort();
+  // Keyed by panel as well as by bindings: opening a different panel with the
+  // same fault must say so again, while editing within one panel must not
+  // repeat itself on every keystroke. Without the name, loading a panel after
+  // one with the same missing reading said nothing at all.
+  const key = `${state.name}|${names.join(",")}`;
+  if (key === warnedAbout) return;
+  warnedAbout = key;
+  if (!hits.length) return;
+  toast(
+    `${names.join(", ")} cannot be read on this machine, so ` +
+    `${hits.length === 1 ? "1 layer" : hits.length + " layers"} will show 0 on the panel`,
+    "warn", 9000);
+}
+
+
 async function refreshPanelList() {
   const [saved, examples] = await Promise.all([api.panels(), api.examples()]);
   const sel = $("panel-list");
@@ -169,9 +197,12 @@ $("open").addEventListener("click", async () => {
   try {
     const r = kind === "panel" ? await api.loadPanel(name) : await api.example(name);
     const clean = kind === "panel" ? name : name.replace(".panel.yaml", "");
-    setPanel(r.panel, clean);
-    $("panel-name").value = clean;
+    // "opened" first, because setPanel notifies synchronously and the warning
+    // about readings this machine cannot supply is raised from there. It is
+    // the more important of the two, so it must be the one left on screen.
     toast(`opened ${clean}`, "ok");
+    $("panel-name").value = clean;
+    setPanel(r.panel, clean);
   } catch (e) { toast(e.message, "err"); }
 });
 
@@ -353,6 +384,7 @@ subscribe((what) => {
     if (state.panel) {
       $("canvas-size").value = state.panel.canvas.size ?? "";
       $("canvas-orientation").value = state.panel.canvas.orientation ?? "portrait";
+      warnAboutMissingReadings(state.panel);
     }
     canvas.requestRender();
     refreshCost();

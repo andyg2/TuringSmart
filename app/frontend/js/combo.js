@@ -16,7 +16,7 @@ export function closeCombo() {
 }
 
 /**
- * items: [{ value, label, group, hint, render? }]
+ * items: [{ value, label, group, hint, warn?, render? }]
  *   render(node) decorates the row, e.g. to set a preview typeface.
  */
 export function openCombo(anchor, items, current, onPick, { placeholder = "type to filter" } = {}) {
@@ -91,7 +91,10 @@ export function openCombo(anchor, items, current, onPick, { placeholder = "type 
 
       if (item.hint) {
         const hint = document.createElement("span");
-        hint.className = "combo-hint";
+        // warn marks a choice that is valid but will not work here, such as a
+        // reading this machine cannot supply. It must look different from a
+        // normal hint or it reads as just another value.
+        hint.className = item.warn ? "combo-hint warn" : "combo-hint";
         hint.textContent = item.hint;
         node.appendChild(hint);
       }

@@ -80,17 +80,60 @@ def render_panel(req: RenderRequest) -> Response:
     )
 
 
+# Reading the real sensors costs a moment and the answer barely changes, so it
+# is read once and reused. What matters to the editor is not the value but
+# whether this machine can supply one at all.
+_live_cache: dict = {"at": 0.0, "live": {}, "unavailable": set(), "error": None}
+LIVE_TTL = 30.0
+
+
+def _live_readings() -> dict:
+    """What the real sensors report here, and what they cannot report at all.
+
+    The editor previews with stub sensors, which fabricate a plausible value for
+    every path. That is right for designing against, and wrong as the only
+    thing you ever see: a panel bound to a sensor this machine cannot provide
+    looks perfect in the editor and reads 0 on the glass. CPU temperature is
+    the usual one, since psutil cannot read it on Windows at all.
+    """
+    if time.monotonic() - _live_cache["at"] < LIVE_TTL and _live_cache["live"]:
+        return _live_cache
+    try:
+        from ..sensors.live import LiveSensors
+
+        sensors = LiveSensors()
+        snap = sensors.snapshot()
+        _live_cache.update(
+            at=time.monotonic(),
+            live={p: {"value": snap.reading(p).value, "text": snap.reading(p).text}
+                  for p in snap.paths()},
+            unavailable=set(sensors.unavailable), error=None)
+    except Exception as e:
+        # Never let a sensor library take the editor down; the picker simply
+        # stops saying which readings are unavailable.
+        _live_cache.update(at=time.monotonic(), error=f"{type(e).__name__}: {e}")
+    return _live_cache
+
+
 @router.get("/sensors")
 def list_sensors(phase: float = 0.0) -> dict:
-    """Every binding path with its current stub value, for the editor's picker."""
+    """Every binding path with its stub value, and whether this machine has it."""
     snap = stub.snapshot(phase)
-    return {
-        "paths": [
-            {"path": p, "value": snap.reading(p).value, "unit": snap.reading(p).unit,
-             "text": snap.reading(p).text, "has_history": p in snap.histories}
-            for p in snap.paths()
-        ]
-    }
+    live = _live_readings()
+    out = []
+    for p in snap.paths():
+        r = snap.reading(p)
+        entry = {"path": p, "value": r.value, "unit": r.unit, "text": r.text,
+                 "has_history": p in snap.histories}
+        if not live["error"]:
+            entry["unavailable"] = p in live["unavailable"]
+            here = live["live"].get(p)
+            if here is not None:
+                entry["live"] = here["text"] if here["text"] else here["value"]
+        out.append(entry)
+    return {"paths": out,
+            "live_error": live["error"],
+            "unavailable": sorted(live["unavailable"])}
 
 
 @router.get("/fonts")

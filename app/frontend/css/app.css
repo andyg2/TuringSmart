@@ -735,3 +735,10 @@ kbd {
   background: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
 }
+
+/* A binding that exists but that this machine cannot supply. The preview
+   invents a value for it, so without this the panel looks right in the editor
+   and reads 0 on the glass. */
+.picker-button.warn { border-color: var(--accent); color: var(--accent); }
+.combo-hint.warn { color: var(--accent); }
+.toast.warn { border-left-color: var(--accent); }

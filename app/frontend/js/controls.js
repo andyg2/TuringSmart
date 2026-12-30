@@ -176,6 +176,26 @@ const SENSOR_ALIASES = {
   weather: "outside temperature forecast",
 };
 
+/** Bindings in this panel that this machine cannot supply.
+ *
+ * Worth saying on load rather than waiting for someone to click each layer:
+ * the preview fabricates a value for every reading, so a panel bound to a
+ * sensor this machine lacks looks finished and reads 0 on the glass.
+ */
+export function unavailableBindings(panel) {
+  const lacking = new Set(SENSORS.filter((p) => p.unavailable).map((p) => p.path));
+  const hits = [];
+  for (const layer of panel?.layers || []) {
+    for (const key of ["bind", "bind_a", "bind_b"]) {
+      if (layer[key] && lacking.has(layer[key])) {
+        hits.push({ id: layer.id || layer.type, path: layer[key] });
+      }
+    }
+  }
+  return hits;
+}
+
+
 export function sensorField(current, onPick, { allowNone = true } = {}) {
   const b = document.createElement("button");
   b.type = "button";
@@ -190,11 +210,26 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
     // miserable thing to debug. Say so here, where it can be fixed.
     b.classList.toggle("bad", unknown);
     if (unknown) b.textContent = `${current}  - no such reading`;
+
+    // The reading exists, but this machine cannot supply it. The preview
+    // fabricates a plausible number, so without saying so here the panel looks
+    // perfect in the editor and reads 0 on the glass. CPU temperature is the
+    // usual one: it needs LibreHardwareMonitor and elevation on Windows.
+    const missing = Boolean(found && found.unavailable);
+    b.classList.toggle("warn", missing);
+    if (missing) b.textContent = `${current}  - 0 on this machine`;
+
     b.title = unknown
       ? `No reading is called "${current}". It will show as zero.`
-      : found
-        ? `${found.path}\nnow: ${found.text ?? found.value}${found.unit || ""}`
-        : "Choose a reading for this layer to follow";
+      : missing
+        ? `This machine cannot read ${current}, so it will show as 0 on the `
+          + `panel however good the preview looks.\n\nThe preview invents a `
+          + `value (${found.text ?? found.value}${found.unit || ""}) so you can `
+          + `design against it.`
+        : found
+          ? `${found.path}\nnow: ${found.text ?? found.value}${found.unit || ""}`
+            + (found.live !== undefined ? `\non this machine: ${found.live}${found.unit || ""}` : "")
+          : "Choose a reading for this layer to follow";
   };
   paint();
 
@@ -210,7 +245,10 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
         value: p.path,
         label: p.path,
         group: SENSOR_GROUPS[head] || head,
-        hint: `${reading}${p.unit || ""}${p.has_history ? "  graphable" : ""}`,
+        hint: p.unavailable
+          ? `0 on this machine${p.has_history ? "  graphable" : ""}`
+          : `${reading}${p.unit || ""}${p.has_history ? "  graphable" : ""}`,
+        warn: Boolean(p.unavailable),
         // Searched but not shown, so "lag" finds ping and "ram" finds memory.
         alias: SENSOR_ALIASES[head] || "",
       });

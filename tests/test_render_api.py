@@ -161,3 +161,50 @@ def test_a_working_format_is_not_called_out():
                        ("uptime.seconds", "{value:.0f}")]:
         got = client.get("/api/format", params={"spec": spec, "path": path}).json()
         assert got["note"] == "", f"{path} with {spec} was wrongly flagged: {got}"
+
+
+# ------------------------------------------- readings this machine cannot give
+
+def test_the_sensor_list_says_which_readings_this_machine_cannot_give():
+    """The editor previews with stub sensors, which invent a value for every
+    path. Without this, a panel bound to a sensor the machine cannot read looks
+    finished in the editor and shows 0 on the glass."""
+    got = client.get("/api/sensors").json()
+    assert "unavailable" in got
+    by_path = {e["path"]: e for e in got["paths"]}
+
+    if got["live_error"]:
+        pytest.skip(f"live sensors unavailable here: {got['live_error']}")
+
+    # Every path must carry the flag, not just the unavailable ones, or the
+    # editor cannot tell "fine" from "not asked".
+    assert all("unavailable" in e for e in got["paths"])
+    for path in got["unavailable"]:
+        assert by_path[path]["unavailable"] is True
+
+
+def test_cpu_temperature_is_reported_unavailable_on_windows():
+    """psutil cannot read CPU temperature on Windows at all, so the runtime
+    hardcodes 0. That is the exact case that looked right in the editor."""
+    import sys
+
+    got = client.get("/api/sensors").json()
+    if got["live_error"]:
+        pytest.skip(f"live sensors unavailable here: {got['live_error']}")
+    if sys.platform != "win32":
+        pytest.skip("only hardcoded to zero on Windows")
+    assert "cpu.temperature" in got["unavailable"], (
+        "cpu.temperature reads 0 in the runtime but was not flagged, so a panel "
+        "bound to it would look fine in the editor")
+
+
+def test_a_stub_value_is_still_offered_for_an_unavailable_reading():
+    """Flagging it must not stop you designing against it: the invented value
+    is what makes the gauge look right while you place it."""
+    got = client.get("/api/sensors").json()
+    if got["live_error"] or not got["unavailable"]:
+        pytest.skip("nothing unavailable here")
+    by_path = {e["path"]: e for e in got["paths"]}
+    first = got["unavailable"][0]
+    assert by_path[first]["value"] or by_path[first]["text"], \
+        "an unavailable reading lost its preview value"
