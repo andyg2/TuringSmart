@@ -158,12 +158,24 @@ class FrameStreamer:
     # Swept on hardware with the corrected driver: 2 is best, 3 within 2%,
     # and it degrades quickly either side (1 -> 86 ms, 8 -> 102 ms).
     TILE = 2
-    # Tiles separated by a clean gap of more than GAP are NOT merged. Swept on
-    # hardware: 0 is best. A rectangle costs about 0.046 ms, which buys only
-    # ~12 bytes, and the smallest possible bridge (one 3px tile across a 3px
-    # row) already wastes 18. Merging only where it wastes nothing really is
-    # optimal; raising this to 12 cut rectangles 128 -> 72 and cost 12 ms.
-    GAP = 0
+    # Tiles separated by a clean gap of more than GAP are merged anyway. See
+    # the sweep below: with GROW in play, a little merging is free.
+    GAP = 2
+
+    # The device drops a few pixels at the START of a blit. Demonstrated on
+    # hardware: identical artefacts under three different write strategies, so
+    # it is deterministic rather than dropped data, and a measured case lost
+    # exactly 3 pixels, which is 6 bytes, the length of a command.
+    #
+    # Growing every rectangle by a pixel means the loss lands on margin that
+    # was going to be repainted with what is already there, so nothing visible
+    # goes missing. Verified on hardware: tight rectangles leave broken thin
+    # curves, grown ones are clean. Merging alone does NOT fix it, because
+    # merged rectangles still start hard against the changed pixels.
+    #
+    # This is a real cost, not a nicety: without it, thin antialiased strokes
+    # and gradient edges come out nibbled.
+    GROW = 1
 
     def __init__(self, display: "Display") -> None:
         self.display = display
@@ -217,9 +229,13 @@ class FrameStreamer:
 
     def _box(self, extent: tuple[int, int], span: tuple[int, int],
              w: int, h: int) -> tuple[int, int, int, int]:
-        t = self.TILE
+        t, g = self.TILE, self.GROW
         x0, x1 = extent[0] * t, min(extent[1] * t, w)
         y0, y1 = span[0] * t, min(span[1] * t, h)
+        # Grow outward, clamped to the panel. Overlap between neighbours is
+        # harmless: the extra pixels carry the current frame's own content.
+        x0, y0 = max(0, x0 - g), max(0, y0 - g)
+        x1, y1 = min(w, x1 + g), min(h, y1 + g)
         return x0, y0, x1 - x0, y1 - y0
 
     def update(self, img: Image.Image) -> tuple[int, int]:

@@ -82,7 +82,36 @@ def test_command_rect_is_inclusive(display):
     assert display._ser.writes[0] == command(0, 0, 319, 479, DISPLAY_BITMAP)
 
 
-def test_merging_never_wastes_pixels():
-    """GAP 0 was the measured optimum; raising it silently costs bandwidth."""
+def test_rectangles_are_grown():
+    """The device drops pixels at the start of a blit.
+
+    Growing every rectangle puts that loss on margin that is repainted with
+    what is already there. Setting GROW to 0 makes thin antialiased strokes
+    come out visibly nibbled, and no software test can see it, so guard the
+    constant itself.
+    """
     from app.backend.device.rev_a import FrameStreamer
-    assert FrameStreamer.GAP == 0
+    assert FrameStreamer.GROW >= 1
+
+
+def test_a_small_change_produces_a_grown_rectangle():
+    import numpy as np
+    from PIL import Image
+    from app.backend.device.rev_a import FrameStreamer
+
+    class Rec:
+        def __init__(self): self.rects = []
+        def blit_many(self, rects, src):
+            self.rects = list(rects); return 0
+
+    rec = Rec()
+    s = FrameStreamer(rec)
+    a = Image.new("RGB", (64, 64), (0, 0, 0))
+    s.update(a)
+    b = a.copy()
+    b.putpixel((30, 30), (255, 255, 255))
+    s.update(b)
+    x, y, w, h = rec.rects[0]
+    g = FrameStreamer.GROW
+    assert x <= 30 - g and y <= 30 - g, "rectangle must start before the change"
+    assert x + w >= 31 + g and y + h >= 31 + g, "rectangle must end after the change"

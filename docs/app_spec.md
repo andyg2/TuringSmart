@@ -113,32 +113,44 @@ That host-side cost is invisible on the wire and easy to misattribute to the dev
 **Use 2px tiles.** 3px is within 2% and either is defensible; it degrades quickly outside that.
 Granularity trades wasted pixel area against per-rectangle cost.
 
-**Merge rule: merge only where nothing is wasted.** Swept by allowing runs separated by a clean gap
-to join:
+**The device drops pixels at the start of a blit.** Demonstrated on hardware: three different
+write strategies produced *identical* artefacts, so it is deterministic rather than lost data, and
+one measured case lost exactly 3 pixels, which is 6 bytes, the length of a command. The visible
+result is nibbled edges on thin antialiased strokes and gradient boundaries, and stale-looking
+fragments of the previous frame. Solid shapes never show it, because their interiors are repainted
+by neighbouring rectangles.
 
-| Max gap | Rects | Bytes | Time |
-|---------|-------|-------|------|
-| **0 tiles** | **128** | **14,655** | **70.9 ms** |
-| 1 tile | 112 | 14,850 | 71.2 ms |
-| 3 tiles | 96 | 15,489 | 72.3 ms |
-| 12 tiles | 72 | 18,372 | 82.8 ms |
+**Fix: grow every rectangle by 1px before sending.** The lost pixels then land on margin that is
+repainted with what is already there, so nothing visible goes missing. Verified on hardware against
+thin ellipse outlines, which is the worst case.
 
-A rectangle costs 0.046 ms, which buys about 12 bytes, so bridging a gap pays only if it wastes
-fewer than ~6 pixels. The smallest possible bridge already wastes more than that. So the
-implementation merges horizontally adjacent tiles and vertically stacked runs of equal extent, and
-stops there.
+Merging alone does **not** fix it. Fewer, larger rectangles still start hard against the changed
+pixels, and the first few are still lost. Confirmed in the same test: grown rectangles clean,
+merged-but-tight rectangles still broken.
 
-**Real figures** for the demo panel, which redraws a 288x58 line graph every tick:
+| Strategy | Rects | Time | Thin curves |
+|---|---|---|---|
+| Tight (no growth) | 204 | 75 ms | **broken** |
+| Merged to gap 12, still tight | 148 | 62 ms | **broken** |
+| **Grown 1px, gap 2** | **148** | **118 ms** | **clean** |
+| Grown 2px | 199 | 176 ms | clean |
+| Full-width rows | 88 | 230 ms | clean |
+
+Growth roughly doubles the bytes, because a 2x2 rectangle becomes 4x4. That is the price of
+correctness on this hardware and it is not optional.
+
+**Real figures** for the diagnostic panel, 45 incremental frames:
 
 | | |
 |---|---|
 | Full frame | 1,265 ms |
-| Typical tick | **69.5 ms, 130 rectangles, ~15 KB** |
-| Speed-up | **18x** |
-| Link use at 1 Hz | 7% |
+| Typical tick | **116 ms, 153 rectangles, 25 KB** |
+| Speed-up | **11x** |
+| Link use at 1 Hz | 12% |
 
-Earlier revisions of this document claimed 12.9 ms and 93x. Those came from a synthetic delta and,
-more importantly, from a driver whose output never reached the screen. They are withdrawn.
+Earlier revisions of this document claimed 12.9 ms and 93x, then 69.5 ms and 18x. The first came
+from a driver whose output never reached the screen; the second was measured before the dropped
+start-pixels were known, so it was fast but visibly wrong. Both are withdrawn.
 
 ### 4.1.1 Dither on the way out
 The wire format is RGB565: 5 bits red, 6 green, 5 blue. The compositor works at 8 bits per channel,

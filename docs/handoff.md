@@ -279,38 +279,33 @@ panel while the editor sits open.
 A canvas size change reopens the device, and any device error drops the connection so the next
 push redraws whole rather than diffing against a frame the panel no longer holds.
 
-## Open question: artefacts on soft-edged elements
+## Solved: artefacts on soft-edged elements
 
-Reported: after nudging a layer and pushing, artefacts appear on elements with gradients,
-transparency or glows, but never on moving solid rectangles.
+**The device drops a few pixels at the start of every blit.** Fixed by growing each dirty
+rectangle 1px before sending, so the loss lands on margin rather than on content.
 
-Ruled out so far, each by a test rather than by argument:
+How it was found, after three wrong theories:
 
-| Suspect | How it was ruled out |
+| Step | Result |
 |---|---|
-| Dirty-rect logic | `tests/test_streamer_fidelity.py` replays 25 frames of both panels against a virtual framebuffer and asserts **zero** differing pixels |
-| Tiny rectangles | 6,300 2x2 blits painted a perfectly solid block on hardware, identical to one big rectangle |
-| Odd geometry | Every rectangle the streamer emits has even width, even height and a 4-byte-aligned payload |
-| Plain RGB565 error | Quantisation error is uniform across all cells, mean ~10/765, so it does not single out gradients |
+| Replay 25 frames against a virtual framebuffer | **0** wrong pixels. The streamer is exact, so the fault is below it |
+| 6,300 2x2 blits painting one block | Perfectly solid. Small rectangles are fine |
+| Paint black, overpaint white, same rectangles | No residue. The device does not under-paint a rectangle |
+| Command packing round-trip over 10-bit space | 0 failures. Coordinates are encoded correctly |
+| Blit shapes into red reference outlines | 8 of 10 perfect; two lost pixels **at the start**, one losing exactly 3 pixels = 6 bytes = one command |
+| Same edit, 3 different write strategies | **Identical** artefacts. Deterministic, not dropped data |
+| Flush after command / pause between / send twice | None helped |
+| Grow 1px / grow 2px / merge / full-width rows | Grown and full-width clean; merged-but-tight still broken |
 
-Still possible: visible **banding** on smooth ramps, which quantisation error magnitude does not
-capture because banding is about neighbouring pixels stepping together, not about per-pixel error.
-That is what the outstanding dithering work addresses, and dithering must be **ordered, not
-random**: a noisy dither would change every pixel every frame and destroy dirty-rect efficiency.
+The last row is the one that pins the mechanism down. Merging produces fewer, larger rectangles and
+does not help, so it is not about rectangle count. Growth helps because it moves the start of each
+blit off the content.
 
-### Tools for pinning it down
+The user's own observations did most of the narrowing: that only edges were affected, that the
+blurred glow never failed, and a photograph showing the diagonals crisp while thin ellipse outlines
+had breaks in them.
 
-`examples/diagnostic.panel.yaml`, also saved as a panel named "Artefact diagnostic". Eight labelled
-cells, all driven by one binding so everything animates together:
-
-| | | | |
-|---|---|---|---|
-| 1 SOLID (control) | 2 GRADIENT | 3 ALPHA | 4 SHADOW |
-| 5 RADIAL (sweep gradient) | 6 GLOW (blur) | 7 TEXT (antialiased, and 33% alpha) | 8 THIN LINE (1.5px + gradient fill) |
-
-**Full redraw** in the toolbar, and `force_full: true` on `POST /api/device/push`, repaint every
-pixel. This is the decisive test: if a full redraw clears an artefact, it came from stale
-incremental state; if it does not, it is in the rendering itself.
+Cost: 75 ms to 116 ms per tick, still 11x faster than a full frame. Not optional.
 
 ## Next task: M4, the background editor
 
