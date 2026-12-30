@@ -10,6 +10,12 @@ import math
 from PIL import Image, ImageDraw
 
 
+# Connected is amber, waiting is grey: the icon alone says whether the panel
+# is being driven, without opening the menu.
+ACCENT = {"connected": (255, 140, 0), "waiting": (120, 128, 140),
+          "starting": (120, 128, 140), "stopped": (150, 60, 60)}
+
+
 def make_icon(accent: tuple[int, int, int] = (255, 140, 0), size: int = 64) -> Image.Image:
     """A gauge arc on a dark rounded square, legible at tray size."""
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -39,17 +45,29 @@ def run_tray(runner, *, title: str, on_quit) -> None:
         on_quit()
         icon.stop()
 
-    def restart(_icon, _item) -> None:
-        runner.stop()
-        runner.stats.error = None
-        runner.start()
+    def reconnect(_icon, _item) -> None:
+        runner.reconnect_now()
 
     menu = pystray.Menu(
         pystray.MenuItem(title, None, enabled=False),
         pystray.MenuItem(status, None, enabled=False),
         pystray.Menu.SEPARATOR,
-        pystray.MenuItem("Reconnect", restart),
+        pystray.MenuItem("Reconnect now", reconnect),
         pystray.MenuItem("Quit", quit_now),
     )
     icon = pystray.Icon("turingsmart", make_icon(), title, menu)
+
+    def on_state(state: str, detail: str | None) -> None:
+        """Repaint the icon and say something, so an unplug is not silent."""
+        icon.icon = make_icon(ACCENT.get(state, ACCENT["waiting"]))
+        icon.title = f"{title} - {detail or state}"
+        try:
+            if state == "waiting":
+                icon.notify(detail or "Waiting for the display...", title)
+            elif state == "connected" and runner.stats.reconnects:
+                icon.notify("Display reconnected.", title)
+        except Exception:
+            pass  # notifications are optional; never let one stop the panel
+
+    runner.on_state = on_state
     icon.run()

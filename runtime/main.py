@@ -84,11 +84,15 @@ def main(argv: list[str] | None = None) -> None:
         runner.stop()
         if runner.stats.error:
             fatal(runner.stats.error)
+        if runner.stats.frames < args.frames:
+            fatal(runner.stats.detail or "the panel could not be reached")
         print(runner.stats.summary())
         return
 
     runner.start()
-    # Surface a dead device immediately rather than leaving a silent tray icon.
+    # Only a genuinely fatal problem stops us here. A missing display is not
+    # one: the loop waits for it, and the tray says so, so plugging the panel
+    # in after launching still works.
     runner.wait(timeout=2.0)
     if runner.stats.error:
         fatal(runner.stats.error)

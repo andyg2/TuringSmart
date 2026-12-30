@@ -43,16 +43,30 @@ async function boot() {
   $("panel-name").value = "demo";
 
   checkDevice();
-  setInterval(checkDevice, 15000);
+  setInterval(checkDevice, 4000);
 }
 
+let deviceWas = null;
+
 async function checkDevice() {
+  let d;
   try {
-    const d = await api.device();
-    $("device-dot").classList.toggle("on", !!d.connected);
-    $("device-dot").title = d.connected ? `connected on ${d.port}` : d.detail;
-    $("push").disabled = !d.connected;
-  } catch { /* backend down; the stage will already be showing an error */ }
+    d = await api.device();
+  } catch {
+    return;  // backend down; the stage is already showing an error
+  }
+  const dot = $("device-dot");
+  dot.classList.toggle("on", !!d.connected);
+  dot.title = d.connected ? `Display connected on ${d.port}` : (d.detail || "No display found");
+  $("push").disabled = !d.connected;
+  $("export").disabled = false;  // exporting never needs the panel attached
+
+  // Say something when it changes, so unplugging mid-design is not silent.
+  if (deviceWas !== null && deviceWas !== d.connected) {
+    toast(d.connected ? `Display reconnected on ${d.port}` : "Display disconnected",
+          d.connected ? "ok" : "err");
+  }
+  deviceWas = d.connected;
 }
 
 async function refreshPanelList() {

@@ -168,6 +168,7 @@ not reproducing stock ones. `assets/templates/` stays only as sample art.
 | Sensors | live, via psutil, plus NVML for NVIDIA GPUs with no elevation needed |
 | Interface | tray icon with a live status line, Reconnect, and Quit |
 | Config | optional `TuringSmart.ini` beside the exe for brightness and interval; none required |
+| Unplugging | survives it: waits, reconnects, redraws, counts the reconnects |
 | Footprint | 6.6 MB RAM, 4 threads |
 
 Verified by copying the exe to an empty folder with no repository, no virtualenv and no Python, and
@@ -194,6 +195,26 @@ is higher than the 12.9 ms synthetic figure because this panel redraws a 288x58 
 tick. The cost model predicted 60 ms, so the implementation is behaving exactly as modelled.
 
 Still outstanding from M6: **RGB565 dithering**. Gradients will band on a 16-bit wire until it is done.
+
+### Disconnect and reconnect
+
+A panel on a USB cable gets knocked out, and a monitor that dies permanently the first time that
+happens is not much of a monitor. A missing display is therefore a condition the loop waits
+through, not an error it exits on.
+
+- Absent at startup is no longer fatal: the exe opens into the tray and waits, so plugging the
+  panel in afterwards works.
+- Lost mid-run: state goes `connected` -> `waiting` -> `connected`, with backoff from 1s to 8s.
+- Every reconnect builds a fresh `Display` **and** a fresh `FrameStreamer`. The streamer must be
+  new: an unplugged device loses its memory, so the cached previous frame is a lie and the panel
+  has to be redrawn whole. There is a test asserting the streamer is not reused.
+- `Display.__post_init__` re-runs `find_port()`, so a panel that comes back on a different COM
+  port is still found.
+- The tray repaints amber or grey, posts a notification, and counts reconnects in its status line.
+- The editor polls every 4s and toasts when the panel comes or goes.
+
+Verified on hardware by stealing the serial port mid-run and giving it back: recovered 1.5s after
+the port was free, frames went 6 -> 18, one reconnect counted.
 
 ### Traps this milestone added
 
