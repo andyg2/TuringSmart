@@ -53,6 +53,22 @@ The app's own flags, if you want to override the behaviour:
 
 `editor` and `direct` can also go in `TuringSmart.ini` beside the exe.
 
+## Screenshots
+
+### Start from a sample
+<img width="1560" height="838" alt="image" src="https://github.com/user-attachments/assets/888e9692-cce6-4b90-8089-0ae38e61cd30" />
+
+### Original
+<img width="1560" height="838" alt="image" src="https://github.com/user-attachments/assets/e6099e77-0e0e-4e2d-af33-22af9f67f57e" />
+
+### Customize
+<img width="1560" height="838" alt="image" src="https://github.com/user-attachments/assets/a93843f0-c4b6-4749-b496-138decd08179" />
+
+### Build Executable
+<img width="1560" height="838" alt="image" src="https://github.com/user-attachments/assets/f5cdc6ea-8470-4225-afe7-47635934100a" />
+
+
+
 ## Why
 
 The stock theme workflow means hand-editing a 1600 line YAML file with absolute pixel coordinates,
