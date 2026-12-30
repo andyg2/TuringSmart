@@ -340,6 +340,17 @@ clock stays readable over a bright image, clock and date.
   its first picture.
 - `dither: false` on that panel. Dithering helps gradients and does nothing for photographs, which
   carry their own texture; measured, it was marginally worse on a real photo.
+Measured on hardware with one photo held:
+
+| | |
+|---|---|
+| Photo change | 1 rect, 300 KB, **1,329 ms** (the whole image changes, so a full frame is correct) |
+| Clock tick | 20 rects, 3.8 KB, **21 ms**, 78x less data |
+| Nothing changed | 0 rects, 0 bytes, 4 ms |
+
+So a picture frame costs 2% of the link while holding a photo, and pays 1.3 s each time it
+advances. At the default 20 s interval that is 6% of the time; do not set the interval very low.
+
 - A folder source is **not embedded** in an exported exe. Embedding a photo folder would make the
   exe enormous and defeat the point, so this is the one case where an exe reads from disk. The
   build result lists such sources under `external`.
