@@ -642,3 +642,60 @@ button.mini:hover { color: var(--fg); border-color: var(--accent); }
 /* The header is a single row of controls; a button that wraps to two lines
    makes the whole bar taller and shunts the stage down. */
 .bar button, .bar label, .bar select { white-space: nowrap; }
+
+/* Alignment guides -------------------------------------------------------- */
+.guide {
+  position: absolute;
+  background: var(--accent2);
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: 0 0 4px var(--accent2);
+}
+.guide.v { top: 0; bottom: 0; width: 1px; }
+.guide.h { left: 0; right: 0; height: 1px; }
+.guides { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+
+/* Add-layer menu ---------------------------------------------------------- */
+.add-item {
+  display: flex; flex-direction: column; gap: 1px;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+  border: 0; border-radius: 5px;
+  background: transparent; color: var(--fg);
+  cursor: pointer;
+}
+.add-item:hover { background: #ffffff10; }
+.add-item strong { font-size: 12px; }
+.add-item span { font-size: 10px; color: var(--dim); }
+
+/* Layer reordering -------------------------------------------------------- */
+.layers li.dragging { opacity: .4; }
+.layers li.drop-above { box-shadow: inset 0 2px 0 var(--accent); }
+.layers li.drop-below { box-shadow: inset 0 -2px 0 var(--accent); }
+
+/* Shortcuts --------------------------------------------------------------- */
+#keys-dialog { width: min(520px, 92vw); }
+.keys-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 7px 14px;
+  align-items: baseline;
+  font-size: 12px;
+}
+.keys-grid > div:nth-child(odd) { color: var(--dim); white-space: nowrap; }
+.keys-head {
+  margin-top: 10px;
+  font-size: 9px; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--accent);
+}
+kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--sunken);
+  color: var(--fg);
+  font: 10px/1.6 var(--mono);
+}

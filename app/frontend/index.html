@@ -40,6 +40,7 @@
     <span id="device-dot" class="dot" title="device status"></span>
     <button id="push" title="Send this panel to the screen">Push to screen</button>
     <button id="redraw" title="Repaint every pixel, clearing any stale image on the panel">Full redraw</button>
+    <button id="keys" title="Keyboard and mouse (?)">?</button>
     <button id="export" class="primary" title="Build a standalone .exe for this panel">Export .exe</button>
   </div>
 </header>
@@ -93,6 +94,34 @@
     <button id="export-cancel">Close</button>
     <button id="export-go" class="primary">Build</button>
   </div>
+</dialog>
+
+<dialog id="keys-dialog">
+  <h2>Keyboard and mouse</h2>
+  <div class="keys-grid">
+    <div><kbd>?</kbd></div><div>This list</div>
+    <div><kbd>Ctrl</kbd> <kbd>Z</kbd></div><div>Undo. <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redoes</div>
+    <div><kbd>Ctrl</kbd> <kbd>S</kbd></div><div>Save the panel</div>
+    <div><kbd>Delete</kbd></div><div>Remove the selected layer</div>
+    <div><kbd>Esc</kbd></div><div>Deselect, and show the panel's own settings</div>
+    <div><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd></div>
+      <div>Nudge by one pixel. Hold <kbd>Shift</kbd> for ten</div>
+    <div class="keys-head">On the stage</div><div class="keys-head"></div>
+    <div>Drag</div><div>Move a layer. It snaps to edges, centres and other layers</div>
+    <div><kbd>Alt</kbd> drag</div><div>Move without snapping</div>
+    <div>Drag a corner</div><div>Resize</div>
+    <div class="keys-head">In the layer list</div><div class="keys-head"></div>
+    <div>Drag a row</div><div>Change the paint order</div>
+    <div>Click the dot</div><div>Hide or show that layer</div>
+    <div class="keys-head">Editing a gradient</div><div class="keys-head"></div>
+    <div>Drag a stop</div><div>Move it along the ramp</div>
+    <div>Click a stop</div><div>Change its colour</div>
+    <div>Right-click a stop</div><div>Remove it</div>
+    <div>Double-click the bar</div><div>Add a stop there</div>
+    <div class="keys-head">Turning a dial</div><div class="keys-head"></div>
+    <div><kbd>Shift</kbd> drag</div><div>Snap the angle to 15 degrees</div>
+  </div>
+  <div class="dlg-actions"><button id="keys-close">Close</button></div>
 </dialog>
 
 <dialog id="gallery-dialog">

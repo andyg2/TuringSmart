@@ -82,9 +82,12 @@ export function render() {
     li.className = (l.id === state.selected ? "sel " : "") +
                    (l.visible === false ? "hidden-layer " : "") +
                    (l.bind ? "dyn" : "");
+    li.draggable = true;
+    li.dataset.id = l.id;
     li.innerHTML = `<span class="eye" title="toggle visibility">${l.visible === false ? "\u2715" : "\u25c9"}</span>` +
                    `<span class="nm"></span><span class="ty">${l.type}</span>`;
     li.querySelector(".nm").textContent = l.id;
+    li.title = l.bind ? `${l.id} (${l.type}) - follows ${l.bind}` : `${l.id} (${l.type})`;
     li.addEventListener("click", (e) => {
       if (e.target.classList.contains("eye")) {
         mutate((p) => {
@@ -98,3 +101,58 @@ export function render() {
     list.appendChild(li);
   });
 }
+
+// ------------------------------------------------------------ drag to order
+/** Paint order is list order, and the two buttons at the foot move one step at
+ *  a time. Dragging a layer from the bottom of a twenty-layer stack to the top
+ *  is nineteen clicks, which is why this exists. */
+let dragId = null;
+
+list.addEventListener("dragstart", (e) => {
+  const li = e.target.closest("li");
+  if (!li) return;
+  dragId = li.dataset.id;
+  li.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  // Firefox refuses to start a drag without data on the transfer.
+  e.dataTransfer.setData("text/plain", dragId);
+});
+
+list.addEventListener("dragover", (e) => {
+  if (!dragId) return;
+  e.preventDefault();
+  const li = e.target.closest("li");
+  list.querySelectorAll("li").forEach((n) => n.classList.remove("drop-above", "drop-below"));
+  if (!li || li.dataset.id === dragId) return;
+  const r = li.getBoundingClientRect();
+  li.classList.add(e.clientY < r.top + r.height / 2 ? "drop-above" : "drop-below");
+});
+
+list.addEventListener("dragend", () => {
+  dragId = null;
+  list.querySelectorAll("li").forEach((n) =>
+    n.classList.remove("dragging", "drop-above", "drop-below"));
+});
+
+list.addEventListener("drop", (e) => {
+  e.preventDefault();
+  const li = e.target.closest("li");
+  const moving = dragId;
+  dragId = null;
+  list.querySelectorAll("li").forEach((n) =>
+    n.classList.remove("dragging", "drop-above", "drop-below"));
+  if (!li || !moving || li.dataset.id === moving) return;
+
+  const r = li.getBoundingClientRect();
+  const above = e.clientY < r.top + r.height / 2;
+  mutate((p) => {
+    const from = p.layers.findIndex((x) => x.id === moving);
+    if (from < 0) return;
+    const [item] = p.layers.splice(from, 1);
+    let to = p.layers.findIndex((x) => x.id === li.dataset.id);
+    if (to < 0) { p.layers.splice(from, 0, item); return; }
+    // The list is shown reversed, so "above" in the list is later in paint order.
+    p.layers.splice(above ? to + 1 : to, 0, item);
+  });
+  select(moving);
+});

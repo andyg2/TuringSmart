@@ -38,6 +38,9 @@ async function boot() {
 
   initLibrary();
   initGallery();
+  const keys = $("keys-dialog");
+  $("keys").addEventListener("click", () => keys.showModal());
+  $("keys-close").addEventListener("click", () => keys.close());
   $("gallery").addEventListener("click", async () => {
     const chosen = await pickExample();
     if (!chosen) return;
@@ -108,11 +111,28 @@ async function refreshPanelList() {
   });
 }
 
+// What each layer type is for, in the words someone would use before they
+// know our names for things. "linegraph" tells you nothing on its own.
+const LAYER_KINDS = [
+  ["text", "Text", "A reading, a label or the clock"],
+  ["rect", "Panel", "A box or a hairline, to group things"],
+  ["bar", "Bar", "A reading as a filling bar"],
+  ["radial", "Dial", "A reading as an arc, with a number in the middle"],
+  ["linegraph", "Graph", "A reading over time"],
+  ["image", "Picture", "A photo, or a folder of them"],
+];
+
 function buildAddMenu() {
   const menu = $("add-menu");
-  for (const kind of ["text", "rect", "bar", "radial", "linegraph", "image"]) {
+  for (const [kind, label, blurb] of LAYER_KINDS) {
     const b = document.createElement("button");
-    b.textContent = kind;
+    b.className = "add-item";
+    const t = document.createElement("strong");
+    t.textContent = label;
+    const d = document.createElement("span");
+    d.textContent = blurb;
+    b.append(t, d);
+    b.title = `${label} (${kind})`;
     b.addEventListener("click", () => { layers.addLayer(kind); menu.classList.add("hidden"); });
     menu.appendChild(b);
   }
@@ -278,6 +298,12 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault(); $("save").click(); return;
   }
   if (typing) return;
+  if (e.key === "?" || (e.key === "/" && e.shiftKey)) {
+    e.preventDefault();
+    const d = $("keys-dialog");
+    if (d.open) d.close(); else d.showModal();
+    return;
+  }
   if ((e.key === "Delete" || e.key === "Backspace") && state.selected) {
     e.preventDefault(); layers.deleteLayer(); return;
   }

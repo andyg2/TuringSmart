@@ -89,6 +89,67 @@ function drawOverlay() {
 
 export function refreshOverlay() { drawOverlay(); }
 
+// ---------------------------------------------------------------- snapping
+/** Lining things up by eye at 100% zoom on a 320px canvas is guesswork, and
+ *  being one pixel out is visible on the real panel. So a drag looks for edges
+ *  and centres worth snapping to, shows the ones it used, and gets out of the
+ *  way when Alt is held. */
+const SNAP_PX = 4;          // in panel pixels, so the pull is the same at any zoom
+
+function snapTargets(exceptId) {
+  const [cw, ch] = state.canvas;
+  const xs = [
+    { at: 0, kind: "edge" }, { at: cw / 2, kind: "centre" }, { at: cw, kind: "edge" },
+  ];
+  const ys = [
+    { at: 0, kind: "edge" }, { at: ch / 2, kind: "centre" }, { at: ch, kind: "edge" },
+  ];
+  for (const b of state.bounds) {
+    if (b.id === exceptId || !b.visible) continue;
+    xs.push({ at: b.x, kind: "layer" }, { at: b.x + b.w / 2, kind: "layer" },
+            { at: b.x + b.w, kind: "layer" });
+    ys.push({ at: b.y, kind: "layer" }, { at: b.y + b.h / 2, kind: "layer" },
+            { at: b.y + b.h, kind: "layer" });
+  }
+  return { xs, ys };
+}
+
+/** Best offset to add so that one of `mine` lands on a target. */
+function bestSnap(mine, targets) {
+  let best = null;
+  for (const m of mine) {
+    for (const t of targets) {
+      const delta = t.at - m;
+      if (Math.abs(delta) > SNAP_PX) continue;
+      if (!best || Math.abs(delta) < Math.abs(best.delta)) best = { delta, at: t.at, kind: t.kind };
+    }
+  }
+  return best;
+}
+
+// Guides live in their own layer: drawOverlay() wipes the overlay on every
+// render, and a drag re-renders constantly, so anything put there vanishes.
+const guideLayer = document.createElement("div");
+guideLayer.className = "guides";
+overlay.parentElement.appendChild(guideLayer);
+
+function showGuides(vertical, horizontal) {
+  guideLayer.textContent = "";
+  const add = (cls, pos) => {
+    const g = document.createElement("div");
+    g.className = `guide ${cls}`;
+    if (cls === "v") g.style.left = `${pos * zoom}px`;
+    else g.style.top = `${pos * zoom}px`;
+    guideLayer.appendChild(g);
+  };
+  if (vertical != null) add("v", vertical);
+  if (horizontal != null) add("h", horizontal);
+}
+
+function clearGuides() {
+  guideLayer.textContent = "";
+}
+
 // ---------------------------------------------------------------- dragging
 
 overlay.addEventListener("pointerdown", (e) => {
@@ -107,9 +168,23 @@ overlay.addEventListener("pointerdown", (e) => {
   checkpoint();                     // one undo entry for the whole gesture
   overlay.setPointerCapture(e.pointerId);
 
+  const targets = snapTargets(id);
+
   const move = (ev) => {
-    const dx = (ev.clientX - start.mx) / zoom;
-    const dy = (ev.clientY - start.my) / zoom;
+    let dx = (ev.clientX - start.mx) / zoom;
+    let dy = (ev.clientY - start.my) / zoom;
+    let gx = null, gy = null;
+
+    // Alt holds the drag free, for the times when "nearly aligned" is the point.
+    if (!corner && !ev.altKey) {
+      const left = start.box.x + dx, top = start.box.y + dy;
+      const sx = bestSnap([left, left + start.box.w / 2, left + start.box.w], targets.xs);
+      const sy = bestSnap([top, top + start.box.h / 2, top + start.box.h], targets.ys);
+      if (sx) { dx += sx.delta; gx = sx.at; }
+      if (sy) { dy += sy.delta; gy = sy.at; }
+    }
+    showGuides(gx, gy);
+
     mutate((p) => {
       const L = p.layers.find((x) => x.id === id);
       if (!corner) {
@@ -126,6 +201,7 @@ overlay.addEventListener("pointerdown", (e) => {
     overlay.releasePointerCapture(ev.pointerId);
     overlay.removeEventListener("pointermove", move);
     overlay.removeEventListener("pointerup", up);
+    clearGuides();
     requestRender(0);
   };
   overlay.addEventListener("pointermove", move);
