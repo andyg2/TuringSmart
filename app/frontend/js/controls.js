@@ -283,6 +283,28 @@ export function unavailableBindings(panel) {
 }
 
 
+/** Layers whose reading this machine will not supply, by layer id.
+ *
+ *  Either nothing supplies the path at all - /fx1/GBP with no rates source
+ *  connected - or it is a reading this machine cannot take. Both show 0 on
+ *  the glass, and both preview with an invented value, so the canvas marks
+ *  them rather than letting the invented value pass for a real one.
+ */
+export function invalidBindings(panel) {
+  const known = new Map(SENSORS.map((p) => [p.path, p]));
+  const out = new Map();
+  for (const layer of panel?.layers || []) {
+    for (const key of ["bind", "bind_a", "bind_b"]) {
+      const path = layer[key];
+      if (!path) continue;
+      const hit = known.get(path);
+      if (!hit) { out.set(layer.id, `${path} - no such reading`); break; }
+      if (hit.unavailable) { out.set(layer.id, `${path} - 0 on this machine`); break; }
+    }
+  }
+  return out;
+}
+
 export function sensorField(current, onPick, { allowNone = true } = {}) {
   // A wrapper, because a binding with nothing behind it gets a second button
   // beside the first. Without it the only route to fixing one is to know that

@@ -1003,3 +1003,35 @@ kbd {
 /* A button that cannot be pressed yet has to look it. "Save changes" waits
    for a change, and a bright orange button that does nothing reads as broken. */
 button:disabled { opacity: 0.45; cursor: default; }
+
+/* A heading with its one action at the far end of the same line. */
+.section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin: 16px 0 6px;
+}
+/* The dialog's own h3 rule carries the spacing otherwise, and by id. */
+#settings-dialog .section-head h3 { margin: 0; }
+.section-head button {
+  font-size: 11px; padding: 3px 10px;
+  color: var(--danger); background: none; border: 1px solid var(--line);
+}
+
+/* The readings of a source whose settings are being changed are put away
+   until the change is saved: shown, they would be the old settings' readings. */
+.conn-readings { display: grid; gap: 8px; }
+.conn-readings.hidden, .conn-pending.hidden { display: none; }
+.conn-pending { margin: 0; }
+
+/* Where the Connect button sent you. */
+.conn-src.flash, .kind-row.flash {
+  box-shadow: 0 0 0 2px var(--accent);
+  transition: box-shadow 0.3s;
+}
+
+/* A layer whose reading nothing on this machine supplies. The preview gives
+   it a value so the design can be judged, so without this mark it would look
+   finished and read 0 on the glass. Editor only: never part of the picture. */
+.box.dead { background: #ca121261; }
+
+/* The status line under a button, only when it has something to say. */
+.conn-apply .hint:empty { display: none; }

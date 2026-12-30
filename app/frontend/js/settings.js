@@ -293,6 +293,10 @@ function renderReadings(section, found, picked, filter) {
 function buildSection(entry, i) {
   const section = document.createElement("section");
   section.className = "conn-src";
+  // Which source this is, by kind and number. Not by title: the title
+  // includes the address, so changing a source's settings changed its title
+  // and it was no longer recognised as the section that had been open.
+  section.dataset.key = `${entry.kind}:${entry.instance}`;
 
   const header = document.createElement("div");
   header.className = "conn-head";
@@ -319,10 +323,13 @@ function buildSection(entry, i) {
   remove.textContent = "\u00d7";
   remove.addEventListener("click", async (ev) => {
     ev.stopPropagation();
-    if (!confirmRemoval(entry)) return;
+    // As it is now, not as it was drawn: ticks and settings change it in
+    // place, and the warning has to name the readings it supplies today.
+    const now = saved[i];
+    if (!confirmRemoval(now)) return;
     saved.splice(i, 1);
     await persist();
-    notify(`${sourceName(entry)} removed`, "ok");
+    notify(`${sourceName(now)} removed`, "ok");
   });
 
   header.appendChild(twisty);
@@ -361,10 +368,10 @@ function buildSection(entry, i) {
  */
 async function fillBody(section, body, entry, i) {
   body.textContent = "";
+  const info = KINDS[entry.kind] || {};
 
   const fields = document.createElement("div");
   fields.className = "conn-fields";
-  const info = KINDS[entry.kind] || {};
   buildFields(fields, entry.kind, info.choices
     ? { base: baseOf(entry) }
     : { url: entry.url, token: entry.token, query: entry.query, topic: entry.topic });
@@ -382,52 +389,28 @@ async function fillBody(section, body, entry, i) {
   apply.className = "primary";
   apply.textContent = "Save changes";
   apply.disabled = true;
+  const said = document.createElement("p");
+  said.className = "hint";
   if (fieldsFor(entry.kind).length) {
     const applyRow = document.createElement("div");
     applyRow.className = "field conn-apply";
     applyRow.appendChild(apply);
-    const said = document.createElement("p");
-    said.className = "hint";
     applyRow.appendChild(said);
     body.appendChild(applyRow);
-    for (const el of fields.querySelectorAll("[data-key]")) {
-      el.addEventListener("input", () => { apply.disabled = false; said.textContent = ""; });
-      el.addEventListener("change", () => { apply.disabled = false; said.textContent = ""; });
-    }
-    apply.addEventListener("click", async () => {
-      said.className = "hint";
-      said.textContent = "Checking...";
-      apply.disabled = true;
-      const next = entryFrom(entry.kind, readFields(fields), entry.instance);
-      let r;
-      try {
-        r = await api.testConnector({ ...next, instance: entry.instance });
-      } catch (e) {
-        r = { ok: false, detail: e.message };
-      }
-      if (!r.ok) {
-        // The change is not applied. A source in this list is one that
-        // answered, and a setting that stops it answering would leave a
-        // section that looks connected and supplies nothing.
-        said.className = "hint warn";
-        said.textContent = `${r.detail}  -  the change was not saved.`;
-        apply.disabled = false;
-        return;
-      }
-      // Keep the ticks that still name a reading this source returns.
-      const alive = new Set((r.found || []).map((f) => f.source));
-      const keep = {};
-      for (const [path, src] of Object.entries(entry.mapping || {})) {
-        if (alive.has(src)) keep[path] = src;
-      }
-      saved[i] = { ...saved[i], ...next, instance: entry.instance,
-                   mapping: keep };
-      said.className = "hint ok";
-      said.textContent = r.detail;
-      await persist();
-      notify(`${sourceName(saved[i])} updated`, "ok");
-    });
   }
+
+  // The readings, in a box of their own so they can be put away while the
+  // settings above them are being changed. Shown then, they would be the
+  // readings of the settings being replaced: change the base from GBP to PHP
+  // and the list would go on offering rates against the pound.
+  const readings = document.createElement("div");
+  readings.className = "conn-readings";
+  const pending = document.createElement("p");
+  pending.className = "hint conn-pending hidden";
+  pending.textContent = "Save the changes above to see what this source "
+                      + "returns with them.";
+  body.appendChild(pending);
+  body.appendChild(readings);
 
   const tools = document.createElement("div");
   tools.className = "row choice-actions";
@@ -445,42 +428,93 @@ async function fillBody(section, body, entry, i) {
   filter.placeholder = "filter, e.g. temp";
   tools.appendChild(allWrap);
   tools.appendChild(filter);
-  body.appendChild(tools);
+  readings.appendChild(tools);
 
   const grid = document.createElement("div");
   grid.className = "found-grid";
   grid.textContent = "Reading this source...";
-  body.appendChild(grid);
+  readings.appendChild(grid);
   const note = document.createElement("p");
   note.className = "hint found-note";
-  body.appendChild(note);
+  readings.appendChild(note);
 
-  let r;
-  try {
-    r = await api.testConnector({ ...entry, instance: entry.instance });
-  } catch (e) {
-    r = { ok: false, detail: e.message };
+  let found = [];
+  let picked = new Set();
+
+  const paint = () => {
+    renderReadings(section, found, picked, filter.value);
+    all.checked = found.length > 0 && found.every((f) => picked.has(f.source));
+  };
+
+  const fieldsChanged = () => {
+    apply.disabled = false;
+    said.textContent = "";
+    readings.classList.add("hidden");
+    pending.classList.remove("hidden");
+  };
+  for (const el of fields.querySelectorAll("[data-key]")) {
+    el.addEventListener("input", fieldsChanged);
+    el.addEventListener("change", fieldsChanged);
   }
-  if (!r.ok) {
-    grid.textContent = "";
-    note.className = "hint warn found-note";
-    note.textContent = `${r.detail}  -  readings cannot be listed until this `
-                     + `source answers. Unticking still works from the list it `
-                     + `last returned.`;
-    return;
-  }
 
-  const found = r.found || [];
-  const picked = new Set(Object.values(entry.mapping || {})
-    .filter((src) => found.some((f) => f.source === src)));
-  renderReadings(section, found, picked, "");
-
+  /** Save the ticks, without redrawing the list.
+   *
+   *  A redraw rebuilt every section and opened this one again, which asked the
+   *  source for its readings again on every tick and emptied the filter box
+   *  in the middle of using it.
+   */
   const sync = async () => {
     const mapping = {};
     for (const f of found) if (picked.has(f.source)) mapping[f.path] = f.source;
     saved[i] = { ...saved[i], mapping };
-    await persist({ keepOpen: section });
+    setHeader(section, saved[i]);
+    await persist({ redraw: false });
   };
+
+  apply.addEventListener("click", async () => {
+    said.className = "hint";
+    said.textContent = "Checking...";
+    apply.disabled = true;
+    const next = entryFrom(entry.kind, readFields(fields), entry.instance);
+    let r;
+    try {
+      r = await api.testConnector({ ...next, instance: entry.instance });
+    } catch (e) {
+      r = { ok: false, detail: e.message };
+    }
+    if (!r.ok) {
+      // The change is not applied. A source in this list is one that
+      // answered, and a setting that stops it answering would leave a
+      // section that looks connected and supplies nothing.
+      said.className = "hint warn";
+      said.textContent = `${r.detail}  -  the change was not saved.`;
+      apply.disabled = false;
+      return;
+    }
+    // What to collect from the new data. A reading ticked before and still
+    // there stays ticked, one unticked before stays unticked, and one that
+    // is new in this data is ticked, as everything is when a source is first
+    // added. Change the base from GBP to PHP and the pound is new: a panel
+    // showing /fx1/GBP starts working without a trip through the list.
+    const before = new Set(found.map((f) => f.source));
+    const fresh = r.found || [];
+    picked = new Set(fresh.filter((f) => picked.has(f.source) || !before.has(f.source))
+                          .map((f) => f.source));
+    found = fresh;
+    const mapping = {};
+    for (const f of found) if (picked.has(f.source)) mapping[f.path] = f.source;
+    saved[i] = { ...saved[i], ...next, instance: entry.instance, mapping };
+    entry = saved[i];
+    said.className = "hint ok";
+    said.textContent = r.detail;
+    pending.classList.add("hidden");
+    readings.classList.remove("hidden");
+    filter.value = "";
+    paint();
+    setHeader(section, saved[i]);
+    await persist({ redraw: false });
+    notify(`${sourceName(saved[i])} updated`, "ok");
+  });
 
   grid.addEventListener("change", async (ev) => {
     const box = ev.target;
@@ -498,8 +532,7 @@ async function fillBody(section, body, entry, i) {
     }
     if (box.checked) picked.add(box.dataset.source);
     else picked.delete(box.dataset.source);
-    all.checked = found.every((f) => picked.has(f.source));
-    renderReadings(section, found, picked, filter.value);
+    paint();
     await sync();
   });
 
@@ -514,21 +547,45 @@ async function fillBody(section, body, entry, i) {
       if (!hit) continue;
       if (all.checked) picked.add(f.source); else picked.delete(f.source);
     }
-    renderReadings(section, found, picked, filter.value);
+    paint();
     await sync();
   });
-  filter.addEventListener("input", () => {
-    renderReadings(section, found, picked, filter.value);
-  });
-  all.checked = found.length > 0 && found.every((f) => picked.has(f.source));
+  filter.addEventListener("input", paint);
+
+  let r;
+  try {
+    r = await api.testConnector({ ...entry, instance: entry.instance });
+  } catch (e) {
+    r = { ok: false, detail: e.message };
+  }
+  if (!r.ok) {
+    grid.textContent = "";
+    note.className = "hint warn found-note";
+    note.textContent = `${r.detail}  -  its readings cannot be listed until it `
+                     + `answers again.`;
+    return;
+  }
+  found = r.found || [];
+  picked = new Set(Object.values(entry.mapping || {})
+    .filter((src) => found.some((f) => f.source === src)));
+  paint();
+}
+
+/** The header line of a section, from the entry as it now stands. */
+function setHeader(section, entry) {
+  section.querySelector(".conn-head strong").textContent = sourceTitle(entry);
+  const n = Object.keys(entry.mapping || {}).length;
+  section.querySelector(".conn-count").textContent =
+    n ? `${n} reading${n === 1 ? "" : "s"}` : "nothing collected";
+  section.dataset.key = `${entry.kind}:${entry.instance}`;
 }
 
 // ------------------------------------------------------------- the list
 
-function renderSaved(keepOpen) {
+function renderSaved() {
   const host = $("conn-list");
   const wasOpen = [...host.querySelectorAll(".conn-src.open")]
-    .map((el) => el.querySelector("strong").textContent);
+    .map((el) => el.dataset.key);
   host.textContent = "";
   if (!saved.length) {
     host.className = "conn-list empty-list";
@@ -539,11 +596,9 @@ function renderSaved(keepOpen) {
   saved.forEach((entry, i) => {
     const section = buildSection(entry, i);
     host.appendChild(section);
-    // Re-opened after a redraw, so ticking a box does not fold the section it
-    // was ticked in. The section that triggered the redraw is left alone: it
-    // already holds the right list and re-opening it would probe again.
-    const title = section.querySelector("strong").textContent;
-    if (section !== keepOpen && wasOpen.includes(title)) {
+    // Re-opened after a redraw, so adding or removing one source does not
+    // fold another that was being looked at.
+    if (wasOpen.includes(section.dataset.key)) {
       section.querySelector(".twisty").click();
     }
   });
@@ -595,7 +650,9 @@ async function persist(opts = {}) {
       const fresh = await api.sensors();
       updateSensors(fresh.paths, fresh.offers || []);
     } catch { /* the picker keeps the list it had */ }
-    renderSaved(opts.keepOpen);
+    // Only when the list itself changed. A tick or a settings change in one
+    // section updates that section where it stands.
+    if (opts.redraw !== false) renderSaved();
     refreshCounts();
   } catch (e) {
     notify(e.message, "err");
@@ -701,7 +758,6 @@ function renderAddForm(wanted) {
     const row = host.querySelector(`.kind-row[data-kind="${wanted}"]`);
     if (row && KINDS[wanted].here && fieldsFor(wanted).length) {
       row.querySelector(".kind-add").click();
-      row.scrollIntoView({ block: "nearest" });
     }
   }
 }
@@ -837,18 +893,32 @@ export function initSettings(toast) {
     dialog.showModal();
     // Opened from a layer bound to a reading nothing supplies. If the source
     // it named is connected, open that one - /weather2/... means the second
-    // weather source, not whichever comes first. If it is not connected, the
-    // add row for its kind is already open, further down.
+    // weather source, not whichever comes first. If not, the add row for its
+    // kind, which renderAddForm has already opened.
+    //
+    // Scrolled to here, after showModal, and not when the row is built: a
+    // dialog that is not on screen yet has nothing to scroll, so the call
+    // did nothing and the row was left somewhere below the fold.
+    let target = null;
     if (prefix) {
       const want = prefix.toLowerCase();
       for (const section of $("conn-list").querySelectorAll(".conn-src")) {
         const title = section.querySelector("strong").textContent.toLowerCase();
         if (title.startsWith(want)) {
           section.querySelector(".twisty").click();
-          section.scrollIntoView({ block: "nearest" });
+          target = section;
           break;
         }
       }
+    }
+    if (!target && wanted) {
+      target = $("conn-add").querySelector(`.kind-row[data-kind="${wanted}"]`);
+    }
+    if (target) {
+      target.scrollIntoView({ block: "center", behavior: "smooth" });
+      // A moment of colour, so the eye lands on the right row of twelve.
+      target.classList.add("flash");
+      setTimeout(() => target.classList.remove("flash"), 1600);
     }
   };
 

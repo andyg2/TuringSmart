@@ -9,6 +9,7 @@ import { state, emit, select, selectMany, mutate, checkpoint, layer, isSelected,
          selectedLayers } from "./store.js";
 import { remember, recallNumber } from "./prefs.js";
 import { bestSnap, collectTargets } from "./snap.js";
+import { invalidBindings } from "./controls.js";
 
 const preview = document.getElementById("preview");
 const overlay = document.getElementById("overlay");
@@ -94,18 +95,22 @@ async function doRender() {
 
 function drawOverlay() {
   overlay.innerHTML = "";
+  const dead = invalidBindings(state.panel);
   for (const b of state.bounds) {
     if (!b.visible) continue;
     const el = document.createElement("div");
     const picked = isSelected(b.id);
     el.className = "box" + (picked ? " sel" : "")
-                 + (picked && b.id !== state.selected ? " also" : "");
+                 + (picked && b.id !== state.selected ? " also" : "")
+                 + (dead.has(b.id) ? " dead" : "");
     el.style.left = `${b.x * zoom}px`;
     el.style.top = `${b.y * zoom}px`;
     el.style.width = `${Math.max(b.w, 4) * zoom}px`;
     el.style.height = `${Math.max(b.h, 4) * zoom}px`;
     el.dataset.id = b.id;
-    el.title = `${b.id} (${b.type})`;
+    el.title = dead.has(b.id)
+      ? `${b.id} (${b.type})\n${dead.get(b.id)}: shows 0 on the screen`
+      : `${b.id} (${b.type})`;
     // Handles only on the shown layer: resizing a group by a corner means
     // deciding whether that scales or stretches, and neither is implemented,
     // so offering the handle would promise something that does not happen.

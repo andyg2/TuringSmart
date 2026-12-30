@@ -220,11 +220,22 @@ def test_cost_report_matches_what_a_push_would_send():
             sent.append((len(rects), n))
             return n
 
+    from app.backend.api import render
+
+    # The readings the report draws: the stub, plus a value for each bound
+    # reading it lacks, such as a Core Temp temperature. With no live readings
+    # cached, so the answer does not depend on what another test left there.
+    render.clear_live_cache()
+
+    def drawn(phase):
+        return stub.fill_missing(stub.snapshot(phase, live_clock=False),
+                                 panel.layers, phase, {})
+
     comp = Compositor(panel, base_dir=root)
     st = FrameStreamer(Sink())
-    st.update(comp.frame(stub.snapshot(0, live_clock=False)))
+    st.update(comp.frame(drawn(0)))
     for i in range(1, 7):
-        st.update(comp.frame(stub.snapshot(i, live_clock=False)))
+        st.update(comp.frame(drawn(i)))
 
     reported = client.post("/api/cost", json={
         "panel": panel.model_dump(mode="json"), "phase": 0, "ticks": 6}).json()

@@ -237,3 +237,67 @@ def test_a_stub_value_is_still_offered_for_an_unavailable_reading():
     first = got["unavailable"][0]
     assert by_path[first]["value"] or by_path[first]["text"], \
         "an unavailable reading lost its preview value"
+
+
+# --------------------------------------- previewing a reading nothing supplies
+
+def _one_bar(bind):
+    return {"meta": {"name": "t"}, "canvas": {"size": '3.5"', "orientation": "portrait"},
+            "layers": [{"type": "bar", "id": "b", "at": {"x": 10, "y": 10},
+                        "size": {"w": 300, "h": 40}, "bind": bind,
+                        "min": 0, "max": 100}]}
+
+
+def test_the_canvas_moves_a_reading_nothing_supplies():
+    """The rates panel stayed at 0 under Play: the canvas draws through
+    /api/frame, which was still on the bare stub while the other previews had
+    been given values. A bar bound to a reading no source supplies has to
+    move between two phases."""
+    import base64
+
+    from app.backend.model.panel import Panel
+
+    render.clear_live_cache()
+    panel = Panel.model_validate(_one_bar("/nothing1/level")).model_dump(mode="json")
+    a = client.post("/api/frame", json={"panel": panel, "phase": 0.0}).json()
+    b = client.post("/api/frame", json={"panel": panel, "phase": 3.0}).json()
+    key = "png" if "png" in a else "image"
+    assert a[key] != b[key], "the bar did not move, so the preview has no value for it"
+
+
+def test_a_missing_reading_previews_within_its_layer_s_range():
+    from types import SimpleNamespace
+
+    from app.backend.sensors import stub
+
+    layers = [SimpleNamespace(bind="/fx1/USD", min=50.0, max=60.0)]
+    for phase in (0.0, 1.7, 9.3):
+        snap = stub.fill_missing(stub.snapshot(phase), layers, phase, {})
+        assert 50.0 <= snap.reading("/fx1/USD").value <= 60.0
+    assert len(snap.histories["/fx1/USD"]) > 10, "a graph would have nothing to draw"
+
+
+def test_a_connected_reading_previews_near_its_real_value():
+    """So a design is judged against real magnitudes: a rate of 0.0155 must
+    not preview as 50."""
+    from types import SimpleNamespace
+
+    from app.backend.sensors import stub
+
+    layers = [SimpleNamespace(bind="/fx1/USD", min=0.0, max=100.0)]
+    live = {"/fx1/USD": {"value": 0.0155, "text": None, "unit": " USD"}}
+    for phase in (0.0, 1.7, 9.3):
+        r = stub.fill_missing(stub.snapshot(phase), layers, phase, live).reading("/fx1/USD")
+        assert abs(r.value - 0.0155) <= 0.0155 * 0.05
+        assert r.unit == " USD"
+
+
+def test_a_word_reading_previews_as_its_word():
+    from types import SimpleNamespace
+
+    from app.backend.sensors import stub
+
+    live = {"/weather1/conditions": {"value": 3.0, "text": "overcast", "unit": ""}}
+    snap = stub.fill_missing(stub.snapshot(0.0), [SimpleNamespace(bind="/weather1/conditions")],
+                             0.0, live)
+    assert snap.reading("/weather1/conditions").text == "overcast"

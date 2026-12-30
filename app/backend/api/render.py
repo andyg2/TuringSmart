@@ -54,12 +54,26 @@ class RenderRequest(BaseModel):
     live_clock: bool = True
 
 
+def _preview(panel: Panel, phase: float, *, live_clock: bool = True):
+    """The readings a preview draws: the stub, plus every bound reading it lacks.
+
+    A reading from a source is drawn moving around the value the source last
+    returned, if it is connected, and within its layer's range if not, so a
+    panel built on sources previews with something in it. The live readings
+    are taken from the cache as they stand and never refreshed from here:
+    refreshing means asking every source, and doing that from inside Play
+    would stall a frame every half minute.
+    """
+    snap = stub.snapshot(phase, live_clock=live_clock)
+    return stub.fill_missing(snap, panel.layers, phase, _live_cache.get("live"))
+
+
 @router.post("/render", responses={200: {"content": {"image/png": {}}}})
 def render_panel(req: RenderRequest) -> Response:
     """Composite a panel and return it as a PNG."""
     try:
         comp = _compositor(req.panel)
-        snap = stub.snapshot(req.phase, live_clock=req.live_clock)
+        snap = _preview(req.panel, req.phase, live_clock=req.live_clock)
         t0 = time.perf_counter()
         img = comp.frame(snap)
         ms = (time.perf_counter() - t0) * 1000
@@ -110,7 +124,8 @@ def _live_readings() -> dict:
         snap = sensors.snapshot()
         _live_cache.update(
             at=time.monotonic(),
-            live={p: {"value": snap.reading(p).value, "text": snap.reading(p).text}
+            live={p: {"value": snap.reading(p).value, "text": snap.reading(p).text,
+                      "unit": snap.reading(p).unit}
                   for p in snap.paths()},
             unavailable=set(sensors.unavailable), error=None)
     except Exception as e:
@@ -239,13 +254,13 @@ def cost(req: CostRequest) -> dict:
     # Deliberately not the live clock: asked twice about the same panel this
     # must give the same answer, or the figure it reports cannot be compared
     # with anything, including itself a second later.
-    streamer.update(comp.frame(stub.snapshot(req.phase, live_clock=False)))
+    streamer.update(comp.frame(_preview(panel, req.phase, live_clock=False)))
     full_bytes, full_rects = sink.bytes, sink.rects
 
     ticks = []
     for i in range(1, req.ticks + 1):
         sink.rects = sink.bytes = 0
-        streamer.update(comp.frame(stub.snapshot(req.phase + i, live_clock=False)))
+        streamer.update(comp.frame(_preview(panel, req.phase + i, live_clock=False)))
         ticks.append((sink.rects, sink.bytes))
     composite_ms = (time.perf_counter() - t0) * 1000 / (req.ticks + 1)
 
@@ -259,7 +274,7 @@ def cost(req: CostRequest) -> dict:
         step = min(intervals)
         sink.rects = sink.bytes = 0
         streamer.update(comp.frame(
-            stub.snapshot(req.phase + req.ticks + step, live_clock=False)))
+            _preview(panel, req.phase + req.ticks + step, live_clock=False)))
         periodic = {"seconds": step, "bytes": sink.bytes, "rects": sink.rects}
 
     per_tick = sorted(b for _, b in ticks)
@@ -301,7 +316,14 @@ def preview_format(spec: str, path: str | None = None, phase: float = 0.0) -> di
     a mistake looks like a working panel showing the wrong thing. This lets the
     editor show the answer beside the field.
     """
+    from types import SimpleNamespace
+
     snap = stub.snapshot(phase)
+    if path:
+        # A source's reading, /fx1/USD, is not in the stub. Without this the
+        # field said "not bound" beside a layer that plainly is.
+        stub.fill_missing(snap, [SimpleNamespace(bind=path)], phase,
+                          _live_cache.get("live"))
     reading = snap.reading(path) if path else None
     if reading is None or path not in set(snap.paths()):
         return {"text": spec, "bound": False,
@@ -375,7 +397,7 @@ def example_thumb(name: str, phase: float = 3.0) -> Response:
     """A rendered preview, so the gallery shows the panel rather than its name."""
     path = _safe_example(name)
     panel = Panel.from_yaml(path.read_text(encoding="utf-8"))
-    img = Compositor(panel, base_dir=ROOT).frame(stub.snapshot(phase))
+    img = Compositor(panel, base_dir=ROOT).frame(_preview(panel, phase))
     buf = io.BytesIO()
     img.convert("RGB").save(buf, "WEBP", quality=82)
     return Response(buf.getvalue(), media_type="image/webp",

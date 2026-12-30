@@ -120,3 +120,66 @@ def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
 def animated() -> Snapshot:
     """Stub snapshot driven by the wall clock, for live preview."""
     return snapshot(phase=time.time() % 1000.0)
+
+
+def fill_missing(snap: Snapshot, layers, phase: float, live: dict | None = None) -> Snapshot:
+    """Give every bound reading the stub lacks something to show in a preview.
+
+    A reading from a source, /fx1/USD, has no stub value, so a panel built on
+    one previewed as blank text and empty charts: nothing to judge a design
+    by, and Play showed nothing moving. It now previews like everything else.
+
+    Where the source is connected, the preview moves gently around the value
+    it last returned, so the design is judged against real magnitudes. Where
+    nothing supplies it, the value moves within the range of a layer bound to
+    it - the bar's or graph's own min and max - or 0 to 100 if no layer gives
+    one.
+
+    This is the preview only. The runtime reads the real sources, so a reading
+    nothing supplies still shows 0 on the glass, and the editor marks such a
+    layer in red rather than letting the invented value pass for a real one.
+    """
+    live = live or {}
+    ranges: dict[str, tuple[float, float]] = {}
+    wanted: list[str] = []
+    for layer in layers or ():
+        path = getattr(layer, "bind", None)
+        if not path or path in snap.readings:
+            continue
+        if path not in wanted:
+            wanted.append(path)
+        lo, hi = getattr(layer, "min", None), getattr(layer, "max", None)
+        if lo is not None and hi is not None and hi > lo and path not in ranges:
+            ranges[path] = (float(lo), float(hi))
+
+    for path in wanted:
+        here = live.get(path)
+        if here and here.get("text"):
+            snap.readings[path] = Reading(value=float(here.get("value") or 0.0),
+                                          text=here["text"],
+                                          unit=here.get("unit") or "")
+            continue
+        if here is not None:
+            base = float(here.get("value") or 0.0)
+            # In proportion to the value and nothing else: a fixed floor made
+            # a rate of 0.0175 swing by more than half its size. A reading that
+            # really is 0 stays at 0 rather than going negative.
+            amp = abs(base) * 0.03
+            unit = here.get("unit") or ""
+        else:
+            lo, hi = ranges.get(path, (0.0, 100.0))
+            base = (lo + hi) / 2
+            amp = (hi - lo) * 0.3
+            unit = ""
+        # Not clamped at zero the way _wobble is: a reading can be negative.
+        seed = sum(ord(c) for c in path)
+
+        def at(t: float) -> float:
+            v = (math.sin(t * 0.9 + seed) * 0.6 + math.sin(t * 2.3 + seed * 0.7) * 0.3
+                 + math.sin(t * 5.1 + seed * 1.3) * 0.1)
+            return base + v * amp
+
+        snap.readings[path] = Reading(value=at(phase), unit=unit)
+        snap.histories[path] = [at(phase - (_HISTORY - 1 - i) * 0.25)
+                                for i in range(_HISTORY)]
+    return snap

@@ -436,6 +436,13 @@ subscribe((what) => {
   layers.render();
   props.render();
   if (what === "selection") canvas.refreshOverlay();
+  // A source was connected, changed or removed. The preview draws its
+  // readings, and the red marks say which layers have none, so both are
+  // stale until redrawn.
+  if (what === "sensors") {
+    canvas.refreshOverlay();
+    canvas.requestRender();
+  }
   if (what === "panel" || what === "all") {
     if (state.panel) {
       $("canvas-size").value = state.panel.canvas.size ?? "";

@@ -126,9 +126,12 @@ class ExchangeConnector:
 
         when = doc.get("date", "")
         sensors = [
-            Sensor(id=f"/fx/{code}", name=code, kind="Exchange rate",
-                   value=float(value), unit="", where=base,
-                   text=f"1 {base} = {value:g} {code}")
+            # A number, with the currency as its unit, and no text. It had the
+            # caption "1 GBP = 1.96 AUD" as its text, and a reading with text is
+            # formatted as text, so {value:.4g} could not apply and the panel
+            # printed the whole caption in a column made for a number.
+            Sensor(id=f"/fx/{code}", name=f"1 {base} in {code}", kind="Exchange rate",
+                   value=float(value), unit=f" {code}", where=base)
             for code, value in sorted(rates.items())
             if isinstance(value, (int, float))
         ]

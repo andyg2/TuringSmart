@@ -429,286 +429,32 @@ def test_exchange_rates_are_read(stand):
 
 
 def test_a_rate_says_what_it_means(stand):
-    """"1.2699" alone is ambiguous: it could be either direction."""
+    """"1.2699" alone is ambiguous: it could be either direction. The name says
+    which, and the unit says in what."""
     from app.backend.sensors.connectors.exchange import ExchangeConnector
 
     s = stand({"/latest": (200, FRANKFURTER)})
     usd = next(x for x in ExchangeConnector(base="GBP: USD", endpoint=s.url)
                .probe().sensors if x.id == "/fx/USD")
-    assert usd.text == "1 GBP = 1.2699 USD"
-
-
-def test_the_detail_says_the_rates_are_a_day_old(stand):
-    """Someone looking at a Sunday panel needs to know why it has not moved."""
-    from app.backend.sensors.connectors.exchange import ExchangeConnector
-
-    s = stand({"/latest": (200, FRANKFURTER)})
-    detail = ExchangeConnector(base="GBP: USD", endpoint=s.url).probe().detail
-    assert "once a day" in detail
-    assert "2026-12-30" in detail
-
-
-def test_rates_are_not_re_fetched_every_few_seconds(stand):
-    """A reference rate changes once a day. Asking a free public service for it
-    every refresh would be thousands of requests to be told the same number."""
-    from app.backend.sensors.connectors.exchange import ExchangeConnector
-
-    s = stand({"/latest": (200, FRANKFURTER)})
-    c = ExchangeConnector(base="GBP: USD, EUR, JPY", endpoint=s.url)
-    for _ in range(5):
-        assert c.probe().ok
-    assert len(s.seen) == 1, f"asked the service {len(s.seen)} times"
-
-
-def test_a_changed_currency_list_is_not_served_from_the_cache(stand):
-    """Caching must not mean a currency you just added never appears."""
-    from app.backend.sensors.connectors.exchange import ExchangeConnector
-
-    s = stand({"/latest": (200, FRANKFURTER)})
-    c = ExchangeConnector(base="GBP: USD", endpoint=s.url)
-    c.probe()
-    c.base = "GBP: USD, EUR, JPY, PHP"
-    c.probe()
-    assert len(s.seen) == 2
-
-
-def test_the_mapping_is_named_rather_than_guessed(stand):
-    """USD is the dollar and nothing else, so scoring words would only be a
-    slower way to the same answer."""
-    from app.backend.sensors.connectors.exchange import ExchangeConnector
-
-    c = ExchangeConnector(base="GBP: USD, EUR, PHP")
-    assert c.suggested() == {"fx.usd": "/fx/USD", "fx.eur": "/fx/EUR",
-                             "fx.php": "/fx/PHP", "fx.base": "/fx/base",
-                             "fx.date": "/fx/date"}
-
-
-@pytest.mark.parametrize("given, wanted", [
-    ("GBP: USD, EUR, JPY", ("GBP", ("USD", "EUR", "JPY"))),
-    ("gbp,usd,php", ("GBP", ("USD", "PHP"))),
-    ("GBP USD EUR", ("GBP", ("USD", "EUR"))),
-    ("  gbp : usd ", ("GBP", ("USD",))),
-])
-def test_currencies_are_read_however_they_were_typed(given, wanted):
-    from app.backend.sensors.connectors.exchange import ExchangeConnector
-
-    assert ExchangeConnector(base=given)._parse() == wanted
-
-
-def test_a_base_currency_is_not_listed_against_itself():
-    """1 GBP = 1 GBP is a row that tells nobody anything, and typing a bare
-    currency code used to produce one."""
-    from app.backend.sensors.connectors.exchange import ExchangeConnector
-
-    base, symbols = ExchangeConnector(base="GBP")._parse()
-    assert base == "GBP"
-    assert "GBP" not in symbols
-
-
-@pytest.mark.parametrize("bad", ["", "   ", "nonsense", "GB: USD", "12: USD"])
-def test_something_that_is_not_a_currency_code_is_refused(bad):
-    from app.backend.sensors.connectors.exchange import ExchangeConnector
-
-    c = ExchangeConnector(base=bad)
-    assert c._parse() is None
-    probe = c.probe()
-    assert not probe.ok
-    assert "currency" in probe.detail.lower()
-
-
-def test_an_unknown_currency_is_explained(stand):
-    s = stand({"/latest": (400, {"message": "not a valid currency"})})
-    from app.backend.sensors.connectors.exchange import ExchangeConnector
-
-    probe = ExchangeConnector(base="XXX: USD", endpoint=s.url).probe()
-    assert not probe.ok
-    assert "XXX" in probe.detail
-
-
-@OPEN_METEO
-def test_the_real_rates_service_answers_without_an_account():
-    """Reached for real, like the weather: a rates connector that has only ever
-    seen a saved response proves nothing about the service it depends on."""
-    from app.backend.sensors.connectors.exchange import ExchangeConnector
-
-    probe = ExchangeConnector(base="GBP: USD, EUR, JPY").probe()
-    if not probe.ok:
-        pytest.skip(f"rates service unreachable: {probe.detail}")
-    by_id = {x.id: x for x in probe.sensors}
-    # Wide bounds on purpose: this asserts the number is a plausible exchange
-    # rate, not what the rate happens to be today.
-    assert 0.5 < by_id["/fx/USD"].value < 3.0
-    assert by_id["/fx/base"].text == "GBP"
-    assert by_id["/fx/date"].text.count("-") == 2
-
-
-# ---------------------------------------------------------------- open-meteo
-
-OPEN_METEO = pytest.mark.skipif(
-    __import__("os").environ.get("NO_NETWORK") == "1",
-    reason="needs the internet; set NO_NETWORK=1 to skip")
-
-
-@pytest.fixture(scope="module")
-def london():
-    """A real call to Open-Meteo, for a place that is not the user's own.
-
-    Reached for real because a weather connector that has only ever been shown
-    a saved response proves nothing about the service it depends on. London
-    rather than here, because there is no reason for a test to tell a third
-    party where this machine is.
-    """
-    from app.backend.sensors.connectors.openmeteo import OpenMeteoConnector
-
-    probe = OpenMeteoConnector(base="51.5072, -0.1276").probe()
-    if not probe.ok:
-        pytest.skip(f"Open-Meteo unreachable: {probe.detail}")
-    return probe
-
-
-@OPEN_METEO
-def test_open_meteo_answers_without_an_account(london):
-    """The reason this service was chosen over the ones wanting a key."""
-    assert london.ok
-    assert len(london.sensors) >= 6
-
-
-@OPEN_METEO
-@OPEN_METEO
-@OPEN_METEO
-def test_conditions_come_back_as_words(london):
-    """weather_code is a number. A panel showing "61" instead of "light rain"
-    is the whole reason Sensor carries text."""
-    conditions = next(s for s in london.sensors if s.id == "/weather/conditions")
-    assert conditions.text
-    assert not conditions.text.isdigit()
-
-
-@OPEN_METEO
-def test_the_readings_are_plausible(london):
-    by_id = {s.id: s for s in london.sensors}
-    assert -60 < by_id["/weather/temperature_2m"].value < 60
-    assert 0 <= by_id["/weather/relative_humidity_2m"].value <= 100
-    assert by_id["/weather/temperature_2m"].unit == " C"
-
-
-@pytest.mark.parametrize("given, wanted", [
-    ("51.5, -0.13", (51.5, -0.13)),
-    ("51.5,-0.13", (51.5, -0.13)),
-    ("51.5 -0.13", (51.5, -0.13)),
-    ("51.5/-0.13", (51.5, -0.13)),
-    ("  51.5 , -0.13  ", (51.5, -0.13)),
-])
-def test_coordinates_are_accepted_however_they_were_pasted(given, wanted):
-    from app.backend.sensors.connectors.openmeteo import OpenMeteoConnector
-
-    assert OpenMeteoConnector(base=given)._coords() == wanted
-
-
-@pytest.mark.parametrize("bad", ["", "nonsense", "51.5", "200, 0", "0, 999", "a, b"])
-def test_coordinates_that_cannot_be_right_are_refused(bad):
-    """Out of range reaches the service and comes back as an error from a
-    stranger, which is a worse way to learn you typed it wrong."""
-    from app.backend.sensors.connectors.openmeteo import OpenMeteoConnector
-
-    c = OpenMeteoConnector(base=bad)
-    assert c._coords() is None
-    probe = c.probe()
-    assert not probe.ok
-    assert "latitude" in probe.detail.lower()
-
-
-# ---------------------------------------------------------------------- mqtt
-
-def test_a_bare_number_payload_is_one_reading():
-    from app.backend.sensors.connectors.mqtt import _readings
-
-    assert list(_readings("home/tank/level", "72.4")) == [
-        ("home/tank/level", 72.4, "", "")]
-
-
-def test_a_json_payload_becomes_one_reading_per_field():
-    """ESPHome and Tasmota publish an object per device, so without this a
-    panel could bind to the device but not to the quantity."""
-    from app.backend.sensors.connectors.mqtt import _readings
-
-    out = dict((t, v) for t, v, _, _ in _readings(
-        "tele/plug/SENSOR", '{"ENERGY":{"Power":41,"Voltage":239}}'))
-    assert out == {"tele/plug/SENSOR/ENERGY/Power": 41.0,
-                   "tele/plug/SENSOR/ENERGY/Voltage": 239.0}
-
-
-def test_a_word_payload_is_kept_as_a_word():
-    """"ON", "closed", a mode name: not numbers, but a panel may show them."""
-    from app.backend.sensors.connectors.mqtt import _readings
-
-    topic, value, _, text = next(iter(_readings("switch/state", "ON")))
-    assert text == "ON"
-    assert value == 0.0
-
-
-def test_a_boolean_is_not_read_as_a_number():
-    """In Python True is 1. A door reading 1 looks like a measurement."""
-    from app.backend.sensors.connectors.mqtt import _readings
-
-    out = list(_readings("door", '{"open": true, "battery": 94}'))
-    assert [t for t, *_ in out] == ["door/battery"]
-
-
-@pytest.mark.parametrize("topic, kind", [
-    ("home/garden/water_level", "Level"),
-    ("weather/outside/temperature", "Temperature"),
-    ("sensors/rain_gauge/rain", "Rain"),
-    ("plug/power", "Power"),
-    ("something/else", "Reading"),
-])
-def test_the_topic_is_the_only_hint_mqtt_gives(topic, kind):
-    """MQTT carries a topic and some bytes. There is no unit and no type, so
-    the words people put in topics are all there is to go on."""
-    from app.backend.sensors.connectors.mqtt import _kind_of
-
-    assert _kind_of(topic) == kind
-
-
-@pytest.mark.parametrize("given, wanted", [
-    ("localhost:1883", ("localhost", 1883)),
-    ("mqtt://broker.lan:8883", ("broker.lan", 8883)),
-    ("broker.lan", ("broker.lan", 1883)),
-    ("tcp://broker.lan:1883/", ("broker.lan", 1883)),
-])
-def test_a_broker_address_is_read_however_it_was_written(given, wanted):
-    from app.backend.sensors.connectors.mqtt import MqttConnector
-
-    assert MqttConnector(base=given)._address() == wanted
-
-
-# ------------------------------------------------------------ exchange rates
-
-FRANKFURTER = {"amount": 1.0, "base": "GBP", "date": "2026-12-30",
-               "rates": {"EUR": 1.1984, "JPY": 206.39, "USD": 1.2699}}
-
-
-def test_exchange_rates_are_read(stand):
-    from app.backend.sensors.connectors.exchange import ExchangeConnector
-
-    s = stand({"/latest": (200, FRANKFURTER)})
-    probe = ExchangeConnector(base="GBP: USD, EUR, JPY",
-                              endpoint=s.url).probe()
-    assert probe.ok, probe.detail
-    by_id = {x.id: x for x in probe.sensors}
-    assert by_id["/fx/USD"].value == 1.2699
-    assert by_id["/fx/base"].text == "GBP"
-    assert by_id["/fx/date"].text == "2026-12-30"
-
-
-def test_a_rate_says_what_it_means(stand):
-    """"1.2699" alone is ambiguous: it could be either direction."""
+    assert usd.name == "1 GBP in USD"
+    assert usd.unit == " USD"
+    assert usd.value == 1.2699
+
+
+def test_a_rate_is_a_number_a_panel_can_format(stand):
+    """A rate carried its caption as text, and a reading with text is formatted
+    as text, so {value:.4g} could not apply and the panel printed the whole
+    caption in a column made for a number."""
+    from app.backend.sensors.base import Reading
     from app.backend.sensors.connectors.exchange import ExchangeConnector
 
     s = stand({"/latest": (200, FRANKFURTER)})
     usd = next(x for x in ExchangeConnector(base="GBP: USD", endpoint=s.url)
                .probe().sensors if x.id == "/fx/USD")
-    assert usd.text == "1 GBP = 1.2699 USD"
+    assert not usd.text
+    # As the runtime builds it: an empty text is no text.
+    shown = Reading(value=usd.value, unit=usd.unit, text=usd.text or None)
+    assert shown.formatted("{value:.4g}") == "1.27"
 
 
 def test_the_detail_says_the_rates_are_a_day_old(stand):

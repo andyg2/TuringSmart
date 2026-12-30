@@ -156,7 +156,10 @@
 
   <div id="settings-missing" class="note"></div>
 
-  <h3>Connected sources</h3>
+  <div class="section-head">
+    <h3>Connected sources</h3>
+    <button id="settings-clear" type="button" class="danger">Remove all sources</button>
+  </div>
   <!-- One section per source, each holding everything that source needs: its
        own settings and its own list of readings. Nothing is shared between
        them. A single form taking turns meant a leftover address from the last
@@ -171,7 +174,6 @@
 
   <menu>
     <button id="settings-close">Close</button>
-    <button id="settings-clear">Remove all sources</button>
   </menu>
 </dialog>
 

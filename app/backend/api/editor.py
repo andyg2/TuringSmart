@@ -49,7 +49,13 @@ def frame(req: FrameRequest) -> dict:
     """
     try:
         comp = _compositor(req.panel)
-        snap = stub.snapshot(req.phase, live_clock=req.live_clock)
+        # The same readings every other preview draws: the stub, plus a value
+        # for each bound reading it lacks. This is the route the canvas uses,
+        # and it was the one left on the bare stub, so the rates panel stayed
+        # at 0 in the editor while the gallery thumbnail moved.
+        from .render import _preview
+
+        snap = _preview(req.panel, req.phase, live_clock=req.live_clock)
         t0 = time.perf_counter()
         img = comp.frame(snap)
         ms = (time.perf_counter() - t0) * 1000
@@ -203,8 +209,10 @@ def _acquire(size: tuple[int, int], brightness: int, dither: bool = True):
 def push(req: PushRequest) -> dict:
     """Send the panel to the screen, transmitting only what changed."""
     from ..device.rev_a import DeviceNotFound
+    from .render import _preview
+
     comp = _compositor(req.panel)
-    img = comp.frame(stub.snapshot(req.phase))
+    img = comp.frame(_preview(req.panel, req.phase))
     size = (comp.width, comp.height)
     with _dev_lock:
         try:
