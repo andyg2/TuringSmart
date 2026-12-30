@@ -64,8 +64,15 @@ The app's own flags, if you want to override the behaviour:
 ### Customize
 <img width="1560" height="838" alt="image" src="https://github.com/user-attachments/assets/a93843f0-c4b6-4749-b496-138decd08179" />
 
+
 ### Build Executable
-<img width="1560" height="838" alt="image" src="https://github.com/user-attachments/assets/f5cdc6ea-8470-4225-afe7-47635934100a" />
+
+<img width="1920" height="907" alt="image" src="https://github.com/user-attachments/assets/a83ee575-5117-49e0-97e0-db5992082903" />
+
+
+### Run
+
+https://github.com/user-attachments/assets/29281fd7-55e0-4e43-b248-d6ae06770725
 
 
 
