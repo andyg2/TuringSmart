@@ -108,28 +108,58 @@ async function renderRecommendations(onUse) {
 }
 
 
+// The last probe's guesses, kept so the list can be narrowed as ticks change.
+let suggestions = null;
+
+/** Which of the ticked readings fill a standard slot.
+ *
+ *  This is not the same question as which readings to collect, and that is why
+ *  it survives alongside the tick list. Ticking gives a reading a name of its
+ *  own, custom.weather_temperature_2m. A panel does not bind to that: every
+ *  example here binds weather.temperature, and a panel built against Core Temp
+ *  binds cpu.temperature and then works on a machine running HWiNFO instead.
+ *  Standard names are what makes a panel portable, and what makes the question
+ *  "which of these four temperatures is the processor" worth asking at all.
+ *
+ *  Only ticked readings are offered. Untick the temperature and keep only the
+ *  wind, and a guess at weather.temperature is a guess at a reading that is no
+ *  longer being collected.
+ */
 function renderMapping(suggested) {
+  if (suggested !== undefined) suggestions = suggested;
   const box = $("conn-mapping");
   box.innerHTML = "";
-  if (!suggested || !Object.keys(suggested).length) {
-    box.innerHTML = `<p class="hint">No readings this project uses were recognised ` +
-      `among those sensors. You can still save the connector, but nothing will ` +
-      `be filled from it.</p>`;
+  if (!suggestions) return;
+
+  const live = {};
+  for (const [path, pick] of Object.entries(suggestions)) {
+    const options = [pick, ...(pick.alternatives || [])]
+      .filter((o) => !found.length || picked.has(o.sensor_id));
+    if (options.length) live[path] = { ...pick, options };
+    else delete chosen[path];
+  }
+
+  if (!Object.keys(live).length) {
+    box.innerHTML = `<p class="hint">None of the readings you are collecting ` +
+      `fill a reading this project already knows by name, so they will be ` +
+      `bound by their own names.</p>`;
     return;
   }
 
   const h = document.createElement("h3");
-  h.textContent = "What to take from it";
+  h.textContent = "Also fill these standard readings";
   box.appendChild(h);
 
   const note = document.createElement("p");
   note.className = "hint";
   note.textContent =
-    "These are guesses. Check each one: a machine usually reports several " +
-    "temperatures, and the wrong one looks perfectly believable on a panel.";
+    "Panels bind to these names, so a panel using one works on any machine "
+    + "with a source that fills it. The choices are guesses: check each, "
+    + "because a machine usually reports several temperatures and the wrong "
+    + "one looks perfectly believable on a panel.";
   box.appendChild(note);
 
-  for (const [path, pick] of Object.entries(suggested)) {
+  for (const [path, pick] of Object.entries(live)) {
     const row = document.createElement("div");
     row.className = "field";
 
@@ -138,11 +168,7 @@ function renderMapping(suggested) {
     row.appendChild(label);
 
     const sel = document.createElement("select");
-    const options = [
-      { sensor_id: pick.sensor_id, name: pick.name, where: pick.where,
-        value: pick.value, unit: pick.unit },
-      ...pick.alternatives,
-    ];
+    const options = pick.options;
     for (const o of options) {
       const opt = document.createElement("option");
       opt.value = o.sensor_id;
@@ -155,8 +181,12 @@ function renderMapping(suggested) {
     none.textContent = "(do not take this reading from the monitor)";
     sel.appendChild(none);
 
-    sel.value = pick.sensor_id;
-    chosen[path] = { sensor_id: pick.sensor_id, unit: pick.unit };
+    // Keep an earlier choice where it is still on offer, so narrowing the
+    // ticks does not silently undo a correction already made here.
+    const kept = chosen[path] && options.some(
+      (o) => o.sensor_id === chosen[path].sensor_id);
+    sel.value = kept ? chosen[path].sensor_id : options[0].sensor_id;
+    chosen[path] = { sensor_id: sel.value, unit: pick.unit };
     sel.addEventListener("change", () => {
       if (!sel.value) delete chosen[path];
       else {
@@ -454,6 +484,8 @@ function renderFound(filter = "") {
     box.addEventListener("change", () => {
       if (box.checked) picked.add(f.source); else picked.delete(f.source);
       note.textContent = summary();
+      // A reading that is no longer collected cannot fill a standard slot.
+      renderMapping();
       setDirty(true);
     });
 
@@ -571,15 +603,18 @@ async function save(toast) {
   // known path wins where both name the same reading: cpu.temperature is what
   // a panel binds to, and a second name for the same number would be a second
   // way to say the same thing.
+  // A reading filling a standard slot is saved under that name only. Saving
+  // it under both would read the same number twice, offer two bindings that
+  // can never disagree, and make the panel's choice of name arbitrary.
+  const standard = new Set(
+    Object.values(chosen).map((c) => (c && c.sensor_id) || c));
   const fromList = {};
   for (const f of found) {
-    if (picked.has(f.source)) fromList[f.path] = f.source;
+    if (picked.has(f.source) && !standard.has(f.source)) {
+      fromList[f.path] = f.source;
+    }
   }
   const mapping = { ...fromList, ...chosen };
-  for (const [path, source] of Object.entries(chosen)) {
-    const dup = found.find((f) => f.source === source && f.path !== path);
-    if (dup) delete mapping[dup.path];
-  }
   const entry = { ...connectorEntry(), enabled: true, mapping };
   // Replacing rather than appending when editing, or pressing Save twice
   // would quietly leave two copies of the same source both being read.
@@ -722,6 +757,7 @@ export function initSettings(toast) {
       if (on) picked.add(f.source); else picked.delete(f.source);
     }
     renderFound($("conn-found-filter").value);
+    renderMapping();
     setDirty(true);
   };
   $("conn-found-all").addEventListener("click", tickFound(true));
