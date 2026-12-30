@@ -160,16 +160,39 @@
 
   <h3>Hardware monitor</h3>
   <div class="field">
+    <div id="conn-list" class="conn-list empty-list">No sources connected yet.</div>
     <label for="conn-kind">How to read it</label>
     <select id="conn-kind"></select>
     <p class="hint" id="conn-hint"></p>
   </div>
   <div class="field" id="conn-url-field">
-    <label for="conn-url">Address</label>
-    <div class="row">
-      <input id="conn-url" type="text" spellcheck="false" autocomplete="off">
-      <button id="conn-test">Test</button>
-    </div>
+    <label for="conn-url" id="conn-url-label">Address</label>
+    <input id="conn-url" type="text" spellcheck="false" autocomplete="off">
+  </div>
+  <div class="field hidden" id="conn-token-field">
+    <label for="conn-token">Access token</label>
+    <input id="conn-token" type="password" spellcheck="false" autocomplete="off">
+    <p class="hint">Home Assistant: your profile, Security, Create token. Stored
+      on this machine only, and sent to that address and nowhere else.</p>
+  </div>
+  <div class="field hidden" id="conn-query-field">
+    <label for="conn-query">Query</label>
+    <input id="conn-query" type="text" spellcheck="false" autocomplete="off">
+    <p class="hint">A PromQL query returning one value per series. Leave it
+      blank for the node_exporter readings a panel usually wants.</p>
+  </div>
+  <div class="field hidden" id="conn-topic-field">
+    <label for="conn-topic">Topic</label>
+    <input id="conn-topic" type="text" spellcheck="false" autocomplete="off"
+           placeholder="#">
+    <p class="hint">Which topics to subscribe to. # is everything. Only topics
+      something has published to since connecting can be seen.</p>
+  </div>
+  <div class="field" id="conn-result-field">
+    <!-- Outside the address box on purpose: Core Temp and HWiNFO have no
+         address, and the button went with the box when it was hidden, so
+         there was no way to try them. -->
+    <button id="conn-test">Test</button>
     <p class="hint" id="conn-result"></p>
   </div>
 
@@ -180,7 +203,7 @@
   <menu>
     <button id="settings-close">Close</button>
     <button id="settings-clear">Remove connector</button>
-    <button id="settings-save" class="primary" disabled>Save</button>
+    <button id="conn-save" class="primary" disabled>Add this source</button>
   </menu>
 </dialog>
 

@@ -142,7 +142,10 @@ class LiveSensors:
             from ..settings import load as load_settings
             from .connectors import build as build_connector
 
-            found: dict[str, tuple[float, str]] = {}
+            # value, unit, text. Text matters for readings that are a word -
+            # a weather description, a battery state - which a panel shows
+            # instead of the number standing behind them.
+            found: dict[str, tuple[float, str, str]] = {}
             errors = []
             for entry in load_settings().get("connectors") or []:
                 if not entry.get("enabled", True):
@@ -165,7 +168,7 @@ class LiveSensors:
                     if sensor is not None:
                         unit = (chosen.get("unit") if isinstance(chosen, dict) else "") \
                             or sensor.unit
-                        found[path] = (sensor.value, unit)
+                        found[path] = (sensor.value, unit, sensor.text)
             self._extra = found
             self._extra_error = "; ".join(errors) if errors and not found else None
         except Exception as e:
@@ -272,8 +275,8 @@ class LiveSensors:
         # being reported as unavailable, which is what makes the editor's
         # warning disappear once a monitor is wired up.
         self._refresh_extra()
-        for path, (value, unit) in self._extra.items():
-            snap.readings[path] = Reading(value=value, unit=unit)
+        for path, (value, unit, text) in self._extra.items():
+            snap.readings[path] = Reading(value=value, unit=unit, text=text or None)
             self._push(path, value)
             snap.histories[path] = list(self._hist[path])
             unavailable.discard(path)

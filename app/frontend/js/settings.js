@@ -19,7 +19,7 @@ let dirty = false;
 
 function setDirty(on) {
   dirty = on;
-  $("settings-save").disabled = !on;
+  $("conn-save").disabled = !on;
 }
 
 /** Readings this machine cannot supply, so the page opens on the real problem. */
@@ -192,10 +192,41 @@ async function useKind(kind) {
 }
 
 
-/** Hide the address box for connectors that have nothing to address. */
+/** Show only the boxes this connector has any use for.
+ *
+ *  A connector that reads shared memory has nothing to address; one that reads
+ *  the weather wants coordinates rather than a URL; Home Assistant wants a
+ *  token and Prometheus a query. Showing all of them at once would make every
+ *  connector look harder to set up than it is.
+ */
 function showUrlField() {
-  const info = KINDS[$("conn-kind").value] || {};
+  const kind = $("conn-kind").value;
+  const info = KINDS[kind] || {};
   $("conn-url-field").style.display = info.needs ? "" : "none";
+  $("conn-url-label").textContent =
+    info.needs === "coords" ? "Latitude, longitude"
+    : info.needs === "namespace" ? "Namespace"
+    : "Address";
+  $("conn-url").placeholder =
+    info.needs === "coords" ? "51.5, -0.13" : (info.default_url || "");
+  $("conn-token-field").className = `field${info.token ? "" : " hidden"}`;
+  $("conn-query-field").className = `field${info.query ? "" : " hidden"}`;
+  $("conn-topic-field").className = `field${info.topic ? "" : " hidden"}`;
+}
+
+/** Everything the current connector needs, as the API wants it. */
+function connectorEntry() {
+  const kind = $("conn-kind").value;
+  const info = KINDS[kind] || {};
+  // A connector with nothing to address does not get an address. Keeping one
+  // meant a Core Temp saved after a weather source carried the coordinates
+  // left in the box, which made it look like a different source from the Core
+  // Temp already in the list, so both were saved and both were read.
+  const entry = { kind, url: info.needs ? $("conn-url").value.trim() : "" };
+  if (info.token) entry.token = $("conn-token").value;
+  if (info.query) entry.query = $("conn-query").value.trim();
+  if (info.topic) entry.topic = $("conn-topic").value.trim() || "#";
+  return entry;
 }
 
 
@@ -204,7 +235,7 @@ async function test() {
   result.className = "hint";
   result.textContent = "Testing...";
   try {
-    const r = await api.testConnector($("conn-kind").value, $("conn-url").value.trim());
+    const r = await api.testConnector(connectorEntry());
     probed = r.ok ? r : null;
     result.className = r.ok ? "hint ok" : "hint warn";
     result.textContent = r.detail;
@@ -220,22 +251,144 @@ async function test() {
   }
 }
 
-async function save(toast) {
-  const body = {
-    monitor_path: "",
-    connectors: Object.keys(chosen).length || probed
-      ? [{ kind: $("conn-kind").value, url: $("conn-url").value.trim(),
-           enabled: true, mapping: chosen }]
-      : [],
-  };
+/** Connectors already saved, which the form edits one of at a time.
+ *
+ *  Several at once is the normal case rather than an advanced one: a hardware
+ *  monitor reads the processor, a weather service reads outside, and a Home
+ *  Assistant reads the tank in the garden. No one source has all three, so a
+ *  page that kept only the last one saved would make most of these useless.
+ */
+let saved = [];
+let editing = -1;          // index into `saved`, or -1 for a new one
+
+function describe(entry) {
+  const info = KINDS[entry.kind] || {};
+  const fills = Object.keys(entry.mapping || {});
+  const where = entry.url ? ` - ${entry.url}` : "";
+  return { label: (info.label || entry.kind) + where, fills };
+}
+
+/** The list of saved connectors, above the form that edits one. */
+function renderSaved(toast) {
+  const host = $("conn-list");
+  host.textContent = "";
+  if (!saved.length) {
+    host.className = "conn-list empty-list";
+    host.textContent = "No sources connected yet.";
+    return;
+  }
+  host.className = "conn-list";
+  saved.forEach((entry, i) => {
+    const { label, fills } = describe(entry);
+    const row = document.createElement("div");
+    row.className = "conn-row" + (i === editing ? " editing" : "")
+                  + (entry.enabled === false ? " off" : "");
+
+    const on = document.createElement("input");
+    on.type = "checkbox";
+    on.checked = entry.enabled !== false;
+    on.title = "Use this source";
+    on.addEventListener("change", async () => {
+      saved[i].enabled = on.checked;
+      await persist(toast);
+    });
+
+    const text = document.createElement("div");
+    text.className = "conn-row-text";
+    const strong = document.createElement("strong");
+    strong.textContent = label;
+    const small = document.createElement("span");
+    small.textContent = fills.length
+      ? `supplies ${fills.join(", ")}`
+      : "supplies nothing yet";
+    text.appendChild(strong);
+    text.appendChild(small);
+
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.addEventListener("click", () => loadIntoForm(i));
+
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "Remove";
+    remove.addEventListener("click", async () => {
+      saved.splice(i, 1);
+      if (editing === i) { editing = -1; clearForm(); }
+      else if (editing > i) editing -= 1;
+      await persist(toast);
+    });
+
+    row.appendChild(on);
+    row.appendChild(text);
+    row.appendChild(edit);
+    row.appendChild(remove);
+    host.appendChild(row);
+  });
+}
+
+function loadIntoForm(i) {
+  const entry = saved[i];
+  editing = i;
+  $("conn-kind").value = entry.kind;
+  $("conn-url").value = entry.url || "";
+  $("conn-token").value = entry.token || "";
+  $("conn-query").value = entry.query || "";
+  $("conn-topic").value = entry.topic || "";
+  $("conn-hint").textContent = KINDS[entry.kind]?.hint || "";
+  chosen = { ...(entry.mapping || {}) };
+  showUrlField();
+  renderMapping(null);
+  $("conn-save").textContent = "Save changes";
+}
+
+function clearForm() {
+  editing = -1;
+  chosen = {};
+  probed = null;
+  $("conn-result").textContent = "";
+  renderMapping(null);
+  $("conn-save").textContent = "Add this source";
+}
+
+async function persist(toast) {
   try {
-    await api.putSettings(body);
+    await api.putSettings({ monitor_path: "", connectors: saved });
     setDirty(false);
-    toast("settings saved", "ok");
     await showMissing();
+    renderSaved(toast);
   } catch (e) {
     toast(e.message, "err");
   }
+}
+
+async function save(toast) {
+  if (!Object.keys(chosen).length && !probed) {
+    toast("test the source first, then pick what it supplies", "err");
+    return;
+  }
+  const entry = { ...connectorEntry(), enabled: true, mapping: chosen };
+  // Replacing rather than appending when editing, or pressing Save twice
+  // would quietly leave two copies of the same source both being read.
+  //
+  // The same check catches adding a source that is already in the list: two
+  // Core Temps read the same shared memory and fill the same paths, so the
+  // second silently decides what the panel shows and the list stops being a
+  // description of where the readings come from.
+  const same = saved.findIndex((c, i) => i !== editing
+    && c.kind === entry.kind && (c.url || "") === (entry.url || ""));
+  if (editing >= 0) {
+    saved[editing] = { ...saved[editing], ...entry };
+    if (same >= 0) saved.splice(same, 1);
+  } else if (same >= 0) {
+    saved[same] = { ...saved[same], ...entry };
+    toast("that source was already connected, so it was updated", "ok");
+  } else {
+    saved.push(entry);
+  }
+  editing = -1;
+  await persist(toast);
+  clearForm();
+  toast("settings saved", "ok");
 }
 
 export function initSettings(toast) {
@@ -254,16 +407,21 @@ export function initSettings(toast) {
       kindSel.appendChild(o);
     }
 
-    const existing = (s.connectors || [])[0];
-    kindSel.value = existing?.kind || "lhm-web";
-    $("conn-url").value = existing?.url || KINDS[kindSel.value]?.default_url || "";
+    saved = (s.connectors || []).map((c) => ({ ...c }));
+    editing = -1;
+    kindSel.value = KINDS.coretemp ? "coretemp" : Object.keys(KINDS)[0];
+    $("conn-url").value = KINDS[kindSel.value]?.default_url || "";
+    $("conn-token").value = "";
+    $("conn-query").value = "";
+    $("conn-topic").value = "";
     $("conn-hint").textContent = KINDS[kindSel.value]?.hint || "";
     showUrlField();
-    $("conn-result").textContent = existing
-      ? "Saved. Press Test to check it is still reachable."
-      : "";
-    chosen = existing?.mapping || {};
+    $("conn-result").textContent = "";
+    chosen = {};
+    probed = null;
     $("conn-mapping").innerHTML = "";
+    $("conn-save").textContent = "Add this source";
+    renderSaved(toast);
     setDirty(false);
 
     showMissing();
@@ -282,7 +440,9 @@ export function initSettings(toast) {
   $("conn-kind").addEventListener("change", () => {
     const info = KINDS[$("conn-kind").value] || {};
     $("conn-hint").textContent = info.hint || "";
-    if (info.default_url) $("conn-url").value = info.default_url;
+    // Always, not just when there is a default: a leftover address from the
+    // previous kind is never right for this one.
+    $("conn-url").value = info.default_url || "";
     showUrlField();
     $("conn-result").textContent = "";
     $("conn-mapping").innerHTML = "";
@@ -293,7 +453,7 @@ export function initSettings(toast) {
   $("conn-url").addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") { ev.preventDefault(); test(); }
   });
-  $("settings-save").addEventListener("click", () => save(toast));
+  $("conn-save").addEventListener("click", () => save(toast));
   $("settings-clear").addEventListener("click", async () => {
     chosen = {}; probed = null;
     await api.putSettings({ connectors: [], monitor_path: "" });

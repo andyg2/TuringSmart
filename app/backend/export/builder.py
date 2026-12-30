@@ -118,6 +118,52 @@ class BuildResult:
     external: list[str] = field(default_factory=list)
 
 
+def _enabled_kinds() -> list[str]:
+    """The connector kinds this build will actually use."""
+    from .. import settings as store
+
+    return [c.get("kind") for c in (store.load().get("connectors") or [])
+            if c.get("enabled", True) and c.get("kind")]
+
+
+def _connector_imports() -> list[str]:
+    """Hidden imports for the connectors this build uses, and nothing else.
+
+    A connector's dependency is only bundled when a saved connector needs it.
+    Carrying an MQTT client in an exe that reads a temperature over HTTP makes
+    the build bigger, slower to start and more interesting to antivirus, for a
+    package that is never imported.
+
+    PyInstaller cannot work this out for itself: a connector is chosen from a
+    settings file at runtime, so nothing in the source imports it directly.
+    """
+    from ..sensors import connectors as C
+
+    args: list[str] = []
+    for module in C.requirements_for(_enabled_kinds()):
+        args += ["--hidden-import", module]
+        # paho.mqtt.client is reached by attribute from the package, which a
+        # static scan does not follow.
+        if module == "paho.mqtt":
+            args += ["--hidden-import", "paho.mqtt.client"]
+    return args
+
+
+def unused_connector_modules() -> list[str]:
+    """Dependencies of connectors this build does not use.
+
+    Named so they can be excluded outright rather than merely left unimported:
+    PyInstaller will pull a package in if anything at all reaches it, and a
+    stray import somewhere should not silently re-add what was deliberately
+    left out.
+    """
+    from ..sensors import connectors as C
+
+    used = set(C.requirements_for(_enabled_kinds()))
+    everything = set(C.requirements_for(C.KINDS))
+    return sorted(everything - used)
+
+
 def _stage_settings(target: Path) -> None:
     """Copy the current connector settings in beside the panel.
 
@@ -193,6 +239,7 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
             # Without this the exe builds happily and dies on first run.
             "--hidden-import", "numpy",
             "--hidden-import", "pystray._win32",
+            *_connector_imports(),
             "--add-data", f"{panel_dir}{sep}panel",
             "--add-data", f"{staging / 'assets'}{sep}assets",
             # The connector settings travel with the build, so a panel reading
@@ -200,6 +247,8 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
             # exe would quietly fall back to zero, which is exactly the failure
             # the settings page exists to prevent.
             "--add-data", f"{staging / 'settings.json'}{sep}.",
+            *[a for m in unused_connector_modules()
+              for a in ("--exclude-module", m)],
             "--exclude-module", "tkinter",
             "--exclude-module", "unittest",
             "--exclude-module", "pytest",

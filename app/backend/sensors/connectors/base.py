@@ -28,6 +28,10 @@ class Sensor:
     value: float
     unit: str = ""
     where: str = ""      # the hardware it belongs to, for telling two apart
+    # Some readings are a word, not a number: a weather description, a battery
+    # state, a fan mode. `value` still carries whatever number stands behind it
+    # so a gauge bound to one is not an error, but `text` is what a panel shows.
+    text: str = ""
 
 
 @dataclass

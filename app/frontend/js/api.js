@@ -38,8 +38,8 @@ export const api = {
   putSettings: (body) =>
     req("/api/settings", { method: "PUT", headers: JSON_HEADERS,
                            body: JSON.stringify(body) }),
-  testConnector: (kind, url) =>
-    post("/api/settings/test", { kind, url, suggest: true }),
+  testConnector: (entry) =>
+    post("/api/settings/test", { ...entry, suggest: true }),
   findMonitor: () => req("/api/settings/monitor"),
   recommend: () => req("/api/settings/recommend"),
   push: (panel, phase, brightness = 50, forceFull = false) =>

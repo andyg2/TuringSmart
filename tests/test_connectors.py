@@ -384,7 +384,9 @@ def test_recommendations_put_working_connectors_first():
     from app.backend.sensors.connectors import recommend
 
     options = recommend()
-    assert {o["kind"] for o in options} == {"coretemp", "hwinfo", "lhm-web", "lhm-wmi"}
+    from app.backend.sensors.connectors import AUTO_KINDS, runs_here
+
+    assert {o["kind"] for o in options} == {k for k in AUTO_KINDS if runs_here(k)}
     oks = [o["ok"] for o in options]
     assert oks == sorted(oks, reverse=True), "a working connector was listed below a dead one"
 

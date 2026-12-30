@@ -13,8 +13,10 @@ import re
 from .base import Sensor
 
 # Paths this project knows how to fill from a connector, with what to look for.
-# `want` words score a sensor up, `avoid` words rule it out. Order matters only
-# in that the first listed hardware hint is preferred.
+# `want` words score a sensor up, `avoid` words rule it out, and `hardware`
+# names the component this reading should belong to. Hardware is a bonus rather
+# than a requirement, because a reading from another machine is labelled with
+# that machine's hostname, not with a chip name.
 TARGETS: dict[str, dict] = {
     "cpu.temperature": {
         "kind": "Temperature",
@@ -67,6 +69,50 @@ TARGETS: dict[str, dict] = {
         "avoid": ("gpu", "soc", "cores"),
         "unit": " W",
     },
+    # The weather readings have no local source at all: without a connector
+    # they are invented by the stub, so a panel bound to them shows a plausible
+    # number that means nothing. "outdoor" and "outside" are here because a
+    # Home Assistant will have a sensor named that way long before it has one
+    # named "weather".
+    "weather.temperature": {
+        "kind": "Temperature",
+        "hardware": ("open-meteo", "weather", "outdoor", "outside"),
+        "want": ("temperature", "outdoor", "outside", "air"),
+        "avoid": ("feels", "apparent", "cpu", "gpu", "indoor", "inside",
+                  "motherboard", "water", "dew"),
+        "unit": " C",
+    },
+    "weather.temperature_felt": {
+        "kind": "Temperature",
+        "hardware": ("open-meteo", "weather", "outdoor", "outside"),
+        "want": ("feels", "apparent"),
+        "avoid": ("cpu", "gpu", "indoor", "water"),
+        "unit": " C",
+    },
+    "weather.humidity": {
+        "kind": "Humidity",
+        "hardware": ("open-meteo", "weather", "outdoor", "outside"),
+        "want": ("humidity",),
+        "avoid": ("indoor", "inside", "soil"),
+        "unit": "%",
+    },
+    "weather.description": {
+        "kind": "Description",
+        "hardware": ("open-meteo", "weather"),
+        "want": ("condition", "description", "weather", "summary"),
+        "avoid": ("temperature", "humidity", "wind", "pressure"),
+        "unit": "",
+    },
+    # Filled by Glances or Prometheus pointed at another machine, which is the
+    # only way these can describe something other than the machine the panel
+    # happens to be running on.
+    "ping": {
+        "kind": "Latency",
+        "hardware": (),
+        "want": ("ping", "latency", "round trip", "rtt"),
+        "avoid": ("packet", "loss", "jitter"),
+        "unit": " ms",
+    },
 }
 
 
@@ -88,11 +134,15 @@ def score(sensor: Sensor, target: dict) -> int:
         if bad in hay:
             return -1
 
+    # Naming the right hardware is worth a lot, but it cannot be a requirement.
+    # It was one, and that was wrong twice over: a remote source names the host
+    # rather than the chip, so every reading from a Glances or a Home Assistant
+    # was rejected outright; and a processor not in the list - an Apple M-series,
+    # anything ARM - had its own package sensor refused. What actually keeps a
+    # GPU reading out of a CPU slot is the `avoid` list, which says so directly.
     points = 0
     hardware = target.get("hardware") or ()
-    if hardware:
-        if not any(h in hay for h in hardware):
-            return -1                      # wrong piece of hardware entirely
+    if hardware and any(h in hay for h in hardware):
         points += 10
 
     # Earlier words in `want` are the better match, so they score higher.

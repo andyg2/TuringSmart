@@ -6,6 +6,7 @@ what went wrong without saving a broken configuration first.
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -56,6 +57,15 @@ class TestBody(BaseModel):
     kind: str = "lhm-web"
     url: str = ""
     suggest: bool = True
+    # Extras that only some connectors want. Carried here rather than in a
+    # free-form dict so an unknown field is rejected at the edge instead of
+    # being silently dropped and leaving a connector wondering why it was
+    # never given a token.
+    token: str = ""
+    query: str = ""
+    topic: str = ""
+    username: str = ""
+    password: str = ""
 
 
 @router.post("/test")
@@ -67,6 +77,14 @@ def test_connector(body: TestBody) -> dict:
     but wrong number on the panel. The person reading this page is the one who
     knows which fan is on the processor.
     """
+    if not C.runs_here(body.kind):
+        raise HTTPException(400, f"{body.kind} does not run on {sys.platform}.")
+    missing = C.missing_requirement(body.kind)
+    if missing:
+        pip = C.KINDS.get(body.kind, {}).get("pip", missing)
+        return {"ok": False,
+                "detail": f"Needs the {pip} package, which is not installed. "
+                          f"Run: pip install {pip}"}
     try:
         connector = C.build(body.model_dump())
     except ValueError as e:

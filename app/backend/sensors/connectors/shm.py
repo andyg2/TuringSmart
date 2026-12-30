@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import ctypes
 import sys
-from ctypes import wintypes
 from dataclasses import dataclass
 
 FILE_MAP_READ = 0x0004
@@ -37,6 +36,11 @@ class Block:
 
 
 def _kernel32():
+    # Imported here, not at the top: `ctypes.wintypes` raises on anything that
+    # is not Windows, and this module has to be importable on the machines the
+    # runtime is meant to run on even though nothing here will work there.
+    from ctypes import wintypes
+
     k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.OpenFileMappingW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
     k.OpenFileMappingW.restype = wintypes.HANDLE
