@@ -111,7 +111,7 @@ layers:
   - id: v3
     type: text
     at: {x: 312, y: 76.0, anchor: top-right}
-    bind: cpu.temperature
+    bind: /coretemp1/temperature/max
     format: '{value:>5.1f}{unit}'
     font: generale-mono/GeneraleMonoA.ttf
     size: 8
@@ -120,7 +120,7 @@ layers:
   - id: l4
     type: text
     at: {x: 8, y: 85.5}
-    text: "  power"
+    text: "  volts"
     font: generale-mono/GeneraleMonoA.ttf
     size: 8
     fill: "#1a6630"
@@ -128,8 +128,8 @@ layers:
   - id: v4
     type: text
     at: {x: 312, y: 85.5, anchor: top-right}
-    bind: cpu.power
-    format: '{value:>5.1f}{unit}'
+    bind: /coretemp1/vid
+    format: '{value:>5.2f}{unit}'
     font: generale-mono/GeneraleMonoA.ttf
     size: 8
     fill: "#33ff66"
@@ -137,7 +137,7 @@ layers:
   - id: l5
     type: text
     at: {x: 8, y: 95.0}
-    text: "  fan"
+    text: "  clock"
     font: generale-mono/GeneraleMonoA.ttf
     size: 8
     fill: "#1a6630"
@@ -145,8 +145,8 @@ layers:
   - id: v5
     type: text
     at: {x: 312, y: 95.0, anchor: top-right}
-    bind: cpu.fan_speed
-    format: '{value:>5.0f} rpm'
+    bind: /coretemp1/clock
+    format: '{value:>5.0f} MHz'
     font: generale-mono/GeneraleMonoA.ttf
     size: 8
     fill: "#33ff66"
@@ -551,7 +551,7 @@ layers:
   - id: l32
     type: text
     at: {x: 8, y: 374.0}
-    text: "  board"
+    text: "  cpu avg"
     font: generale-mono/GeneraleMonoA.ttf
     size: 8
     fill: "#1a6630"
@@ -559,7 +559,7 @@ layers:
   - id: v32
     type: text
     at: {x: 312, y: 374.0, anchor: top-right}
-    bind: system.temperature
+    bind: /coretemp1/temperature/avg
     format: '{value:>5.1f}{unit}'
     font: generale-mono/GeneraleMonoA.ttf
     size: 8
@@ -576,7 +576,7 @@ layers:
   - id: v33
     type: text
     at: {x: 312, y: 383.5, anchor: top-right}
-    bind: weather.temperature
+    bind: /weather1/temperature_2m
     format: '{value:>5.1f}{unit}'
     font: generale-mono/GeneraleMonoA.ttf
     size: 8
@@ -593,7 +593,7 @@ layers:
   - id: v34
     type: text
     at: {x: 312, y: 393.0, anchor: top-right}
-    bind: weather.temperature_felt
+    bind: /weather1/apparent_temperature
     format: '{value:>5.1f}{unit}'
     font: generale-mono/GeneraleMonoA.ttf
     size: 8
@@ -610,7 +610,7 @@ layers:
   - id: v35
     type: text
     at: {x: 312, y: 402.5, anchor: top-right}
-    bind: weather.humidity
+    bind: /weather1/relative_humidity_2m
     format: '{value:>5.0f} %'
     font: generale-mono/GeneraleMonoA.ttf
     size: 8
@@ -627,7 +627,7 @@ layers:
   - id: v36
     type: text
     at: {x: 312, y: 412.0, anchor: top-right}
-    bind: weather.description
+    bind: /weather1/conditions
     format: '{value}'
     font: generale-mono/GeneraleMonoA.ttf
     size: 8

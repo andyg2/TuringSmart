@@ -29,13 +29,12 @@ from .lhm import WebConnector, WmiConnector
 from .mqtt import MqttConnector
 from .openmeteo import OpenMeteoConnector
 from .prometheus import PrometheusConnector
-from .mapping import TARGETS, auto_map, score
 
 __all__ = ["Probe", "Sensor", "parse_number", "parse_unit", "CoreTempConnector",
            "HwinfoConnector", "JsonHttpConnector", "WebConnector", "WmiConnector",
            "GlancesConnector", "HomeAssistantConnector", "OpenMeteoConnector",
            "PrometheusConnector", "MqttConnector", "ExchangeConnector",
-           "TARGETS", "auto_map", "score", "build", "KINDS", "recommend",
+           "build", "KINDS", "recommend",
            "available_kinds", "runs_here", "requirements_for", "missing_requirement"]
 
 ANY = None          # runs anywhere Python does
@@ -279,142 +278,52 @@ def build(entry: dict, timeout: float | None = None):
 # Home Assistant needs a token, Prometheus a query and Open-Meteo coordinates,
 # so none of those three can be found without being told, and sweeping for
 # them would only ever produce three identical failures.
-# Readings that no built-in sensor can produce. They exist in the picker only
-# because a connector can fill them, so offering one before its connector works
-# is offering a binding that will read 0 on the glass while looking correct in
-# the editor. That is the worst failure this project has, so these are hidden
-# until something real is behind them.
-#
-# `prefix` groups a whole family; `paths` names individual readings that sit
-# among working ones, like a temperature in with the processor's load.
-FAMILIES: tuple[dict, ...] = (
-    {"prefix": "fx", "label": "Exchange rates", "kind": "exchange",
-     "action": "Add the exchange rates connector"},
-    {"prefix": "weather", "label": "Weather", "kind": "open-meteo",
-     "action": "Add a weather connector"},
-)
-
-# Individual readings a hardware monitor can fill, which live among readings
-# this machine takes for itself. The group cannot be collapsed, so these are
-# hidden one at a time and summarised by a single line in their group.
-MONITOR_PATHS = ("cpu.temperature", "cpu.fan_speed", "cpu.power",
-                 "system.temperature", "gpu.temperature", "gpu.fan_speed")
-MONITOR_ACTION = "Add a hardware monitor"
+# What each kind calls itself in a binding path. The number of the instance is
+# appended, so three weather sources are weather1, weather2, weather3 and a
+# panel can show three towns at once.
+SOURCE_NAMES = {
+    "coretemp": "coretemp", "hwinfo": "hwinfo", "lhm-web": "lhm",
+    "lhm-wmi": "lhm", "hass": "hass", "prometheus": "prom",
+    "glances": "glances", "open-meteo": "weather", "exchange": "fx",
+    "mqtt": "mqtt", "json-http": "json",
+}
 
 
-def family_of(path: str) -> dict | None:
-    """The connector family a reading belongs to, if any."""
-    head = path.split(".")[0]
-    for fam in FAMILIES:
-        if fam["prefix"] == head:
-            return fam
-    return None
+def source_name(kind: str) -> str:
+    return SOURCE_NAMES.get(kind, kind.replace("-", "") or "source")
 
 
-def filler_for(path: str) -> dict | None:
-    """What would have to be connected for this reading to be real.
+def next_instance(kind: str, existing) -> int:
+    """The number for a new source of this kind.
 
-    None means nothing would: gpu.fps and a missing network interface are not
-    waiting on a connector, so saying "add one" would be a lie.
+    Numbers only go up, and nothing is ever renumbered. Two different traps
+    sit here. Renumbering on removal would turn weather2 into weather1, so
+    every panel binding /weather2/... would silently start showing a different
+    town. Filling the gap left by a removal is the same trap wearing a hat: a
+    new source taking the free number 1 inherits every layer bound to
+    /weather1/..., which then shows somewhere nobody chose.
+
+    If every source of a kind is gone the count starts again, which is safe:
+    those bindings have nothing behind them either way.
     """
-    fam = family_of(path)
-    if fam is not None:
-        return fam
-    if path in MONITOR_PATHS:
-        return {"prefix": path.split(".")[0], "label": "Hardware monitor",
-                "kind": "", "action": MONITOR_ACTION}
-    return None
+    used = {int(e.get("instance") or 0) for e in existing
+            if e.get("kind") == kind}
+    return max(used) + 1 if used else 1
 
 
-CUSTOM_PREFIX = "custom."
-_SLUG_KEEP = "abcdefghijklmnopqrstuvwxyz0123456789"
+def binding_path(kind: str, instance: int, sensor_id: str) -> str:
+    """The path a panel binds to for one reading of one source.
 
-
-def _slug(part: str) -> str:
-    low = part.lower().replace("[", "").replace("]", "")
-    return "".join(c if c in _SLUG_KEEP else "_" for c in low).strip("_")
-
-
-def panel_path_for(source: str, taken=()) -> str:
-    """A binding name for a reading discovered inside someone's JSON.
-
-    `data.result.metrics.house[0].temp.value[1]` is exact but far too long to
-    pick out of a list, so the name is built from the end of the path, which is
-    the part that says what the reading is. More of the path is taken only when
-    that would collide: two readings quietly sharing a name is one of them
-    silently replacing the other on the panel.
+    The reading keeps the name its own source gave it: a humidity from
+    Open-Meteo is /weather1/relative_humidity_2m, not a project-wide name that
+    three weather sources would then have to fight over.
     """
-    parts = [_slug(p) for p in source.replace("]", "]. ").split(".")]
-    parts = [p for p in (x.strip() for x in parts) if p]
-    if not parts:
-        return f"{CUSTOM_PREFIX}reading"
-    taken = set(taken)
-    for depth in range(1, len(parts) + 1):
-        name = f"{CUSTOM_PREFIX}{'_'.join(parts[-depth:])}"
-        if name not in taken:
-            return name
-    # Every length collided, which means the same path twice. Number it rather
-    # than hand back a name that is already in use.
-    base = f"{CUSTOM_PREFIX}{'_'.join(parts)}"
-    n = 2
-    while f"{base}_{n}" in taken:
-        n += 1
-    return f"{base}_{n}"
-
-
-def _parts(source: str) -> list[str]:
-    parts = [_slug(p) for p in source.replace("]", "]. ").split(".")]
-    return [p for p in (x.strip() for x in parts) if p] or ["reading"]
-
-
-def name_discovered(sources) -> dict[str, str]:
-    """Panel paths for a set of discovered readings, free of collisions.
-
-    Readings that would share a name all lengthen together, rather than the
-    first one keeping the short name and the rest growing. Two temperatures
-    from two rooms should be told apart by the room, and that only works if
-    both names mention it: `value1` and `house1_temp_value1` look like
-    different quantities rather than the same one in two places.
-    """
-    sources = list(dict.fromkeys(sources))
-    chosen: dict[str, str] = {}
-    pending = {src: _parts(src) for src in sources}
-
-    depth = 1
-    while pending:
-        names: dict[str, list[str]] = {}
-        for src, parts in pending.items():
-            name = f"{CUSTOM_PREFIX}{'_'.join(parts[-depth:])}"
-            names.setdefault(name, []).append(src)
-        still: dict[str, list[str]] = {}
-        for name, owners in names.items():
-            # Unique among the pending ones, and not already handed out.
-            if len(owners) == 1 and name not in set(chosen.values()):
-                chosen[owners[0]] = name
-            else:
-                for src in owners:
-                    still[src] = pending[src]
-        if len(still) == len(pending) and depth > max(
-                len(p) for p in pending.values()):
-            # The whole path is identical: the same source listed twice. Number
-            # them rather than hand back a name that is already in use.
-            for n, src in enumerate(still, start=2):
-                base = f"{CUSTOM_PREFIX}{'_'.join(pending[src])}"
-                chosen[src] = f"{base}_{n}"
-            break
-        pending = still
-        depth += 1
-    return {src: chosen[src] for src in sources if src in chosen}
-
-
-def family_paths(paths) -> dict[str, list[str]]:
-    """Group readings by the family that fills them, for the picker."""
-    out: dict[str, list[str]] = {}
-    for p in paths:
-        fill = filler_for(p)
-        if fill is not None:
-            out.setdefault(fill["action"], []).append(p)
-    return out
+    name = source_name(kind)
+    tail = sensor_id.lstrip("/")
+    head = f"{name}/"
+    if tail.startswith(head):
+        tail = tail[len(head):]
+    return f"/{name}{int(instance) or 1}/{tail}"
 
 
 AUTO_KINDS = ("coretemp", "hwinfo", "lhm-web", "lhm-wmi", "glances")
@@ -443,7 +352,10 @@ def _probe_one(kind: str) -> dict:
                 "detail": f"{type(e).__name__}: {e}", "fills": []}
     return {"kind": kind, "label": info.get("label", kind), "ok": probe.ok,
             "detail": probe.detail, "sensors": len(probe.sensors),
-            "fills": sorted(auto_map(probe.sensors)) if probe.ok else []}
+            # What it would bring, by name. Not which project-wide readings it
+            # would fill: there are none, so the honest answer is how many
+            # readings are there and what the first few are called.
+            "fills": [x.name for x in probe.sensors[:6]] if probe.ok else []}
 
 
 def recommend() -> list[dict]:

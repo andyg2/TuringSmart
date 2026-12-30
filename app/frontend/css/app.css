@@ -38,7 +38,7 @@ label { color: var(--dim); font-size: 11px; display: inline-flex; gap: 5px; alig
 .dot.on { background: var(--ok); box-shadow: 0 0 7px var(--ok); }
 
 /* ---------- layout ---------- */
-main { flex: 1; display: grid; grid-template-columns: 228px 1fr 312px; min-height: 0; }
+main { flex: 1; display: grid; grid-template-columns: 300px 1fr 450px; min-height: 0; }
 .panel { background: var(--bg2); display: flex; flex-direction: column; min-height: 0; }
 .panel.left { border-right: 1px solid var(--line); }
 .panel.right { border-left: 1px solid var(--line); }
@@ -88,7 +88,7 @@ main { flex: 1; display: grid; grid-template-columns: 228px 1fr 312px; min-heigh
 .stage-foot { display: flex; gap: 14px; margin-top: 12px; font-size: 11px; color: var(--dim); }
 
 /* ---------- properties ---------- */
-.props { overflow-y: auto; padding: 10px 12px; flex: 1; }
+.props { overflow-y: auto; padding: 10px 2px; flex: 1; }
 .props .empty { color: var(--dim); font-style: italic; padding: 10px 2px; }
 .field { margin-bottom: 9px; }
 .field > label { display: block; margin-bottom: 3px; color: var(--dim); font-size: 11px; }

@@ -129,7 +129,7 @@ layers:
   - id: t-cpu
     type: text
     at: {x: 56, y: 106, anchor: top}
-    bind: cpu.temperature
+    bind: /coretemp1/temperature/max
     format: '{value:.0f}{unit}'
     font: jetbrains-mono/JetBrainsMono-Bold.ttf
     size: 11
@@ -147,7 +147,7 @@ layers:
   - id: t-sys
     type: text
     at: {x: 264, y: 106, anchor: top}
-    bind: system.temperature
+    bind: /coretemp1/temperature/avg
     format: '{value:.0f}{unit}'
     font: jetbrains-mono/JetBrainsMono-Bold.ttf
     size: 11
@@ -484,7 +484,7 @@ layers:
   - id: n-cpow-l
     type: text
     at: {x: 90, y: 370}
-    text: "CPU PWR"
+    text: "CPU VID"
     font: jetbrains-mono/JetBrainsMono-Bold.ttf
     size: 6
     fill: "#5d6880"
@@ -492,8 +492,8 @@ layers:
   - id: n-cpow
     type: text
     at: {x: 90, y: 379}
-    bind: cpu.power
-    format: '{value:.0f}{unit}'
+    bind: /coretemp1/vid
+    format: '{value:.2f}{unit}'
     font: jetbrains-mono/JetBrainsMono-Bold.ttf
     size: 12
     fill: "#ff8c00"
@@ -501,7 +501,7 @@ layers:
   - id: n-cfan-l
     type: text
     at: {x: 166, y: 370}
-    text: "CPU FAN"
+    text: "CPU CLK"
     font: jetbrains-mono/JetBrainsMono-Bold.ttf
     size: 6
     fill: "#5d6880"
@@ -509,7 +509,7 @@ layers:
   - id: n-cfan
     type: text
     at: {x: 166, y: 379}
-    bind: cpu.fan_speed
+    bind: /coretemp1/clock
     format: '{value:.0f}'
     font: jetbrains-mono/JetBrainsMono-Bold.ttf
     size: 12

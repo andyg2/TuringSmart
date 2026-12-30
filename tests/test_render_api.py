@@ -112,12 +112,20 @@ def test_every_example_renders():
 
 def test_every_example_binds_to_readings_that_exist():
     """A binding with a typo silently reads zero, which is miserable to spot."""
+    import re
+
+    source_path = re.compile(r"^/[a-z]+[0-9]+/.+")
     known = {p["path"] for p in client.get("/api/sensors").json()["paths"]}
     for e in client.get("/api/examples").json()["examples"]:
         panel = client.get(f"/api/examples/{e['file']}").json()["panel"]
         for layer in panel["layers"]:
             bind = layer.get("bind")
-            assert bind is None or bind in known, \
+            # A reading that comes from a source someone sets up is named by
+            # that source, so it is absent here until one is. That is the
+            # point: there is no invented value standing in for it.
+            if bind is None or source_path.match(bind):
+                continue
+            assert bind in known, \
                 f"{e['file']} layer {layer['id']!r} binds to {bind!r}, which does not exist"
 
 
@@ -184,27 +192,39 @@ def test_the_sensor_list_says_which_readings_this_machine_cannot_give():
         assert by_path[path]["unavailable"] is True
 
 
-def test_cpu_temperature_is_unavailable_with_no_connector(tmp_path, monkeypatch):
-    """psutil cannot read CPU temperature on Windows at all, so the runtime
-    hardcodes 0. That is the exact case that looked right in the editor.
+def test_there_is_no_project_wide_name_for_a_reading_only_a_source_has(
+        tmp_path, monkeypatch):
+    """cpu.temperature used to be offered as a binding with an invented value,
+    and read 0 on the glass for anyone without a hardware monitor.
 
-    Pointed at an empty settings file on purpose: with a hardware monitor
-    configured this reading is available, and reading the developer's own
-    settings made this pass or fail by accident.
+    There is no such name now. A processor temperature arrives under the path
+    of whichever source reads it, /coretemp1/temperature/max, and simply is not
+    in the list until one is set up. The same goes for the weather and for
+    exchange rates, which no machine can read by itself.
     """
-    import sys
-
     monkeypatch.setenv("TURINGSMART_SETTINGS", str(tmp_path / "settings.json"))
     render.clear_live_cache()
     got = client.get("/api/sensors").json()
     render.clear_live_cache()
     if got["live_error"]:
         pytest.skip(f"live sensors unavailable here: {got['live_error']}")
-    if sys.platform != "win32":
-        pytest.skip("only hardcoded to zero on Windows")
-    assert "cpu.temperature" in got["unavailable"], (
-        "cpu.temperature reads 0 in the runtime but was not flagged, so a panel "
-        "bound to it would look fine in the editor")
+    offered = {p["path"] for p in got["paths"]}
+    for gone in ("cpu.temperature", "cpu.fan_speed", "cpu.power",
+                 "system.temperature", "weather.temperature", "fx.usd"):
+        assert gone not in offered, (
+            f"{gone} is offered as a binding, but nothing can supply it")
+
+
+def test_the_picker_says_which_sources_could_be_added(tmp_path, monkeypatch):
+    """Otherwise the list of readings looks like all there is."""
+    monkeypatch.setenv("TURINGSMART_SETTINGS", str(tmp_path / "settings.json"))
+    render.clear_live_cache()
+    got = client.get("/api/sensors").json()
+    render.clear_live_cache()
+    actions = [o["action"] for o in got["offers"]]
+    assert any("Exchange rates" in a for a in actions)
+    assert any("Weather" in a for a in actions)
+    assert all(o["kind"] for o in got["offers"]), "an offer with no connector"
 
 
 def test_a_stub_value_is_still_offered_for_an_unavailable_reading():

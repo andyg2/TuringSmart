@@ -298,7 +298,7 @@ layers:
   - id: disk-note
     type: text
     at: {x: 12, y: 456}
-    bind: cpu.temperature
+    bind: /coretemp1/temperature/max
     format: 'cpu {value:.0f}{unit}'
     size: 8
     fill: "#39445c"

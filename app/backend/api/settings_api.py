@@ -19,9 +19,26 @@ router = APIRouter(prefix="/api/settings", tags=["settings"])
 
 
 class ConnectorSpec(BaseModel):
+    """What gets written to disk.
+
+    A field missing here is dropped on save without a word, which is how a
+    Home Assistant token and an MQTT topic were being thrown away: the page
+    sent them, the test used them, and the saved source then had neither.
+    Anything the form collects has to appear here.
+    """
+
     kind: str = "lhm-web"
     url: str = ""
     enabled: bool = True
+    # Which source of this kind this is, from 1. The readings it supplies are
+    # bound as /weather1/..., /weather2/..., so this number is part of what a
+    # panel points at and must never change once saved.
+    instance: int = 1
+    token: str = ""
+    query: str = ""
+    topic: str = ""
+    username: str = ""
+    password: str = ""
     mapping: dict = Field(default_factory=dict)
 
 
@@ -34,8 +51,7 @@ class SettingsBody(BaseModel):
 def get_settings() -> dict:
     """Current settings, plus what kinds of connector exist."""
     data = store.load()
-    return {**data, "kinds": C.KINDS, "targets": sorted(C.TARGETS),
-            "file": str(store.path())}
+    return {**data, "kinds": C.KINDS, "file": str(store.path())}
 
 
 @router.put("")
@@ -55,6 +71,9 @@ def put_settings(body: SettingsBody) -> dict:
 
 class TestBody(BaseModel):
     kind: str = "lhm-web"
+    # Which source of this kind is being set up, so each reading is shown
+    # under the path it will actually be bound by. 0 means a new one.
+    instance: int = 0
     url: str = ""
     suggest: bool = True
     # Extras that only some connectors want. Carried here rather than in a
@@ -100,37 +119,22 @@ def test_connector(body: TestBody) -> dict:
         ],
     }
     if probe.ok and body.suggest:
-        # A connector that already knows which reading fills which path says
-        # so itself. Currencies are the case: USD is the dollar and nothing
-        # else, so scoring words would only be a slower way to the same answer.
-        own = getattr(connector, "suggested", None)
-        picked = own() if callable(own) else {}
-        # Everything the source actually returned, each with the binding name
-        # it would get. This is what the page shows as a list to tick: a
-        # response can carry hundreds of values and only its owner knows which
-        # of them is worth a layer on a panel.
-        named = C.name_discovered(s.id for s in probe.sensors)
+        # Everything the source returned, each under the path a panel would
+        # bind it by. The reading keeps the name its own source gave it, under
+        # the number of this source: /weather1/relative_humidity_2m. There is
+        # no project-wide name for it, deliberately - three weather sources
+        # would have had to fight over one, and the answer to "the weather in
+        # three towns" has to be three sources on one panel.
+        instance = body.instance or C.next_instance(
+            body.kind, store.load().get("connectors") or [])
+        out["instance"] = instance
         out["found"] = [
-            {"source": s.id, "path": named[s.id], "name": s.name,
-             "where": s.where, "unit": s.unit,
+            {"source": s.id,
+             "path": C.binding_path(body.kind, instance, s.id),
+             "name": s.name, "where": s.where, "unit": s.unit,
              "value": s.value, "text": s.text}
-            for s in probe.sensors if s.id in named
+            for s in probe.sensors
         ]
-        out["suggested"] = C.auto_map(probe.sensors)
-        by_id = {s.id: s for s in probe.sensors}
-        for path, sensor_id in picked.items():
-            sensor = by_id.get(sensor_id)
-            if sensor is None:
-                continue
-            # The same shape auto_map returns, "alternatives" included: the
-            # page reads every entry the same way and spreads that list, so a
-            # near-miss on the key name is a page that will not render.
-            out["suggested"][path] = {
-                "sensor_id": sensor.id, "name": sensor.name,
-                "value": sensor.value, "unit": sensor.unit,
-                "where": sensor.where, "confident": True,
-                "alternatives": [],
-            }
     return out
 
 

@@ -257,7 +257,7 @@ layers:
   - id: temp-v
     type: text
     at: {x: 308, y: 386, anchor: top-right}
-    bind: cpu.temperature
+    bind: /coretemp1/temperature/max
     format: '{value:.0f}{unit}'
     size: 15
     fill: "#ff6b6b"

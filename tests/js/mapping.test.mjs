@@ -1,107 +1,79 @@
-// Two questions, not one: which readings to collect, and which of them fill a
-// reading this project already knows by name.
+// What gets saved when the ticks are confirmed. One question now, not two:
+// which readings to collect. Each keeps the name its own source gave it.
 import assert from 'node:assert/strict';
 
 // Mirrors the mapping composition in save(), js/settings.js.
-function compose(found, picked, chosen) {
-  const standard = new Set(
-    Object.values(chosen).map((c) => (c && c.sensor_id) || c));
-  const fromList = {};
+function compose(found, picked) {
+  const mapping = {};
   for (const f of found) {
-    if (picked.has(f.source) && !standard.has(f.source)) {
-      fromList[f.path] = f.source;
-    }
+    if (picked.has(f.source)) mapping[f.path] = f.source;
   }
-  return { ...fromList, ...chosen };
+  return mapping;
 }
 
-// Mirrors the narrowing in renderMapping.
-function fillable(suggestions, found, picked) {
-  const out = {};
-  for (const [path, pick] of Object.entries(suggestions)) {
-    const options = [pick, ...(pick.alternatives || [])]
-      .filter((o) => !found.length || picked.has(o.sensor_id));
-    if (options.length) out[path] = options;
-  }
-  return out;
+// Mirrors groupLabel/sensorGroup in js/controls.js.
+function sensorGroup(path) {
+  if (!path.startsWith('/')) return path.split('.')[0];
+  return path.slice(1).split('/')[0];
+}
+function groupLabel(head, names = {}) {
+  const m = /^([a-z-]+?)([0-9]+)$/.exec(head);
+  if (!m) return { label: names[head] || head, key: head };
+  return { label: `${names[m[1]] || m[1]} ${m[2]}`, key: m[1] };
 }
 
-const FOUND = [
-  { source: '/weather/temperature_2m', path: 'custom.weather_temperature_2m' },
-  { source: '/weather/wind_speed_10m', path: 'custom.weather_wind_speed_10m' },
-  { source: '/weather/relative_humidity_2m', path: 'custom.weather_relative_humidity_2m' },
+const found = [
+  { source: '/weather/temperature_2m', path: '/weather2/temperature_2m' },
+  { source: '/weather/relative_humidity_2m', path: '/weather2/relative_humidity_2m' },
+  { source: '/weather/wind_speed_10m', path: '/weather2/wind_speed_10m' },
 ];
-const SUGGESTED = {
-  'weather.temperature': { sensor_id: '/weather/temperature_2m', alternatives: [] },
-  'weather.humidity': { sensor_id: '/weather/relative_humidity_2m', alternatives: [] },
-};
 
-let checks = 0;
-const check = (name, fn) => { fn(); checks++; };
+// 1. Only ticked readings are collected.
+{
+  const m = compose(found, new Set(['/weather/wind_speed_10m']));
+  assert.deepEqual(Object.keys(m), ['/weather2/wind_speed_10m'],
+    'an unticked reading was collected anyway');
+}
 
-check('a reading that fills a standard slot is saved under that name only', () => {
-  // Saving it twice reads the same number under two names that can never
-  // disagree, and makes the panel's choice between them arbitrary.
-  const picked = new Set(FOUND.map((f) => f.source));
-  const chosen = { 'weather.temperature': { sensor_id: '/weather/temperature_2m' } };
-  const mapping = compose(FOUND, picked, chosen);
-  assert.ok('weather.temperature' in mapping);
-  assert.ok(!('custom.weather_temperature_2m' in mapping),
-            'the same reading was also saved under its own name');
-});
+// 2. A reading is saved under exactly one name: the path of its own source.
+{
+  const m = compose(found, new Set(found.map((f) => f.source)));
+  assert.equal(Object.keys(m).length, 3);
+  assert.equal(new Set(Object.values(m)).size, 3,
+    'a reading was saved twice under different names');
+  for (const k of Object.keys(m)) {
+    assert.ok(k.startsWith('/weather2/'), `${k} is not under this source`);
+  }
+}
 
-check('readings with no standard name keep their own', () => {
-  const picked = new Set(FOUND.map((f) => f.source));
-  const mapping = compose(FOUND, picked, {});
-  assert.deepEqual(Object.keys(mapping).sort(),
-                   FOUND.map((f) => f.path).sort());
-});
+// 3. Ticking nothing collects nothing, rather than guessing.
+assert.deepEqual(compose(found, new Set()), {});
 
-check('an unticked reading is not saved at all', () => {
-  const picked = new Set(['/weather/wind_speed_10m']);
-  const mapping = compose(FOUND, picked, {});
-  assert.deepEqual(Object.keys(mapping), ['custom.weather_wind_speed_10m']);
-});
+// 4. Two sources of a kind never produce the same path. This is the whole
+//    reason a path carries a number: three towns on one panel.
+{
+  const one = compose(found.map((f) => ({ ...f, path: f.path.replace('2', '1') })),
+                      new Set(found.map((f) => f.source)));
+  const two = compose(found, new Set(found.map((f) => f.source)));
+  const shared = Object.keys(one).filter((k) => k in two);
+  assert.deepEqual(shared, [], 'two sources claimed the same binding path');
+}
 
-check('ticking only the wind offers no guess at the temperature', () => {
-  // The question this whole arrangement has to answer: a standard slot whose
-  // reading is not being collected is a guess at something that will not be
-  // there.
-  const picked = new Set(['/weather/wind_speed_10m']);
-  assert.deepEqual(fillable(SUGGESTED, FOUND, picked), {});
-});
+// 5. A reading groups under its source, not under its whole path. Taking the
+//    whole path gave sixteen readings sixteen headings of their own.
+{
+  assert.equal(sensorGroup('/weather2/temperature_2m'), 'weather2');
+  assert.equal(sensorGroup('cpu.percent'), 'cpu');
+  assert.equal(sensorGroup('/json1/data.result.house[0].temp'), 'json1');
+}
 
-check('ticking the temperature offers the temperature slot and no other', () => {
-  const picked = new Set(['/weather/temperature_2m']);
-  const live = fillable(SUGGESTED, FOUND, picked);
-  assert.deepEqual(Object.keys(live), ['weather.temperature']);
-});
+// 6. The heading reads as a name, and still answers to the words someone
+//    types when they do not remember the path.
+{
+  const names = { weather: 'Weather', cpu: 'Processor' };
+  assert.deepEqual(groupLabel('weather2', names), { label: 'Weather 2', key: 'weather' });
+  assert.deepEqual(groupLabel('cpu', names), { label: 'Processor', key: 'cpu' });
+  assert.deepEqual(groupLabel('coretemp1', {}), { label: 'coretemp 1', key: 'coretemp' });
+}
 
-check('only ticked candidates are offered for a slot', () => {
-  // Two sensors could fill cpu.temperature; one is not being collected, so
-  // offering it would let someone pick a reading that is never fetched.
-  const found = [{ source: '/a', path: 'custom.a' }, { source: '/b', path: 'custom.b' }];
-  const suggested = {
-    'cpu.temperature': { sensor_id: '/a', alternatives: [{ sensor_id: '/b' }] },
-  };
-  const live = fillable(suggested, found, new Set(['/a']));
-  assert.deepEqual(live['cpu.temperature'].map((o) => o.sensor_id), ['/a']);
-});
-
-check('a source that discovers nothing still maps, as it always did', () => {
-  // Core Temp and the shared-memory monitors have no tick list. Narrowing by
-  // an empty list would leave them unable to fill anything.
-  const live = fillable(SUGGESTED, [], new Set());
-  assert.deepEqual(Object.keys(live).sort(),
-                   ['weather.humidity', 'weather.temperature']);
-});
-
-check('a correction already made is not undone by a later tick', () => {
-  const options = [{ sensor_id: '/a' }, { sensor_id: '/b' }];
-  const chosen = { 'cpu.temperature': { sensor_id: '/b' } };
-  const kept = chosen['cpu.temperature']
-    && options.some((o) => o.sensor_id === chosen['cpu.temperature'].sensor_id);
-  assert.equal(kept && chosen['cpu.temperature'].sensor_id, '/b');
-});
-
-console.log(`mapping: ${checks} checks passed`);
+console.log('mapping: 6 checks passed');

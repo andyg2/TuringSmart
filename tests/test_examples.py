@@ -7,6 +7,7 @@ canvas, two layers sharing an id.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -40,14 +41,37 @@ def test_an_example_loads(path: Path):
     assert panel.meta.description, "the gallery shows the description"
 
 
+SOURCE_PATH = re.compile(r"^/[a-z]+[0-9]+/.+")
+
+
 @pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.stem)
 def test_every_binding_names_a_real_sensor(path: Path, known_sensors: set[str]):
     """A renamed sensor leaves the layer reading zero, which looks like a flat
-    reading rather than a mistake."""
+    reading rather than a mistake.
+
+    Two kinds of name are real. A reading this machine takes for itself, like
+    cpu.percent, is in the stub. A reading that comes from a source someone
+    sets up is named by that source under its own number,
+    /weather1/temperature_2m, and cannot be in the stub: there is no honest
+    value to invent for a town nobody has chosen yet.
+    """
     panel = load(path)
     bad = {l.bind for l in panel.layers
-           if getattr(l, "bind", None) and l.bind not in known_sensors}
+           if getattr(l, "bind", None)
+           and l.bind not in known_sensors
+           and not SOURCE_PATH.match(l.bind)}
     assert not bad, f"{path.name} binds sensors that do not exist: {sorted(bad)}"
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.stem)
+def test_a_source_binding_names_one_source(path: Path):
+    """/weather1/... says which weather source, so a panel can show three
+    towns. A bare /weather/... would be ambiguous the moment there are two."""
+    for layer in load(path).layers:
+        bind = getattr(layer, "bind", None)
+        if bind and bind.startswith("/"):
+            assert SOURCE_PATH.match(bind), (
+                f"{path.name}: {bind} does not name a numbered source")
 
 
 @pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.stem)

@@ -16,7 +16,7 @@ import pytest
 from app.backend.sensors import connectors as C
 
 CONNECTOR_MODULES = [
-    "base", "shm", "coretemp", "hwinfo", "lhm", "jsonhttp", "mapping",
+    "base", "shm", "coretemp", "hwinfo", "lhm", "jsonhttp", "exchange",
     "homeassistant", "prometheus", "glances", "openmeteo", "mqtt",
 ]
 

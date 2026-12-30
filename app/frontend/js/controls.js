@@ -182,9 +182,37 @@ function openConnectorSettings(kind) {
 // ---------------------------------------------------------------- sensors
 // Keyed on the real path roots the backend serves. Plain words, because the
 // point of the group is to let you find a reading without knowing our names.
+/** Which heading a reading belongs under.
+ *
+ * A reading from a source is named by that source and numbered, so
+ * /weather2/temperature_2m groups under weather2, alongside the other seven
+ * readings from the same town. Taking the whole path instead gave every
+ * reading a heading of its own: sixteen readings, sixteen headings.
+ */
+function sensorGroup(path) {
+  if (!path.startsWith("/")) return path.split(".")[0];
+  return path.slice(1).split("/")[0];
+}
+
+/** The heading to print, and the word to search it by.
+ *
+ * weather2 shows as "Weather 2" and still answers to "forecast", which is
+ * what someone types when they do not remember the path.
+ */
+function groupLabel(head) {
+  const m = /^([a-z-]+?)([0-9]+)$/.exec(head);
+  if (!m) return { label: SENSOR_GROUPS[head] || head, key: head };
+  const base = m[1];
+  return { label: `${SENSOR_GROUPS[base] || base} ${m[2]}`, key: base };
+}
+
 const SENSOR_GROUPS = {
   cpu: "Processor", gpu: "Graphics", memory: "Memory", disk: "Storage",
   net: "Network", date: "Clock", weather: "Weather",
+  // How each kind of source names its readings, from the registry.
+  coretemp: "Core Temp", hwinfo: "HWiNFO", lhm: "Hardware monitor",
+  hass: "Home Assistant", prom: "Prometheus", glances: "Glances",
+  mqtt: "MQTT", json: "JSON source",
   uptime: "This machine", ping: "This machine", fx: "Exchange rates",
   // Readings picked out of a source's own data. Named for where they came
   // from rather than "Custom", which says nothing about what is in there.
@@ -202,6 +230,14 @@ const SENSOR_ALIASES = {
   ping: "latency lag network",
   weather: "outside temperature forecast",
   fx: "currency exchange rate money",
+  coretemp: "cpu processor core temperature",
+  hwinfo: "cpu processor fan voltage",
+  lhm: "cpu gpu processor hardware monitor",
+  hass: "home assistant entity sensor",
+  prom: "prometheus metric query",
+  glances: "glances remote computer",
+  mqtt: "mqtt topic broker",
+  json: "json http api",
   custom: "connector json mine own",
 };
 
@@ -272,31 +308,35 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
     // glass, which is the worst way this project can fail: nothing warns, and
     // the number is plausible. The offer below replaces the whole set.
     for (const p of SENSORS.filter((x) => !x.needs)) {
-      const head = p.path.split(".")[0];
+      const { label: groupName, key: aliasKey } = groupLabel(sensorGroup(p.path));
       const reading = p.text ?? (p.value != null ? `${Math.round(p.value * 10) / 10}` : "");
       items.push({
         value: p.path,
         label: p.path,
-        group: SENSOR_GROUPS[head] || head,
+        group: groupName,
         hint: p.unavailable
           ? `0 on this machine${p.has_history ? "  graphable" : ""}`
           : `${reading}${p.unit || ""}${p.has_history ? "  graphable" : ""}`,
         warn: Boolean(p.unavailable),
         // Searched but not shown, so "lag" finds ping and "ram" finds memory.
-        alias: SENSOR_ALIASES[head] || "",
+        alias: SENSOR_ALIASES[aliasKey] || "",
       });
     }
     // One line per thing that could be connected, in the group whose readings
     // it would bring back, so the gap is visible where the readings would be
     // rather than hidden in the settings dialog.
     for (const offer of OFFERS) {
-      const count = offer.paths.length;
       items.push({
         value: `connect:${offer.kind}`,
         label: offer.action,
         group: SENSOR_GROUPS[offer.groups[0]] || offer.groups[0],
-        hint: `${count} reading${count === 1 ? "" : "s"} once it works`,
-        alias: `${offer.paths.join(" ")} connector add setup`,
+        // Not a count. What a source brings back is whatever it happens to
+        // publish, which nothing here can know before it is set up, and
+        // "0 readings once it works" read as a promise of nothing.
+        hint: offer.have
+          ? `${offer.have} connected  -  set up another`
+          : "set it up to see what it brings",
+        alias: "connector add setup source",
         action: true,
       });
     }

@@ -138,15 +138,11 @@ def list_sensors(phase: float = 0.0) -> dict:
         # What would have to be connected for this reading to be real. The
         # picker hides a reading nothing is behind yet and offers this instead,
         # so nobody binds a layer to a number that will be 0 on the glass.
-        fill = connectors.filler_for(p)
-        if fill is not None and entry.get("unavailable"):
-            entry["needs"] = {"action": fill["action"], "kind": fill["kind"],
-                              "group": fill["prefix"]}
         out.append(entry)
 
-    # Readings picked out of a connector's own data, which the stub knows
-    # nothing about: they exist only because something real is behind them, so
-    # they are listed only while that is still true.
+    # Readings a source supplies, which the stub knows nothing about: they
+    # exist only because something real is behind them, under that source's own
+    # path, so they are listed only while that is still true.
     known = {e["path"] for e in out}
     for path, here in sorted(live["live"].items()):
         if path in known or path in live["unavailable"]:
@@ -156,36 +152,35 @@ def list_sensors(phase: float = 0.0) -> dict:
                     "has_history": False, "unavailable": False,
                     "live": here["text"] if here["text"] else here["value"]})
 
-    # One line per thing that could be connected, naming what it would bring
-    # back. The picker shows these in place of the readings they cover.
-    #
-    # A source that is already connected gets different wording: telling
-    # someone to add the exchange rates connector when they plainly have one is
-    # how a page loses their trust. What is true then is that it is set up to
-    # fetch fewer readings than it could.
+    # One line per source that could be added, so the picker says where more
+    # readings come from rather than leaving the list looking like all there
+    # is. A source already set up is still offered: a second one of the same
+    # kind is the point of numbering them, and three weather sources is how a
+    # panel shows three towns.
     from .. import settings as _store
 
-    have = {c.get("kind") for c in (_store.load().get("connectors") or [])
-            if c.get("enabled", True)}
-    offers: dict[str, dict] = {}
-    for entry in out:
-        needs = entry.get("needs")
-        if needs is None:
-            continue
-        connected = bool(needs["kind"]) and needs["kind"] in have
-        offer = offers.setdefault(needs["action"], {
-            "action": needs["action"], "kind": needs["kind"],
-            "connected": connected, "groups": [], "paths": []})
-        offer["paths"].append(entry["path"])
-        if needs["group"] not in offer["groups"]:
-            offer["groups"].append(needs["group"])
+    have: dict[str, int] = {}
+    for c in (_store.load().get("connectors") or []):
+        if c.get("kind"):
+            have[c["kind"]] = have.get(c["kind"], 0) + 1
+    offers = [
+        {"kind": kind,
+         "action": (f"Add another {info['label']}" if have.get(kind)
+                    else f"Add {info['label']}"),
+         "have": have.get(kind, 0),
+         "paths": [], "groups": ["add"], "connected": bool(have.get(kind))}
+        for kind, info in connectors.available_kinds().items()
+    ]
 
-    for offer in offers.values():
-        if offer["connected"]:
-            offer["action"] = "Collect more of these"
+    # One run per heading. The readings found only in the live snapshot were
+    # appended after the stub's, so net.* appeared twice in the picker with a
+    # NETWORK heading over each half. Readings this machine takes for itself
+    # stay first; a source's own readings follow, grouped by source.
+    out.sort(key=lambda e: (e["path"].startswith("/"), e["path"]))
+
     return {"paths": out,
             "live_error": live["error"],
-            "offers": sorted(offers.values(), key=lambda o: o["action"]),
+            "offers": sorted(offers, key=lambda o: o["action"]),
             "unavailable": sorted(live["unavailable"])}
 
 

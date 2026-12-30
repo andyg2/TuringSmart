@@ -47,7 +47,7 @@ layers:
   - id: temp-out
     type: text
     at: {x: 160, y: 104, anchor: top}
-    bind: weather.temperature
+    bind: /weather1/temperature_2m
     format: '{value:.0f}{unit}'
     size: 54
     fill: "#ffd166"
@@ -55,7 +55,7 @@ layers:
   - id: feels
     type: text
     at: {x: 160, y: 158, anchor: top}
-    bind: weather.temperature_felt
+    bind: /weather1/apparent_temperature
     format: 'feels like {value:.0f}{unit}'
     size: 10
     fill: "#7f94ad"
@@ -63,7 +63,7 @@ layers:
   - id: sky-desc
     type: text
     at: {x: 160, y: 174, anchor: top}
-    bind: weather.description
+    bind: /weather1/conditions
     format: '{value}'
     size: 12
     fill: "#9fb6cf"
@@ -78,7 +78,7 @@ layers:
 
   - id: hum-bar
     type: bar
-    bind: weather.humidity
+    bind: /weather1/relative_humidity_2m
     at: {x: 20, y: 228}
     size: {w: 280, h: 10}
     radius: 5
@@ -93,7 +93,7 @@ layers:
   - id: hum-value
     type: text
     at: {x: 300, y: 212, anchor: top-right}
-    bind: weather.humidity
+    bind: /weather1/relative_humidity_2m
     format: '{value:.0f}%'
     size: 11
     fill: "#4fc3f7"
@@ -115,7 +115,7 @@ layers:
   - id: temp-in
     type: text
     at: {x: 20, y: 290}
-    bind: system.temperature
+    bind: /coretemp1/temperature/avg
     format: '{value:.0f}{unit}'
     size: 28
     fill: "#eaf2ff"
@@ -123,7 +123,7 @@ layers:
   - id: temp-in-note
     type: text
     at: {x: 20, y: 322}
-    text: "board sensor"
+    text: "cpu average"
     size: 8
     fill: "#55657c"
 
@@ -138,7 +138,7 @@ layers:
   - id: cpu-temp
     type: text
     at: {x: 180, y: 290}
-    bind: cpu.temperature
+    bind: /coretemp1/temperature/max
     format: '{value:.0f}{unit}'
     size: 28
     fill: "#ff9d66"

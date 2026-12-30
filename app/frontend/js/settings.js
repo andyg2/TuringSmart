@@ -16,7 +16,6 @@ const $ = (id) => document.getElementById(id);
 
 let KINDS = {};
 let probed = null;        // the last successful test
-let chosen = {};          // path -> sensor_id, as confirmed on this page
 let dirty = false;
 
 function setDirty(on) {
@@ -108,105 +107,6 @@ async function renderRecommendations(onUse) {
 }
 
 
-// The last probe's guesses, kept so the list can be narrowed as ticks change.
-let suggestions = null;
-
-/** Which of the ticked readings fill a standard slot.
- *
- *  This is not the same question as which readings to collect, and that is why
- *  it survives alongside the tick list. Ticking gives a reading a name of its
- *  own, custom.weather_temperature_2m. A panel does not bind to that: every
- *  example here binds weather.temperature, and a panel built against Core Temp
- *  binds cpu.temperature and then works on a machine running HWiNFO instead.
- *  Standard names are what makes a panel portable, and what makes the question
- *  "which of these four temperatures is the processor" worth asking at all.
- *
- *  Only ticked readings are offered. Untick the temperature and keep only the
- *  wind, and a guess at weather.temperature is a guess at a reading that is no
- *  longer being collected.
- */
-function renderMapping(suggested) {
-  if (suggested !== undefined) suggestions = suggested;
-  const box = $("conn-mapping");
-  box.innerHTML = "";
-  if (!suggestions) return;
-
-  const live = {};
-  for (const [path, pick] of Object.entries(suggestions)) {
-    const options = [pick, ...(pick.alternatives || [])]
-      .filter((o) => !found.length || picked.has(o.sensor_id));
-    if (options.length) live[path] = { ...pick, options };
-    else delete chosen[path];
-  }
-
-  if (!Object.keys(live).length) {
-    box.innerHTML = `<p class="hint">None of the readings you are collecting ` +
-      `fill a reading this project already knows by name, so they will be ` +
-      `bound by their own names.</p>`;
-    return;
-  }
-
-  const h = document.createElement("h3");
-  h.textContent = "Also fill these standard readings";
-  box.appendChild(h);
-
-  const note = document.createElement("p");
-  note.className = "hint";
-  note.textContent =
-    "Panels bind to these names, so a panel using one works on any machine "
-    + "with a source that fills it. The choices are guesses: check each, "
-    + "because a machine usually reports several temperatures and the wrong "
-    + "one looks perfectly believable on a panel.";
-  box.appendChild(note);
-
-  for (const [path, pick] of Object.entries(live)) {
-    const row = document.createElement("div");
-    row.className = "field";
-
-    const label = document.createElement("label");
-    label.textContent = path;
-    row.appendChild(label);
-
-    const sel = document.createElement("select");
-    const options = pick.options;
-    for (const o of options) {
-      const opt = document.createElement("option");
-      opt.value = o.sensor_id;
-      const reading = `${Math.round(o.value * 10) / 10}${o.unit || ""}`;
-      opt.textContent = `${o.name}  -  ${o.where}  -  reads ${reading}`;
-      sel.appendChild(opt);
-    }
-    const none = document.createElement("option");
-    none.value = "";
-    none.textContent = "(do not take this reading from the monitor)";
-    sel.appendChild(none);
-
-    // Keep an earlier choice where it is still on offer, so narrowing the
-    // ticks does not silently undo a correction already made here.
-    const kept = chosen[path] && options.some(
-      (o) => o.sensor_id === chosen[path].sensor_id);
-    sel.value = kept ? chosen[path].sensor_id : options[0].sensor_id;
-    chosen[path] = { sensor_id: sel.value, unit: pick.unit };
-    sel.addEventListener("change", () => {
-      if (!sel.value) delete chosen[path];
-      else {
-        const hit = options.find((o) => o.sensor_id === sel.value);
-        chosen[path] = { sensor_id: sel.value, unit: pick.unit || hit?.unit || "" };
-      }
-      setDirty(true);
-    });
-    row.appendChild(sel);
-
-    if (!pick.confident) {
-      const warn = document.createElement("p");
-      warn.className = "hint warn";
-      warn.textContent = "More than one sensor fits this equally well, so this " +
-        "guess is weak. Worth checking against the monitor itself.";
-      row.appendChild(warn);
-    }
-    box.appendChild(row);
-  }
-}
 
 /** Switch to a recommended connector and test it straight away.
  *
@@ -320,6 +220,7 @@ function showUrlField() {
 function connectorEntry() {
   const kind = $("conn-kind").value;
   const info = KINDS[kind] || {};
+  const instance = editing >= 0 ? saved[editing].instance : newInstance;
   // A connector with nothing to address does not get an address. Keeping one
   // meant a Core Temp saved after a weather source carried the coordinates
   // left in the box, which made it look like a different source from the Core
@@ -331,6 +232,10 @@ function connectorEntry() {
   if (info.token) entry.token = $("conn-token").value;
   if (info.query) entry.query = $("conn-query").value.trim();
   if (info.topic) entry.topic = $("conn-topic").value.trim() || "#";
+  // Which source of this kind this is, as the last test settled it. Fixed
+  // once saved: renumbering would move every panel bound to /weather2/...
+  // onto a different town.
+  entry.instance = instance || 1;
   return entry;
 }
 
@@ -340,11 +245,17 @@ async function test() {
   result.className = "hint";
   result.textContent = "Testing...";
   try {
-    const r = await api.testConnector(connectorEntry());
+    // Editing an existing source keeps its number; a new one has none yet, so
+    // the server works out which it would be. Sending a number here and
+    // having it honoured is how a second weather source came back numbered 1
+    // and offered every path the first one already owned.
+    const probe = { ...connectorEntry(),
+                    instance: editing >= 0 ? saved[editing].instance : 0 };
+    const r = await api.testConnector(probe);
+    if (r.instance) newInstance = r.instance;
     probed = r.ok ? r : null;
     result.className = r.ok ? "hint ok" : "hint warn";
     result.textContent = r.detail;
-    chosen = {};
     found = r.ok ? (r.found || []) : [];
     // Everything ticked on a first look: a source was connected in order to
     // read it, so collecting all of it is the better guess, and cutting a list
@@ -355,13 +266,11 @@ async function test() {
       : new Set(found.map((f) => f.source));
     $("conn-found-filter").value = "";
     renderFound();
-    renderMapping(r.ok ? r.suggested : null);
     setDirty(Boolean(r.ok));
   } catch (e) {
     probed = null;
     result.className = "hint warn";
     result.textContent = e.message;
-    renderMapping(null);
     setDirty(false);
   }
 }
@@ -380,7 +289,10 @@ function describe(entry) {
   const info = KINDS[entry.kind] || {};
   const fills = Object.keys(entry.mapping || {});
   const where = entry.url ? ` - ${entry.url}` : "";
-  return { label: (info.label || entry.kind) + where, fills };
+  // The number, because with three weather sources connected "Removing
+  // Weather (Open-Meteo)" does not say which one is about to go.
+  const n = entry.instance > 1 ? ` ${entry.instance}` : "";
+  return { label: (info.label || entry.kind) + n + where, fills };
 }
 
 /** The list of saved connectors, above the form that edits one. */
@@ -443,6 +355,9 @@ function renderSaved(toast) {
 }
 
 // Everything the last test found, and which of them to collect.
+// newInstance is the number a source being added would get, so the paths
+// shown while setting it up are the ones it will actually be saved with.
+let newInstance = 1;
 let found = [];
 let picked = new Set();
 
@@ -484,17 +399,20 @@ function renderFound(filter = "") {
     box.addEventListener("change", () => {
       if (box.checked) picked.add(f.source); else picked.delete(f.source);
       note.textContent = summary();
-      // A reading that is no longer collected cannot fill a standard slot.
-      renderMapping();
       setDirty(true);
     });
 
+    // The path a panel binds, first, because that is the reading's name now.
+    // What the source itself calls it goes underneath, for checking against
+    // the source's own screen.
     const where = document.createElement("div");
     where.className = "found-where";
-    where.textContent = f.source;
+    where.textContent = f.path;
     const as = document.createElement("em");
     as.className = "found-as";
-    as.textContent = `binds as ${f.path}`;
+    as.textContent = f.name && f.name !== f.source
+      ? `${f.name}  -  ${f.source}`
+      : f.source;
     where.appendChild(as);
 
     const value = document.createElement("div");
@@ -559,21 +477,19 @@ function loadIntoForm(i) {
   $("conn-query").value = entry.query || "";
   $("conn-topic").value = entry.topic || "";
   $("conn-hint").textContent = KINDS[entry.kind]?.hint || "";
-  chosen = { ...(entry.mapping || {}) };
   showUrlField();
-  renderMapping(null);
   $("conn-save").textContent = "Save changes";
 }
 
 function clearForm() {
   editing = -1;
-  chosen = {};
   probed = null;
+  // A number from the source just saved must not carry to the next one.
+  newInstance = 0;
   found = [];
   picked = new Set();
   renderFound();
   $("conn-result").textContent = "";
-  renderMapping(null);
   $("conn-save").textContent = "Add this source";
 }
 
@@ -595,7 +511,7 @@ async function persist(toast) {
 }
 
 async function save(toast) {
-  if (!Object.keys(chosen).length && !probed) {
+  if (!probed) {
     toast("test the source first, then pick what it supplies", "err");
     return;
   }
@@ -603,18 +519,15 @@ async function save(toast) {
   // known path wins where both name the same reading: cpu.temperature is what
   // a panel binds to, and a second name for the same number would be a second
   // way to say the same thing.
-  // A reading filling a standard slot is saved under that name only. Saving
-  // it under both would read the same number twice, offer two bindings that
-  // can never disagree, and make the panel's choice of name arbitrary.
-  const standard = new Set(
-    Object.values(chosen).map((c) => (c && c.sensor_id) || c));
-  const fromList = {};
+  // Each ticked reading is saved under the path its own source gives it,
+  // numbered for this source: /weather2/temperature_2m. There is no
+  // project-wide name to fall back on, deliberately - three weather sources
+  // would have had to share one, and three towns on one panel is the case
+  // that has to work.
+  const mapping = {};
   for (const f of found) {
-    if (picked.has(f.source) && !standard.has(f.source)) {
-      fromList[f.path] = f.source;
-    }
+    if (picked.has(f.source)) mapping[f.path] = f.source;
   }
-  const mapping = { ...fromList, ...chosen };
   const entry = { ...connectorEntry(), enabled: true, mapping };
   // Replacing rather than appending when editing, or pressing Save twice
   // would quietly leave two copies of the same source both being read.
@@ -666,9 +579,7 @@ export function initSettings(toast) {
     $("conn-hint").textContent = KINDS[kindSel.value]?.hint || "";
     showUrlField();
     $("conn-result").textContent = "";
-    chosen = {};
-    probed = null;
-    $("conn-mapping").innerHTML = "";
+      probed = null;
     $("conn-save").textContent = "Add this source";
     renderSaved(toast);
     setDirty(false);
@@ -714,7 +625,6 @@ export function initSettings(toast) {
     }
     showUrlField();
     $("conn-result").textContent = "";
-    $("conn-mapping").innerHTML = "";
     setDirty(false);
   });
 
@@ -757,7 +667,6 @@ export function initSettings(toast) {
       if (on) picked.add(f.source); else picked.delete(f.source);
     }
     renderFound($("conn-found-filter").value);
-    renderMapping();
     setDirty(true);
   };
   $("conn-found-all").addEventListener("click", tickFound(true));
@@ -785,7 +694,6 @@ export function initSettings(toast) {
       return;
     saved = [];
     clearForm();
-    $("conn-mapping").innerHTML = "";
     await persist(toast);
     toast("all sources removed", "ok");
   });

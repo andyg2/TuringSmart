@@ -41,139 +41,137 @@ def client(isolated_settings):
     return make
 
 
-# ------------------------------------------------- naming what was discovered
+# ------------------------------------------- a reading belongs to its source
 
-def test_a_buried_reading_is_named_from_the_end_of_its_path():
-    """The end of the path says what the reading is. The front says where the
-    API keeps it, which is nobody's business when picking a binding."""
-    got = C.name_discovered(["data.result.metrics.house[0].temp.value[1]"])
-    assert got["data.result.metrics.house[0].temp.value[1]"] == "custom.value1"
-
-
-def test_readings_that_would_share_a_name_all_lengthen_together():
-    """Not just the later ones. Two temperatures from two rooms are told apart
-    by the room, and that only works if both names mention it: "value1" beside
-    "house1_temp_value1" reads as two different quantities."""
-    srcs = ["data.metrics.house[0].temp.value[1]",
-            "data.metrics.house[1].temp.value[1]"]
-    got = C.name_discovered(srcs)
-    assert got[srcs[0]] == "custom.house0_temp_value1"
-    assert got[srcs[1]] == "custom.house1_temp_value1"
+@pytest.mark.parametrize("kind, instance, sensor_id, wanted", [
+    ("open-meteo", 1, "/weather/relative_humidity_2m",
+     "/weather1/relative_humidity_2m"),
+    ("open-meteo", 2, "/weather/temperature_2m", "/weather2/temperature_2m"),
+    ("exchange", 1, "/fx/USD", "/fx1/USD"),
+    ("coretemp", 1, "/coretemp/temperature/max", "/coretemp1/temperature/max"),
+    ("json-http", 1, "data.result.metrics.house[0].temp.value[1]",
+     "/json1/data.result.metrics.house[0].temp.value[1]"),
+])
+def test_a_reading_keeps_the_name_its_source_gave_it(kind, instance, sensor_id,
+                                                     wanted):
+    """No project-wide name stands in for it. There was one, and three weather
+    sources would have had to fight over a single weather.temperature."""
+    assert C.binding_path(kind, instance, sensor_id) == wanted
 
 
-def test_every_discovered_reading_gets_its_own_name():
-    """A collision is one reading silently replacing another on the panel."""
-    srcs = [f"a.b.house[{i}].room[{j}].temp"
-            for i in range(4) for j in range(4)] + ["temp", "x.temp"]
-    got = C.name_discovered(srcs)
-    assert len(set(got.values())) == len(srcs)
+def test_two_sources_of_a_kind_never_share_a_path():
+    """The whole reason paths carry a number: the weather in three towns is
+    three sources on one panel."""
+    a = C.binding_path("open-meteo", 1, "/weather/temperature_2m")
+    b = C.binding_path("open-meteo", 2, "/weather/temperature_2m")
+    assert a != b
 
 
-def test_the_same_reading_twice_does_not_produce_one_name():
-    got = C.name_discovered(["a.temp", "a.temp"])
-    assert len(got) == 1, "a repeated source is one reading, not two"
+def test_numbers_only_go_up():
+    """Renumbering on removal would turn weather2 into weather1, so a panel
+    binding /weather2/... would silently start showing a different town. Taking
+    the free number 1 for a new source is the same trap: it inherits every
+    layer bound to /weather1/..."""
+    have = [{"kind": "open-meteo", "instance": 1},
+            {"kind": "open-meteo", "instance": 2}]
+    assert C.next_instance("open-meteo", have) == 3
+    assert C.next_instance("open-meteo", have[1:]) == 3, "reused a freed number"
 
 
-def test_a_name_is_usable_as_a_binding():
-    """It ends up typed into a panel file, so it cannot carry brackets or
-    spaces that the file format would then have to quote."""
-    srcs = ["weird key/with stuff[2].value-here", "UPPER.Case"]
-    for name in C.name_discovered(srcs).values():
-        assert name.startswith("custom.")
-        assert all(c.isalnum() or c in "._" for c in name), name
-        assert name == name.lower()
+def test_the_count_starts_again_when_every_source_of_a_kind_is_gone():
+    """Safe: those bindings have nothing behind them either way."""
+    assert C.next_instance("open-meteo", []) == 1
+    assert C.next_instance("open-meteo", [{"kind": "exchange", "instance": 4}]) == 1
+
+
+def test_a_path_is_not_doubled_up_when_the_source_already_named_itself():
+    """Open-Meteo calls its readings /weather/..., so the number goes inside
+    rather than producing /weather1/weather/..."""
+    assert C.binding_path("open-meteo", 1, "/weather/temperature_2m") \
+        == "/weather1/temperature_2m"
 
 
 # --------------------------------------- not offering what nothing is behind
 
-def test_exchange_rates_are_not_offered_before_a_connector_works(client):
-    """They were. The stub had a plausible value for every rate and the live
-    sensors never mentioned them, so the editor called them available and a
+def test_a_reading_only_a_source_can_take_is_not_offered(client):
+    """It was. The stub had a plausible value for every exchange rate and for
+    the processor's temperature, so the editor called them available and a
     panel bound to one read 0 on the glass with no warning anywhere."""
-    paths = {e["path"]: e for e in client([])["paths"]}
-    for p in stub.CONNECTOR_ONLY:
-        assert paths[p].get("needs"), f"{p} was offered with nothing behind it"
+    offered = {e["path"] for e in client([])["paths"]}
+    for gone in ("fx.usd", "fx.base", "weather.temperature", "weather.humidity",
+                 "cpu.temperature", "cpu.fan_speed", "cpu.power",
+                 "system.temperature"):
+        assert gone not in offered, f"{gone} was offered with nothing behind it"
 
 
-def test_what_a_reading_is_waiting_on_is_named(client):
-    paths = {e["path"]: e for e in client([])["paths"]}
-    assert paths["fx.usd"]["needs"]["kind"] == "exchange"
-    assert paths["weather.humidity"]["needs"]["kind"] == "open-meteo"
-    assert "monitor" in paths["cpu.temperature"]["needs"]["action"].lower()
+def test_the_readings_this_machine_takes_for_itself_are_still_offered(client):
+    """Only the ones needing a source went. Removing the rest would leave the
+    editor with nothing to design against."""
+    offered = {e["path"] for e in client([])["paths"]}
+    for kept in ("cpu.percent", "memory.virtual.percent", "disk.percent",
+                 "gpu.temperature", "date.hour", "uptime.formatted"):
+        assert kept in offered, f"{kept} is this machine's own reading"
 
 
-def test_a_reading_nothing_can_fill_is_not_blamed_on_a_connector(client):
-    """gpu.fps is unavailable and always will be. Offering to connect
-    something would be a promise this cannot keep."""
+def test_a_reading_nothing_can_fill_is_still_flagged(client):
+    """gpu.fps is unavailable and always will be, and that is not a source's
+    fault. It stays in the list, flagged, because a panel can still be
+    designed against it."""
     paths = {e["path"]: e for e in client([])["paths"]}
     assert paths["gpu.fps"]["unavailable"]
-    assert "needs" not in paths["gpu.fps"]
 
 
-def test_the_readings_a_working_connector_supplies_are_offered(client):
+def test_a_source_s_readings_appear_once_it_works(client):
     got = client([{"kind": "exchange", "enabled": True, "url": "GBP: USD, PHP",
-                   "mapping": {"fx.usd": "/fx/USD", "fx.php": "/fx/PHP"}}])
+                   "instance": 1,
+                   "mapping": {"/fx1/USD": "/fx/USD", "/fx1/PHP": "/fx/PHP"}}])
     paths = {e["path"]: e for e in got["paths"]}
-    assert "needs" not in paths["fx.usd"], "a working reading was still hidden"
-    assert "needs" not in paths["fx.php"]
-    assert paths["fx.eur"]["needs"], "a rate nobody collects was still offered"
+    assert "/fx1/USD" in paths
+    assert not paths["/fx1/USD"]["unavailable"]
+    assert "/fx1/EUR" not in paths, "a rate nobody collects was offered anyway"
 
 
-def test_a_reading_picked_out_of_json_becomes_bindable(client):
-    """The whole point of ticking one: it has to turn up in the picker."""
-    got = client([{"kind": "exchange", "enabled": True, "url": "GBP: USD",
-                   "mapping": {"custom.my_rate": "/fx/USD"}}])
-    paths = {e["path"]: e for e in got["paths"]}
-    assert "custom.my_rate" in paths
-    assert not paths["custom.my_rate"]["unavailable"]
-
-
-def test_a_custom_reading_disappears_with_its_connector(client):
-    """It exists only because something real is behind it."""
+def test_a_source_s_readings_disappear_with_it(client):
+    """They exist only because something real is behind them."""
     client([{"kind": "exchange", "enabled": True, "url": "GBP: USD",
-             "mapping": {"custom.my_rate": "/fx/USD"}}])
+             "instance": 1, "mapping": {"/fx1/USD": "/fx/USD"}}])
     after = client([])
-    assert "custom.my_rate" not in {e["path"] for e in after["paths"]}
+    assert "/fx1/USD" not in {e["path"] for e in after["paths"]}
 
 
-def test_a_switched_off_connector_takes_its_readings_with_it(client):
+def test_a_switched_off_source_takes_its_readings_with_it(client):
     got = client([{"kind": "exchange", "enabled": False, "url": "GBP: USD",
-                   "mapping": {"fx.usd": "/fx/USD"}}])
-    paths = {e["path"]: e for e in got["paths"]}
-    assert paths["fx.usd"]["needs"]
+                   "instance": 1, "mapping": {"/fx1/USD": "/fx/USD"}}])
+    assert "/fx1/USD" not in {e["path"] for e in got["paths"]}
 
 
 # ---------------------------------------------------------- what is offered
 
-def test_hidden_readings_are_summarised_by_one_offer_each(client):
-    got = client([])
-    by_action = {o["action"]: o for o in got["offers"]}
-    assert "Add the exchange rates connector" in by_action
-    assert "Add a weather connector" in by_action
-    rates = by_action["Add the exchange rates connector"]
-    assert rates["kind"] == "exchange"
-    assert len(rates["paths"]) == len(
-        [p for p in stub.CONNECTOR_ONLY if p.startswith("fx.")])
+def test_the_picker_says_which_sources_could_be_added(client):
+    """Otherwise the list of readings looks like all there is."""
+    actions = [o["action"] for o in client([])["offers"]]
+    assert any("Exchange rates" in a for a in actions)
+    assert any("Weather" in a for a in actions)
 
 
-def test_an_offer_does_not_tell_you_to_add_what_you_already_have(client):
-    """Telling someone to add the exchange rates connector while they are
-    looking at one is how a page loses their trust."""
-    got = client([{"kind": "exchange", "enabled": True, "url": "GBP: USD",
-                   "mapping": {"fx.usd": "/fx/USD"}}])
-    actions = [o["action"] for o in got["offers"]]
-    assert "Add the exchange rates connector" not in actions
-    assert "Collect more of these" in actions
+def test_a_second_source_of_a_kind_is_still_offered(client):
+    """Adding a second is the point of numbering them."""
+    got = client([{"kind": "open-meteo", "enabled": True, "url": "51.5,-0.13",
+                   "instance": 1, "mapping": {}}])
+    weather = [o for o in got["offers"] if o["kind"] == "open-meteo"]
+    assert weather, "a second weather source was not offered"
+    assert "another" in weather[0]["action"].lower()
+    assert weather[0]["have"] == 1
 
 
-def test_every_offer_covers_at_least_one_reading(client):
-    """An offer covering nothing is a line that cannot be acted on."""
+def test_every_offer_names_a_connector(client):
     for offer in client([])["offers"]:
-        assert offer["paths"]
-        assert offer["groups"]
+        assert offer["kind"]
+        assert offer["action"]
 
 
-def test_a_source_lists_everything_it_found_with_a_name_each(isolated_settings):
+def test_a_source_lists_everything_it_found_under_the_paths_it_will_use(
+        isolated_settings):
     """What the page shows as a list to tick."""
     from fastapi.testclient import TestClient
 
@@ -185,6 +183,8 @@ def test_a_source_lists_everything_it_found_with_a_name_each(isolated_settings):
     if not r.get("ok"):
         pytest.skip(f"rates service unreachable: {r.get('detail')}")
     assert r["found"], "nothing was offered to tick"
+    assert r["instance"] >= 1
     for f in r["found"]:
-        assert f["source"] and f["path"].startswith("custom.")
+        assert f["source"]
+        assert f["path"].startswith(f"/fx{r['instance']}/")
     assert len({f["path"] for f in r["found"]}) == len(r["found"])

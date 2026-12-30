@@ -193,10 +193,11 @@ class LiveSensors:
         except (AttributeError, OSError):
             one = five = fifteen = 0.0
         put("cpu.load.1", one); put("cpu.load.5", five); put("cpu.load.15", fifteen)
-        # Needs LibreHardwareMonitor and elevation on Windows.
-        put("cpu.temperature", 0.0, " C", history=True)
-        put("cpu.fan_speed", 0.0, " RPM")
-        unavailable |= {"cpu.temperature", "cpu.fan_speed"}
+        # No processor temperature or fan here, not even a zero. Nothing
+        # built in can read them, and a zero in this list is a reading the
+        # editor offers and a panel then shows. They arrive under the path of
+        # whichever source reads them, /coretemp1/temperature/max, and are
+        # simply absent until one is set up.
 
         # GPU via NVML
         if self._gpu is not None:

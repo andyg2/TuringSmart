@@ -82,14 +82,40 @@ def test_unknown_keys_are_not_kept():
 def test_the_settings_endpoint_lists_the_kinds_of_connector():
     got = client.get("/api/settings").json()
     assert "lhm-web" in got["kinds"]
-    assert "cpu.temperature" in got["targets"]
+    # No "targets" any more: there are no project-wide reading names for a
+    # source to fill. A reading is bound by the path of the source it came
+    # from, so the only list the page needs is the kinds of source.
+    assert "targets" not in got
 
 
-def test_testing_a_connector_suggests_a_mapping(monitor):
+def test_testing_a_connector_lists_what_it_found(monitor):
+    """Every reading the source returned, each under the path a panel binds it
+    by. There is no project-wide name to guess at: the reading keeps the name
+    its own source gave it, under the number of this source."""
     got = client.post("/api/settings/test",
                       json={"kind": "lhm-web", "url": monitor}).json()
     assert got["ok"], got["detail"]
-    assert got["suggested"]["cpu.temperature"]["name"] == "Core (Tctl/Tdie)"
+    assert got["found"], "nothing was offered to tick"
+    by_name = {f["name"]: f for f in got["found"]}
+    assert "Core (Tctl/Tdie)" in by_name
+    assert by_name["Core (Tctl/Tdie)"]["path"].startswith("/lhm1/")
+
+
+def test_two_sources_of_a_kind_do_not_share_a_path(monitor):
+    """The reason paths carry a number. Three weather sources on one panel is
+    the case this has to allow, and a shared name cannot."""
+    first = client.post("/api/settings/test",
+                        json={"kind": "lhm-web", "url": monitor,
+                              "instance": 1}).json()
+    second = client.post("/api/settings/test",
+                         json={"kind": "lhm-web", "url": monitor,
+                               "instance": 2}).json()
+    a = {f["path"] for f in first["found"]}
+    b = {f["path"] for f in second["found"]}
+    assert a and b
+    assert not (a & b), "two sources offered the same binding path"
+    assert all(p.startswith("/lhm1/") for p in a)
+    assert all(p.startswith("/lhm2/") for p in b)
 
 
 def test_testing_a_connector_does_not_save_it(monitor):
@@ -116,14 +142,15 @@ def test_saving_a_connector_round_trips(monitor):
 
 # ---------------------------------------------------- what reaches a panel
 
-def _configure(monitor, path="cpu.temperature", sensor="/amdcpu/0/temperature/0"):
+def _configure(monitor, path="/lhm1/amdcpu/0/temperature/0",
+               sensor="/amdcpu/0/temperature/0"):
     store.save({"connectors": [{"kind": "lhm-web", "url": monitor, "enabled": True,
                                 "mapping": {path: {"sensor_id": sensor, "unit": " C"}}}],
                 "monitor_path": ""})
 
 
 def test_a_configured_connector_fills_the_reading(monitor):
-    """The whole point: cpu.temperature stops being zero."""
+    """The whole point: the reading exists, under the source's own path."""
     import time
 
     from app.backend.sensors.live import LiveSensors
@@ -132,8 +159,8 @@ def test_a_configured_connector_fills_the_reading(monitor):
     sensors = LiveSensors()
     time.sleep(1.05)
     snap = sensors.snapshot()
-    assert snap.reading("cpu.temperature").value == 58.4
-    assert snap.reading("cpu.temperature").unit == " C"
+    assert snap.reading("/lhm1/amdcpu/0/temperature/0").value == 58.4
+    assert snap.reading("/lhm1/amdcpu/0/temperature/0").unit == " C"
 
 
 def test_a_filled_reading_stops_being_reported_unavailable(monitor):
@@ -187,8 +214,9 @@ def test_a_mapping_naming_a_sensor_that_is_gone_is_ignored(monitor):
     _configure(monitor, sensor="/amdcpu/0/temperature/99")
     sensors = LiveSensors()
     time.sleep(1.05)
-    sensors.snapshot()
-    assert "cpu.temperature" in sensors.unavailable
+    snap = sensors.snapshot()
+    assert "/lhm1/amdcpu/0/temperature/0" not in snap.paths(), (
+        "a stale sensor id produced a reading anyway")
 
 
 def test_the_editor_reports_a_filled_reading_as_available(monitor):
@@ -197,8 +225,8 @@ def test_the_editor_reports_a_filled_reading_as_available(monitor):
     got = client.get("/api/sensors").json()
     if got["live_error"]:
         pytest.skip(got["live_error"])
-    assert "cpu.temperature" not in got["unavailable"]
-    entry = next(e for e in got["paths"] if e["path"] == "cpu.temperature")
+    assert "/lhm1/amdcpu/0/temperature/0" not in got["unavailable"]
+    entry = next(e for e in got["paths"] if e["path"] == "/lhm1/amdcpu/0/temperature/0")
     assert entry["live"] == 58.4
 
 
@@ -236,3 +264,56 @@ def test_a_core_temp_connector_needs_no_address():
     got = client.get("/api/settings").json()
     assert got["kinds"]["coretemp"]["needs"] == ""
     assert got["kinds"]["lhm-web"]["needs"] == "url"
+
+
+# ------------------------------------------- what the saved entry has to keep
+
+def test_saving_a_source_keeps_every_field_the_form_collects():
+    """A field absent from the stored model is dropped on save without a word.
+
+    That is exactly what was happening to a Home Assistant token and an MQTT
+    topic: the page sent them, the test connected with them, and the saved
+    source then had neither, so it quietly stopped working after a restart.
+    """
+    client.put("/api/settings", json={"monitor_path": "", "connectors": [
+        {"kind": "hass", "url": "http://nas:8123", "token": "abc123",
+         "instance": 2, "mapping": {"/hass2/sensor.x": "sensor.x"}},
+        {"kind": "mqtt", "url": "broker:1883", "topic": "home/#",
+         "username": "u", "password": "p", "instance": 1, "mapping": {}},
+    ]})
+    one, two = store.load()["connectors"]
+    assert one["token"] == "abc123", "the token was dropped on save"
+    assert one["instance"] == 2, "the source's number was dropped on save"
+    assert two["topic"] == "home/#", "the topic was dropped on save"
+    assert two["username"] == "u" and two["password"] == "p"
+
+
+def test_a_second_source_of_a_kind_is_numbered_by_the_server():
+    """The page sends no number for a source being added, because the number
+    it last saw is stale. Honouring a sent number is how a second weather
+    source came back as 1 and offered every path the first one already owned.
+    """
+    store.save({"connectors": [{"kind": "exchange", "url": "GBP: USD",
+                                "enabled": True, "instance": 1, "mapping": {}}],
+                "monitor_path": ""})
+    got = client.post("/api/settings/test",
+                      json={"kind": "exchange", "url": "EUR: USD",
+                            "instance": 0}).json()
+    if not got.get("ok"):
+        pytest.skip(f"rates service unreachable: {got.get('detail')}")
+    assert got["instance"] == 2, "a second source was numbered 1 again"
+    assert all(f["path"].startswith("/fx2/") for f in got["found"])
+
+
+def test_an_existing_source_keeps_its_number_when_edited():
+    """Renumbering on an edit would move every panel bound to /weather2/...
+    onto a different town."""
+    store.save({"connectors": [{"kind": "exchange", "url": "GBP: USD",
+                                "enabled": True, "instance": 3, "mapping": {}}],
+                "monitor_path": ""})
+    got = client.post("/api/settings/test",
+                      json={"kind": "exchange", "url": "GBP: USD, EUR",
+                            "instance": 3}).json()
+    if not got.get("ok"):
+        pytest.skip(f"rates service unreachable: {got.get('detail')}")
+    assert got["instance"] == 3

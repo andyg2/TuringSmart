@@ -17,11 +17,10 @@ from pathlib import Path
 
 import pytest
 
-from app.backend.sensors.connectors import auto_map, build
+from app.backend.sensors.connectors import build
 from app.backend.sensors.connectors.base import Sensor, parse_number, parse_unit
 from app.backend.sensors.connectors.jsonhttp import JsonHttpConnector, _flatten
 from app.backend.sensors.connectors.lhm import WebConnector, _walk
-from app.backend.sensors.connectors.mapping import score
 
 FIXTURE = Path(__file__).parent / "fixtures" / "lhm_data.json"
 
@@ -100,55 +99,6 @@ def test_each_sensor_knows_its_hardware(sensors):
 
 
 # -------------------------------------------------------------- the mapping
-
-def test_cpu_temperature_picks_the_package_sensor(sensors):
-    """Tctl/Tdie is the package. A per-CCD reading is a real temperature but
-    not the one a gauge labelled CPU should show."""
-    picked = auto_map(sensors)["cpu.temperature"]
-    assert picked["name"] == "Core (Tctl/Tdie)"
-    assert picked["value"] == 58.4
-
-
-def test_cpu_temperature_is_never_the_motherboard(sensors):
-    """The failure that matters: a believable wrong number nobody notices."""
-    picked = auto_map(sensors)["cpu.temperature"]
-    assert "motherboard" not in picked["name"].lower()
-    assert picked["where"] == "AMD Ryzen 7 5800X"
-
-
-def test_the_cpu_fan_is_not_a_case_fan(sensors):
-    assert auto_map(sensors)["cpu.fan_speed"]["name"] == "CPU Fan"
-
-
-def test_gpu_and_cpu_temperatures_do_not_get_swapped(sensors):
-    m = auto_map(sensors)
-    assert m["gpu.temperature"]["where"].startswith("NVIDIA")
-    assert m["cpu.temperature"]["where"].startswith("AMD")
-
-
-def test_every_guess_offers_the_other_sensors_of_its_kind(sensors):
-    """The guess is a suggestion. With no alternatives there is no way to
-    correct it, which makes the settings page pointless."""
-    m = auto_map(sensors)
-    alts = {a["name"] for a in m["cpu.temperature"]["alternatives"]}
-    assert "CCD1 (Tdie)" in alts
-    assert "Motherboard" in alts
-    assert all(a["sensor_id"] != m["cpu.temperature"]["sensor_id"]
-               for a in m["cpu.temperature"]["alternatives"])
-
-
-def test_a_sensor_of_the_wrong_kind_scores_negative():
-    fan = Sensor(id="/f/0", name="CPU Fan", kind="Fan", value=1200)
-    from app.backend.sensors.connectors.mapping import TARGETS
-
-    assert score(fan, TARGETS["cpu.temperature"]) < 0
-
-
-def test_nothing_is_mapped_from_an_empty_sensor_list():
-    assert auto_map([]) == {}
-
-
-# ----------------------------------------------------------- over the wire
 
 class _Handler(BaseHTTPRequestHandler):
     payload = b"{}"
@@ -308,14 +258,6 @@ def test_core_temp_reports_a_plausible_temperature():
 
 
 @coretemp_only
-def test_the_package_sensor_is_what_gets_mapped():
-    from app.backend.sensors.connectors import auto_map
-    from app.backend.sensors.connectors.coretemp import CoreTempConnector
-
-    picked = auto_map(CoreTempConnector().probe().sensors)["cpu.temperature"]
-    assert picked["sensor_id"] == "/coretemp/temperature/max"
-
-
 def test_core_temp_not_running_says_what_to_do():
     from app.backend.sensors.connectors.coretemp import CoreTempConnector
 
@@ -368,14 +310,6 @@ def test_hwinfo_units_lose_the_degree_sign(hwinfo_block):
     units = {s.name: s.unit for s in probe.sensors}
     assert units["CPU Package"] == " C"
     assert units["Total CPU Usage"] == "%"
-
-
-def test_hwinfo_maps_the_package_not_the_motherboard(hwinfo_block):
-    from app.backend.sensors.connectors.hwinfo import HwinfoConnector
-
-    m = auto_map(HwinfoConnector(hwinfo_block).probe().sensors)
-    assert m["cpu.temperature"]["name"] == "CPU Package"
-    assert m["system.temperature"]["name"] == "Motherboard"
 
 
 def test_a_block_with_the_wrong_signature_is_refused():

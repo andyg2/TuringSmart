@@ -23,7 +23,7 @@ layers:
   - {id: cpu-v, type: text, at: {x: 296, y: 150, anchor: right}, bind: cpu.percent,
      format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf,
      size: 34, fill: '#ff8c00'}
-  - {id: cpu-t, type: text, at: {x: 24, y: 160}, bind: cpu.temperature,
+  - {id: cpu-t, type: text, at: {x: 24, y: 160}, bind: /coretemp1/temperature/max,
      format: '{value:.0f}{unit}', size: 12, fill: '#3e4760'}
 
   # Row 2 ---------------------------------------------------------------

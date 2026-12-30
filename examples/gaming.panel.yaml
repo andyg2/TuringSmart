@@ -199,7 +199,7 @@ layers:
   - id: cpu-temp
     type: text
     at: {x: 308, y: 378, anchor: top-right}
-    bind: cpu.temperature
+    bind: /coretemp1/temperature/max
     format: '{value:.0f}{unit}'
     size: 14
     fill: "#ff6b6b"
@@ -215,16 +215,16 @@ layers:
   - id: cpu-pwr
     type: text
     at: {x: 100, y: 400}
-    bind: cpu.power
-    format: '{value:.0f}{unit}'
+    bind: /coretemp1/vid
+    format: '{value:.2f}{unit}'
     size: 10
     fill: "#55657c"
 
   - id: cpu-fan
     type: text
     at: {x: 170, y: 400}
-    bind: cpu.fan_speed
-    format: '{value:.0f} RPM'
+    bind: /coretemp1/clock
+    format: '{value:.0f} MHz'
     size: 10
     fill: "#55657c"
 
