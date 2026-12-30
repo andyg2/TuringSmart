@@ -57,21 +57,6 @@ def read_config(explicit: str | None) -> dict:
     return cfg
 
 
-def _is_elevated() -> bool:
-    """Whether this process is running with administrator rights.
-
-    Reported by --probe because "run it as admin" is the first thing anyone
-    tries when a gauge reads zero, and it is worth being able to see whether
-    that actually happened before concluding anything from it.
-    """
-    try:
-        import ctypes
-
-        return bool(ctypes.windll.shell32.IsUserAnAdmin())
-    except Exception:
-        return False
-
-
 def probe_and_exit() -> None:
     """Say what this machine can read, and where the settings came from."""
     import time
@@ -79,9 +64,6 @@ def probe_and_exit() -> None:
     from app.backend import settings as store
     from app.backend.sensors.live import LiveSensors
 
-    print(f"elevated: {_is_elevated()}  "
-          f"(elevation alone does not read a CPU temperature: that needs a "
-          f"driver, which this app does not ship)")
     print(f"settings: {store.path()}")
     data = store.load()
     conns = data.get("connectors") or []

@@ -27,17 +27,14 @@ class ExportRequest(BaseModel):
     panel: Panel
     name: str = "Panel"
     console: bool = False
-    # Off unless asked for. See build() for why this is rarely the right
-    # choice, and for what it does not buy.
-    admin: bool = False
 
 
-def _run(panel: Panel, name: str, console: bool, admin: bool = False) -> None:
+def _run(panel: Panel, name: str, console: bool) -> None:
     started = time.monotonic()
     try:
-        result = build(panel, name, source_dir=EXAMPLES, console=console, admin=admin)
+        result = build(panel, name, source_dir=EXAMPLES, console=console)
         _job.update(state="done", exe=str(result.exe), size=result.size,
-                    seconds=result.seconds, fonts=result.fonts, admin=result.admin,
+                    seconds=result.seconds, fonts=result.fonts,
                     images=result.images, external=result.external, error=None)
     except Exception as e:
         _job.update(state="failed", error=str(e),
@@ -51,7 +48,7 @@ def start_export(req: ExportRequest) -> dict:
             raise HTTPException(409, "a build is already running")
         _job.clear()
         _job.update(state="running", name=safe_name(req.name), started=time.time())
-    threading.Thread(target=_run, args=(req.panel, req.name, req.console, req.admin),
+    threading.Thread(target=_run, args=(req.panel, req.name, req.console),
                      daemon=True, name="export").start()
     return {"state": "running", "name": _job["name"]}
 

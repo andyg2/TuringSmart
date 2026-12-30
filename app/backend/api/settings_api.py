@@ -86,62 +86,6 @@ def test_connector(body: TestBody) -> dict:
     return out
 
 
-@router.get("/elevation")
-def elevation() -> dict:
-    """Whether an elevated build would help, answered rather than explained.
-
-    This used to be a paragraph asking the reader to reason about integrity
-    levels, which is work the program can do: we already probe the connector,
-    so we already know whether it reads fine unelevated, was refused, or is
-    simply not there. Only the refusal case can be fixed by elevating.
-    """
-    data = store.load()
-    entries = [c for c in (data.get("connectors") or []) if c.get("enabled", True)]
-
-    if not entries:
-        return {"verdict": "no",
-                "headline": "You do not need this.",
-                "detail": "No hardware monitor is connected, and elevation cannot "
-                          "read sensors by itself: that needs a driver this app does "
-                          "not ship. Connect a monitor in Settings instead."}
-
-    refused, failed, working = [], [], []
-    for entry in entries:
-        label = C.KINDS.get(entry.get("kind"), {}).get("label", entry.get("kind"))
-        try:
-            probe = C.build(entry, timeout=C.SWEEP_TIMEOUT).probe()
-        except Exception as e:
-            failed.append((label, f"{type(e).__name__}: {e}"))
-            continue
-        if probe.ok:
-            working.append(label)
-        elif probe.permission:
-            refused.append((label, probe.detail))
-        else:
-            failed.append((label, probe.detail))
-
-    if refused:
-        names = ", ".join(label for label, _ in refused)
-        return {"verdict": "maybe",
-                "headline": f"This may help: {names} refused access.",
-                "detail": refused[0][1] + " An elevated build would match it. "
-                          "Running the monitor unelevated instead would also work, "
-                          "and costs nothing at launch."}
-    if working and not failed:
-        return {"verdict": "no",
-                "headline": f"You do not need this. {', '.join(working)} "
-                            f"reads fine without it.",
-                "detail": "It was just read from this unelevated process, so "
-                          "elevating the built app would change nothing and would "
-                          "cost a prompt on every launch."}
-    if failed:
-        return {"verdict": "no-help",
-                "headline": "This will not help.",
-                "detail": failed[0][1] + " That is not a permissions problem, so "
-                          "elevating would not change it."}
-    return {"verdict": "no", "headline": "You do not need this.", "detail": ""}
-
-
 @router.get("/recommend")
 def recommend() -> dict:
     """Which connectors work on this machine right now, and what is installed.

@@ -64,9 +64,9 @@ def read(tag: str, size: int) -> Block:
         err = ctypes.get_last_error()
         if err == ERROR_ACCESS_DENIED:
             return Block("refused",
-                         detail=f"Windows refused access to {tag} (error 5). It exists, "
-                                f"so the program publishing it is running at a higher "
-                                f"level than this one.")
+                         detail=f"Windows would not let this app read {tag}. The monitor "
+                                f"is publishing it, but it was started as administrator "
+                                f"and this app was not. Close it and start it normally.")
         if err == ERROR_FILE_NOT_FOUND:
             return Block("absent", detail=f"Nothing is publishing {tag}.")
         return Block("absent", detail=f"Could not open {tag} (error {err}).")

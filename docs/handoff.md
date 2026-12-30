@@ -515,28 +515,21 @@ Settings travel into an exe at build time, so an exported panel keeps its readin
 can read and where its settings came from, so "why is this gauge zero" is answerable on a machine
 with no Python.
 
-### Running the exe elevated
+### Why there is no "run as administrator" option
 
-An export option, off by default, which adds `--uac-admin` so Windows asks for elevation at launch.
-Verified by reading `requestedExecutionLevel` back out of the built exe: `requireAdministrator`
-against `asInvoker` for an ordinary build.
+There was one, briefly. It is gone, and it should not come back without a reason that names a
+machine it would fix.
 
-The dialog does not explain elevation; it says whether you need it. `GET /api/settings/elevation`
-probes the configured connector and commits to one of three answers:
+Elevation cannot read a CPU temperature. Admin rights let you load a driver; they are not one, and
+the reading comes from a driver this project does not ship and should not. Core Temp already gives
+the real reading as an ordinary program, which is the whole point of connecting a monitor.
 
-| Verdict | When | What it says |
-|---|---|---|
-| `no` | the connector read fine unelevated | you do not need this, and naming the connector |
-| `maybe` | Windows refused access to it | an elevated build would match the monitor |
-| `no-help` | it is not there, or the address is wrong | fix that instead; it is not a permissions problem |
+The only person it could have helped is someone running their monitor as administrator, and the fix
+there is to stop doing that. The app says so when it happens, which is what `connectors/shm.py` is
+for.
 
-That replaced a paragraph about integrity levels which left the reader to work out whether it
-applied to them. The connector has just been probed, so the answer was already known.
-
-**Elevation does not let the app read a CPU temperature.** Admin rights let you load a driver; they
-are not one. Core temperatures come from MSR/SMN reads that need a kernel driver, which is exactly
-what the monitors bundle and exactly why they get flagged. `--probe` reports whether the process is
-actually elevated, since that is the first thing anyone tries when a gauge reads zero.
+An option nobody can use is not free. Every user has to read it, work out whether it applies to
+them, and dismiss it.
 
 ### What can actually read a CPU temperature
 
