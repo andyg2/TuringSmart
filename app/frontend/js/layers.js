@@ -1,0 +1,82 @@
+/** Layer tree: ordering, visibility, selection. Paint order is list order, so
+ *  the first entry is drawn first and sits at the back. */
+import { state, select, mutate, uniqueId, selectedLayer } from "./store.js";
+
+const list = document.getElementById("layer-list");
+
+const TEMPLATES = {
+  rect: () => ({ type: "rect", at: { x: 20, y: 20 }, size: { w: 120, h: 60 },
+                 radius: 8, fill: "#ffffff14", stroke: { width: 1, fill: "#ffffff30" } }),
+  text: () => ({ type: "text", at: { x: 30, y: 30 }, text: "Label", size: 18, fill: "#e6ebf5" }),
+  bar: () => ({ type: "bar", bind: "cpu.percent", at: { x: 30, y: 30 },
+                size: { w: 200, h: 10 }, radius: 5, track: "#ffffff14", fill: "#ff8c00" }),
+  radial: () => ({ type: "radial", bind: "cpu.percent", at: { x: 160, y: 160 },
+                   radius: 54, thickness: 12, start: 130, sweep: 280,
+                   track: "#2d3442", fill: "#ff8c00",
+                   text: { format: "{value:.0f}%", size: 28, fill: "#ffffff" } }),
+  linegraph: () => ({ type: "linegraph", bind: "cpu.percent", at: { x: 20, y: 20 },
+                      size: { w: 260, h: 60 }, history: 60, autoscale: true,
+                      stroke: { width: 2, fill: "#50c8ff", cap: "round", join: "round" } }),
+  image: () => ({ type: "image", at: { x: 0, y: 0 }, source: "background.png", fit: "cover" }),
+};
+
+export function addLayer(kind) {
+  const base = TEMPLATES[kind]();
+  const l = { id: uniqueId(kind), visible: true, opacity: 1, ...base };
+  mutate((p) => p.layers.push(l));
+  select(l.id);
+}
+
+export function duplicateLayer() {
+  const cur = selectedLayer();
+  if (!cur) return;
+  const copy = JSON.parse(JSON.stringify(cur));
+  copy.id = uniqueId(cur.id);
+  if (copy.at) { copy.at.x += 8; copy.at.y += 8; }
+  mutate((p) => p.layers.splice(p.layers.indexOf(cur) + 1, 0, copy));
+  select(copy.id);
+}
+
+export function deleteLayer() {
+  const cur = selectedLayer();
+  if (!cur) return;
+  mutate((p) => { p.layers = p.layers.filter((l) => l.id !== cur.id); });
+  select(null);
+}
+
+export function moveLayer(dir) {
+  const cur = selectedLayer();
+  if (!cur) return;
+  mutate((p) => {
+    const i = p.layers.findIndex((l) => l.id === cur.id);
+    const j = i + dir;
+    if (j < 0 || j >= p.layers.length) return;
+    [p.layers[i], p.layers[j]] = [p.layers[j], p.layers[i]];
+  });
+}
+
+export function render() {
+  list.innerHTML = "";
+  if (!state.panel) return;
+  // Show back-to-front top-down, which matches how designers think about stacks.
+  [...state.panel.layers].reverse().forEach((l) => {
+    const li = document.createElement("li");
+    li.className = (l.id === state.selected ? "sel " : "") +
+                   (l.visible === false ? "hidden-layer " : "") +
+                   (l.bind ? "dyn" : "");
+    li.innerHTML = `<span class="eye" title="toggle visibility">${l.visible === false ? "\u2715" : "\u25c9"}</span>` +
+                   `<span class="nm"></span><span class="ty">${l.type}</span>`;
+    li.querySelector(".nm").textContent = l.id;
+    li.addEventListener("click", (e) => {
+      if (e.target.classList.contains("eye")) {
+        mutate((p) => {
+          const t = p.layers.find((x) => x.id === l.id);
+          t.visible = t.visible === false;
+        });
+      } else {
+        select(l.id);
+      }
+    });
+    list.appendChild(li);
+  });
+}

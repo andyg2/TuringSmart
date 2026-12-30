@@ -1,7 +1,7 @@
 # Handoff
 
 **Last updated:** 2026-12-30
-**State:** M0 and M1 complete. Panel model, Skia compositor and render API all working, verified on hardware. M2 (the browser editor) is next.
+**State:** M0, M1 and M2 complete. The editor runs: open it, design a panel, save it, push it to the screen. M3 (the theme.yaml importer) is next.
 
 ## Where things stand
 
@@ -113,13 +113,54 @@ second at 1 Hz. Three fixes got it there, and each is a trap worth remembering:
   layer's `type` is required for this reason. `SolidFill` instead serialises to its shorthand
   colour string, which sidesteps the same problem and keeps saved panels readable.
 
-## Next task: M2, the browser editor
+## M2 is done
 
-Canvas, layer tree, property panel, drag and resize, open and save. The backend contract it needs
-already exists: `/api/render`, `/api/sensors`, `/api/fonts`, `/api/sizes`, `/api/examples`.
+The editor works end to end. `uvicorn app.backend.main:app --port 8765`, open
+<http://127.0.0.1:8765>, and you get a three pane editor: layer tree, live stage, property panel.
 
-Remember rule 1 in CLAUDE.md: the browser draws drag handles and hit boxes only. The picture comes
-from `/api/render`, debounced. Do not reimplement layout in JavaScript.
+Verified by driving a real browser with Playwright: loads the demo, renders 19 layers with 19 hit
+boxes, selection populates 21 property fields and 4 resize handles, drag moves the layer and the
+backend re-renders, add and undo both work, no console errors.
+
+| Area | What exists |
+|------|-------------|
+| Stage | Live preview from `/api/frame`, debounced and never more than one request in flight. Overlay of hit boxes, drag to move, corner handles to resize, zoom 50-250%. |
+| Layer tree | Top of stack at the top of the list, visibility toggle, reorder, duplicate, delete, add menu for all six layer types. |
+| Properties | Per-type forms: placement and anchors, geometry, sensor binding picker, font picker, fill editor that handles both plain colours and gradient stops, stroke and shadow editors. |
+| Panels | Save, open, delete under `panels/`. Examples load read-only. |
+| Device | Status dot polled every 15s, "Push to screen" sends the current design. |
+| Keyboard | Ctrl+Z / Ctrl+Shift+Z undo and redo, Ctrl+S save, Delete removes, arrows nudge (Shift for 10px), Escape deselects. |
+
+### Frontend decision
+
+Vanilla ES modules, no build step, served by FastAPI from the same origin. No npm install, no
+second dev server, no CORS. The editor is form-driven rather than data-heavy, so a framework would
+have cost more in toolchain than it saved. If the property panel outgrows this, migrating is
+contained because each pane is already its own module.
+
+### The one rule that shaped the design
+
+The browser draws hit boxes and drag handles. It never draws panel content, and it never computes
+placement. `/api/frame` returns the PNG **and** every layer's bounds, including the anchor factors
+needed to turn a dragged box back into an anchored point. That keeps one renderer and one set of
+layout rules, which is CLAUDE.md rule 1.
+
+### Bug worth remembering
+
+`TextLayer.size` is a font size, a float. Every other sized layer has `size` as a `Size` box. A
+`getattr(layer, "size", None) is not None` check therefore gave text layers box resize handles,
+and dragging one would have written `size.w` onto a number. Test for the `Size` type, not for the
+attribute name.
+
+## Next task: M3, the theme.yaml importer
+
+Read a stock theme folder and produce a TuringSmart panel. The 39 themes in `assets/templates/`
+are the fixtures: every one should import without error, and the result should render recognisably.
+They are parser fixtures, not design references.
+
+`schema/default.yaml` enumerates every stock sensor and the widget types each accepts;
+`schema/theme_example.yaml` documents every property. Map stock `"R, G, B"` colours to hex, the
+fixed `STATS` tree to `bind` paths, and `BACKGROUND_IMAGE` fake transparency to real alpha.
 
 ## What was imported, and what was left out
 

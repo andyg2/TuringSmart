@@ -14,6 +14,7 @@ from PIL import Image
 
 from ..model.layers import (BarLayer, ImageLayer, Layer, LineGraphLayer, RadialLayer,
                             RectLayer, TextLayer, TextSpec)
+from ..model.geometry import Size
 from ..model.panel import Panel
 from ..sensors.base import Snapshot
 from . import paint as P
@@ -23,19 +24,31 @@ def _rect(x: float, y: float, w: float, h: float) -> skia.Rect:
     return skia.Rect.MakeXYWH(x, y, w, h)
 
 
-def _draw_text(canvas, s: str, x: float, y: float, anchor: str, fnt, pnt) -> None:
-    """Place text by its box, not its baseline, so anchors behave predictably."""
+_FX = {"left": 0.0, "top-left": 0.0, "bottom-left": 0.0,
+       "top": 0.5, "center": 0.5, "bottom": 0.5,
+       "right": 1.0, "top-right": 1.0, "bottom-right": 1.0}
+_FY = {"top-left": 0.0, "top": 0.0, "top-right": 0.0,
+       "left": 0.5, "center": 0.5, "right": 0.5,
+       "bottom-left": 1.0, "bottom": 1.0, "bottom-right": 1.0}
+
+
+def text_box(s: str, x: float, y: float, anchor: str, fnt) -> tuple[float, float, float, float]:
+    """Box a string occupies, and the baseline to draw it at.
+
+    Returns (left, top, width, height). Measuring and drawing share this so a
+    hit box can never drift from the pixels.
+    """
     w = fnt.measureText(s)
     m = fnt.getMetrics()
     ascent, descent = -m.fAscent, m.fDescent
     h = ascent + descent
-    fx = {"left": 0.0, "top-left": 0.0, "bottom-left": 0.0,
-          "top": 0.5, "center": 0.5, "bottom": 0.5,
-          "right": 1.0, "top-right": 1.0, "bottom-right": 1.0}.get(anchor, 0.0)
-    fy = {"top-left": 0.0, "top": 0.0, "top-right": 0.0,
-          "left": 0.5, "center": 0.5, "right": 0.5,
-          "bottom-left": 1.0, "bottom": 1.0, "bottom-right": 1.0}.get(anchor, 0.0)
-    canvas.drawString(s, x - w * fx, y - h * fy + ascent, fnt, pnt)
+    return x - w * _FX.get(anchor, 0.0), y - h * _FY.get(anchor, 0.0), w, h
+
+
+def _draw_text(canvas, s: str, x: float, y: float, anchor: str, fnt, pnt) -> None:
+    """Place text by its box, not its baseline, so anchors behave predictably."""
+    left, top, _, _ = text_box(s, x, y, anchor, fnt)
+    canvas.drawString(s, left, top - fnt.getMetrics().fAscent, fnt, pnt)
 
 
 def _draw_rect(canvas, layer: RectLayer, snap, base) -> None:
@@ -198,6 +211,37 @@ _DISPATCH = {
 }
 
 
+def layer_bounds(layer: Layer, snap: Snapshot, base_dir: Path) -> tuple[float, float, float, float]:
+    """Axis-aligned box a layer occupies, as (x, y, w, h).
+
+    Lives in the backend on purpose: the browser must not reimplement placement.
+    """
+    if isinstance(layer, TextLayer):
+        s = snap.text(layer.bind, layer.format) if layer.bind else (layer.text or "")
+        fnt = P.font(layer.font, layer.size)
+        return text_box(s or " ", layer.at.x, layer.at.y, layer.at.anchor, fnt)
+    if isinstance(layer, RadialLayer):
+        r = layer.radius + layer.thickness / 2
+        return layer.at.x - r, layer.at.y - r, r * 2, r * 2
+    if isinstance(layer, ImageLayer):
+        if layer.size is not None:
+            w, h = layer.size.w, layer.size.h
+        else:
+            src = (base_dir / layer.source)
+            if src.exists():
+                with Image.open(src) as im:
+                    w, h = im.width, im.height
+            else:
+                w = h = 32.0
+        x, y = layer.at.top_left(w, h)
+        return x, y, w, h
+    size = getattr(layer, "size", None)
+    if size is not None:
+        x, y = layer.at.top_left(size.w, size.h)
+        return x, y, size.w, size.h
+    return layer.at.x, layer.at.y, 0.0, 0.0
+
+
 def is_dynamic(layer: Layer) -> bool:
     """True when a layer's appearance depends on sensor values."""
     return getattr(layer, "bind", None) is not None
@@ -242,6 +286,37 @@ class Compositor:
                 if layer.visible and not is_dynamic(layer):
                     self._draw_layer(canvas, layer)
         return surface.makeImageSnapshot()
+
+    def bounds(self, snap: Snapshot) -> list[dict]:
+        """Hit boxes for every layer, in paint order.
+
+        Carries the anchor factors so the editor can turn a dragged box back
+        into an anchored point without reimplementing placement, and a `resize`
+        hint saying which dimension a handle should drive.
+        """
+        out = []
+        for layer in self.panel.layers:
+            x, y, w, h = layer_bounds(layer, snap, self.base_dir)
+            if isinstance(layer, RadialLayer):
+                fx = fy = 0.5
+                resize = "radius"
+            else:
+                fx, fy = _FX.get(layer.at.anchor, 0.0), _FY.get(layer.at.anchor, 0.0)
+                # TextLayer.size is a FONT SIZE (a float), not a Size box. Test
+                # for the box type, or text layers get box handles that write
+                # size.w onto a number and corrupt the layer.
+                if isinstance(getattr(layer, "size", None), Size):
+                    resize = "size"
+                elif isinstance(layer, TextLayer):
+                    resize = "font"
+                else:
+                    resize = "none"
+            out.append({"id": layer.id, "type": layer.type, "visible": layer.visible,
+                        "dynamic": is_dynamic(layer), "resize": resize,
+                        "fx": fx, "fy": fy,
+                        "x": round(x, 2), "y": round(y, 2),
+                        "w": round(w, 2), "h": round(h, 2)})
+        return out
 
     def frame(self, snap: Snapshot) -> Image.Image:
         """Composite one frame as an RGBA PIL image."""

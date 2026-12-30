@@ -4,10 +4,16 @@
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
-from .api import render
+from .api import editor, render
+
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 
 app = FastAPI(
     title="TuringSmart",
@@ -25,8 +31,20 @@ app.add_middleware(
 )
 
 app.include_router(render.router)
+app.include_router(editor.router)
 
 
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok", "service": "turingsmart", "version": app.version}
+
+
+# The editor is plain ES modules with no build step, served from the same origin
+# as the API: start uvicorn, open the page, done.
+app.mount("/js", StaticFiles(directory=FRONTEND / "js"), name="js")
+app.mount("/css", StaticFiles(directory=FRONTEND / "css"), name="css")
+
+
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(FRONTEND / "index.html")

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TuringSmart</title>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">Turing<span>Smart</span></div>
+
+  <div class="group">
+    <select id="panel-list" title="Saved panels"></select>
+    <button id="open" title="Open the selected panel">Open</button>
+    <input id="panel-name" placeholder="panel name" size="14">
+    <button id="save" class="primary">Save</button>
+  </div>
+
+  <div class="group">
+    <label>Size
+      <select id="canvas-size"></select>
+    </label>
+    <label>Orientation
+      <select id="canvas-orientation">
+        <option value="portrait">portrait</option>
+        <option value="landscape">landscape</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="group">
+    <label>Zoom <input id="zoom" type="range" min="50" max="250" step="10" value="100"></label>
+    <label>Sensors <input id="phase" type="range" min="0" max="60" step="0.25" value="0"></label>
+    <button id="animate" title="Animate the stub sensors">Play</button>
+  </div>
+
+  <div class="group right">
+    <span id="device-dot" class="dot" title="device status"></span>
+    <button id="push" title="Send this panel to the screen">Push to screen</button>
+  </div>
+</header>
+
+<main>
+  <aside class="panel left">
+    <div class="panel-head">
+      <span>Layers</span>
+      <div class="add-wrap">
+        <button id="add-layer" title="Add a layer">+</button>
+        <div id="add-menu" class="menu hidden"></div>
+      </div>
+    </div>
+    <ul id="layer-list" class="layers"></ul>
+    <div class="panel-foot">
+      <button id="layer-up" title="Bring forward">&uarr;</button>
+      <button id="layer-down" title="Send back">&darr;</button>
+      <button id="layer-dup" title="Duplicate">Copy</button>
+      <button id="layer-del" class="danger" title="Delete">Delete</button>
+    </div>
+  </aside>
+
+  <section class="stage" id="stage">
+    <div class="viewport" id="viewport">
+      <img id="preview" alt="panel preview" draggable="false">
+      <div id="overlay" class="overlay"></div>
+    </div>
+    <div class="stage-foot">
+      <span id="status">ready</span>
+      <span id="timing"></span>
+    </div>
+  </section>
+
+  <aside class="panel right">
+    <div class="panel-head"><span id="props-title">Properties</span></div>
+    <div id="props" class="props"></div>
+  </aside>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

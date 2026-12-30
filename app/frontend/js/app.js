@@ -1,0 +1,211 @@
+/** Wiring: load reference data, bind the toolbar, keep the three panes in step. */
+import { api } from "./api.js";
+import { state, subscribe, setPanel, mutate, undo, redo, selectedLayer, select } from "./store.js";
+import * as canvas from "./canvas.js";
+import * as layers from "./layers.js";
+import * as props from "./props.js";
+
+const $ = (id) => document.getElementById(id);
+
+function toast(msg, kind = "") {
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = `toast ${kind}`;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.add("hidden"), 2600);
+}
+
+// ----------------------------------------------------------------- startup
+async function boot() {
+  const [sizes, sensors, fonts] = await Promise.all([
+    api.sizes(), api.sensors(), api.fonts(),
+  ]);
+
+  const sizeSel = $("canvas-size");
+  for (const s of sizes.sizes) {
+    const o = document.createElement("option");
+    o.value = s.size; o.textContent = `${s.size}  ${s.portrait[0]}x${s.portrait[1]}`;
+    sizeSel.appendChild(o);
+  }
+
+  props.init({
+    sensors: sensors.paths,
+    fonts: fonts.families,
+    change: () => canvas.requestRender(),
+  });
+
+  buildAddMenu();
+  await refreshPanelList();
+
+  // Start from the demo so the editor is never a blank stare.
+  const ex = await api.example("demo.panel.yaml");
+  setPanel(ex.panel, "demo");
+  $("panel-name").value = "demo";
+
+  checkDevice();
+  setInterval(checkDevice, 15000);
+}
+
+async function checkDevice() {
+  try {
+    const d = await api.device();
+    $("device-dot").classList.toggle("on", !!d.connected);
+    $("device-dot").title = d.connected ? `connected on ${d.port}` : d.detail;
+    $("push").disabled = !d.connected;
+  } catch { /* backend down; the stage will already be showing an error */ }
+}
+
+async function refreshPanelList() {
+  const [saved, examples] = await Promise.all([api.panels(), api.examples()]);
+  const sel = $("panel-list");
+  sel.innerHTML = "";
+  const add = (label, value, group) => {
+    const o = document.createElement("option");
+    o.value = value; o.textContent = label; o.dataset.group = group;
+    sel.appendChild(o);
+  };
+  if (saved.panels.length) {
+    const g = document.createElement("optgroup"); g.label = "My panels"; sel.appendChild(g);
+    saved.panels.forEach((n) => { const o = document.createElement("option");
+      o.value = `panel:${n}`; o.textContent = n; g.appendChild(o); });
+  }
+  const g2 = document.createElement("optgroup"); g2.label = "Examples"; sel.appendChild(g2);
+  examples.examples.forEach((n) => { const o = document.createElement("option");
+    o.value = `example:${n}`; o.textContent = n.replace(".panel.yaml", ""); g2.appendChild(o); });
+}
+
+function buildAddMenu() {
+  const menu = $("add-menu");
+  for (const kind of ["text", "rect", "bar", "radial", "linegraph", "image"]) {
+    const b = document.createElement("button");
+    b.textContent = kind;
+    b.addEventListener("click", () => { layers.addLayer(kind); menu.classList.add("hidden"); });
+    menu.appendChild(b);
+  }
+  $("add-layer").addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.classList.toggle("hidden");
+  });
+  document.addEventListener("click", () => menu.classList.add("hidden"));
+}
+
+// ----------------------------------------------------------------- toolbar
+$("open").addEventListener("click", async () => {
+  const v = $("panel-list").value;
+  if (!v) return;
+  const [kind, name] = [v.slice(0, v.indexOf(":")), v.slice(v.indexOf(":") + 1)];
+  try {
+    const r = kind === "panel" ? await api.loadPanel(name) : await api.example(name);
+    const clean = kind === "panel" ? name : name.replace(".panel.yaml", "");
+    setPanel(r.panel, clean);
+    $("panel-name").value = clean;
+    toast(`opened ${clean}`, "ok");
+  } catch (e) { toast(e.message, "err"); }
+});
+
+$("save").addEventListener("click", async () => {
+  const name = $("panel-name").value.trim();
+  if (!name) return toast("give the panel a name first", "err");
+  try {
+    const r = await api.savePanel(name, state.panel);
+    state.name = name;
+    state.dirty = false;
+    await refreshPanelList();
+    toast(`saved ${name} (${r.bytes} bytes)`, "ok");
+  } catch (e) { toast(e.message, "err"); }
+});
+
+$("canvas-size").addEventListener("change", (e) => {
+  mutate((p) => { p.canvas.size = e.target.value; delete p.canvas.width; delete p.canvas.height; });
+  canvas.requestRender(0);
+});
+$("canvas-orientation").addEventListener("change", (e) => {
+  mutate((p) => { p.canvas.orientation = e.target.value; });
+  canvas.requestRender(0);
+});
+
+$("zoom").addEventListener("input", (e) => canvas.setZoom(Number(e.target.value) / 100));
+$("phase").addEventListener("input", (e) => {
+  state.phase = Number(e.target.value);
+  canvas.requestRender(30);
+});
+
+let playing = null;
+$("animate").addEventListener("click", () => {
+  if (playing) {
+    clearInterval(playing); playing = null;
+    $("animate").textContent = "Play";
+    return;
+  }
+  $("animate").textContent = "Stop";
+  playing = setInterval(() => {
+    state.phase = (state.phase + 0.5) % 60;
+    $("phase").value = state.phase;
+    canvas.requestRender(0);
+  }, 400);
+});
+
+$("push").addEventListener("click", async () => {
+  const btn = $("push");
+  btn.disabled = true; btn.textContent = "Pushing...";
+  try {
+    const r = await api.push(state.panel, state.phase, 60);
+    toast(`sent ${r.bytes.toLocaleString()} bytes in ${r.ms} ms (${r.kbps} KB/s)`, "ok");
+  } catch (e) { toast(e.message, "err"); }
+  finally { btn.disabled = false; btn.textContent = "Push to screen"; }
+});
+
+$("layer-up").addEventListener("click", () => layers.moveLayer(1));
+$("layer-down").addEventListener("click", () => layers.moveLayer(-1));
+$("layer-dup").addEventListener("click", () => layers.duplicateLayer());
+$("layer-del").addEventListener("click", () => layers.deleteLayer());
+
+// ---------------------------------------------------------------- keyboard
+document.addEventListener("keydown", (e) => {
+  const typing = ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName);
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    (e.shiftKey ? redo() : undo()) && canvas.requestRender(0);
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault(); $("save").click(); return;
+  }
+  if (typing) return;
+  if ((e.key === "Delete" || e.key === "Backspace") && state.selected) {
+    e.preventDefault(); layers.deleteLayer(); return;
+  }
+  if (e.key === "Escape") { select(null); return; }
+  const nudge = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (nudge && selectedLayer()) {
+    e.preventDefault();
+    const step = e.shiftKey ? 10 : 1;
+    const id = state.selected;
+    mutate((p) => {
+      const L = p.layers.find((x) => x.id === id);
+      L.at.x = Math.round((L.at.x + nudge[0] * step) * 10) / 10;
+      L.at.y = Math.round((L.at.y + nudge[1] * step) * 10) / 10;
+    });
+    canvas.requestRender(40);
+  }
+});
+
+window.addEventListener("beforeunload", (e) => {
+  if (state.dirty) { e.preventDefault(); e.returnValue = ""; }
+});
+
+// ------------------------------------------------------------- reactivity
+subscribe((what) => {
+  layers.render();
+  props.render();
+  if (what === "selection") canvas.refreshOverlay();
+  if (what === "panel" || what === "all") {
+    if (state.panel) {
+      $("canvas-size").value = state.panel.canvas.size ?? "";
+      $("canvas-orientation").value = state.panel.canvas.orientation ?? "portrait";
+    }
+    canvas.requestRender();
+  }
+});
+
+boot().catch((e) => toast(`startup failed: ${e.message}`, "err"));
