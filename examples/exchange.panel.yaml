@@ -15,9 +15,10 @@ meta:
     design under construction looks alive, which makes twelve sparklines redraw
     continuously. On the glass, with rates that hold all day, the cost is zero.
 
-    Whichever currency is the base reads 1, with a flat line beside it. That
-    row is not broken: a currency is worth exactly one of itself, and leaving
-    it in means the twelve rows do not shuffle about when the base changes.
+    Built for a rates source with US dollars as its base, the default when
+    one is added. A currency is never listed against itself, so with another
+    base that currency's row has no reading and is marked red in the editor:
+    swap it for the dollar, or for any other of the thirty.
 
 canvas:
   size: 3.5"
@@ -85,16 +86,16 @@ layers:
     size: {w: 320, h: 1}
     fill: "#1d2a3a"
 
-  # --- US Dollar
-  - id: usd-band
+  # --- Hong Kong Dollar
+  - id: hkd-band
     type: rect
     at: {x: 0, y: 87}
     size: {w: 320, h: 29.5}
     fill: "#080c14"
 
-  - id: usd-spark
+  - id: hkd-spark
     type: linegraph
-    bind: /fx1/USD
+    bind: /fx1/HKD
     autoscale: true
     at: {x: 196, y: 90}
     size: {w: 108, h: 24}
@@ -102,18 +103,18 @@ layers:
     stroke: {width: 1.5, fill: "#4ec9a7", cap: round, join: round}
     under: "#4ec9a71f"
 
-  - id: usd-code
+  - id: hkd-code
     type: text
     at: {x: 16, y: 96}
-    text: "USD"
+    text: "HKD"
     font: jetbrains-mono/JetBrainsMono-Bold.ttf
     size: 13
     fill: "#4ec9a7"
 
-  - id: usd-rate
+  - id: hkd-rate
     type: text
     at: {x: 188, y: 96, anchor: top-right}
-    bind: /fx1/USD
+    bind: /fx1/HKD
     format: '{value:.4g}'
     font: roboto-mono/RobotoMono-Regular.ttf
     size: 14

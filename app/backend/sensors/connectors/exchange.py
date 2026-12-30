@@ -29,7 +29,7 @@ TIMEOUT = 8.0
 # Reference rates change once a day, so anything shorter re-asks a public
 # service for a number that cannot have moved.
 CACHE_FOR = 3600.0
-DEFAULT_BASE = "EUR"
+DEFAULT_BASE = "USD"
 DEFAULT_SYMBOLS = ("USD", "GBP", "JPY")
 # Enough for every currency the service publishes, with room to spare. It was
 # 12, chosen when the page offered a fixed grid of twelve to tick; the page now

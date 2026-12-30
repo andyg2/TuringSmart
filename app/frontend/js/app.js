@@ -169,30 +169,97 @@ function warnAboutMissingReadings(panel) {
 }
 
 
+async function openPanel(kind, name) {
+  try {
+    const r = kind === "panel" ? await api.loadPanel(name) : await api.example(name);
+    const clean = kind === "panel" ? name : name.replace(".panel.yaml", "");
+    // "opened" first, because setPanel notifies synchronously and the warning
+    // about readings this machine cannot supply is raised from there. It is
+    // the more important of the two, so it must be the one left on screen.
+    toast(`opened ${clean}`, "ok");
+    $("panel-name").value = clean;
+    remember("panel", { name: clean, kind });
+    setPanel(r.panel, clean);
+  } catch (e) { toast(e.message, "err"); }
+}
+
+/** The panels list: [x] name [Load] per saved panel, name [Load] per example.
+ *
+ *  Load needs no confirmation and leaves the list open, so panels can be
+ *  flicked through. Delete asks first. Examples ship with the program, so
+ *  they have no delete.
+ */
 async function refreshPanelList() {
   const [saved, examples] = await Promise.all([api.panels(), api.examples()]);
-  const sel = $("panel-list");
-  sel.innerHTML = "";
-  const add = (label, value, group) => {
-    const o = document.createElement("option");
-    o.value = value; o.textContent = label; o.dataset.group = group;
-    sel.appendChild(o);
+  const menu = $("panel-menu");
+  menu.innerHTML = "";
+  const heading = (text) => {
+    const h = document.createElement("div");
+    h.className = "panel-menu-head";
+    h.textContent = text;
+    menu.appendChild(h);
   };
-  if (saved.panels.length) {
-    const g = document.createElement("optgroup"); g.label = "My panels"; sel.appendChild(g);
-    saved.panels.forEach((n) => { const o = document.createElement("option");
-      o.value = `panel:${n}`; o.textContent = n; g.appendChild(o); });
+  const row = (label, kind, value, title) => {
+    const r = document.createElement("div");
+    r.className = "panel-row";
+    if (title) r.title = title;
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "panel-del";
+    if (kind === "panel") {
+      x.textContent = "\u00d7";
+      x.title = `Delete ${label}`;
+      x.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        if (!confirm(`Delete the panel "${label}"? This cannot be undone.`)) return;
+        try {
+          await api.deletePanel(value);
+          toast(`deleted ${label}`, "ok");
+          if (state.name === label) state.dirty = true;   // still open, now unsaved
+          await refreshPanelList();
+        } catch (err) { toast(err.message, "err"); }
+      });
+    } else {
+      x.disabled = true;
+      x.classList.add("blank");
+    }
+    const name = document.createElement("span");
+    name.className = "panel-row-name";
+    name.textContent = label;
+    const load = document.createElement("button");
+    load.type = "button";
+    load.className = "panel-load";
+    load.textContent = "Load";
+    load.addEventListener("click", (e) => { e.stopPropagation(); openPanel(kind, value); });
+    r.append(x, name, load);
+    menu.appendChild(r);
+  };
+  heading("My panels");
+  if (!saved.panels.length) {
+    const d = document.createElement("div");
+    d.className = "panel-menu-empty";
+    d.textContent = "None saved yet.";
+    menu.appendChild(d);
   }
-  const g2 = document.createElement("optgroup"); g2.label = "Examples"; sel.appendChild(g2);
-  // The examples endpoint describes each panel now, rather than naming a file.
-  examples.examples.forEach((ex) => {
-    const o = document.createElement("option");
-    o.value = `example:${ex.file}`;
-    o.textContent = ex.name || ex.file.replace(".panel.yaml", "");
-    o.title = (ex.description || "").replace(/\s+/g, " ").trim();
-    g2.appendChild(o);
-  });
+  saved.panels.forEach((n) => row(n, "panel", n));
+  heading("Examples");
+  examples.examples.forEach((ex) => row(
+    ex.name || ex.file.replace(".panel.yaml", ""), "example", ex.file,
+    (ex.description || "").replace(/\s+/g, " ").trim()));
 }
+
+$("panels-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  $("panel-menu").classList.toggle("hidden");
+});
+// Closed on pointerdown, in the capture phase, because the canvas stops its
+// clicks from bubbling and a click on the panel left the list open.
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest("#panel-menu, #panels-btn")) $("panel-menu").classList.add("hidden");
+}, true);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("panel-menu").classList.add("hidden");
+});
 
 // What each layer type is for, in the words someone would use before they
 // know our names for things. "linegraph" tells you nothing on its own.
@@ -227,23 +294,6 @@ function buildAddMenu() {
 }
 
 // ----------------------------------------------------------------- toolbar
-$("open").addEventListener("click", async () => {
-  const v = $("panel-list").value;
-  if (!v) return;
-  const [kind, name] = [v.slice(0, v.indexOf(":")), v.slice(v.indexOf(":") + 1)];
-  try {
-    const r = kind === "panel" ? await api.loadPanel(name) : await api.example(name);
-    const clean = kind === "panel" ? name : name.replace(".panel.yaml", "");
-    // "opened" first, because setPanel notifies synchronously and the warning
-    // about readings this machine cannot supply is raised from there. It is
-    // the more important of the two, so it must be the one left on screen.
-    toast(`opened ${clean}`, "ok");
-    $("panel-name").value = clean;
-    remember("panel", { name: clean, kind });
-    setPanel(r.panel, clean);
-  } catch (e) { toast(e.message, "err"); }
-});
-
 $("save").addEventListener("click", async () => {
   const name = $("panel-name").value.trim();
   if (!name) return toast("give the panel a name first", "err");

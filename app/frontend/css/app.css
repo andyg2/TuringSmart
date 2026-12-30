@@ -1035,3 +1035,17 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 /* The status line under a button, only when it has something to say. */
 .conn-apply .hint:empty { display: none; }
+
+/* ---------- the panels list ---------- */
+.panel-menu { left: 0; right: auto; min-width: 280px; max-height: 70vh; overflow-y: auto; }
+.panel-menu-head { font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--dim); padding: 8px 8px 4px; }
+.panel-menu-empty { color: var(--dim); padding: 2px 8px 6px; font-size: 12px; }
+.panel-row { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 4px; }
+.panel-row:hover { background: #26304d; }
+.panel-row-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu .panel-row button { display: inline-block; width: auto; }
+.menu .panel-row .panel-del { color: var(--danger); padding: 2px 7px; }
+.menu .panel-row .panel-del.blank { visibility: hidden; }
+.menu .panel-row .panel-load { border: 1px solid var(--line); padding: 2px 10px; }
+.menu .panel-row .panel-load:hover { border-color: var(--accent); }

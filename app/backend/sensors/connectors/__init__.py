@@ -137,8 +137,9 @@ KINDS = {
         "choices": FX_CHOICES,
         "hint": "Daily reference rates, no account and no key. Published once "
                 "a day on working days, so a weekend shows Friday's rates.",
-        "default_url": "EUR: USD, GBP, JPY, CHF, AUD, CAD, CNY, INR, SGD, "
-                       "PHP, ZAR",
+        # The base alone means every rate, and US dollars is the base the
+        # exchange rates example is built for.
+        "default_url": "USD",
     },
     "mqtt": {
         "label": "MQTT broker",
