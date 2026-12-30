@@ -115,14 +115,25 @@ class Display:
         self._send(bytes(b))
 
     def blit_many(self, rects: list[tuple[int, int, int, int]], src565: np.ndarray) -> int:
-        """Send several rectangles as a single write. Returns bytes sent."""
-        parts: list[bytes] = []
+        """Send several rectangles. Returns bytes sent.
+
+        The 6-byte command MUST be written on its own, not concatenated with the
+        pixels. Verified on hardware: command and data in a single write is
+        accepted at full speed and silently never drawn, and worse, it leaves the
+        device mis-parsing what follows, so later rectangles land in the wrong
+        place. Throughput is identical either way, which is exactly why the
+        benchmarks missed this: they measured bytes on the wire, not pixels on
+        the glass.
+        """
+        total = 0
         for x, y, w, h in rects:
-            parts.append(command(x, y, x + w - 1, y + h - 1, DISPLAY_BITMAP))
-            parts.append(src565[y:y + h, x:x + w].tobytes())
-        payload = b"".join(parts)
-        self._send(payload)
-        return len(payload)
+            head = command(x, y, x + w - 1, y + h - 1, DISPLAY_BITMAP)
+            self._ser.write(head)
+            data = src565[y:y + h, x:x + w].tobytes()
+            self._ser.write(data)
+            total += len(head) + len(data)
+        self._ser.flush()
+        return total
 
     def show(self, img: Image.Image) -> int:
         """Push a whole frame. M6 will replace this with dirty-rect diffing."""
@@ -144,7 +155,15 @@ class FrameStreamer:
     A full frame is 1,200 ms. A typical tick is nearer 13 ms.
     """
 
-    TILE = 3
+    # Swept on hardware with the corrected driver: 2 is best, 3 within 2%,
+    # and it degrades quickly either side (1 -> 86 ms, 8 -> 102 ms).
+    TILE = 2
+    # Tiles separated by a clean gap of more than GAP are NOT merged. Swept on
+    # hardware: 0 is best. A rectangle costs about 0.046 ms, which buys only
+    # ~12 bytes, and the smallest possible bridge (one 3px tile across a 3px
+    # row) already wastes 18. Merging only where it wastes nothing really is
+    # optimal; raising this to 12 cut rectangles 128 -> 72 and cost 12 ms.
+    GAP = 0
 
     def __init__(self, display: "Display") -> None:
         self.display = display
@@ -175,7 +194,7 @@ class FrameStreamer:
             if not row.any():
                 continue
             idx = np.flatnonzero(row)
-            breaks = np.flatnonzero(np.diff(idx) > 1)
+            breaks = np.flatnonzero(np.diff(idx) > self.GAP + 1)
             starts = np.concatenate(([idx[0]], idx[breaks + 1]))
             ends = np.concatenate((idx[breaks], [idx[-1]])) + 1
             runs.extend((ty, int(a), int(b)) for a, b in zip(starts, ends))

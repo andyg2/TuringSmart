@@ -216,6 +216,31 @@ through, not an error it exits on.
 Verified on hardware by stealing the serial port mid-run and giving it back: recovered 1.5s after
 the port was free, frames went 6 -> 18, one reconnect counted.
 
+### The bug that invalidated the benchmarks
+
+Nothing the driver sent had ever been displayed. `blit_many` concatenated each 6-byte command with
+its pixel data into one `write()`. The panel accepts that at exactly the normal 250 KB/s, raises
+nothing, and never draws it; it also leaves the device mis-parsing subsequent data, so later
+rectangles land in the wrong place.
+
+It survived a full round of benchmarking because every measurement was of **bytes on the wire**,
+and the benchmarks signed off on their own throughput numbers without anyone looking at the panel.
+The one tool that did work, `tools/device_test.py`, wrote the command separately, which is why it
+was the only thing ever seen on screen.
+
+Found by painting four quadrants with four different write strategies and asking which appeared.
+
+Corrected figures, re-measured on hardware with the fix in:
+
+| | Before (invalid) | Now |
+|---|---|---|
+| Typical tick | 12.9 ms, claimed 93x | **69.5 ms, 18x** |
+| Tile size | 3px | **2px** (3px within 2%) |
+| Cost per rectangle | 0.025 ms | **0.046 ms** |
+| Merge rule | merge under 3 wasted pixels | **merge only where nothing is wasted** |
+
+Both sweeps were redone against the real demo panel rather than a synthetic delta.
+
 ### Traps this milestone added
 
 - A windowed PyInstaller build has no console, so errors must reach a MessageBox. Device problems

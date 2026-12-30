@@ -74,7 +74,13 @@ def test_adjacent_tiles_merge_into_one_rect(pair):
             b.putpixel((x, y), (255, 0, 0))
     s.update(b)
     assert len(d.calls[1]) == 1, f"band should merge to one rect, got {len(d.calls[1])}"
-    assert d.calls[1][0] == (0, 18, 120, 9)
+    # Snapped out to whatever the tile grid is, so assert the shape, not numbers
+    # that would have to be edited every time the tile size is re-tuned.
+    x, y, w, h = d.calls[1][0]
+    t = FrameStreamer.TILE
+    assert (x, w) == (0, 120), "a full-width band must stay full width"
+    assert y <= 20 and y + h >= 26, "rect must cover the changed rows"
+    assert h <= 6 + t, "rect is much taller than the change"
 
 
 def test_separate_regions_stay_separate(pair):

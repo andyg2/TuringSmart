@@ -67,55 +67,78 @@ exposes a single `blit(rect, pixels)` and each revision implements it as it must
 | Throughput | **250 KB/s** (256,000 bytes/s, 2.05 Mbit/s), perfectly linear with byte count |
 | Nominal `115200` baud | **Ignored.** Real rate is 22x it, as expected for USB CDC |
 | Serial chunk size | **Irrelevant.** 512 bytes to 307,200 bytes all give 250.0 KB/s. Upstream's `width * 8` chunking is arbitrary |
-| Fixed cost per blit | **0.025 ms**, which is just the 6-byte header on the wire |
-| Full 320x480 frame | **1,202 ms**, i.e. 0.83 fps |
+| Cost per rectangle | **0.046 ms**, measured by sweeping rectangle counts (below) |
+| Full 320x480 frame | **1,265 ms**, i.e. 0.79 fps |
 
-So full-frame repaint is not viable: one frame per second would consume 120% of the link.
+So full-frame repaint is not viable: one frame per second would consume 126% of the link.
 
-**Cost model.** With the update batched into a single serial write (see below), transmission time
-is **purely wire time**, with no per-blit device penalty at all:
+**The rule that matters most, and the one that cost the most to find:**
+
+> **Write the 6-byte command on its own. Never concatenate it with the pixel data.**
+
+A single `write(command + pixels)` is accepted, moves bytes at exactly the normal 250 KB/s, raises
+nothing, and **is never drawn**. Worse, it leaves the device mis-parsing what follows, so later
+rectangles land in the wrong place. Writing the command, then the data, works. There is no
+difference in throughput between the two, which is precisely why this survived a full round of
+benchmarking: every measurement was of bytes on the wire, and the panel was never looked at.
+
+`tests/test_device_protocol.py` asserts the two writes stay separate, because no exception will
+ever tell you.
+
+**Cost model**, with the command written separately:
 
 ```
-milliseconds = (pixel_bytes + 6 * number_of_rectangles) / 256
+milliseconds = (pixel_bytes + 6 * rectangles) / 256  +  0.046 * rectangles
 ```
 
-The 6 bytes are the `DISPLAY_BITMAP` command header. Measured times match this to within 0.1 ms
-across every granularity tested, so there is nothing else to model.
+The second term is the per-rectangle cost of its own write. It is small but not negligible: at 130
+rectangles it is 6 ms, around 8% of a typical update.
 
-**Two implementation requirements**, both measured, both easy to get wrong:
+**Convert the frame to RGB565 once, then slice it with numpy.** Cropping with PIL and converting
+per tile costs 8.7 ms at fine granularity against 0.24 ms for numpy slicing, a 36x difference.
+That host-side cost is invisible on the wire and easy to misattribute to the device.
 
-1. **Batch the whole update into one `write()`.** The protocol is a plain byte stream, so an entire
-   update is just `cmd, data, cmd, data, ...` concatenated. Writing and flushing per rectangle
-   costs up to 3.2x more, because each one is a pair of syscalls plus a flush.
-2. **Convert the frame to RGB565 once, then slice it with numpy.** Cropping with PIL and
-   converting per tile costs 8.7 ms at fine granularity against 0.24 ms for numpy slicing, a 36x
-   difference. That host-side cost is invisible on the wire and easy to misattribute to the device.
+**Tile size**, swept on hardware against the real demo panel, median of 12 ticks:
 
-**Strategy comparison** on a realistic tick where 5 of 8 readouts changed and a gauge moved,
-730 pixels actually different, 0.48% of the panel (`tools/bench_strategies.py`):
+| Tile | Rects | Bytes | Time |
+|------|-------|-------|------|
+| 1px | 467 | 12,420 | 86.1 ms |
+| **2px** | **200** | **13,103** | **69.5 ms** |
+| 3px | 126 | 14,565 | 70.7 ms |
+| 4px | 84 | 16,400 | 74.0 ms |
+| 6px | 59 | 20,073 | 86.6 ms |
+| 8px | 45 | 24,593 | 101.9 ms |
+| 12px | 32 | 32,157 | 130.7 ms |
 
-| Strategy | Rects | Bytes | Time | vs full frame |
-|----------|-------|-------|------|---------------|
-| Full frame | 1 | 307,206 | 1,200 ms | 1.0x |
-| Per-widget boxes (upstream's model) | 9 | 129,522 | 508 ms | 2.4x |
-| Dirty tiles 16px, batched | 20 | 10,360 | 40.4 ms | 30x |
-| Dirty tiles 8px, batched | 45 | 6,030 | 23.7 ms | 51x |
-| Dirty tiles 4px, batched | 95 | 3,610 | 14.2 ms | 85x |
-| **Dirty tiles 3px, batched** | **137** | **3,288** | **12.9 ms** | **93x** |
-| Dirty tiles 2px, batched | 268 | 3,752 | 14.7 ms | 82x |
-| Theoretical floor | - | 1,460 | 5.7 ms | 211x |
+**Use 2px tiles.** 3px is within 2% and either is defensible; it degrades quickly outside that.
+Granularity trades wasted pixel area against per-rectangle cost.
 
-**Use 3px tiles**, or better, merge rectangles against the rule below. Granularity trades wasted
-pixel area against 6-byte headers: too coarse and you resend unchanged pixels, too fine and the
-headers dominate. 3px happens to be the optimum for this delta; the true optimum depends on the
-change pattern, which is why the merge rule matters more than the tile size.
+**Merge rule: merge only where nothing is wasted.** Swept by allowing runs separated by a clean gap
+to join:
 
-**Merge rule.** Each rectangle costs 6 bytes of header. Two pixels cost 4 bytes. So coalescing two
-rectangles pays whenever it absorbs fewer than **3 untouched pixels**. Implement merging against
-that, not a fixed tile size.
+| Max gap | Rects | Bytes | Time |
+|---------|-------|-------|------|
+| **0 tiles** | **128** | **14,655** | **70.9 ms** |
+| 1 tile | 112 | 14,850 | 71.2 ms |
+| 3 tiles | 96 | 15,489 | 72.3 ms |
+| 12 tiles | 72 | 18,372 | 82.8 ms |
 
-**Headroom.** At 12.9 ms per typical update, a 1 Hz panel uses 1.3% of the link. Full-rate
-animation at 30 fps would use 39%. There is far more headroom than expected.
+A rectangle costs 0.046 ms, which buys about 12 bytes, so bridging a gap pays only if it wastes
+fewer than ~6 pixels. The smallest possible bridge already wastes more than that. So the
+implementation merges horizontally adjacent tiles and vertically stacked runs of equal extent, and
+stops there.
+
+**Real figures** for the demo panel, which redraws a 288x58 line graph every tick:
+
+| | |
+|---|---|
+| Full frame | 1,265 ms |
+| Typical tick | **69.5 ms, 130 rectangles, ~15 KB** |
+| Speed-up | **18x** |
+| Link use at 1 Hz | 7% |
+
+Earlier revisions of this document claimed 12.9 ms and 93x. Those came from a synthetic delta and,
+more importantly, from a driver whose output never reached the screen. They are withdrawn.
 
 ### 4.1.1 Dither on the way out
 The wire format is RGB565: 5 bits red, 6 green, 5 blue. The compositor works at 8 bits per channel,
