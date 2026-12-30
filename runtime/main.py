@@ -16,9 +16,11 @@ from app.backend.render import paint
 
 from . import bundle
 from .loop import PanelRunner
+from .transport import DEFAULT_EDITOR
 from .tray import run_tray
 
-DEFAULTS = {"brightness": 50, "interval": 1.0}
+DEFAULTS = {"brightness": 50, "interval": 1.0, "editor": DEFAULT_EDITOR,
+            "prefer_direct": False}
 
 
 def fatal(message: str) -> None:
@@ -46,6 +48,10 @@ def read_config(explicit: str | None) -> dict:
             cfg["brightness"] = max(0, min(100, section.getint("brightness")))
         if "interval" in section:
             cfg["interval"] = max(0.1, section.getfloat("interval"))
+        if "editor" in section:
+            cfg["editor"] = section["editor"].strip()
+        if "direct" in section:
+            cfg["prefer_direct"] = section.getboolean("direct")
     except (configparser.Error, ValueError, KeyError) as e:
         fatal(f"could not read {path}:\n\n{e}")
     return cfg
@@ -58,6 +64,17 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--interval", type=float, help="seconds between updates")
     ap.add_argument("--frames", type=int, metavar="N",
                     help="draw N frames and exit, instead of running in the tray")
+    # Only one program can hold the COM port, so when the editor is running it
+    # owns the panel and this app sends its frames through it. That is what
+    # lets you watch a build run without closing the editor first.
+    ap.add_argument("--editor", metavar="URL",
+                    help=f"the editor to route through (default {DEFAULT_EDITOR})")
+    route = ap.add_mutually_exclusive_group()
+    route.add_argument("--direct", action="store_true",
+                       help="take the panel directly, using the editor only if "
+                            "the port is already held")
+    route.add_argument("--no-editor", action="store_true",
+                       help="never route through an editor, even if one is running")
     args = ap.parse_args(argv)
 
     cfg = read_config(args.config)
@@ -65,6 +82,10 @@ def main(argv: list[str] | None = None) -> None:
         cfg["brightness"] = max(0, min(100, args.brightness))
     if args.interval is not None:
         cfg["interval"] = max(0.1, args.interval)
+    if args.editor:
+        cfg["editor"] = args.editor
+    if args.direct:
+        cfg["prefer_direct"] = True
 
     paint.set_asset_dir(bundle.asset_dir())
     try:
@@ -76,7 +97,10 @@ def main(argv: list[str] | None = None) -> None:
 
     runner = PanelRunner(panel, bundle.panel_dir(),
                          interval=cfg["interval"], brightness=cfg["brightness"],
-                         max_frames=args.frames)
+                         max_frames=args.frames,
+                         editor=cfg.get("editor", DEFAULT_EDITOR),
+                         prefer_direct=cfg.get("prefer_direct", False),
+                         allow_editor=not args.no_editor)
 
     if args.frames:
         runner.start()

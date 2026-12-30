@@ -452,6 +452,44 @@ reading is ignored rather than raising, so the panel looks like it works and sho
 - Live preview nearly broke undo. The snapshot has to be taken at the **first** preview, not on
   release, or undo lands wherever the drag passed.
 
+## Testing an exe without closing the editor
+
+Only one process can open COM3, so until now running an exported app meant closing the editor
+first, and the usual result of forgetting was a confusing permission error from whichever lost.
+
+They no longer compete. **A running editor owns the port**; the app sends its frames to
+`POST /api/device/frame` (a PNG in the body, settings in headers) and the editor blits them,
+diffing against what is actually on the glass so the transmission stays incremental. With no
+editor, the app takes the port itself. Neither side is configured: each works it out from whether
+`/api/health` answers.
+
+Measured on the hardware, with a real 39 MB onefile exe:
+
+| | Switch |
+|---|---|
+| No editor, app starts | takes the port in 1.0 s |
+| Editor starts while the app runs | hands over in 1.0 s |
+| Editor closes while the app runs | takes the port back in 1.0 s |
+
+The editor's status dot turns amber while an app is feeding it, and says which app and that a push
+of your own will be overwritten by its next frame.
+
+Flags: `--editor URL` to point elsewhere, `--direct` to try the port first and use the editor only
+if it is held, `--no-editor` to never route through one. Both also settable in `TuringSmart.ini`.
+
+### Three things this got wrong first
+
+- **The idle timeout had no owner.** `IDLE_CLOSE` reaped the editor's port only inside `_acquire`,
+  so one push held COM3 until another push arrived - the comment promised it was dropped after a
+  short idle period and nothing was ever looking. This defeated the whole feature before it
+  started. A background thread now does it.
+- **An editor that answers but will not draw trapped the app.** An older build has no frame
+  endpoint, yet still answers `/api/health`, so the app chose it, failed, re-probed, chose it
+  again, forever. It is now shunned for 30 s after a refusal.
+- **The retry backoff was applied to a route change.** Backing off is right for an unplugged panel
+  and wrong for a vanished editor, where the panel is sitting there free. It cost 1.9 s instead of
+  0.9 s.
+
 ## Next task
 
 Crop, scale, adjust, gradients, panels and blur, so a background can be built in the editor instead

@@ -1,5 +1,5 @@
 :root {
-  --bg: #0b0e16; --bg2: #121725; --bg3: #19203200; --line: #232c42;
+  --bg: #0b0e16; --bg2: #121725; --line: #232c42;
   --fg: #dfe5f2; --dim: #8290ab; --accent: #ff8c00; --accent2: #50c8ff;
   --danger: #ff5a6a; --ok: #2bd6a4;
   --radius: 7px;
@@ -666,7 +666,7 @@ button.mini:hover { color: var(--fg); border-color: var(--accent); }
   cursor: pointer;
 }
 .add-item:hover { background: #ffffff10; }
-.add-item strong { font-size: 12px; }
+.add-item > strong { font-size: 12px; margin-right: 8px; }
 .add-item span { font-size: 10px; color: var(--dim); }
 
 /* Layer reordering -------------------------------------------------------- */
@@ -728,3 +728,10 @@ kbd {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .format-out.warn { border-color: #ffc828; color: #ffc828; }
+
+/* An exported app is feeding its frames through the editor: the panel is live,
+   but the editor is not the one deciding what it shows. */
+#device-dot.fed {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}

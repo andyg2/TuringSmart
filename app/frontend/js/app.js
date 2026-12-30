@@ -65,6 +65,7 @@ async function boot() {
 }
 
 let deviceWas = null;
+let fedWas = null;
 
 async function checkDevice() {
   let d;
@@ -75,7 +76,16 @@ async function checkDevice() {
   }
   const dot = $("device-dot");
   dot.classList.toggle("on", !!d.connected);
-  dot.title = d.connected ? `Display connected on ${d.port}` : (d.detail || "No display found");
+  dot.classList.toggle("fed", !!d.fed_by);
+  // An exported app sending its frames through here is worth showing: the
+  // panel is live and someone else is driving it, so a push of your own is
+  // about to be overwritten a second later. Without this the panel appears to
+  // ignore you.
+  dot.title = d.fed_by
+    ? `${d.fed_by.name} is driving the panel through this editor `
+      + `(${d.fed_by.frames} frames). Pushing will be overwritten by its next frame.`
+    : d.connected ? `Display connected on ${d.port}`
+                  : (d.detail || "No display found");
   $("push").disabled = !d.connected;
   $("export").disabled = false;  // exporting never needs the panel attached
 
@@ -85,6 +95,13 @@ async function checkDevice() {
           d.connected ? "ok" : "err");
   }
   deviceWas = d.connected;
+
+  const fed = d.fed_by ? d.fed_by.name : null;
+  if (fedWas !== fed) {
+    if (fed) toast(`${fed} is driving the panel through this editor`, "ok");
+    else if (fedWas) toast(`${fedWas} stopped driving the panel`);
+    fedWas = fed;
+  }
 }
 
 async function refreshPanelList() {

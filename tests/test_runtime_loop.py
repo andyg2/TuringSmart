@@ -14,7 +14,19 @@ from serial import SerialException
 
 from app.backend.device.rev_a import DeviceNotFound
 from runtime import loop as loop_mod
+from runtime import transport as transport_mod
 from runtime.loop import PanelRunner, friendly
+
+
+def direct_runner(panel, **kw):
+    """A runner pinned to the wire.
+
+    These tests are about surviving a yanked cable, not about which route to
+    the panel is chosen, so they take the port directly and never consult an
+    editor. Routing has its own tests.
+    """
+    kw.setdefault("allow_editor", False)
+    return PanelRunner(panel, Path("."), **kw)
 
 
 @pytest.fixture(autouse=True)
@@ -89,9 +101,9 @@ def panel():
 
 
 def test_runs_when_the_display_is_present(monkeypatch, panel):
-    monkeypatch.setattr(loop_mod, "Display", make_display([]))
-    monkeypatch.setattr(loop_mod, "FrameStreamer", FakeStreamer)
-    r = PanelRunner(panel, Path("."), interval=0.01)
+    monkeypatch.setattr(transport_mod, "Display", make_display([]))
+    monkeypatch.setattr(transport_mod, "FrameStreamer", FakeStreamer)
+    r = direct_runner(panel, interval=0.01)
     r.start()
     assert run_for(r, until=lambda: r.stats.frames >= 3)
     r.stop()
@@ -101,10 +113,10 @@ def test_runs_when_the_display_is_present(monkeypatch, panel):
 
 def test_absent_display_waits_instead_of_dying(monkeypatch, panel):
     """Plugging the panel in after launch must work."""
-    monkeypatch.setattr(loop_mod, "Display",
+    monkeypatch.setattr(transport_mod, "Display",
                         make_display([DeviceNotFound("nope")] * 3))
-    monkeypatch.setattr(loop_mod, "FrameStreamer", FakeStreamer)
-    r = PanelRunner(panel, Path("."), interval=0.01)
+    monkeypatch.setattr(transport_mod, "FrameStreamer", FakeStreamer)
+    r = direct_runner(panel, interval=0.01)
     r.start()
     assert run_for(r, until=lambda: r.stats.state == "waiting")
     assert r.stats.error is None, "a missing display is not a fatal error"
@@ -118,9 +130,9 @@ def test_absent_display_waits_instead_of_dying(monkeypatch, panel):
 def test_disconnect_midway_reconnects_and_counts(monkeypatch, panel):
     Fake = make_display([])
     Fake.fail_after = 3           # die after three frames, like a cable yank
-    monkeypatch.setattr(loop_mod, "Display", Fake)
-    monkeypatch.setattr(loop_mod, "FrameStreamer", FakeStreamer)
-    r = PanelRunner(panel, Path("."), interval=0.01)
+    monkeypatch.setattr(transport_mod, "Display", Fake)
+    monkeypatch.setattr(transport_mod, "FrameStreamer", FakeStreamer)
+    r = direct_runner(panel, interval=0.01)
     r.start()
     assert run_for(r, until=lambda: r.stats.reconnects >= 2)
     r.stop()
@@ -133,10 +145,10 @@ def test_reconnect_redraws_the_whole_panel(monkeypatch, panel):
     Fake = make_display([])
     Fake.fail_after = 2
     made = []
-    monkeypatch.setattr(loop_mod, "Display", Fake)
-    monkeypatch.setattr(loop_mod, "FrameStreamer",
+    monkeypatch.setattr(transport_mod, "Display", Fake)
+    monkeypatch.setattr(transport_mod, "FrameStreamer",
                         lambda d, **kw: made.append(d) or FakeStreamer(d))
-    r = PanelRunner(panel, Path("."), interval=0.01)
+    r = direct_runner(panel, interval=0.01)
     r.start()
     run_for(r, until=lambda: r.stats.reconnects >= 1)
     r.stop()
@@ -146,10 +158,10 @@ def test_reconnect_redraws_the_whole_panel(monkeypatch, panel):
 def test_state_callback_reports_transitions(monkeypatch, panel):
     Fake = make_display([])
     Fake.fail_after = 2
-    monkeypatch.setattr(loop_mod, "Display", Fake)
-    monkeypatch.setattr(loop_mod, "FrameStreamer", FakeStreamer)
+    monkeypatch.setattr(transport_mod, "Display", Fake)
+    monkeypatch.setattr(transport_mod, "FrameStreamer", FakeStreamer)
     seen = []
-    r = PanelRunner(panel, Path("."), interval=0.01,
+    r = direct_runner(panel, interval=0.01,
                     on_state=lambda s, d: seen.append(s))
     r.start()
     run_for(r, until=lambda: r.stats.reconnects >= 1)
@@ -159,13 +171,13 @@ def test_state_callback_reports_transitions(monkeypatch, panel):
 
 
 def test_a_failing_notifier_cannot_stop_the_panel(monkeypatch, panel):
-    monkeypatch.setattr(loop_mod, "Display", make_display([]))
-    monkeypatch.setattr(loop_mod, "FrameStreamer", FakeStreamer)
+    monkeypatch.setattr(transport_mod, "Display", make_display([]))
+    monkeypatch.setattr(transport_mod, "FrameStreamer", FakeStreamer)
 
     def boom(_s, _d):
         raise RuntimeError("tray exploded")
 
-    r = PanelRunner(panel, Path("."), interval=0.01, on_state=boom)
+    r = direct_runner(panel, interval=0.01, on_state=boom)
     r.start()
     assert run_for(r, until=lambda: r.stats.frames >= 3)
     r.stop()

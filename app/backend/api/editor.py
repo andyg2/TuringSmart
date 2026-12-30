@@ -8,7 +8,8 @@ import threading
 import time
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from PIL import Image
 from pydantic import BaseModel, Field
 
 from ..model.panel import Panel
@@ -110,10 +111,16 @@ def device_status() -> dict:
     from ..device.rev_a import DeviceNotFound, FrameStreamer, find_port
     transport = {"tile": FrameStreamer.TILE, "grow": FrameStreamer.GROW,
                  "gap": FrameStreamer.GAP, "started": _STARTED}
+    fed_by = None
+    if _feeder["name"] and time.monotonic() - _feeder["at"] < FEEDER_STALE:
+        fed_by = {"name": _feeder["name"], "frames": _feeder["frames"],
+                  "seconds_ago": round(time.monotonic() - _feeder["at"], 1)}
     try:
-        return {"connected": True, "port": find_port(), "transport": transport}
+        return {"connected": True, "port": find_port(), "transport": transport,
+                "fed_by": fed_by}
     except DeviceNotFound as e:
-        return {"connected": False, "detail": str(e), "transport": transport}
+        return {"connected": False, "detail": str(e), "transport": transport,
+                "fed_by": fed_by}
 
 
 class PushRequest(BaseModel):
@@ -148,9 +155,37 @@ def _reap_idle() -> None:
         _release_device()
 
 
+def _reaper() -> None:
+    """Let go of an idle port in the background.
+
+    Reaping only on the next push was the same as never reaping: one push and
+    the editor held the COM port until another arrived, so an exported app
+    could not take the panel however long the editor sat untouched. The
+    docstring above said the connection was dropped after a short idle period
+    and it simply was not, because nothing was looking.
+    """
+    while True:
+        time.sleep(2.0)
+        try:
+            with _dev_lock:
+                _reap_idle()
+        except Exception:
+            pass    # a failure here must never take the server down
+
+
+_reaper_started = threading.Event()
+
+
+def _start_reaper() -> None:
+    if not _reaper_started.is_set():
+        _reaper_started.set()
+        threading.Thread(target=_reaper, daemon=True, name="port-reaper").start()
+
+
 def _acquire(size: tuple[int, int], brightness: int, dither: bool = True):
     """Open, or reuse, the panel connection. Returns (display, streamer)."""
     from ..device.rev_a import Display, FrameStreamer
+    _start_reaper()
     _reap_idle()
     if _dev["display"] is not None and _dev["size"] != size:
         _release_device()   # canvas changed; the device needs reconfiguring
@@ -194,6 +229,61 @@ def push(req: PushRequest) -> dict:
     return {"bytes": sent, "rects": rects, "ms": round(ms, 1),
             "kbps": round(sent / ms, 1) if ms else 0.0,
             "full": rects <= 1 and sent > 100_000}
+
+
+# Who last fed the panel through this process, so the editor can say so and an
+# exported app can tell whether it is the one on the glass.
+_feeder: dict = {"name": None, "at": 0.0, "frames": 0}
+FEEDER_STALE = 5.0
+
+
+@router.post("/device/frame")
+async def device_frame(request: Request) -> dict:
+    """Put a caller's own rendered frame on the panel.
+
+    This exists so an exported app can keep working while the editor is open.
+    Only one process can hold the COM port, and arguing over it ends with
+    neither of them drawing; so whenever the editor is running it owns the port
+    outright, and the app sends its frames here instead. The editor diffs them
+    against what is actually on the glass, exactly as it does its own, which is
+    why the app keeps its incremental transmission rather than paying for a
+    whole frame each time.
+
+    The body is a PNG, because the app has already composited one and a PNG of
+    a panel is some tens of kilobytes against 300 KB raw. Over the loopback
+    that is the difference between negligible and noticeable.
+    """
+    from ..device.rev_a import DeviceNotFound
+
+    body = await request.body()
+    if not body:
+        raise HTTPException(422, "no frame in the request body")
+    try:
+        img = Image.open(io.BytesIO(body))
+        img.load()
+    except Exception as e:
+        raise HTTPException(422, f"the body is not an image this can read: {e}") from None
+
+    who = request.headers.get("X-Panel-Name", "an exported app")[:60]
+    brightness = max(0, min(100, int(request.headers.get("X-Brightness", "50") or 50)))
+    dither = request.headers.get("X-Dither", "1") not in ("0", "false", "no")
+    size = (img.width, img.height)
+
+    with _dev_lock:
+        try:
+            t0 = time.perf_counter()
+            _, streamer = _acquire(size, brightness, dither)
+            rects, sent = streamer.update(img)
+            ms = (time.perf_counter() - t0) * 1000
+        except DeviceNotFound as e:
+            _release_device()
+            raise HTTPException(503, str(e)) from e
+        except Exception as e:
+            _release_device()
+            raise HTTPException(502, f"device error: {e}") from e
+        _feeder.update(name=who, at=time.monotonic(), frames=_feeder["frames"] + 1)
+
+    return {"bytes": sent, "rects": rects, "ms": round(ms, 1)}
 
 
 @router.post("/device/release")
