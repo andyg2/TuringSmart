@@ -1,25 +1,24 @@
 # Handoff
 
-**Last updated:** 2026-12-30
-**State:** M0, M1, M2 and M5 complete, and the dirty-rect transmission from M6 landed with it. The editor runs, and Export .exe produces a standalone app that drives the panel from live sensors. M3 is cancelled. M4 (the background editor) is next.
+**Last updated:** 2026-12-31
+**State:** M0, M1, M2, M4, M5, M6 and M7 (data sources) complete; M3 is cancelled. The editor runs, Build EXE produces a standalone app that drives the panel from live readings and the data sources configured in Settings. See "Data sources" below for the latest work.
 
 ## Where things stand
 
-Repository, assets and specification are in place. The architecture went through a significant
-revision on day one after a spike invalidated three v1 assumptions; `docs/app_spec.md` is now at
-v2 and its revision history records what changed. Read v2, not the commit history, for current
-intent.
+Repository, assets and specification are in place. `docs/app_spec.md` is at v3 and its revision
+history records what changed and why. Read the spec, not the commit history, for current intent.
 
 Toolchain is installed in `.venv` (Python 3.12.10): skia-python, Pillow, pydantic, FastAPI,
 uvicorn, PyYAML, numpy, pytest, pyinstaller.
 
-Next work is **M1: panel model plus Skia compositor plus `POST /api/render`**.
 
 ## Decisions
 
 | Question | Decision | Why |
 |----------|----------|-----|
-| Panel format | Own format, one-way import of stock `theme.yaml` | Owner designs their own panels only. Stock format cannot express layers, alpha, gradients or shadows. |
+| Panel format | Own format, no import | Owner designs their own panels only. Stock format cannot express layers, alpha, gradients or shadows. |
+| Reading names | The source's own path, numbered per instance (`/weather1/temperature_2m`) | No standard names: they broke multiple sources of one kind and guessed at meaning. |
+| Saved and example panels | Disposable during development | Rework or rebuild them whenever that is the better change. |
 | Renderer | Skia (`skia-python`) | Native AA, paths, gradients, blur, blend modes. Measured at 28 MB bundled, not the 50-60 MB first assumed. |
 | Transmission | Composite full frame in memory, blit dirty rectangles | Device primitive is a rectangle blit, so patching is free. Gives real alpha and kills ghosting. |
 | Exported exe | Panel fully embedded, tray icon, clean shutdown | A single file to hand over, nothing to lose. |
@@ -505,10 +504,9 @@ LibreHardwareMonitor over its web server (preferred: works from any process, no 
 side), the same over WMI, and any JSON over HTTP, which keeps the project from being tied to one
 monitor.
 
-Setting one up is test-then-save. The test reports what it found and suggests a mapping with its
-runners-up; nothing is applied until confirmed, because a machine reports several temperatures and
-the wrong one reads like a believable CPU figure. On the captured fixture the guesses are right:
-`Core (Tctl/Tdie)` over `CCD1` and `Motherboard`, `CPU Fan` over `System Fan #2`.
+Setting one up is probe-then-add: a source that returns nothing is not added. There is no mapping
+and no guessing which temperature is "the CPU": every reading keeps the source's own path, and the
+user ticks the ones they want (see "Data sources").
 
 Settings travel into an exe at build time, so an exported panel keeps its readings, and
 `TuringSmart.settings.json` beside the exe overrides them. `--probe` makes a built exe print what it
@@ -560,11 +558,44 @@ LibreHardwareMonitor**, which is not installed here. The shape, the locale-comma
 recursive tree are taken from the documented format; the first real install may still turn up
 something the fixture does not cover.
 
+## Data sources (M7)
+
+**Settings, one section per source.** Each connected source is a collapsible section headed
+`Weather2 (address)  N readings  [x]`. Opening it probes the source and lists every reading it
+returned: `[tick] [dot] /weather2/temperature_2m  26.6 C`. The dot is green when the open panel
+uses that reading; unticking a green one, or removing a source whose readings are in use, warns
+first. Turning a source off is unticking everything. Adding is a table of every kind with an Add
+button, so several of one kind are fine.
+
+**Changing a source's settings hides its readings until Save.** Shown, they would be the readings of
+the settings being replaced. Save re-probes and updates the section in place: kept ticks stay,
+unticks stay, readings new in the data arrive ticked. A tick does not redraw the list (it once
+re-probed on every tick and emptied the filter box). Sections are recognised by kind and number,
+not title, because the title includes the address.
+
+**Exchange rates** are Frankfurter's 30 currencies against a base (default USD). The saved setting
+is the base alone, so an unticked currency can be ticked again later. A rate is a plain number with
+the currency as its unit; it once carried a caption as its text, which made every number format
+print the caption instead.
+
+**Preview.** Every preview route fills readings the stub lacks: near the real value for a connected
+source, within the layer's range otherwise. The canvas route was missed the first time, which is
+why Play showed an empty rates panel while its thumbnail moved; a test now guards it. Layers bound
+to readings nothing supplies get a red overlay, and Connect beside the binding opens Settings,
+scrolled to that source (the scroll has to run after `showModal`).
+
+**Panels list.** Replaces the old select and Open button: Load (no confirm, list stays open) and,
+for saved panels, delete with a confirm.
+
+**Testing.** Browser tests run against a second server on port 8766 with `TURINGSMART_SETTINGS`
+pointing at a scratch file. The editor on 8765 holds the user's real sources, and a test once
+added a source to them.
+
 ## Next task
 
-Crop, scale, adjust, gradients, panels and blur, so a background can be built in the editor instead
-of prepared elsewhere. Today an image layer needs a file already on disk, which is the main gap
-left in the editor.
+Nothing is queued. Candidates: a security and validation pass over the API (started 2026-12-31),
+and trying the data sources against live installs that have only been tested against fixtures
+(LibreHardwareMonitor, HWiNFO).
 
 ## What was imported, and what was left out
 
@@ -580,8 +611,8 @@ BoutiqueBitmap9x9 29 MB, fusion-pixel 8.4 MB, misaki 3.4 MB, Cubic_11 2.7 MB); `
 photographs (6.4 MB); full artwork for non-3.5" themes; `racespace/original/` Glyphr Studio
 sources. Re-import from the reference install if ever needed.
 
-Note `schema/` holds the **stock** format, which is now an import source rather than our output
-format. It is still the contract for the M3 importer, so keep it verbatim.
+Note `schema/` holds the **stock** format, kept verbatim for reference only. M3 (the importer it
+was the contract for) is cancelled.
 
 ## Environment
 

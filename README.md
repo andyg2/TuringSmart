@@ -1,13 +1,12 @@
 # TuringSmart
 
-A web-based visual editor for Turing Smart Screen themes.
+A web-based visual editor for Turing Smart Screen panels.
 
-Design a display layout in your browser, see a pixel-exact preview, save it as a standard theme
-folder, and export it as a single self-contained Windows executable that drives the screen with no
-Python install required.
+Design a display layout in your browser, see a pixel-exact preview, save it, and build it into a
+single self-contained Windows executable that drives the screen with no Python install required.
 
 ```
-design in browser  ->  save theme  ->  Export  ->  MyTheme.exe  ->  double-click
+design in browser  ->  save panel  ->  Build EXE  ->  MyPanel.exe  ->  double-click
 ```
 
 ## Status
@@ -25,6 +24,24 @@ editor-stop.cmd     stop it
 
 Closing the editor's own console window stops it too. It serves on
 <http://127.0.0.1:8765>.
+
+### Using it
+
+- **Panels** opens the list of your saved panels and the examples. Load opens one and leaves the
+  list open, so you can flick through; the red cross deletes a saved panel, after asking.
+- **Gallery** starts a new panel from an example.
+- **Play** animates the preview. Every bound reading moves: one from a connected source moves
+  gently around its real value, and one nothing supplies moves within its layer's min and max.
+- A layer drawn with a **red overlay** is bound to a reading nothing supplies, or one this machine
+  cannot take. On the screen it shows 0. Select it and press Connect to fix it.
+- **Settings** connects data sources: Core Temp, HWiNFO, LibreHardwareMonitor, Home Assistant,
+  Prometheus, Glances, MQTT, any JSON over HTTP, weather (Open-Meteo) and exchange rates
+  (Frankfurter). Each source you add gets its own section; tick the readings you want, and each
+  becomes a binding named after the source, such as `/weather1/temperature_2m` or `/fx1/EUR`.
+  Several of the same kind are fine: weather for three cities is `/weather1`, `/weather2` and
+  `/weather3`.
+- **Build EXE** produces the standalone app, with the panel, its fonts, its pictures and its
+  data sources embedded.
 
 First time, or after pulling:
 
@@ -89,8 +106,9 @@ config file" with a single executable.
 
 ## Compatibility
 
-Themes produced here are standard `turing-smart-screen-python` themes and work in the stock
-Turing System Monitor. Existing themes open here unchanged.
+Panels use TuringSmart's own format, which adds layers, real alpha, gradients, shadows and named
+data bindings that the stock `theme.yaml` cannot express. They do not open in the stock Turing
+System Monitor, and stock themes are not imported: the point is designing new panels.
 
 Supported canvases: 0.96", 2.1", 3.5", 4.6", 5", 5.2", 8" and 8.8", in both orientations.
 Primary target is the 3.5" panel at 320x480.

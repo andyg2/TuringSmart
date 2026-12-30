@@ -1,10 +1,10 @@
 # TuringSmart - Application Specification
 
-**Status:** Draft v2 (2026-12-30)
+**Status:** v3 (2026-12-31)
 **Owner:** andyg2
 
-v2 supersedes v1. The format and renderer decisions changed after a spike; see
-"Revision history" at the end for what changed and why.
+v3 supersedes v2: the importer is dropped, and readings beyond this machine come from data sources
+named per instance. See "Revision history" at the end for what changed and why.
 
 ## 1. Purpose
 
@@ -12,14 +12,15 @@ TuringSmart is a web-based visual editor for Turing Smart Screen panels. You des
 layout in a browser, see a live preview, save it, and export it as a **single self-contained
 Windows executable** that drives the screen with no Python install and no supporting files.
 
-> design in browser -> save -> Export -> `MyPanel.exe` -> double-click
+> design in browser -> save -> Build EXE -> `MyPanel.exe` -> double-click
 
 ## 2. Scope
 
 ### In scope
 - Browser UI for designing panels: layers, widgets, styling, data binding.
 - Live preview rendered by the same engine the exported runtime uses.
-- TuringSmart's own panel format, with one-way import of stock `theme.yaml` files.
+- TuringSmart's own panel format. Stock `theme.yaml` files are not imported.
+- Data sources beyond this machine's own readings (section 7), each one bindable by path.
 - Built-in background editor: crop, scale, adjust, draw panels and gradients, blur.
 - Export to a standalone `.exe` with the panel **fully embedded**, no sidecar files.
 - Exported runtime runs with a tray icon and clean shutdown.
@@ -28,15 +29,16 @@ Windows executable** that drives the screen with no Python install and no suppor
 
 ### Out of scope (v1)
 - Packaging the **editor** as an executable. It stays a local web app started from a terminal.
-- Exporting back to stock `theme.yaml`. Import is one-way.
+- Reading or writing stock `theme.yaml`.
 - Any hosted or multi-user version. TuringSmart runs on localhost against local files.
-- New sensor types beyond the catalogue in section 7.
+- A hosted or shared catalogue of sources. Each source is configured on the machine using it.
 
 ## 3. Decisions and their rationale
 
 | Decision | Choice | Why |
 |----------|--------|-----|
-| Panel format | **Own format**, one-way import of `theme.yaml` | The owner designs their own panels and does not need stock-app compatibility. The stock format cannot express layers, alpha, gradients or shadows, and those are wanted. |
+| Panel format | **Own format**, no import | The owner designs their own panels and does not need stock-app compatibility. The stock format cannot express layers, alpha, gradients or shadows, and those are wanted. |
+| Reading names | **The source's own path**, numbered per instance | No standard names such as `weather.temperature`. A panel binds `/weather1/temperature_2m`, exactly what the source returned, so three weather sources never collide and nothing is guessed. |
 | Renderer | **Skia** (`skia-python`) | Real 2D engine: anti-aliasing, paths, gradients, blend modes, blur, shadows. Pillow needs manual work for all of these and draws aliased arcs. Measured, not assumed; see section 4.3. |
 | Compositing | Full RGBA frame in memory, dirty-rect transmission | Decouples compositing from transport. Gives real alpha and removes text ghosting, at the same bandwidth cost as upstream's approach. |
 | Exported exe | Panel fully embedded, tray icon, clean shutdown | A single file to hand to someone, with no loose assets to lose. |
@@ -158,9 +160,9 @@ so every frame is quantised on transmission. Smooth gradients, which the format 
 band visibly on a 16-bit panel unless the RGB565 conversion dithers. Build dithering into the
 conversion from the start rather than retrofitting it after the first gradient looks wrong.
 
-### 4.2 Import is one-way and lossy by nature
-Stock `theme.yaml` files import as a starting point. Nothing exports back. An imported panel is a
-TuringSmart panel from that moment on. Do not add a `theme.yaml` writer without revisiting this.
+### 4.2 No import, no export to the stock format
+The importer (M3) was cancelled: the point is designing new panels. `assets/templates/` stays as
+sample art only. Do not add a `theme.yaml` reader or writer without revisiting this.
 
 ### 4.3 Measured costs, not estimated
 From a spike on 2026-12-30, Python 3.12.10 on Windows:
@@ -194,8 +196,7 @@ browser (layer tree, canvas, property panel, background editor)
 FastAPI backend (localhost)
     |-- model/      pydantic models for the TuringSmart panel format
     |-- render/     Skia compositor: layers -> RGBA frame
-    |-- importers/  theme.yaml -> panel model
-    |-- sensors/    live (LHM/psutil) and stub providers
+    |-- sensors/    psutil readings, the preview stub, and connectors/ for data sources
     |-- device/     COM discovery, per-revision drivers, dirty-rect push
     +-- export/     PyInstaller build of runtime + embedded panel
 ```
@@ -205,9 +206,17 @@ Preview and the exported runtime share the **same Skia compositor**. The browser
 handles and hit boxes only. If pixel layout logic appears in JavaScript, that is a bug.
 
 ### 5.2 Preview data
-Preview defaults to stub sensors with plausible mid-load values. A toggle switches to live sensors.
-Because ghosting is no longer possible (section 4.1), stub values no longer need to be the widest
-plausible string; they should simply look realistic.
+Every preview route (canvas, Play, push, thumbnails, the cost report and the format preview) draws
+the same readings: stub values for this machine's own readings, plus a value for every bound
+reading the stub lacks. A reading from a connected source previews moving by 3% around the value
+the source last returned, so a design is judged against real magnitudes. One that nothing supplies
+moves within its layer's min and max, or 0 to 100.
+
+The runtime is not touched: on the screen a reading nothing supplies is 0. So the canvas marks
+every layer bound to such a reading with a red overlay (`#ca121261`), and the invented preview
+value can never pass for a real one.
+
+Editor files are served with `Cache-Control: no-cache`, so a reload always runs the current code.
 
 ### 5.3 Export pipeline
 1. Validate the panel model.
@@ -264,23 +273,45 @@ Differences from the stock format that justify owning it:
 
 ## 7. Sensor catalogue
 
-Bindings use dotted paths. The underlying set is inherited from the stock format, since the sensor
-backends are the same.
+Two kinds of binding.
+
+**This machine's own readings** use dotted paths, measured by the app itself (psutil). Some are
+unavailable on some machines, and the editor says which. CPU temperature is not among them:
+Windows gives no way to read it without a driver, so it comes from a source such as Core Temp.
 
 | Prefix | Bindings |
 |--------|----------|
-| `cpu.` | `percent`, `frequency`, `temperature`, `fan_speed`, `load.1`, `load.5`, `load.15` |
+| `cpu.` | `percent`, `frequency`, `load.1`, `load.5`, `load.15` |
 | `gpu.` | `percent`, `memory.percent`, `memory.used`, `memory.total`, `temperature`, `fps`, `fan_speed`, `frequency` |
 | `memory.` | `virtual.percent`, `virtual.used`, `virtual.free`, `virtual.total`, `swap.percent` |
 | `disk.` | `used`, `free`, `total`, `percent` |
 | `net.` | `eth.up`, `eth.down`, `eth.uploaded`, `eth.downloaded`, and the same under `wlo.` |
 | `date.` | `day`, `hour` (locale formatted) |
 | `uptime.` | `seconds`, `formatted` |
-| `weather.` | `temperature`, `temperature_felt`, `humidity`, `description`, `updated` |
 | `ping` | Round-trip to the configured host |
 
-Weather needs an OpenWeatherMap 3.0 API key. The reference install has none configured, so weather
-bindings render blank there. The editor must mark them as needing a key at runtime.
+**Readings from a data source** are paths beginning with the source's name and number, followed by
+the path the source itself returned: `/weather1/temperature_2m`, `/fx1/EUR`, `/lhm1/...`. Nothing
+is renamed or mapped. Instance numbers only go up and are never reused, so removing `/weather2`
+can never silently rebind a panel to a different city.
+
+| Source | Name | Needs |
+|--------|------|-------|
+| Core Temp (shared memory) | `coretemp` | Core Temp running |
+| HWiNFO (shared memory) | `hwinfo` | Shared Memory Support on |
+| LibreHardwareMonitor | `lhm` | its web server on, or WMI |
+| Home Assistant | `hass` | address and a long-lived token |
+| Prometheus | `prom` | address and a query |
+| Glances | `glances` | `glances -w` on the other machine |
+| MQTT | `mqtt` | broker and topic |
+| Any JSON over HTTP | `json` | an address; nested values are reachable, e.g. `data.result[0].temp` |
+| Weather (Open-Meteo) | `weather` | coordinates, no key |
+| Exchange rates (Frankfurter) | `fx` | a base currency (default USD), no key |
+
+Adding a source probes it first; if nothing comes back, nothing is added. Its section on the
+Settings page lists every reading it returned, with a tick to collect it and a green dot when the
+open panel uses it. Changing a source's settings hides its readings until Save, then shows what the
+new settings return; readings new in the data arrive ticked. The settings travel into a built exe.
 
 ## 8. Display sizes
 
@@ -303,15 +334,14 @@ Verified against the reference install's background dimensions:
 
 | ID | Deliverable |
 |----|-------------|
-| M0 | Repo, assets, specification. Complete. |
-| M1 | Panel model (pydantic) + Skia compositor + `POST /api/render` returning a PNG. **In progress.** |
-| M2 | Browser editor: canvas, layer tree, property panel, drag and resize, open and save |
-| M3 | `theme.yaml` importer |
-| M4 | Background editor: crop, scale, adjust, gradients, panels, blur |
-| M5 | Export to standalone exe with tray icon |
-| M6 | Live push to device over COM with dirty-rect diffing |
-
-M1 gates everything. Nothing in the UI is trustworthy until the compositor is real.
+| M0 | Repo, assets, specification. **Done.** |
+| M1 | Panel model (pydantic) + Skia compositor + `POST /api/render` returning a PNG. **Done.** |
+| M2 | Browser editor: canvas, layer tree, property panel, drag and resize, open and save. **Done.** |
+| M3 | `theme.yaml` importer. **Cancelled.** |
+| M4 | Background editor: crop, scale, adjust, gradients, panels, blur. **Done.** |
+| M5 | Export to standalone exe with tray icon. **Done.** |
+| M6 | Live push to device over COM with dirty-rect diffing. **Done.** |
+| M7 | Data sources: per-instance paths, settings page, preview of unsupplied readings. **Done.** |
 
 ## 10. Deferred
 
@@ -320,6 +350,16 @@ M1 gates everything. Nothing in the UI is trustworthy until the compositor is re
 - Reusable component groups and relative anchoring in the format. Designed for, not yet built.
 
 ## Revision history
+
+**v3, 2026-12-31.**
+
+1. The `theme.yaml` importer is cancelled, and with it any compatibility with the stock format.
+2. Readings beyond this machine come from data sources, each bound by the path the source returned,
+   prefixed with the source's name and instance number. Standard names such as
+   `weather.temperature` were tried and dropped: they made a second weather source impossible
+   without breaking granularity, and guessed at which field was meant.
+3. The preview gives every bound reading a value, and the canvas marks in red the layers whose
+   reading nothing supplies.
 
 **v2, 2026-12-30.** Three v1 assumptions were wrong and are corrected here.
 
