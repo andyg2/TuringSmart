@@ -24,6 +24,7 @@ from .glances import GlancesConnector
 from .homeassistant import HomeAssistantConnector
 from .hwinfo import HwinfoConnector
 from .jsonhttp import JsonHttpConnector
+from .exchange import FX_CHOICES, ExchangeConnector
 from .lhm import WebConnector, WmiConnector
 from .mqtt import MqttConnector
 from .openmeteo import OpenMeteoConnector
@@ -33,7 +34,7 @@ from .mapping import TARGETS, auto_map, score
 __all__ = ["Probe", "Sensor", "parse_number", "parse_unit", "CoreTempConnector",
            "HwinfoConnector", "JsonHttpConnector", "WebConnector", "WmiConnector",
            "GlancesConnector", "HomeAssistantConnector", "OpenMeteoConnector",
-           "PrometheusConnector", "MqttConnector",
+           "PrometheusConnector", "MqttConnector", "ExchangeConnector",
            "TARGETS", "auto_map", "score", "build", "KINDS", "recommend",
            "available_kinds", "runs_here", "requirements_for", "missing_requirement"]
 
@@ -125,6 +126,20 @@ KINDS = {
                 "longitude. This is the only connector that uses the internet, "
                 "and those coordinates do leave this machine.",
         "default_url": "",
+    },
+    "exchange": {
+        "label": "Exchange rates",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "currencies",
+        # The page shows these as a base to pick and a list to tick, rather
+        # than a line to type: a currency code is either exactly right or
+        # silently wrong, and there is no way to tell which from looking.
+        "choices": FX_CHOICES,
+        "hint": "Daily reference rates, no account and no key. Published once "
+                "a day on working days, so a weekend shows Friday's rates.",
+        "default_url": "EUR: USD, GBP, JPY, CHF, AUD, CAD, CNY, INR, SGD, "
+                       "PHP, ZAR",
     },
     "mqtt": {
         "label": "MQTT broker",
@@ -236,6 +251,11 @@ def build(entry: dict, timeout: float | None = None):
         return c
     if kind == "open-meteo":
         c = OpenMeteoConnector(base=url)
+        if timeout:
+            c.timeout = timeout
+        return c
+    if kind == "exchange":
+        c = ExchangeConnector(base=url or KINDS["exchange"]["default_url"])
         if timeout:
             c.timeout = timeout
         return c

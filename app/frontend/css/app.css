@@ -886,3 +886,23 @@ kbd {
 .conn-row button { font-size: 11px; padding: 3px 9px; }
 .conn-row button.danger { color: var(--danger); }
 #conn-result-field { display: grid; gap: 6px; justify-items: start; }
+
+/* Picking currencies: a base, then which rates to collect. A list to tick
+   rather than a line to type, because a currency code is either exactly right
+   or silently wrong and there is no way to tell which by looking at it. */
+.choice-actions { gap: 6px; margin-bottom: 6px; }
+.choice-actions button { font-size: 11px; padding: 3px 10px; }
+.choice-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 10px;
+  max-height: 190px; overflow-y: auto;
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--sunken);
+}
+.choice-grid label {
+  display: grid; grid-template-columns: auto auto 1fr; gap: 7px;
+  align-items: center; font-size: 11px; padding: 2px 0; cursor: pointer;
+}
+.choice-grid label code { color: var(--fg); font-family: var(--mono); }
+.choice-grid label span { color: var(--dim); overflow: hidden;
+                          text-overflow: ellipsis; white-space: nowrap; }
+.choice-grid input { margin: 0; }

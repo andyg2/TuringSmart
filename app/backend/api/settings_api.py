@@ -100,7 +100,26 @@ def test_connector(body: TestBody) -> dict:
         ],
     }
     if probe.ok and body.suggest:
+        # A connector that already knows which reading fills which path says
+        # so itself. Currencies are the case: USD is the dollar and nothing
+        # else, so scoring words would only be a slower way to the same answer.
+        own = getattr(connector, "suggested", None)
+        picked = own() if callable(own) else {}
         out["suggested"] = C.auto_map(probe.sensors)
+        by_id = {s.id: s for s in probe.sensors}
+        for path, sensor_id in picked.items():
+            sensor = by_id.get(sensor_id)
+            if sensor is None:
+                continue
+            # The same shape auto_map returns, "alternatives" included: the
+            # page reads every entry the same way and spreads that list, so a
+            # near-miss on the key name is a page that will not render.
+            out["suggested"][path] = {
+                "sensor_id": sensor.id, "name": sensor.name,
+                "value": sensor.value, "unit": sensor.unit,
+                "where": sensor.where, "confident": True,
+                "alternatives": [],
+            }
     return out
 
 

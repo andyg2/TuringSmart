@@ -233,3 +233,27 @@ def test_one_broken_source_does_not_stop_the_others(isolated_settings, monkeypat
     live._refresh_extra()
     snap = live.snapshot()
     assert snap.readings["cpu.temperature"].value == 44.0
+
+
+def test_exchange_rates_need_nothing_installed():
+    """Eleven of the twelve connectors use nothing but urllib and json. Only
+    MQTT and WMI cost a build anything."""
+    assert C.requirements_for(["exchange"]) == ()
+    assert C.runs_here("exchange", "linux")
+    assert C.runs_here("exchange", "darwin")
+
+
+def test_installing_a_package_does_not_put_it_in_an_exe(isolated_settings):
+    """Installing paho in the editor is for testing a broker from the settings
+    page. What reaches a build is decided by the saved connectors, not by what
+    happens to be installed on the machine doing the building."""
+    import importlib.util
+
+    from app.backend.export import builder as B
+
+    if importlib.util.find_spec("paho.mqtt") is None:
+        pytest.skip("paho-mqtt is not installed here")
+    isolated_settings.save({"monitor_path": "", "connectors": [
+        {"kind": "exchange", "enabled": True, "url": "GBP: USD"}]})
+    assert B._connector_imports() == []
+    assert "paho.mqtt" in B.unused_connector_modules()

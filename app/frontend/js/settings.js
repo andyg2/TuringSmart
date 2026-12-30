@@ -199,16 +199,86 @@ async function useKind(kind) {
  *  token and Prometheus a query. Showing all of them at once would make every
  *  connector look harder to set up than it is.
  */
+/** Split "GBP: USD, EUR" into a base and the codes ticked against it. */
+function splitCurrencies(value) {
+  const raw = (value || "").toUpperCase();
+  const [head, tail] = raw.includes(":")
+    ? [raw.slice(0, raw.indexOf(":")), raw.slice(raw.indexOf(":") + 1)]
+    : [raw, ""];
+  const codes = tail.replace(/,/g, " ").split(/\s+/).filter(Boolean);
+  return { base: head.trim(), codes };
+}
+
+/** The base currency to pick, and the rates to tick against it.
+ *
+ *  The base is left out of the list: a currency is worth exactly one of
+ *  itself, so a row for it would read 1 and tell nobody anything.
+ */
+function paintChoices(info, chosenCodes, base) {
+  const baseSel = $("conn-base");
+  const all = info.choices || [];
+  if (baseSel.options.length !== all.length) {
+    baseSel.textContent = "";
+    for (const c of all) {
+      const o = document.createElement("option");
+      o.value = c.code;
+      o.textContent = `${c.code} - ${c.name}`;
+      baseSel.appendChild(o);
+    }
+  }
+  if (base) baseSel.value = base;
+
+  baseSel.dataset.was = baseSel.value;
+  const picked = new Set(chosenCodes);
+  const host = $("conn-choices");
+  host.textContent = "";
+  for (const c of all) {
+    if (c.code === baseSel.value) continue;      // never against itself
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = c.code;
+    box.checked = picked.has(c.code);
+    box.addEventListener("change", () => setDirty(true));
+    const code = document.createElement("code");
+    code.textContent = c.code;
+    const name = document.createElement("span");
+    name.textContent = c.name;
+    label.appendChild(box);
+    label.appendChild(code);
+    label.appendChild(name);
+    host.appendChild(label);
+  }
+}
+
+function tickedCurrencies() {
+  return [...$("conn-choices").querySelectorAll("input:checked")]
+    .map((b) => b.value);
+}
+
 function showUrlField() {
   const kind = $("conn-kind").value;
   const info = KINDS[kind] || {};
-  $("conn-url-field").style.display = info.needs ? "" : "none";
+  const picks = Boolean(info.choices);
+  // The typed address and the picker are two ways to say the same thing, so
+  // only one of them is ever on screen.
+  $("conn-url-field").style.display = info.needs && !picks ? "" : "none";
+  $("conn-base-field").className = `field${picks ? "" : " hidden"}`;
+  $("conn-choices-field").className = `field${picks ? "" : " hidden"}`;
+  if (picks && !$("conn-choices").children.length) {
+    const { base, codes } = splitCurrencies(
+      $("conn-url").value || info.default_url);
+    paintChoices(info, codes, base);
+  }
   $("conn-url-label").textContent =
     info.needs === "coords" ? "Latitude, longitude"
+    : info.needs === "currencies" ? "Currencies"
     : info.needs === "namespace" ? "Namespace"
     : "Address";
   $("conn-url").placeholder =
-    info.needs === "coords" ? "51.5, -0.13" : (info.default_url || "");
+    info.needs === "coords" ? "51.5, -0.13"
+    : info.needs === "currencies" ? "GBP: USD, EUR, JPY"
+    : (info.default_url || "");
   $("conn-token-field").className = `field${info.token ? "" : " hidden"}`;
   $("conn-query-field").className = `field${info.query ? "" : " hidden"}`;
   $("conn-topic-field").className = `field${info.topic ? "" : " hidden"}`;
@@ -223,6 +293,9 @@ function connectorEntry() {
   // left in the box, which made it look like a different source from the Core
   // Temp already in the list, so both were saved and both were read.
   const entry = { kind, url: info.needs ? $("conn-url").value.trim() : "" };
+  if (info.choices) {
+    entry.url = `${$("conn-base").value}: ${tickedCurrencies().join(", ")}`;
+  }
   if (info.token) entry.token = $("conn-token").value;
   if (info.query) entry.query = $("conn-query").value.trim();
   if (info.topic) entry.topic = $("conn-topic").value.trim() || "#";
@@ -331,6 +404,10 @@ function loadIntoForm(i) {
   editing = i;
   $("conn-kind").value = entry.kind;
   $("conn-url").value = entry.url || "";
+  if (KINDS[entry.kind]?.choices) {
+    const { base, codes } = splitCurrencies(entry.url);
+    paintChoices(KINDS[entry.kind], codes, base);
+  }
   $("conn-token").value = entry.token || "";
   $("conn-query").value = entry.query || "";
   $("conn-topic").value = entry.topic || "";
@@ -443,11 +520,45 @@ export function initSettings(toast) {
     // Always, not just when there is a default: a leftover address from the
     // previous kind is never right for this one.
     $("conn-url").value = info.default_url || "";
+    if (info.choices) {
+      // Everything ticked to start with, which is what someone adding a rates
+      // source almost always wants and is quicker to cut down than build up.
+      const { base, codes } = splitCurrencies(info.default_url);
+      paintChoices(info, codes, base);
+    } else {
+      $("conn-choices").textContent = "";
+    }
     showUrlField();
     $("conn-result").textContent = "";
     $("conn-mapping").innerHTML = "";
     setDirty(false);
   });
+
+  // Changing the base repaints the list, because the new base has to come out
+  // of it and the old one has to go back in. What was ticked is kept.
+  $("conn-base").addEventListener("change", () => {
+    const info = KINDS[$("conn-kind").value] || {};
+    // The currency that was the base rejoins the list ticked. It was not
+    // unticked by anyone - it was simply not offered - so coming back off
+    // would quietly drop a rate the panel had been showing.
+    //
+    // Read from the element rather than a variable captured at startup: the
+    // dropdown is empty until a rates connector is chosen, so anything
+    // remembered before that is the empty string.
+    const was = $("conn-base").dataset.was || "";
+    const keep = tickedCurrencies();
+    if (was && was !== $("conn-base").value) keep.push(was);
+    paintChoices(info, keep, $("conn-base").value);
+    setDirty(true);
+  });
+
+  const tickAll = (on) => () => {
+    for (const box of $("conn-choices").querySelectorAll("input"))
+      box.checked = on;
+    setDirty(true);
+  };
+  $("conn-choices-all").addEventListener("click", tickAll(true));
+  $("conn-choices-none").addEventListener("click", tickAll(false));
 
   $("conn-test").addEventListener("click", test);
   $("conn-url").addEventListener("keydown", (ev) => {
@@ -455,13 +566,22 @@ export function initSettings(toast) {
   });
   $("conn-save").addEventListener("click", () => save(toast));
   $("settings-clear").addEventListener("click", async () => {
-    chosen = {}; probed = null;
-    await api.putSettings({ connectors: [], monitor_path: "" });
+    // This empties the whole list, not the one in the form. It used to say
+    // "Remove connector" and take every source without asking, which was
+    // survivable when there could only be one and is not now.
+    if (!saved.length) {
+      toast("there are no sources to remove", "err");
+      return;
+    }
+    const what = saved.length === 1 ? "the one source"
+                                    : `all ${saved.length} sources`;
+    if (!confirm(`Remove ${what}? Readings they supply go back to showing 0.`))
+      return;
+    saved = [];
+    clearForm();
     $("conn-mapping").innerHTML = "";
-    $("conn-result").textContent = "";
-    setDirty(false);
-    toast("connector removed", "ok");
-    showMissing();
+    await persist(toast);
+    toast("all sources removed", "ok");
   });
   $("settings-close").addEventListener("click", () => {
     if (dirty && !confirm("Close without saving the connector?")) return;

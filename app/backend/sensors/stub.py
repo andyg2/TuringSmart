@@ -51,6 +51,13 @@ _BASE: dict[str, tuple[float, str]] = {
     "net.wlo.down": (2.1, " MB/s"),
     "uptime.seconds": (284_400.0, " s"),
     "ping": (14.0, " ms"),
+    # Exchange rates, fillable from the rates connector. Plausible mid-2020s
+    # values against the euro, so a panel under design looks like one that is
+    # working rather than one reading zero.
+    "fx.usd": (1.09, ""), "fx.eur": (1.0, ""), "fx.gbp": (0.84, ""),
+    "fx.jpy": (171.0, ""), "fx.chf": (0.94, ""), "fx.aud": (1.63, ""),
+    "fx.cad": (1.47, ""), "fx.cny": (7.78, ""), "fx.inr": (91.0, ""),
+    "fx.sgd": (1.41, ""), "fx.php": (62.0, ""), "fx.zar": (19.8, ""),
     "weather.temperature": (28.0, " C"),
     "weather.temperature_felt": (31.0, " C"),
     "weather.humidity": (74.0, "%"),
@@ -71,6 +78,12 @@ _VOLATILE: dict[str, float] = {
     "memory.virtual.used": 1.6, "memory.virtual.free": 1.6,
     "memory.swap.percent": 4.0, "disk.percent": 1.5,
     "cpu.load.1": 1.4, "cpu.load.5": 0.8, "cpu.load.15": 0.4,
+    # Rates move, but by very little against a daily reference. Enough drift
+    # that a chart of one is not a flat line, not so much that it looks like a
+    # cryptocurrency.
+    "fx.usd": 0.012, "fx.gbp": 0.008, "fx.jpy": 1.4, "fx.php": 0.5,
+    "fx.chf": 0.009, "fx.aud": 0.015, "fx.cad": 0.013, "fx.cny": 0.05,
+    "fx.inr": 0.6, "fx.sgd": 0.012, "fx.zar": 0.14,
     "weather.humidity": 6.0, "weather.temperature": 2.5,
     "weather.temperature_felt": 2.5,
 }
@@ -115,6 +128,8 @@ def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
     snap.readings["uptime.formatted"] = Reading(
         text=f"{up // 86400}d {up % 86400 // 3600:02d}:{up % 3600 // 60:02d}", unit="")
     snap.readings["weather.description"] = Reading(text="light rain", unit="")
+    snap.readings["fx.base"] = Reading(text="EUR", unit="")
+    snap.readings["fx.date"] = Reading(text=now.strftime("%Y-%m-%d"), unit="")
     return snap
 
 

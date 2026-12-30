@@ -169,6 +169,20 @@
     <label for="conn-url" id="conn-url-label">Address</label>
     <input id="conn-url" type="text" spellcheck="false" autocomplete="off">
   </div>
+  <div class="field hidden" id="conn-base-field">
+    <label for="conn-base">Base currency</label>
+    <select id="conn-base"></select>
+    <p class="hint">Everything is shown as what one of this buys. It is left
+      out of the list below, since a currency is always worth one of itself.</p>
+  </div>
+  <div class="field hidden" id="conn-choices-field">
+    <label>Rates to collect</label>
+    <div class="row choice-actions">
+      <button id="conn-choices-all" type="button">Select all</button>
+      <button id="conn-choices-none" type="button">Deselect all</button>
+    </div>
+    <div id="conn-choices" class="choice-grid"></div>
+  </div>
   <div class="field hidden" id="conn-token-field">
     <label for="conn-token">Access token</label>
     <input id="conn-token" type="password" spellcheck="false" autocomplete="off">
@@ -202,7 +216,7 @@
 
   <menu>
     <button id="settings-close">Close</button>
-    <button id="settings-clear">Remove connector</button>
+    <button id="settings-clear">Remove all sources</button>
     <button id="conn-save" class="primary" disabled>Add this source</button>
   </menu>
 </dialog>

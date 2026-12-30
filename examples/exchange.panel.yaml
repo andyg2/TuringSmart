@@ -1,0 +1,509 @@
+meta:
+  name: Exchange rates
+  description: >
+    Twelve currencies against one base, with a sparkline each. The rates are
+    central bank reference rates, published once a day on working days, so the
+    lines move slowly and a weekend shows Friday's figure. This is not a
+    trading price.
+
+    The panel is built around that. Nothing flashes or animates, because
+    nothing here changes between one minute and the next, and against real
+    rates not one pixel differs from tick to tick until the next publication.
+
+    The editor will say otherwise - around 70 KB a tick, and slow to update.
+    That is the preview, not the panel: the editor animates every reading so a
+    design under construction looks alive, which makes twelve sparklines redraw
+    continuously. On the glass, with rates that hold all day, the cost is zero.
+
+    Whichever currency is the base reads 1, with a flat line beside it. That
+    row is not broken: a currency is worth exactly one of itself, and leaving
+    it in means the twelve rows do not shuffle about when the base changes.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#080c14"
+
+layers:
+  # --- the header band, so the base currency reads as the thing everything
+  #     else is measured against rather than as another row
+  - id: header-bg
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 84}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#17314a"}
+        - {at: 1.0, color: "#080c14"}
+
+  - id: title
+    type: text
+    at: {x: 16, y: 13}
+    text: "EXCHANGE RATES"
+    font: generale-mono/GeneraleMonoB.ttf
+    size: 11
+    fill: "#6f89a6"
+
+  - id: base-label
+    type: text
+    at: {x: 16, y: 32}
+    text: "1"
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 34
+    fill: "#44596f"
+
+  - id: base-code
+    type: text
+    at: {x: 40, y: 32}
+    bind: fx.base
+    format: '{text}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 34
+    fill: "#eaf2ff"
+
+  - id: buys-label
+    type: text
+    at: {x: 304, y: 40, anchor: top-right}
+    text: "buys"
+    size: 11
+    fill: "#6f89a6"
+
+  - id: dated
+    type: text
+    at: {x: 304, y: 17, anchor: top-right}
+    bind: fx.date
+    format: '{text}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 10
+    fill: "#4a6076"
+
+  - id: header-rule
+    type: rect
+    at: {x: 0, y: 84}
+    size: {w: 320, h: 1}
+    fill: "#1d2a3a"
+
+  # --- US Dollar
+  - id: usd-band
+    type: rect
+    at: {x: 0, y: 87}
+    size: {w: 320, h: 29.5}
+    fill: "#080c14"
+
+  - id: usd-spark
+    type: linegraph
+    bind: fx.usd
+    autoscale: true
+    at: {x: 196, y: 90}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#4ec9a7", cap: round, join: round}
+    under: "#4ec9a71f"
+
+  - id: usd-code
+    type: text
+    at: {x: 16, y: 96}
+    text: "USD"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#4ec9a7"
+
+  - id: usd-rate
+    type: text
+    at: {x: 188, y: 96, anchor: top-right}
+    bind: fx.usd
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- Euro
+  - id: eur-band
+    type: rect
+    at: {x: 0, y: 116.5}
+    size: {w: 320, h: 29.5}
+    fill: "#0d131d"
+
+  - id: eur-spark
+    type: linegraph
+    bind: fx.eur
+    autoscale: true
+    at: {x: 196, y: 119.5}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#5aa9f0", cap: round, join: round}
+    under: "#5aa9f01f"
+
+  - id: eur-code
+    type: text
+    at: {x: 16, y: 125.5}
+    text: "EUR"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#5aa9f0"
+
+  - id: eur-rate
+    type: text
+    at: {x: 188, y: 125.5, anchor: top-right}
+    bind: fx.eur
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- Pound Sterling
+  - id: gbp-band
+    type: rect
+    at: {x: 0, y: 146}
+    size: {w: 320, h: 29.5}
+    fill: "#080c14"
+
+  - id: gbp-spark
+    type: linegraph
+    bind: fx.gbp
+    autoscale: true
+    at: {x: 196, y: 149}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#b48ef0", cap: round, join: round}
+    under: "#b48ef01f"
+
+  - id: gbp-code
+    type: text
+    at: {x: 16, y: 155}
+    text: "GBP"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#b48ef0"
+
+  - id: gbp-rate
+    type: text
+    at: {x: 188, y: 155, anchor: top-right}
+    bind: fx.gbp
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- Japanese Yen
+  - id: jpy-band
+    type: rect
+    at: {x: 0, y: 175.5}
+    size: {w: 320, h: 29.5}
+    fill: "#0d131d"
+
+  - id: jpy-spark
+    type: linegraph
+    bind: fx.jpy
+    autoscale: true
+    at: {x: 196, y: 178.5}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#f0a85a", cap: round, join: round}
+    under: "#f0a85a1f"
+
+  - id: jpy-code
+    type: text
+    at: {x: 16, y: 184.5}
+    text: "JPY"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#f0a85a"
+
+  - id: jpy-rate
+    type: text
+    at: {x: 188, y: 184.5, anchor: top-right}
+    bind: fx.jpy
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- Swiss Franc
+  - id: chf-band
+    type: rect
+    at: {x: 0, y: 205}
+    size: {w: 320, h: 29.5}
+    fill: "#080c14"
+
+  - id: chf-spark
+    type: linegraph
+    bind: fx.chf
+    autoscale: true
+    at: {x: 196, y: 208}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#e8737a", cap: round, join: round}
+    under: "#e8737a1f"
+
+  - id: chf-code
+    type: text
+    at: {x: 16, y: 214}
+    text: "CHF"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#e8737a"
+
+  - id: chf-rate
+    type: text
+    at: {x: 188, y: 214, anchor: top-right}
+    bind: fx.chf
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- Australian Dollar
+  - id: aud-band
+    type: rect
+    at: {x: 0, y: 234.5}
+    size: {w: 320, h: 29.5}
+    fill: "#0d131d"
+
+  - id: aud-spark
+    type: linegraph
+    bind: fx.aud
+    autoscale: true
+    at: {x: 196, y: 237.5}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#6fd0e0", cap: round, join: round}
+    under: "#6fd0e01f"
+
+  - id: aud-code
+    type: text
+    at: {x: 16, y: 243.5}
+    text: "AUD"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#6fd0e0"
+
+  - id: aud-rate
+    type: text
+    at: {x: 188, y: 243.5, anchor: top-right}
+    bind: fx.aud
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- Canadian Dollar
+  - id: cad-band
+    type: rect
+    at: {x: 0, y: 264}
+    size: {w: 320, h: 29.5}
+    fill: "#080c14"
+
+  - id: cad-spark
+    type: linegraph
+    bind: fx.cad
+    autoscale: true
+    at: {x: 196, y: 267}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#e07aa8", cap: round, join: round}
+    under: "#e07aa81f"
+
+  - id: cad-code
+    type: text
+    at: {x: 16, y: 273}
+    text: "CAD"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#e07aa8"
+
+  - id: cad-rate
+    type: text
+    at: {x: 188, y: 273, anchor: top-right}
+    bind: fx.cad
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- Chinese Yuan
+  - id: cny-band
+    type: rect
+    at: {x: 0, y: 293.5}
+    size: {w: 320, h: 29.5}
+    fill: "#0d131d"
+
+  - id: cny-spark
+    type: linegraph
+    bind: fx.cny
+    autoscale: true
+    at: {x: 196, y: 296.5}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#d8c05a", cap: round, join: round}
+    under: "#d8c05a1f"
+
+  - id: cny-code
+    type: text
+    at: {x: 16, y: 302.5}
+    text: "CNY"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#d8c05a"
+
+  - id: cny-rate
+    type: text
+    at: {x: 188, y: 302.5, anchor: top-right}
+    bind: fx.cny
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- Indian Rupee
+  - id: inr-band
+    type: rect
+    at: {x: 0, y: 323}
+    size: {w: 320, h: 29.5}
+    fill: "#080c14"
+
+  - id: inr-spark
+    type: linegraph
+    bind: fx.inr
+    autoscale: true
+    at: {x: 196, y: 326}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#8fd45a", cap: round, join: round}
+    under: "#8fd45a1f"
+
+  - id: inr-code
+    type: text
+    at: {x: 16, y: 332}
+    text: "INR"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#8fd45a"
+
+  - id: inr-rate
+    type: text
+    at: {x: 188, y: 332, anchor: top-right}
+    bind: fx.inr
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- Singapore Dollar
+  - id: sgd-band
+    type: rect
+    at: {x: 0, y: 352.5}
+    size: {w: 320, h: 29.5}
+    fill: "#0d131d"
+
+  - id: sgd-spark
+    type: linegraph
+    bind: fx.sgd
+    autoscale: true
+    at: {x: 196, y: 355.5}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#5ac9d8", cap: round, join: round}
+    under: "#5ac9d81f"
+
+  - id: sgd-code
+    type: text
+    at: {x: 16, y: 361.5}
+    text: "SGD"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#5ac9d8"
+
+  - id: sgd-rate
+    type: text
+    at: {x: 188, y: 361.5, anchor: top-right}
+    bind: fx.sgd
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- Philippine Peso
+  - id: php-band
+    type: rect
+    at: {x: 0, y: 382}
+    size: {w: 320, h: 29.5}
+    fill: "#080c14"
+
+  - id: php-spark
+    type: linegraph
+    bind: fx.php
+    autoscale: true
+    at: {x: 196, y: 385}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#f08a5a", cap: round, join: round}
+    under: "#f08a5a1f"
+
+  - id: php-code
+    type: text
+    at: {x: 16, y: 391}
+    text: "PHP"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#f08a5a"
+
+  - id: php-rate
+    type: text
+    at: {x: 188, y: 391, anchor: top-right}
+    bind: fx.php
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- South African Rand
+  - id: zar-band
+    type: rect
+    at: {x: 0, y: 411.5}
+    size: {w: 320, h: 29.5}
+    fill: "#0d131d"
+
+  - id: zar-spark
+    type: linegraph
+    bind: fx.zar
+    autoscale: true
+    at: {x: 196, y: 414.5}
+    size: {w: 108, h: 24}
+    history: 60
+    stroke: {width: 1.5, fill: "#9a8ef0", cap: round, join: round}
+    under: "#9a8ef01f"
+
+  - id: zar-code
+    type: text
+    at: {x: 16, y: 420.5}
+    text: "ZAR"
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#9a8ef0"
+
+  - id: zar-rate
+    type: text
+    at: {x: 188, y: 420.5, anchor: top-right}
+    bind: fx.zar
+    format: '{value:.4g}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#dce6f2"
+
+  # --- the footer says where the numbers come from, which matters when they
+  #     are a day old and someone is wondering why
+  - id: footer-rule
+    type: rect
+    at: {x: 0, y: 452}
+    size: {w: 320, h: 1}
+    fill: "#1d2a3a"
+
+  - id: source
+    type: text
+    at: {x: 160, y: 460, anchor: top}
+    text: "reference rates - once daily"
+    size: 10
+    fill: "#44596f"
