@@ -34,6 +34,10 @@ class Reading:
 class Snapshot:
     readings: dict[str, Reading] = field(default_factory=dict)
     histories: dict[str, list[float]] = field(default_factory=dict)
+    # Seconds, for anything that advances on its own rather than on a reading:
+    # slideshows, mainly. Supplied by the sensor source so that tests and the
+    # editor's scrubber can drive it deterministically instead of using a clock.
+    at: float = 0.0
 
     def reading(self, path: str) -> Reading:
         return self.readings.get(path, Reading())

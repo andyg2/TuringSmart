@@ -72,7 +72,7 @@ def _wobble(path: str, base: float, amp: float, t: float) -> float:
 
 def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
     """Build a full stub snapshot. `phase` advances the animation."""
-    snap = Snapshot()
+    snap = Snapshot(at=phase)
     for path, (base, unit) in _BASE.items():
         amp = _VOLATILE.get(path, 0.0)
         value = _wobble(path, base, amp, phase) if amp else base

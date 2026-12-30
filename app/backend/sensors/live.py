@@ -116,7 +116,7 @@ class LiveSensors:
 
     # -------------------------------------------------------------- public
     def snapshot(self) -> Snapshot:
-        snap = Snapshot()
+        snap = Snapshot(at=time.monotonic())
         unavailable: set[str] = set()
 
         def put(path: str, value: float, unit: str = "", *, history: bool = False) -> None:

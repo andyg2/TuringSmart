@@ -122,7 +122,7 @@ def test_push_reports_incremental_fields(monkeypatch, demo):
     from app.backend.api import editor as ed
 
     class FakeStreamer:
-        def __init__(self, *a): pass
+        def __init__(self, *a, **kw): pass
         def update(self, _img): return 7, 1234
 
     class FakeDisplay:
@@ -152,7 +152,7 @@ def test_canvas_size_change_reopens_the_device(monkeypatch, demo):
         def close(self): pass
 
     class FakeStreamer:
-        def __init__(self, *a): pass
+        def __init__(self, *a, **kw): pass
         def update(self, _img): return 1, 10
 
     import app.backend.device.rev_a as rev
@@ -173,7 +173,7 @@ def test_force_full_resets_the_streamer(monkeypatch, demo):
     resets = []
 
     class FakeStreamer:
-        def __init__(self, *a): pass
+        def __init__(self, *a, **kw): pass
         def reset(self): resets.append(True)
         def update(self, _img): return 1, 307206
 

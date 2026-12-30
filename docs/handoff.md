@@ -324,6 +324,37 @@ tight rectangles the device mishandles. A test has to move things by a pixel, no
 Both mistakes have the same shape as measuring bytes on the wire instead of pixels on the glass:
 a test that looks thorough while exercising the wrong thing.
 
+## Picture frame
+
+An image layer whose `source` is a folder becomes a slideshow: it advances every `interval`
+seconds, `order` is sequential or a stable shuffle, and `focus` decides what survives the crop.
+That last one matters more than it sounds: a landscape photo on a portrait panel loses most of its
+width, and a centre crop takes chins rather than faces. `focus: [0.5, 0.35]` fixes it.
+
+`examples/frame.panel.yaml`, saved as the panel "Picture frame": photo, a gradient scrim so the
+clock stays readable over a bright image, clock and date.
+
+- Decoded and scaled pictures are cached, keyed on path and mtime. Without it a camera JPEG costs
+  more to decode than the entire rest of the composite: 163 ms against 37 ms once warm.
+- A slideshow counts as **dynamic**, or it would be baked into the cached static base and freeze on
+  its first picture.
+- `dither: false` on that panel. Dithering helps gradients and does nothing for photographs, which
+  carry their own texture; measured, it was marginally worse on a real photo.
+- A folder source is **not embedded** in an exported exe. Embedding a photo folder would make the
+  exe enormous and defeat the point, so this is the one case where an exe reads from disk. The
+  build result lists such sources under `external`.
+
+## Dithering
+
+Ordered 8x8 Bayer, and the ordering is the whole design. An error-diffused dither changes every
+pixel downstream of any change, so one moving gauge would dirty the entire panel and the
+incremental push would collapse back to full frames. Ordered dithering keeps unchanged pixels
+byte-identical: measured cost is **+1.4% rectangles, +3.7% bytes**.
+
+Gradient ramp, local average error against the true 24-bit image: **1.63 -> 1.34**, worst case
+7.00 -> 4.25. On a photograph it is 1.745 -> 1.908, i.e. slightly worse, which is why it is a
+per-panel setting (`canvas.dither`) rather than a global.
+
 ## Next task: M4, the background editor
 
 Crop, scale, adjust, gradients, panels and blur, so a background can be built in the editor instead

@@ -40,7 +40,7 @@ def stub_render(monkeypatch):
 class FakeStreamer:
     """Fails on demand, the way a yanked cable fails mid-write."""
 
-    def __init__(self, display): self.display = display
+    def __init__(self, display, dither=None): self.display = display
 
     def update(self, _img):
         if self.display.fail_after is not None and self.display.sent >= self.display.fail_after:
@@ -135,7 +135,7 @@ def test_reconnect_redraws_the_whole_panel(monkeypatch, panel):
     made = []
     monkeypatch.setattr(loop_mod, "Display", Fake)
     monkeypatch.setattr(loop_mod, "FrameStreamer",
-                        lambda d: made.append(d) or FakeStreamer(d))
+                        lambda d, **kw: made.append(d) or FakeStreamer(d))
     r = PanelRunner(panel, Path("."), interval=0.01)
     r.start()
     run_for(r, until=lambda: r.stats.reconnects >= 1)

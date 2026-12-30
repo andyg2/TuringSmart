@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Optional, Union
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from .geometry import At, Size
 from .style import Base, Color, Fill, OptionalFill, Shadow, Stroke
@@ -54,12 +54,35 @@ class RectLayer(LayerBase):
 
 
 class ImageLayer(LayerBase):
+    """A picture, or a slideshow of them.
+
+    `source` is either one image file or a folder. A folder turns the layer
+    into a picture frame: it advances every `interval` seconds.
+    """
+
     type: Literal["image"]
     at: At
-    source: str
+    source: str = Field(description="an image file, or a folder of them")
     size: Optional[Size] = None
     fit: Literal["cover", "contain", "stretch", "none"] = "cover"
     radius: float = Field(default=0.0, ge=0.0)
+    interval: float = Field(
+        default=0.0, ge=0.0,
+        description="seconds per picture when source is a folder; 0 holds the first")
+    order: Literal["sequential", "shuffle"] = "sequential"
+    focus: tuple[float, float] = Field(
+        default=(0.5, 0.5),
+        description="where to crop toward when fitting, 0-1 in each axis. "
+                    "(0.5, 0.3) keeps faces in frame on a portrait panel.")
+    background: OptionalFill = Field(
+        default=None, description="fills the letterbox when fit is contain")
+
+    @field_validator("focus")
+    @classmethod
+    def _in_range(cls, v: tuple[float, float]) -> tuple[float, float]:
+        if not all(0.0 <= c <= 1.0 for c in v):
+            raise ValueError("focus coordinates must be between 0 and 1")
+        return v
 
 
 class TextLayer(LayerBase):

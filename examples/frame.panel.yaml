@@ -1,0 +1,54 @@
+meta:
+  name: Picture frame
+  description: >
+    A slideshow with the time and a little system state along the bottom. Point
+    source at a folder and it advances on its own. focus decides what survives
+    the crop: a landscape photo on a portrait panel loses most of its width, so
+    0.5, 0.35 keeps faces rather than chins.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#000000"
+  dither: false        # photographs carry their own texture; a dither adds nothing
+
+layers:
+  - type: image
+    id: photo
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 480}
+    source: "D:/Pictures/Profile Images"
+    fit: cover
+    focus: [0.5, 0.35]
+    interval: 20
+    order: sequential
+
+  # A dark gradient so the clock stays readable over a bright photo.
+  - type: rect
+    id: scrim
+    at: {x: 0, y: 380}
+    size: {w: 320, h: 100}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0, color: "#00000000"}
+        - {at: 1, color: "#000000cc"}
+
+  - type: text
+    id: clock
+    at: {x: 160, y: 432, anchor: center}
+    bind: date.hour
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 34
+    fill: "#ffffff"
+    shadow: {blur: 6, color: "#000000aa"}
+
+  - type: text
+    id: day
+    at: {x: 160, y: 462, anchor: center}
+    bind: date.day
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#ffffffcc"
+    shadow: {blur: 4, color: "#000000aa"}

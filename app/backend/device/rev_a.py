@@ -10,6 +10,7 @@ into ONE write; see docs/app_spec.md section 4.1.
 """
 from __future__ import annotations
 
+import functools
 import time
 from dataclasses import dataclass
 
@@ -54,11 +55,55 @@ def command(x: int, y: int, ex: int, ey: int, code: int) -> bytes:
     ])
 
 
-def to_rgb565(arr: np.ndarray) -> np.ndarray:
-    """RGB(A) uint8 array to little-endian RGB565. No compression on this revision."""
-    r = arr[:, :, 0].astype(np.uint16) >> 3
-    g = arr[:, :, 1].astype(np.uint16) >> 2
-    b = arr[:, :, 2].astype(np.uint16) >> 3
+# Ordered (Bayer) dithering, 8x8. Deliberately NOT error diffusion.
+#
+# The panel is 16-bit and the compositor is 24-bit, so gradients band. A dither
+# hides that by trading spatial noise for colour resolution. But the dither
+# pattern must depend only on absolute pixel position, never on neighbouring
+# pixels or on the frame: an error-diffused dither changes every pixel
+# downstream of any change, so one moving gauge would dirty the whole panel and
+# the incremental push would collapse back to full frames.
+#
+# Ordered dithering keeps unchanged pixels byte-identical between frames, which
+# is exactly what the dirty-rect diff needs.
+_BAYER8 = np.array([
+    [0, 32, 8, 40, 2, 34, 10, 42],
+    [48, 16, 56, 24, 50, 18, 58, 26],
+    [12, 44, 4, 36, 14, 46, 6, 38],
+    [60, 28, 52, 20, 62, 30, 54, 22],
+    [3, 35, 11, 43, 1, 33, 9, 41],
+    [51, 19, 59, 27, 49, 17, 57, 25],
+    [15, 47, 7, 39, 13, 45, 5, 37],
+    [63, 31, 55, 23, 61, 29, 53, 21],
+], dtype=np.float32) / 64.0 - 0.5          # centred on zero, range [-0.5, 0.5)
+
+DITHER = True
+
+
+@functools.lru_cache(maxsize=8)
+def _bayer(h: int, w: int) -> np.ndarray:
+    """The 8x8 pattern tiled to a frame, keyed on absolute position."""
+    return np.tile(_BAYER8, ((h + 7) // 8, (w + 7) // 8))[:h, :w]
+
+
+def to_rgb565(arr: np.ndarray, dither: bool | None = None) -> np.ndarray:
+    """RGB(A) uint8 array to little-endian RGB565. No compression on this revision.
+
+    Red and blue keep 5 bits, green 6, so the quantisation steps are 8, 4 and 8
+    levels of the original 256. The dither offsets each pixel by up to half a
+    step before truncating, which turns a hard band edge into a stippled one.
+    """
+    if dither is None:
+        dither = DITHER
+    a = arr[:, :, :3].astype(np.float32)
+    if dither:
+        t = _bayer(arr.shape[0], arr.shape[1])[:, :, None]
+        a = a + t * np.array([8.0, 4.0, 8.0], dtype=np.float32)
+        np.clip(a, 0, 255, out=a)
+    v = a.astype(np.uint16)
+    r = v[:, :, 0] >> 3
+    g = v[:, :, 1] >> 2
+    b = v[:, :, 2] >> 3
     return ((r << 11) | (g << 5) | b).astype("<u2")
 
 
@@ -177,8 +222,9 @@ class FrameStreamer:
     # and gradient edges come out nibbled.
     GROW = 1
 
-    def __init__(self, display: "Display") -> None:
+    def __init__(self, display: "Display", dither: bool | None = None) -> None:
         self.display = display
+        self.dither = dither
         self._prev: np.ndarray | None = None
         self.last_rects = 0
         self.last_bytes = 0
@@ -240,7 +286,7 @@ class FrameStreamer:
 
     def update(self, img: Image.Image) -> tuple[int, int]:
         """Push the changed parts of a frame. Returns (rect count, bytes sent)."""
-        cur = to_rgb565(np.asarray(img.convert("RGB")))
+        cur = to_rgb565(np.asarray(img.convert("RGB")), dither=self.dither)
         if self._prev is None or self._prev.shape != cur.shape:
             rects = [(0, 0, cur.shape[1], cur.shape[0])]
         else:

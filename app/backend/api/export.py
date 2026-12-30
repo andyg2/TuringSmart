@@ -35,7 +35,7 @@ def _run(panel: Panel, name: str, console: bool) -> None:
         result = build(panel, name, source_dir=EXAMPLES, console=console)
         _job.update(state="done", exe=str(result.exe), size=result.size,
                     seconds=result.seconds, fonts=result.fonts,
-                    images=result.images, error=None)
+                    images=result.images, external=result.external, error=None)
     except Exception as e:
         _job.update(state="failed", error=str(e),
                     seconds=round(time.monotonic() - started, 1))

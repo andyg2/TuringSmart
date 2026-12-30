@@ -148,7 +148,7 @@ def _reap_idle() -> None:
         _release_device()
 
 
-def _acquire(size: tuple[int, int], brightness: int):
+def _acquire(size: tuple[int, int], brightness: int, dither: bool = True):
     """Open, or reuse, the panel connection. Returns (display, streamer)."""
     from ..device.rev_a import Display, FrameStreamer
     _reap_idle()
@@ -156,7 +156,8 @@ def _acquire(size: tuple[int, int], brightness: int):
         _release_device()   # canvas changed; the device needs reconfiguring
     if _dev["display"] is None:
         display = Display(size[0], size[1], brightness=brightness)
-        _dev.update(display=display, streamer=FrameStreamer(display), size=size)
+        _dev.update(display=display, streamer=FrameStreamer(display, dither=dither),
+                    size=size)
     else:
         _dev["display"].set_brightness(brightness)
     _dev["used"] = time.monotonic()
@@ -173,7 +174,7 @@ def push(req: PushRequest) -> dict:
     with _dev_lock:
         try:
             t0 = time.perf_counter()
-            _, streamer = _acquire(size, req.brightness)
+            _, streamer = _acquire(size, req.brightness, req.panel.canvas.dither)
             if req.force_full:
                 # Repaint every pixel. Distinguishes an artefact caused by stale
                 # incremental state, which this clears, from one that is in the

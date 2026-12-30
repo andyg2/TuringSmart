@@ -32,6 +32,11 @@ class Canvas(Base):
     size: Optional[str] = Field(default=None, description='one of SIZES, e.g. 3.5"')
     orientation: Literal["portrait", "landscape"] = "portrait"
     width: Optional[int] = Field(default=None, gt=0)
+    dither: bool = Field(
+        default=True,
+        description="Ordered dither on the way to 16-bit. Helps gradients and "
+                    "glows; makes no difference to photographs, which already "
+                    "carry their own texture.")
     height: Optional[int] = Field(default=None, gt=0)
     background: OptionalFill = "#000000"
 

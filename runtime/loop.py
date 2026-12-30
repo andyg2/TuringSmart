@@ -142,7 +142,8 @@ class PanelRunner:
                     # A fresh streamer has no previous frame, so reconnecting
                     # redraws the panel whole. That is what we want: the device
                     # was reset by the unplug and its memory is gone.
-                    self._session(comp, sensors, FrameStreamer(display))
+                    self._session(comp, sensors,
+                                  FrameStreamer(display, dither=self.panel.canvas.dither))
                     if self._stop.is_set() or self._finished():
                         return
             except (DeviceNotFound, SerialException, OSError) as e:

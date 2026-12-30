@@ -6,6 +6,8 @@ what gives us real alpha and removes ghosting.
 """
 from __future__ import annotations
 
+import functools
+import random
 from pathlib import Path
 
 import numpy as np
@@ -61,23 +63,101 @@ def _draw_rect(canvas, layer: RectLayer, snap, base) -> None:
         canvas.drawRoundRect(r, layer.radius, layer.radius, P.stroke_paint(layer.stroke, r))
 
 
-def _draw_image(canvas, layer: ImageLayer, snap, base: Path) -> None:
-    src = (base / layer.source).resolve()
-    if not src.exists():
-        raise FileNotFoundError(f"image layer {layer.id!r}: {src} not found")
-    img = Image.open(src).convert("RGBA")
-    tw = layer.size.w if layer.size else img.width
-    th = layer.size.h if layer.size else img.height
-    if layer.fit == "stretch":
-        img = img.resize((int(tw), int(th)), Image.LANCZOS)
-    elif layer.fit in ("cover", "contain"):
-        scale = (max if layer.fit == "cover" else min)(tw / img.width, th / img.height)
-        img = img.resize((max(1, int(img.width * scale)), max(1, int(img.height * scale))),
+PICTURE_TYPES = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff")
+
+
+@functools.lru_cache(maxsize=64)
+def _folder_pictures(folder: str, stamp: float) -> tuple[str, ...]:
+    """Pictures in a folder, sorted. `stamp` is the folder mtime, so adding a
+    photo invalidates the cache without us polling the disk every frame."""
+    d = Path(folder)
+    return tuple(sorted(str(p) for p in d.iterdir()
+                        if p.is_file() and p.suffix.lower() in PICTURE_TYPES))
+
+
+def pictures_for(layer: ImageLayer, base: Path) -> tuple[str, ...]:
+    """Every picture this layer can show. One entry for a plain file source."""
+    src = (base / layer.source).resolve() if not Path(layer.source).is_absolute() \
+        else Path(layer.source)
+    if src.is_dir():
+        try:
+            return _folder_pictures(str(src), src.stat().st_mtime)
+        except OSError:
+            return ()
+    if layer.interval > 0 and not src.exists():
+        # A slideshow whose folder is gone: report it as a folder, not as one
+        # missing file, which is what the user actually needs to hear.
+        return ()
+    return (str(src),)
+
+
+def current_picture(layer: ImageLayer, snap, base: Path) -> str | None:
+    """Which picture is showing at this moment."""
+    shots = pictures_for(layer, base)
+    if not shots:
+        return None
+    if len(shots) == 1 or layer.interval <= 0:
+        return shots[0]
+    step = int(getattr(snap, "at", 0.0) // layer.interval)
+    if layer.order == "shuffle":
+        # Deterministic: the same folder always yields the same running order,
+        # so a restart does not replay the pictures you just watched.
+        order = list(shots)
+        random.Random(hash(shots)).shuffle(order)
+        shots = tuple(order)
+    return shots[step % len(shots)]
+
+
+@functools.lru_cache(maxsize=24)
+def _fitted(path: str, stamp: float, tw: int, th: int, fit: str,
+            fx: float, fy: float) -> tuple[bytes, int, int]:
+    """Decode, scale and crop once. Decoding a camera JPEG every frame would
+    cost more than the whole rest of the composite."""
+    img = Image.open(path).convert("RGBA")
+    if fit == "stretch":
+        img = img.resize((tw, th), Image.LANCZOS)
+    elif fit in ("cover", "contain"):
+        scale = (max if fit == "cover" else min)(tw / img.width, th / img.height)
+        img = img.resize((max(1, round(img.width * scale)), max(1, round(img.height * scale))),
                          Image.LANCZOS)
-        if layer.fit == "cover":  # centre crop to the target box
-            left, top = (img.width - tw) / 2, (img.height - th) / 2
-            img = img.crop((int(left), int(top), int(left + tw), int(top + th)))
+        if fit == "cover":
+            # Crop toward the focal point rather than always the centre, so a
+            # landscape photo on a portrait panel can keep faces in frame.
+            left = (img.width - tw) * fx
+            top = (img.height - th) * fy
+            left = min(max(0, round(left)), max(0, img.width - tw))
+            top = min(max(0, round(top)), max(0, img.height - th))
+            img = img.crop((left, top, left + tw, top + th))
+    return img.tobytes(), img.width, img.height
+
+
+def _draw_image(canvas, layer: ImageLayer, snap, base: Path) -> None:
+    path = current_picture(layer, snap, base)
+    if path is None:
+        raise FileNotFoundError(
+            f"image layer {layer.id!r}: no pictures at {base / layer.source}")
+    try:
+        stamp = Path(path).stat().st_mtime
+    except FileNotFoundError as e:
+        raise FileNotFoundError(f"image layer {layer.id!r}: {path} not found") from e
+    except OSError as e:
+        raise FileNotFoundError(f"image layer {layer.id!r}: {path} not readable") from e
+    if layer.size is not None:
+        tw, th = int(layer.size.w), int(layer.size.h)
+    else:
+        with Image.open(path) as probe:
+            tw, th = probe.width, probe.height
+    raw, iw, ih = _fitted(path, stamp, tw, th, layer.fit, *layer.focus)
+    img = Image.frombytes("RGBA", (iw, ih), raw)
+
     x, y = layer.at.top_left(img.width, img.height)
+    if layer.fit == "contain" and layer.background is not None and layer.size is not None:
+        bx, by = layer.at.top_left(tw, th)
+        box = _rect(bx, by, tw, th)
+        canvas.drawRoundRect(box, layer.radius, layer.radius,
+                             P.fill_paint(layer.background, box))
+        x = bx + (tw - img.width) / 2
+        y = by + (th - img.height) / 2
     ski = skia.Image.frombytes(img.tobytes(), (img.width, img.height), skia.kRGBA_8888_ColorType)
     if layer.radius > 0:
         canvas.save()
@@ -227,9 +307,9 @@ def layer_bounds(layer: Layer, snap: Snapshot, base_dir: Path) -> tuple[float, f
         if layer.size is not None:
             w, h = layer.size.w, layer.size.h
         else:
-            src = (base_dir / layer.source)
-            if src.exists():
-                with Image.open(src) as im:
+            path = current_picture(layer, snap, Path(base_dir))
+            if path:
+                with Image.open(path) as im:
                     w, h = im.width, im.height
             else:
                 w = h = 32.0
@@ -243,8 +323,14 @@ def layer_bounds(layer: Layer, snap: Snapshot, base_dir: Path) -> tuple[float, f
 
 
 def is_dynamic(layer: Layer) -> bool:
-    """True when a layer's appearance depends on sensor values."""
-    return getattr(layer, "bind", None) is not None
+    """True when a layer's appearance can change between frames.
+
+    A slideshow counts even though it reads no sensor: baking it into the
+    cached static base would freeze it on its first picture.
+    """
+    if getattr(layer, "bind", None) is not None:
+        return True
+    return isinstance(layer, ImageLayer) and layer.interval > 0
 
 
 class Compositor:

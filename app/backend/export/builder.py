@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from ...backend.model.layers import ImageLayer, RadialLayer, TextLayer
@@ -41,7 +41,28 @@ def referenced_fonts(panel: Panel) -> set[str]:
 
 
 def referenced_images(panel: Panel) -> set[str]:
-    return {layer.source for layer in panel.layers if isinstance(layer, ImageLayer)}
+    """Image sources that can be embedded.
+
+    A slideshow pointing at a folder is deliberately left out: the whole point
+    of a picture frame is adding photos without rebuilding, and a holiday folder
+    would make the exe enormous. Those stay as a path the runtime reads at
+    startup, which is the one case where the exe is not fully self-contained.
+    """
+    out: set[str] = set()
+    for layer in panel.layers:
+        if not isinstance(layer, ImageLayer):
+            continue
+        if Path(layer.source).is_absolute() or layer.interval > 0:
+            continue
+        out.add(layer.source)
+    return out
+
+
+def external_sources(panel: Panel) -> list[str]:
+    """Sources the exe will read from disk rather than carry inside itself."""
+    return sorted({layer.source for layer in panel.layers
+                   if isinstance(layer, ImageLayer)
+                   and (Path(layer.source).is_absolute() or layer.interval > 0)})
 
 
 @dataclass
@@ -52,6 +73,7 @@ class BuildResult:
     fonts: list[str]
     images: list[str]
     log_tail: str
+    external: list[str] = field(default_factory=list)
 
 
 def _write_icon(path: Path) -> None:
@@ -132,6 +154,7 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
 
         return BuildResult(exe=exe, size=exe.stat().st_size,
                            seconds=round(time.monotonic() - started, 1),
-                           fonts=fonts, images=images, log_tail=tail)
+                           fonts=fonts, images=images, log_tail=tail,
+                           external=external_sources(panel))
     finally:
         shutil.rmtree(staging, ignore_errors=True)
