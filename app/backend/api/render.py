@@ -142,13 +142,16 @@ def cost(req: CostRequest) -> dict:
     sink = Sink()
     streamer = FrameStreamer(sink)
     t0 = time.perf_counter()
-    streamer.update(comp.frame(stub.snapshot(req.phase)))
+    # Deliberately not the live clock: asked twice about the same panel this
+    # must give the same answer, or the figure it reports cannot be compared
+    # with anything, including itself a second later.
+    streamer.update(comp.frame(stub.snapshot(req.phase, live_clock=False)))
     full_bytes, full_rects = sink.bytes, sink.rects
 
     ticks = []
     for i in range(1, req.ticks + 1):
         sink.rects = sink.bytes = 0
-        streamer.update(comp.frame(stub.snapshot(req.phase + i)))
+        streamer.update(comp.frame(stub.snapshot(req.phase + i, live_clock=False)))
         ticks.append((sink.rects, sink.bytes))
     composite_ms = (time.perf_counter() - t0) * 1000 / (req.ticks + 1)
 
@@ -161,7 +164,8 @@ def cost(req: CostRequest) -> dict:
     if intervals:
         step = min(intervals)
         sink.rects = sink.bytes = 0
-        streamer.update(comp.frame(stub.snapshot(req.phase + req.ticks + step)))
+        streamer.update(comp.frame(
+            stub.snapshot(req.phase + req.ticks + step, live_clock=False)))
         periodic = {"seconds": step, "bytes": sink.bytes, "rects": sink.rects}
 
     per_tick = sorted(b for _, b in ticks)

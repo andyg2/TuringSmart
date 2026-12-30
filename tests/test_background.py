@@ -1,6 +1,7 @@
 """M4: importing pictures, adjusting them, and getting them into an exe."""
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import numpy as np
@@ -221,9 +222,9 @@ def test_cost_report_matches_what_a_push_would_send():
 
     comp = Compositor(panel, base_dir=root)
     st = FrameStreamer(Sink())
-    st.update(comp.frame(stub.snapshot(0)))
+    st.update(comp.frame(stub.snapshot(0, live_clock=False)))
     for i in range(1, 7):
-        st.update(comp.frame(stub.snapshot(i)))
+        st.update(comp.frame(stub.snapshot(i, live_clock=False)))
 
     reported = client.post("/api/cost", json={
         "panel": panel.model_dump(mode="json"), "phase": 0, "ticks": 6}).json()
@@ -277,3 +278,40 @@ def test_a_panel_without_a_slideshow_reports_no_periodic_cost():
                             .read_text(encoding="utf-8"))
     got = client.post("/api/cost", json={"panel": panel.model_dump(mode="json")}).json()
     assert got["periodic"] is None
+
+
+def test_the_same_panel_costs_the_same_every_time_it_is_asked():
+    """It read the wall clock, so a seconds display moved the answer around.
+
+    A figure meant to inform a design decision has to be comparable with
+    itself. This also made the test above a coin flip: it replicated the
+    compositing locally and compared, and the two runs could straddle a second
+    boundary.
+    """
+    root = Path(__file__).resolve().parents[1]
+    panel = Panel.from_yaml((root / "examples" / "demo.panel.yaml")
+                            .read_text(encoding="utf-8"))
+    body = {"panel": panel.model_dump(mode="json"), "phase": 0, "ticks": 6}
+    first = client.post("/api/cost", json=body).json()
+    time.sleep(1.2)                       # cross a second boundary on purpose
+    second = client.post("/api/cost", json=body).json()
+
+    for key in ("full", "tick", "worst"):
+        assert first[key]["bytes"] == second[key]["bytes"], \
+            f"{key} bytes moved between two identical requests"
+        assert first[key]["rects"] == second[key]["rects"] if "rects" in first[key] else True
+
+
+def test_a_seconds_clock_still_counts_toward_the_cost():
+    """Freezing the clock would have made it reproducible by making it wrong.
+
+    The demo panel shows HH:MM:SS. If the fixed clock stood still, the digits
+    would never change across the sampled frames and the panel would look
+    cheaper than it is.
+    """
+    from app.backend.sensors import stub
+
+    a = stub.snapshot(0, live_clock=False).reading("date.hour").text
+    b = stub.snapshot(1, live_clock=False).reading("date.hour").text
+    assert a != b, "the fixed clock does not advance, so a seconds display costs nothing"
+    assert (a, b) == ("13:45:00", "13:45:01"), (a, b)

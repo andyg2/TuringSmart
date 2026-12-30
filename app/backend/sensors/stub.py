@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .base import Reading, Snapshot
 
@@ -86,7 +86,13 @@ def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
                 for i in range(_HISTORY)
             ]
 
-    now = datetime.now() if live_clock else datetime(2026, 12, 30, 13, 45, 0)
+    # The fixed clock advances with the phase rather than standing still. A
+    # frozen clock makes a seconds display cost nothing across sampled frames,
+    # which understates a panel that redraws its digits every second; the real
+    # clock makes the same panel measure differently every time it is asked.
+    # Advancing with the phase is both reproducible and true to the cost.
+    now = (datetime.now() if live_clock
+           else datetime(2026, 12, 30, 13, 45, 0) + timedelta(seconds=phase))
     snap.readings["date.day"] = Reading(text=now.strftime("%a %d %b"), unit="")
     snap.readings["date.hour"] = Reading(text=now.strftime("%H:%M:%S"), unit="")
     up = int(_BASE["uptime.seconds"][0])
