@@ -45,6 +45,7 @@ class ExchangeConnector:
     base: str = f"{DEFAULT_BASE}: {', '.join(DEFAULT_SYMBOLS)}"
     timeout: float = TIMEOUT
     endpoint: str = ENDPOINT
+    cache_for: float = CACHE_FOR
     _cache: tuple[float, dict] | None = field(default=None, repr=False)
 
     def _parse(self) -> tuple[str, tuple[str, ...]] | None:
@@ -79,7 +80,7 @@ class ExchangeConnector:
     def _fetch(self, base: str, symbols: tuple[str, ...]) -> dict:
         if self._cache is not None:
             at, doc = self._cache
-            if time.monotonic() - at < CACHE_FOR and doc.get("base") == base:
+            if time.monotonic() - at < self.cache_for and doc.get("base") == base:
                 # Asking for everything is not answered from a cached subset.
                 if symbols and all(s in doc.get("rates", {}) for s in symbols):
                     return doc

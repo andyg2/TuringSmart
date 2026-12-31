@@ -171,19 +171,23 @@ def unused_connector_modules() -> list[str]:
     return sorted(everything - used)
 
 
-def _stage_settings(target: Path) -> None:
-    """Copy the current connector settings in beside the panel.
+def _stage_settings(target: Path, panel: Panel) -> None:
+    """Copy in the settings of the sources this panel shows readings from.
 
-    Only the connectors: `monitor_path` is remembered for the settings page and
-    is of no use to a built app, which never launches anything.
+    Only those: a source the panel never shows would still be read by the
+    built app, and its address and any token would travel inside the exe.
+    `monitor_path` is remembered for the settings page and is of no use to a
+    built app, which never launches anything.
     """
     import json
 
     from .. import settings as store
+    from ..sensors import connectors as C
 
     data = store.load()
+    used = C.sources_for(data.get("connectors") or [], panel.bound_paths())
     target.write_text(json.dumps(
-        {"connectors": data.get("connectors") or [], "monitor_path": ""}, indent=2),
+        {"connectors": used, "monitor_path": ""}, indent=2),
         encoding="utf-8")
 
 
@@ -242,7 +246,7 @@ def _stage(panel: Panel, staging: Path, source_dir: Path) -> tuple[list[str], li
         dest = fonts_dir / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dest)
-    _stage_settings(staging / "settings.json")
+    _stage_settings(staging / "settings.json", panel)
     return fonts, images, external
 
 
@@ -322,7 +326,7 @@ def build_with_pyinstaller(panel: Panel, name: str, *, source_dir: Path, console
                          encoding="utf-8")
         icon = staging / "icon.ico"
         _write_icon(icon)
-        _stage_settings(staging / "settings.json")
+        _stage_settings(staging / "settings.json", panel)
 
         sep = ";" if sys.platform == "win32" else ":"
         cmd = [

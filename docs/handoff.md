@@ -578,6 +578,16 @@ is the base alone, so an unticked currency can be ticked again later. A rate is 
 the currency as its unit; it once carried a caption as its text, which made every number format
 print the caption instead.
 
+**What gets read, and how often.** A running panel reads only the sources that supply a reading it
+binds (`Panel.bound_paths()`), and a built exe carries only those sources' settings, so no unused
+address or token travels inside it. mission-control once fetched weather and rates every 4 seconds
+without showing either. Sources are read on a background thread every 4 seconds; the first read is
+inline so the first frame has values. A slow source used to delay one frame, which then arrived
+right before the next. Each network source has a **Cache seconds** setting (`cache` in the entry):
+its answer is reused that long before asking again. Defaults by kind are in `CACHE_DEFAULTS`
+(rates 3600, weather 900, JSON 30, Home Assistant 10, local monitors 0). A failed answer is retried
+after at most 60 seconds.
+
 **Preview.** Every preview route fills readings the stub lacks: near the real value for a connected
 source, within the layer's range otherwise. The canvas route was missed the first time, which is
 why Play showed an empty rates panel while its thumbnail moved; a test now guards it. Layers bound

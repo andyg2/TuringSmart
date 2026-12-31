@@ -45,7 +45,11 @@ class LiveSensors:
     """
 
     def __init__(self, *, eth: str | None = None, wlo: str | None = None,
-                 ping_host: str = "8.8.8.8", disk: str | None = None) -> None:
+                 ping_host: str = "8.8.8.8", disk: str | None = None,
+                 wanted: set[str] | None = None) -> None:
+        # The readings the panel shows. A source supplying none of them is not
+        # read at all; None, for the editor, reads every source.
+        self._wanted = set(wanted) if wanted is not None else None
         self._nvml, self._gpu = _nvml()
         self._hist: dict[str, deque[float]] = {}
         self._net_prev: dict[str, tuple[float, float, float]] = {}
@@ -70,6 +74,9 @@ class LiveSensors:
         # exchange rates are meant to be fetched hourly, not every 4 seconds.
         self._built: dict[str, object] = {}
         self._extra_thread: threading.Thread | None = None
+        # Each source's last answer and when it came, reused for its cache
+        # seconds so a public service is not asked every refresh.
+        self._read: dict[str, tuple[float, object]] = {}
 
     # ------------------------------------------------------------- helpers
     @staticmethod
@@ -130,6 +137,7 @@ class LiveSensors:
     # -------------------------------------------------------------- public
     # A connector read costs a round trip, so it is not done per frame.
     EXTRA_EVERY = 4.0
+    RETRY_FAILED = 60
 
     def _refresh_extra(self) -> None:
         """Re-read the configured connectors, at most every EXTRA_EVERY seconds.
@@ -146,6 +154,7 @@ class LiveSensors:
         try:
             from ..settings import load as load_settings
             from .connectors import build as build_connector
+            from .connectors import cache_seconds
 
             # value, unit, text. Text matters for readings that are a word -
             # a weather description, a battery state - which a panel shows
@@ -153,17 +162,29 @@ class LiveSensors:
             found: dict[str, tuple[float, str, str]] = {}
             errors = []
             built: dict[str, object] = {}
+            read: dict[str, tuple[float, object]] = {}
             for entry in load_settings().get("connectors") or []:
                 if not entry.get("enabled", True):
                     continue
                 mapping = entry.get("mapping") or {}
                 if not mapping:
                     continue
+                if self._wanted is not None and not any(p in self._wanted for p in mapping):
+                    continue
                 try:
                     key = json.dumps(entry, sort_keys=True, default=str)
                     source = self._built.get(key) or build_connector(entry)
                     built[key] = source
-                    probe = source.probe()
+                    last = self._read.get(key)
+                    keep = cache_seconds(entry)
+                    if last is not None and not last[1].ok:
+                        # A failed answer is retried sooner, but not every
+                        # refresh: a service that is down is not helped by it.
+                        keep = min(keep, self.RETRY_FAILED)
+                    if last is None or now - last[0] >= keep:
+                        last = (now, source.probe())
+                    read[key] = last
+                    probe = last[1]
                 except Exception as e:
                     errors.append(f"{entry.get('kind')}: {e}")
                     continue
@@ -180,6 +201,7 @@ class LiveSensors:
                         found[path] = (sensor.value, unit, sensor.text)
             self._extra = found
             self._built = built
+            self._read = read
             self._extra_error = "; ".join(errors) if errors and not found else None
         except Exception as e:
             self._extra_error = f"{type(e).__name__}: {e}"

@@ -39,6 +39,9 @@ class ConnectorSpec(BaseModel):
     topic: str = ""
     username: str = ""
     password: str = ""
+    # Seconds a fetched reading is reused before asking again. None is the
+    # kind's own default, which suits a public service's free quota.
+    cache: int | None = Field(default=None, ge=0, le=86400)
     mapping: dict = Field(default_factory=dict)
 
 

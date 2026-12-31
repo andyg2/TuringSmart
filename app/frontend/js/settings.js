@@ -145,6 +145,14 @@ function fieldsFor(kind) {
                    + "topics something has published to since connecting "
                    + "can be seen." });
   }
+  if (info.cache !== undefined) {
+    out.push({ key: "cache", label: "Cache seconds", type: "number", min: 0,
+               placeholder: String(info.cache),
+               hint: `How long a reading is kept before this source is asked `
+                   + `again. Blank uses ${info.cache}`
+                   + (info.cache ? "" : ", which asks every few seconds")
+                   + `. A public service limits how often it may be asked.` });
+  }
   return out;
 }
 
@@ -175,6 +183,7 @@ function buildFields(root, kind, values) {
       input.spellcheck = false;
       input.autocomplete = "off";
       if (f.placeholder) input.placeholder = f.placeholder;
+      if (f.min !== undefined) input.min = String(f.min);
     }
     input.id = id;
     input.dataset.key = f.key;
@@ -222,6 +231,11 @@ function entryFrom(kind, fields, instance) {
   if (info.token) entry.token = fields.token || "";
   if (info.query) entry.query = fields.query || "";
   if (info.topic) entry.topic = fields.topic || "#";
+  if (info.cache !== undefined) {
+    // Blank is the kind's default, sent as null so a cleared box clears it.
+    const n = Math.round(Number(fields.cache));
+    entry.cache = fields.cache === "" || !Number.isFinite(n) ? null : Math.max(0, n);
+  }
   return entry;
 }
 
@@ -396,6 +410,9 @@ async function fillBody(section, body, entry, i) {
   buildFields(fields, entry.kind, info.choices
     ? { base: baseOf(entry) }
     : { url: entry.url, token: entry.token, query: entry.query, topic: entry.topic });
+  if (info.cache !== undefined && entry.cache != null) {
+    fields.querySelector('[data-key="cache"]').value = String(entry.cache);
+  }
   body.appendChild(fields);
 
   if (info.hint) {

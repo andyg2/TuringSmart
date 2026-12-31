@@ -34,7 +34,7 @@ __all__ = ["Probe", "Sensor", "parse_number", "parse_unit", "CoreTempConnector",
            "HwinfoConnector", "JsonHttpConnector", "WebConnector", "WmiConnector",
            "GlancesConnector", "HomeAssistantConnector", "OpenMeteoConnector",
            "PrometheusConnector", "MqttConnector", "ExchangeConnector",
-           "build", "KINDS", "recommend",
+           "build", "KINDS", "recommend", "cache_seconds", "sources_for",
            "available_kinds", "runs_here", "requirements_for", "missing_requirement"]
 
 ANY = None          # runs anywhere Python does
@@ -179,6 +179,42 @@ def available_kinds(platform: str | None = None) -> dict:
     return {k: v for k, v in KINDS.items() if runs_here(k, platform)}
 
 
+# How long a reading fetched over the network is kept before asking again, by
+# kind, unless the source sets its own. Public services are the reason: rates
+# are published daily and the weather every 15 minutes, so asking every few
+# seconds only spends their free quota. A monitor on this machine or the next
+# one costs nothing to ask, so those start at 0, which means every refresh.
+CACHE_DEFAULTS = {
+    "exchange": 3600, "open-meteo": 900, "json-http": 30, "hass": 10,
+    "lhm-web": 0, "prometheus": 0, "glances": 0,
+}
+CACHE_MAX = 86400
+for _kind, _seconds in CACHE_DEFAULTS.items():
+    KINDS[_kind]["cache"] = _seconds
+
+
+def cache_seconds(entry: dict) -> int:
+    """How long this source's readings are reused before it is asked again."""
+    default = CACHE_DEFAULTS.get(entry.get("kind") or "", 0)
+    raw = entry.get("cache")
+    if raw is None or raw == "":
+        return default
+    try:
+        return max(0, min(CACHE_MAX, int(float(raw))))
+    except (TypeError, ValueError):
+        return default
+
+
+def sources_for(connectors: list[dict], bound: set[str]) -> list[dict]:
+    """The sources supplying at least one reading a panel binds.
+
+    A built panel only reads these. Reading the rest fetched a weather forecast
+    and exchange rates every few seconds for a panel that showed neither.
+    """
+    return [c for c in connectors
+            if any(path in bound for path in (c.get("mapping") or {}))]
+
+
 def requirements_for(kinds) -> tuple[str, ...]:
     """Every module the named kinds need, deduplicated and sorted.
 
@@ -256,6 +292,7 @@ def build(entry: dict, timeout: float | None = None):
         return c
     if kind == "exchange":
         c = ExchangeConnector(base=url or KINDS["exchange"]["default_url"])
+        c.cache_for = float(cache_seconds(entry))
         if timeout:
             c.timeout = timeout
         return c

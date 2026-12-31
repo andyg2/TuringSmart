@@ -284,7 +284,7 @@ def test_a_slow_source_does_not_hold_up_a_frame(isolated_settings, monkeypatch):
 
     monkeypatch.setattr(C, "build", lambda entry: Slow())
     isolated_settings.save({"monitor_path": "", "connectors": [
-        {"kind": "open-meteo", "enabled": True, "url": "51.5,-0.13",
+        {"kind": "open-meteo", "enabled": True, "url": "51.5,-0.13", "cache": 0,
          "mapping": {"/weather1/temperature_2m": "/w/t"}}]})
 
     live = LiveSensors()
@@ -325,22 +325,130 @@ def test_a_source_is_kept_between_reads(isolated_settings, monkeypatch):
     assert len(made) == 1
 
 
-def test_weather_is_not_fetched_again_within_ten_minutes(monkeypatch):
-    """Current conditions change every 15 minutes at the source."""
-    import io
+def _counting_source(calls, *, ok=True):
+    from app.backend.sensors.connectors.base import Probe, Sensor
+
+    class Counting:
+        def probe(self):
+            calls.append(1)
+            if not ok:
+                return Probe(detail="the service is down")
+            return Probe(ok=True, detail="fake", sensors=[
+                Sensor(id="/w/t", name="Temperature", kind="Temperature",
+                       value=20.0, unit=" C")])
+
+    return Counting()
+
+
+def test_a_fetched_reading_is_reused_for_its_cache_seconds(isolated_settings, monkeypatch):
+    """Weather every 4 seconds is 21,000 requests a day to a free service."""
+    from app.backend.sensors import connectors as C
+    from app.backend.sensors.live import LiveSensors
+
+    calls = []
+    source = _counting_source(calls)
+    monkeypatch.setattr(C, "build", lambda entry: source)
+    isolated_settings.save({"monitor_path": "", "connectors": [
+        {"kind": "open-meteo", "enabled": True, "url": "51.5,-0.13", "cache": 300,
+         "mapping": {"/weather1/temperature_2m": "/w/t"}}]})
+
+    live = LiveSensors()
+    for _ in range(3):
+        live._extra_at = 0.0
+        live._refresh_extra()
+    assert len(calls) == 1
+    assert live._extra["/weather1/temperature_2m"][0] == 20.0
+
+    # Once the cache seconds have passed it is asked again.
+    for key, (at, probe) in live._read.items():
+        live._read[key] = (at - 301, probe)
+    live._extra_at = 0.0
+    live._refresh_extra()
+    assert len(calls) == 2
+
+
+def test_a_source_that_is_down_is_not_asked_every_refresh(isolated_settings, monkeypatch):
+    from app.backend.sensors import connectors as C
+    from app.backend.sensors.live import LiveSensors
+
+    calls = []
+    source = _counting_source(calls, ok=False)
+    monkeypatch.setattr(C, "build", lambda entry: source)
+    isolated_settings.save({"monitor_path": "", "connectors": [
+        {"kind": "open-meteo", "enabled": True, "url": "51.5,-0.13",
+         "mapping": {"/weather1/temperature_2m": "/w/t"}}]})
+
+    live = LiveSensors()
+    for _ in range(3):
+        live._extra_at = 0.0
+        live._refresh_extra()
+    assert len(calls) == 1
+
+
+def test_cache_seconds_default_by_kind_and_can_be_set():
+    assert C.cache_seconds({"kind": "exchange"}) == 3600
+    assert C.cache_seconds({"kind": "open-meteo"}) == 900
+    assert C.cache_seconds({"kind": "coretemp"}) == 0
+    assert C.cache_seconds({"kind": "open-meteo", "cache": 60}) == 60
+    assert C.cache_seconds({"kind": "open-meteo", "cache": None}) == 900
+    assert C.cache_seconds({"kind": "open-meteo", "cache": -5}) == 0
+    assert C.cache_seconds({"kind": "open-meteo", "cache": 10**9}) == C.CACHE_MAX
+    assert C.cache_seconds({"kind": "open-meteo", "cache": "soon"}) == 900
+    # Only what goes over a network offers the setting.
+    assert "cache" in C.KINDS["exchange"] and "cache" not in C.KINDS["coretemp"]
+
+
+def test_a_panel_only_reads_the_sources_it_shows(isolated_settings, monkeypatch):
+    """mission-control showed no weather and fetched it every 4 seconds."""
+    from app.backend.sensors import connectors as C
+    from app.backend.sensors.live import LiveSensors
+
+    built = []
+    calls = []
+    monkeypatch.setattr(C, "build", lambda entry: built.append(entry["kind"])
+                        or _counting_source(calls))
+    isolated_settings.save({"monitor_path": "", "connectors": [
+        {"kind": "open-meteo", "enabled": True, "url": "51.5,-0.13",
+         "mapping": {"/weather1/temperature_2m": "/w/t"}},
+        {"kind": "coretemp", "enabled": True,
+         "mapping": {"/coretemp1/temperature/max": "/w/t"}}]})
+
+    live = LiveSensors(wanted={"/coretemp1/temperature/max", "cpu.percent"})
+    live._refresh_extra()
+    assert built == ["coretemp"]
+    assert "/weather1/temperature_2m" not in live._extra
+
+
+def test_a_built_app_carries_only_the_sources_its_panel_shows(isolated_settings, tmp_path):
+    """Nor their addresses and tokens, which would travel inside the exe."""
     import json
 
-    from app.backend.sensors.connectors import openmeteo
+    from app.backend.export import builder as B
+    from app.backend.model.panel import Panel
 
-    fetched = []
+    isolated_settings.save({"monitor_path": "", "connectors": [
+        {"kind": "hass", "enabled": True, "token": "secret",
+         "mapping": {"/hass1/sensor.door": "sensor.door"}},
+        {"kind": "coretemp", "enabled": True,
+         "mapping": {"/coretemp1/temperature/max": "/coretemp/temperature/max"}}]})
+    panel = Panel.model_validate({"canvas": {"size": '3.5"'}, "layers": [
+        {"type": "text", "id": "t", "at": {"x": 0, "y": 0},
+         "bind": "/coretemp1/temperature/max"}]})
+    target = tmp_path / "settings.json"
+    B._stage_settings(target, panel)
+    kinds = [c["kind"] for c in json.loads(target.read_text())["connectors"]]
+    assert kinds == ["coretemp"]
+    assert "secret" not in target.read_text()
 
-    def fake_open(url, timeout=None):
-        fetched.append(url)
-        body = {"current": {"temperature_2m": 20.0, "weather_code": 3}}
-        return io.BytesIO(json.dumps(body).encode())
 
-    monkeypatch.setattr(openmeteo, "open_url", fake_open)
-    source = openmeteo.OpenMeteoConnector("51.5,-0.13")
-    assert source.probe().ok
-    assert source.probe().ok
-    assert len(fetched) == 1
+def test_a_panel_knows_every_reading_it_shows():
+    from pathlib import Path
+
+    from app.backend.model.panel import Panel
+
+    root = Path(__file__).resolve().parents[1]
+    panel = Panel.from_yaml((root / "examples" / "mission-control.panel.yaml")
+                            .read_text(encoding="utf-8"))
+    bound = panel.bound_paths()
+    assert "cpu.percent" in bound and "/coretemp1/temperature/max" in bound
+    assert not any(p.startswith(("/weather", "/fx")) for p in bound)

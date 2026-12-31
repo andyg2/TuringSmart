@@ -12,19 +12,15 @@ only connector here that leaves the machine, so the settings page says so.
 from __future__ import annotations
 
 import json
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .base import Probe, Sensor, open_url
 
 ENDPOINT = "https://api.open-meteo.com/v1/forecast"
 TIMEOUT = 6.0
-# Open-Meteo recomputes current conditions every 15 minutes, so asking more
-# often than this only repeats the same answer and spends its free quota.
-CACHE_FOR = 600.0
 
 CURRENT = ("temperature_2m", "apparent_temperature", "relative_humidity_2m",
            "weather_code", "wind_speed_10m", "surface_pressure",
@@ -66,7 +62,6 @@ class OpenMeteoConnector:
 
     base: str = ""
     timeout: float = TIMEOUT
-    _cache: tuple[float, str, dict] | None = field(default=None, repr=False)
 
     def _coords(self) -> tuple[float, float] | None:
         raw = (self.base or "").strip()
@@ -96,15 +91,9 @@ class OpenMeteoConnector:
             "latitude": f"{lat:.4f}", "longitude": f"{lon:.4f}",
             "current": ",".join(CURRENT), "timezone": "auto",
         })
-        cached = self._cache
         try:
-            if cached and cached[1] == url and time.monotonic() - cached[0] < CACHE_FOR:
-                data = cached[2]
-            else:
-                with open_url(url, timeout=self.timeout) as r:
-                    data = json.loads(r.read().decode("utf-8", "replace"))
-                if data.get("current"):
-                    self._cache = (time.monotonic(), url, data)
+            with open_url(url, timeout=self.timeout) as r:
+                data = json.loads(r.read().decode("utf-8", "replace"))
         except urllib.error.HTTPError as e:
             reason = ""
             try:

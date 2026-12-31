@@ -74,3 +74,21 @@ class Panel(Base):
     def to_yaml(self) -> str:
         data = self.model_dump(mode="json", exclude_defaults=True)
         return yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+
+    def bound_paths(self) -> set[str]:
+        """Every reading some part of the panel shows, wherever it is bound."""
+        found: set[str] = set()
+
+        def walk(node) -> None:
+            if isinstance(node, dict):
+                bind = node.get("bind")
+                if isinstance(bind, str) and bind:
+                    found.add(bind)
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+
+        walk(self.model_dump(mode="json"))
+        return found

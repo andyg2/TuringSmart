@@ -142,7 +142,7 @@ class PanelRunner:
         try:
             width, height = self.panel.canvas.resolve()
             comp = Compositor(self.panel, base_dir=self.asset_dir)
-            sensors = LiveSensors()
+            sensors = LiveSensors(wanted=self.panel.bound_paths())
         except Exception as e:
             # A bad panel or missing asset is fatal: retrying cannot fix it.
             self.stats.error = f"The panel could not be prepared.\n\n{friendly(e)}"
