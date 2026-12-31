@@ -11,6 +11,7 @@ through NVML without elevation.
 """
 from __future__ import annotations
 
+import json
 import socket
 import threading
 import time
@@ -65,6 +66,10 @@ class LiveSensors:
         self._extra_at = 0.0
         self._extra_error: str | None = None
         self._connectors_loaded = False
+        # Each source is kept between reads, so what it caches survives: the
+        # exchange rates are meant to be fetched hourly, not every 4 seconds.
+        self._built: dict[str, object] = {}
+        self._extra_thread: threading.Thread | None = None
 
     # ------------------------------------------------------------- helpers
     @staticmethod
@@ -147,6 +152,7 @@ class LiveSensors:
             # instead of the number standing behind them.
             found: dict[str, tuple[float, str, str]] = {}
             errors = []
+            built: dict[str, object] = {}
             for entry in load_settings().get("connectors") or []:
                 if not entry.get("enabled", True):
                     continue
@@ -154,7 +160,10 @@ class LiveSensors:
                 if not mapping:
                     continue
                 try:
-                    probe = build_connector(entry).probe()
+                    key = json.dumps(entry, sort_keys=True, default=str)
+                    source = self._built.get(key) or build_connector(entry)
+                    built[key] = source
+                    probe = source.probe()
                 except Exception as e:
                     errors.append(f"{entry.get('kind')}: {e}")
                     continue
@@ -170,6 +179,7 @@ class LiveSensors:
                             or sensor.unit
                         found[path] = (sensor.value, unit, sensor.text)
             self._extra = found
+            self._built = built
             self._extra_error = "; ".join(errors) if errors and not found else None
         except Exception as e:
             self._extra_error = f"{type(e).__name__}: {e}"
@@ -286,7 +296,7 @@ class LiveSensors:
         # Anything a connector supplies overrides the built-in zero and stops
         # being reported as unavailable, which is what makes the editor's
         # warning disappear once a monitor is wired up.
-        self._refresh_extra()
+        self._kick_extra()
         for path, (value, unit, text) in self._extra.items():
             snap.readings[path] = Reading(value=value, unit=unit, text=text or None)
             self._push(path, value)
@@ -295,6 +305,25 @@ class LiveSensors:
 
         self.unavailable = unavailable
         return snap
+
+    def _kick_extra(self) -> None:
+        """Keep the connector readings fresh without the frame waiting on them.
+
+        The first read is done in line, so the first frame shows real values.
+        Later ones run on a thread: a weather service takes a second to answer
+        and up to its timeout when it is down, and a frame that waited would
+        reach the screen late, followed at once by the next one.
+        """
+        if not self._connectors_loaded:
+            self._refresh_extra()
+            return
+        if time.monotonic() - self._extra_at < self.EXTRA_EVERY:
+            return
+        if self._extra_thread is not None and self._extra_thread.is_alive():
+            return
+        self._extra_thread = threading.Thread(target=self._refresh_extra,
+                                              name="connectors", daemon=True)
+        self._extra_thread.start()
 
     def describe(self) -> dict:
         return {"gpu": bool(self._gpu), "eth": self._eth, "wlo": self._wlo,

@@ -257,3 +257,90 @@ def test_installing_a_package_does_not_put_it_in_an_exe(isolated_settings):
         {"kind": "exchange", "enabled": True, "url": "GBP: USD"}]})
     assert B._connector_imports() == []
     assert "paho.mqtt" in B.unused_connector_modules()
+
+
+# ------------------------------------------------- reading without stalling
+
+def test_a_slow_source_does_not_hold_up_a_frame(isolated_settings, monkeypatch):
+    """A weather service takes a second to answer. A frame that waited for it
+    reached the screen late and the next one followed at once, so a 1 second
+    panel ticked unevenly."""
+    import time
+
+    from app.backend.sensors import connectors as C
+    from app.backend.sensors.connectors.base import Probe, Sensor
+    from app.backend.sensors.live import LiveSensors
+
+    calls = []
+
+    class Slow:
+        def probe(self):
+            calls.append(1)
+            if len(calls) > 1:
+                time.sleep(0.6)
+            return Probe(ok=True, detail="fake", sensors=[
+                Sensor(id="/w/t", name="Temperature", kind="Temperature",
+                       value=float(len(calls)), unit=" C")])
+
+    monkeypatch.setattr(C, "build", lambda entry: Slow())
+    isolated_settings.save({"monitor_path": "", "connectors": [
+        {"kind": "open-meteo", "enabled": True, "url": "51.5,-0.13",
+         "mapping": {"/weather1/temperature_2m": "/w/t"}}]})
+
+    live = LiveSensors()
+    live.EXTRA_EVERY = 0.0
+    first = live.snapshot()
+    assert first.readings["/weather1/temperature_2m"].value == 1.0
+
+    started = time.perf_counter()
+    live.snapshot()
+    assert time.perf_counter() - started < 0.3, "the frame waited for the source"
+
+    live._extra_thread.join(5)
+    assert live.snapshot().readings["/weather1/temperature_2m"].value == 2.0
+
+
+def test_a_source_is_kept_between_reads(isolated_settings, monkeypatch):
+    """Built afresh each time, a source forgot what it had cached, so the
+    hourly exchange rates were fetched every 4 seconds."""
+    from app.backend.sensors import connectors as C
+    from app.backend.sensors.connectors.base import Probe
+    from app.backend.sensors.live import LiveSensors
+
+    made = []
+
+    class Fake:
+        def probe(self):
+            return Probe(ok=True, detail="fake", sensors=[])
+
+    monkeypatch.setattr(C, "build", lambda entry: made.append(1) or Fake())
+    isolated_settings.save({"monitor_path": "", "connectors": [
+        {"kind": "exchange", "enabled": True, "url": "USD: EUR",
+         "mapping": {"/fx1/EUR": "/fx/EUR"}}]})
+
+    live = LiveSensors()
+    for _ in range(3):
+        live._extra_at = 0.0
+        live._refresh_extra()
+    assert len(made) == 1
+
+
+def test_weather_is_not_fetched_again_within_ten_minutes(monkeypatch):
+    """Current conditions change every 15 minutes at the source."""
+    import io
+    import json
+
+    from app.backend.sensors.connectors import openmeteo
+
+    fetched = []
+
+    def fake_open(url, timeout=None):
+        fetched.append(url)
+        body = {"current": {"temperature_2m": 20.0, "weather_code": 3}}
+        return io.BytesIO(json.dumps(body).encode())
+
+    monkeypatch.setattr(openmeteo, "open_url", fake_open)
+    source = openmeteo.OpenMeteoConnector("51.5,-0.13")
+    assert source.probe().ok
+    assert source.probe().ok
+    assert len(fetched) == 1
