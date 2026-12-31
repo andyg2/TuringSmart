@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .api import editor, export, render, library, settings_api
 
-from .paths import FRONTEND
+from .paths import FRONTEND, home_id
 from .version import VERSION
 
 app = FastAPI(
@@ -78,7 +78,8 @@ app.include_router(settings_api.router)
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "service": "turingsmart", "version": app.version}
+    return {"status": "ok", "service": "turingsmart", "version": app.version,
+            "home": home_id()}
 
 
 @app.middleware("http")

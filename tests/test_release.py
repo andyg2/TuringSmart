@@ -75,3 +75,65 @@ def test_the_launcher_starts_serves_and_stops(tmp_path):
     log = (tmp_path / "check.log").read_text(encoding="utf-8")
     assert p.returncode == 0, log
     assert "self-check passed" in log
+
+
+def _fake_editor(home: str):
+    """Something answering /api/health on a free port, as an editor would."""
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class Health(BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = json.dumps({"status": "ok", "service": "turingsmart",
+                               "version": "9.9.9", "home": home}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Health)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def test_a_different_editor_on_the_port_is_reported_not_hidden(capsys):
+    """Your source copy on 8765 made the exe open a tab to it and quit, which
+    looked like the exe had started. Panel apps only look on that port, so the
+    exe cannot move to another either."""
+    from app import launcher
+
+    server = _fake_editor("someone-else")
+    try:
+        code = launcher.main(["--port", str(server.server_port), "--no-browser", "--no-tray"])
+    finally:
+        server.shutdown()
+    assert code == 1
+    said = capsys.readouterr().err
+    assert "Another TuringSmart editor" in said and "9.9.9" in said
+
+
+def test_a_second_start_of_the_same_editor_just_shows_it():
+    from app import launcher
+    from app.backend.paths import home_id
+
+    server = _fake_editor(home_id())
+    try:
+        code = launcher.main(["--port", str(server.server_port), "--no-browser", "--no-tray"])
+    finally:
+        server.shutdown()
+    assert code == 0
+
+
+def test_health_names_the_data_folder_without_giving_its_path():
+    from fastapi.testclient import TestClient
+
+    from app.backend.main import app
+    from app.backend.paths import DATA, home_id
+
+    doc = TestClient(app, base_url="http://127.0.0.1").get("/api/health").json()
+    assert doc["home"] == home_id()
+    assert str(DATA).lower() not in str(doc).lower()

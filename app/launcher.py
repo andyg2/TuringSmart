@@ -58,13 +58,13 @@ def prepare_environment() -> Path:
     return home
 
 
-def _running_editor(port: int) -> str | None:
-    """The version of a TuringSmart editor already on this port, if any."""
+def _running_editor(port: int) -> dict | None:
+    """The health answer of a TuringSmart editor already on this port, if any."""
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=1.5) as r:
             import json
             doc = json.loads(r.read())
-            return doc.get("version", "?") if doc.get("service") == "turingsmart" else None
+            return doc if doc.get("service") == "turingsmart" else None
     except Exception:
         return None
 
@@ -79,12 +79,21 @@ def _port_free(port: int) -> bool:
             return False
 
 
+# Set by --check: a self-check runs unattended, and a message box would wait
+# for a click that never comes.
+_NO_BOXES = False
+
+
 def _message(text: str, error: bool = False) -> None:
-    if FROZEN and sys.platform == "win32" and not sys.stdout:
+    """Tell the person. The frozen exe has no console, so a box; also logged.
+
+    It once tested for no stdout, but output is redirected to a log file
+    before anything can go wrong, so the box never appeared.
+    """
+    print(text, file=sys.stderr if error else sys.stdout)
+    if FROZEN and sys.platform == "win32" and not _NO_BOXES:
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, text, "TuringSmart editor", 0x10 if error else 0x40)
-    else:
-        print(text, file=sys.stderr if error else sys.stdout)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -110,12 +119,26 @@ def main(argv: list[str] | None = None) -> int:
         print(VERSION)
         return 0
 
+    global _NO_BOXES
+    _NO_BOXES = args.check
     url = f"http://127.0.0.1:{args.port}"
     if not _port_free(args.port):
-        if _running_editor(args.port) and not args.check:
-            if not args.no_browser:
-                webbrowser.open(url)            # already running: just show it
-            return 0
+        other = _running_editor(args.port)
+        if other and not args.check:
+            from app.backend.paths import home_id
+
+            if other.get("home") == home_id():
+                if not args.no_browser:
+                    webbrowser.open(url)        # this editor, already running: show it
+                return 0
+            # A different editor, such as one running from source. Opening a
+            # tab to it would look like this one had started, and panel apps
+            # only look for an editor on this port, so it cannot move either.
+            _message(f"Another TuringSmart editor (version {other.get('version', '?')}) "
+                     f"is already running on port {args.port}, using a different "
+                     f"folder, so this one cannot start.\n\nClose the other editor, "
+                     f"then start this one again.", error=True)
+            return 1
         _message(f"Port {args.port} is in use by another program, so the editor "
                  f"cannot start.", error=True)
         return 1

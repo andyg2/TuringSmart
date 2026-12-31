@@ -632,6 +632,14 @@ the player), then a GitHub release. `app/launcher.py` is the entry point; `app/b
 decides where files are read from and written to. A windowed exe has no stdout, so both the
 editor and the player take `--log FILE`. `--probe` on a built app now names its embedded panel.
 
+The release offers only the editor exe. The player is inside it, and as a download of its own it
+did nothing when run but say it had no panel; run bare, it now says what it is. The editor stays on
+8765 because panel apps only look for an editor there. Started while another editor holds that port,
+the exe compares `home` from `/api/health` (a hash of the data folder, `paths.home_id()`): the same
+folder means it is already running, so it opens it; a different one, such as the copy from source,
+gets a message box saying to close it first. That box was never shown before: output goes to a log
+file, and the box was only used when there was no output at all.
+
 ## Next task
 
 Nothing is queued. Candidates: a security and validation pass over the API (started 2026-12-31),

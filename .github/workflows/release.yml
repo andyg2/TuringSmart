@@ -61,12 +61,11 @@ jobs:
         run: |
           v=${{ steps.version.outputs.version }}
           mv build/release/TuringSmart-Editor.exe "build/release/TuringSmart-Editor-$v.exe"
-          mv build/release/TuringSmartPlayer.exe "build/release/TuringSmartPlayer-$v.exe"
 
       - uses: actions/upload-artifact@v4
         with:
           name: TuringSmart-${{ steps.version.outputs.version }}
-          path: build/release/*.exe
+          path: build/release/TuringSmart-Editor-*.exe
 
       - name: Publish the release
         if: github.ref_type == 'tag'
@@ -79,9 +78,8 @@ jobs:
           **TuringSmart-Editor-$v.exe** is the whole editor in one file: download it and run it.
           It opens in your browser and sits in the tray; quit it from the tray icon.
           Your panels, pictures, settings and built apps are kept in Documents\\TuringSmart.
-
-          TuringSmartPlayer-$v.exe is the runtime the editor's Build EXE uses. It is already inside
-          the editor, so most people do not need it.
           EOF
-          gh release create "$GITHUB_REF_NAME" build/release/*.exe \
+          # The editor only: the player it builds panel programs from is inside it, and
+          # offered on its own it was a download that does nothing when run.
+          gh release create "$GITHUB_REF_NAME" "build/release/TuringSmart-Editor-$v.exe" \
             --title "TuringSmart $v" --notes-file notes.md --generate-notes

@@ -146,6 +146,12 @@ def main(argv: list[str] | None = None) -> None:
     try:
         panel = Panel.from_yaml(bundle.panel_file().read_text(encoding="utf-8"))
     except FileNotFoundError as e:
+        if bundle.is_frozen():
+            # Most likely the bare player, run by double-clicking it.
+            fatal("This is the TuringSmart player: the template the editor builds "
+                  "panel programs from. It has no panel of its own, so there is "
+                  "nothing to show.\n\nOpen TuringSmart Editor and use Build EXE "
+                  "to make a program for your panel.")
         fatal(f"This build has no panel embedded.\n\n{e}")
     except Exception as e:
         fatal(f"The embedded panel could not be read.\n\n{type(e).__name__}: {e}")

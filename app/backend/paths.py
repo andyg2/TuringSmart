@@ -30,3 +30,16 @@ PANELS = DATA / "panels"
 LIBRARY = DATA / "library"
 BUILT = DATA / os.environ.get("TURINGSMART_BUILT", "dist")
 PLAYER = RESOURCES / "player" / "TuringSmartPlayer.exe"
+
+
+def home_id(home: Path | None = None) -> str:
+    """A short fingerprint of the data folder, safe to answer over HTTP.
+
+    Lets a starting editor tell a second copy of itself, which should just be
+    shown, from a different editor on the same port, which it must not hide
+    behind. A hash rather than the path, so no user name is handed out.
+    """
+    import hashlib
+
+    key = str((home or DATA).resolve()).lower().encode("utf-8")
+    return hashlib.sha256(key).hexdigest()[:12]
