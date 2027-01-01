@@ -13,6 +13,7 @@ export const state = {
   bounds: [],
   canvas: [320, 480],
   dirty: false,
+  page: 0,          // a page held while editing; 0 lets the panel take turns
 };
 
 let undoStack = [];

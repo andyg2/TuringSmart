@@ -270,6 +270,7 @@ const LAYER_KINDS = [
   ["radial", "Dial", "A reading as an arc, with a number in the middle"],
   ["linegraph", "Graph", "A reading over time"],
   ["image", "Picture", "A photo, or a folder of them"],
+  ["qr", "QR code", "A link or the Wi-Fi details, for a phone to scan"],
 ];
 
 function buildAddMenu() {

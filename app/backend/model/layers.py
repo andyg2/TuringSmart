@@ -51,6 +51,47 @@ FormatSpec = Annotated[str, AfterValidator(_format)]
 BindPath = Annotated[str, Field(max_length=300)]
 
 
+MAX_RULES = 20
+MAX_PAGES = 20
+
+
+class Condition(Base):
+    """A test on one reading: above a number, below one, or equal to a word.
+
+    Every part given must hold, so `above: 60, below: 80` is a band. `bind`
+    names the reading; left out, it is the layer's own, which is the usual
+    case: turn this bar red when its own value is high.
+    """
+
+    bind: Optional[BindPath] = None
+    above: Optional[float] = None
+    below: Optional[float] = None
+    equals: Optional[str] = Field(default=None, max_length=200,
+                                  description="matches the reading's text, ignoring case")
+
+    def holds(self, snap, own: str | None) -> bool:
+        path = self.bind or own
+        if not path:
+            return False
+        reading = snap.reading(path)
+        if self.equals is not None:
+            shown = reading.text if reading.text is not None else f"{reading.value:g}"
+            if shown.strip().lower() != self.equals.strip().lower():
+                return False
+        if self.above is not None and not reading.value > self.above:
+            return False
+        if self.below is not None and not reading.value < self.below:
+            return False
+        return self.above is not None or self.below is not None or self.equals is not None
+
+
+class StyleRule(Condition):
+    """A different colour while a condition holds. The first rule that holds wins."""
+
+    fill: OptionalFill = Field(default=None, description="replaces the layer's fill")
+    hide: bool = Field(default=False, description="hides the layer while this holds")
+
+
 class LayerBase(Base):
     # NOTE: each subclass declares `type` WITHOUT a default. It is the union's
     # discriminator, and a defaulted field is omitted by exclude_defaults when
@@ -58,6 +99,21 @@ class LayerBase(Base):
     id: str = Field(min_length=1)
     visible: bool = True
     opacity: float = Field(default=1.0, ge=0.0, le=1.0)
+    # 0 is every page. A panel with pages shows one at a time, either in turn
+    # or as a reading says, and a layer numbered 2 is drawn only on page 2.
+    page: int = Field(default=0, ge=0, le=MAX_PAGES)
+    # Drawn only while this holds: the "site is down" banner that is simply
+    # not there the rest of the time.
+    show_when: Optional[Condition] = None
+    rules: list[StyleRule] = Field(default_factory=list, max_length=MAX_RULES)
+
+    def rule_for(self, snap) -> "StyleRule | None":
+        own = getattr(self, "bind", None)
+        return next((r for r in self.rules if r.holds(snap, own)), None)
+
+    def reads_readings(self) -> bool:
+        """Whether anything about how this layer is drawn depends on a reading."""
+        return bool(getattr(self, "bind", None) or self.show_when or self.rules)
 
 
 class Bound(Base):
@@ -131,7 +187,12 @@ class ImageLayer(LayerBase):
     type: Literal["image"]
     at: At
     source: Annotated[str, AfterValidator(_image_source)] = Field(
-        max_length=1000, description="an image file, or a folder of them")
+        default="", max_length=1000, description="an image file, or a folder of them")
+    # A reading whose text is a picture a source saved on this machine: album
+    # art, a webcam snapshot. The source does the fetching, because it is
+    # configured on this machine by the person using it; a panel from someone
+    # else must not be able to make the editor contact an address of its own.
+    bind: Optional[BindPath] = None
     size: Optional[Size] = None
     fit: Literal["cover", "contain", "stretch", "none"] = "cover"
     radius: float = Field(default=0.0, ge=0.0)
@@ -167,6 +228,18 @@ class TextLayer(LayerBase):
     fill: Fill = "#ffffff"
     align: Literal["left", "center", "right"] = "left"
     shadow: Optional[Shadow] = None
+    # A box to wrap into. Without it text is one line, however long, which is
+    # fine for a number and useless for a message or a headline.
+    width: Optional[float] = Field(default=None, gt=0, le=MAX_LENGTH,
+                                   description="wrap into a box this wide")
+    max_lines: int = Field(default=0, ge=0, le=100,
+                           description="0 is no limit; longer text ends in ...")
+    line_height: float = Field(default=1.2, ge=0.5, le=4.0)
+    # Pixels a second. A scrolling line ignores max_lines and moves through
+    # its box instead, and moves once per frame, so how smooth it looks is the
+    # panel's update rate.
+    scroll: float = Field(default=0.0, ge=0.0, le=2000.0,
+                          description="pixels a second; needs a width")
 
 
 class BarLayer(LayerBase, Bound):
@@ -207,7 +280,27 @@ class LineGraphLayer(LayerBase, Bound):
     baseline: Optional[Color] = None
 
 
+class QrLayer(LayerBase):
+    """A QR code: the guest Wi-Fi, a link, whatever a reading says.
+
+    Square, so one number sizes it. The code is made at whatever module size
+    fits, and `border` is the quiet zone a scanner needs around it, in modules.
+    """
+
+    type: Literal["qr"]
+    at: At
+    size: float = Field(default=120.0, gt=0, le=MAX_LENGTH)
+    text: Optional[str] = Field(default=None, max_length=1000)
+    bind: Optional[BindPath] = None
+    format: FormatSpec = "{value}"
+    fill: Color = "#000000"
+    background: Optional[Color] = "#ffffff"
+    border: int = Field(default=2, ge=0, le=10)
+    radius: float = Field(default=0.0, ge=0.0)
+
+
 Layer = Annotated[
-    Union[RectLayer, ImageLayer, TextLayer, BarLayer, RadialLayer, LineGraphLayer],
+    Union[RectLayer, ImageLayer, TextLayer, BarLayer, RadialLayer, LineGraphLayer,
+          QrLayer],
     Field(discriminator="type"),
 ]

@@ -118,6 +118,11 @@ def test_every_example_binds_to_readings_that_exist():
     known = {p["path"] for p in client.get("/api/sensors").json()["paths"]}
     for e in client.get("/api/examples").json()["examples"]:
         panel = client.get(f"/api/examples/{e['file']}").json()["panel"]
+        # The panel's own timers make readings of their own, from the clock.
+        from app.backend.model.panel import Timer
+        from app.backend.sensors import timers
+
+        own = {p for t in panel.get("timers") or [] for p in timers.paths(Timer(**t))}
         for layer in panel["layers"]:
             bind = layer.get("bind")
             # A reading that comes from a source someone sets up is named by
@@ -125,7 +130,7 @@ def test_every_example_binds_to_readings_that_exist():
             # point: there is no invented value standing in for it.
             if bind is None or source_path.match(bind):
                 continue
-            assert bind in known, \
+            assert bind in known or bind in own, \
                 f"{e['file']} layer {layer['id']!r} binds to {bind!r}, which does not exist"
 
 

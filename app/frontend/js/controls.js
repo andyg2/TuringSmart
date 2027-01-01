@@ -8,7 +8,7 @@
 import { api } from "./api.js";
 import { openPicker, parseHex, toHex, isLight } from "./colour.js";
 import { openCombo } from "./combo.js";
-import { emit } from "./store.js";
+import { emit, state } from "./store.js";
 
 let SENSORS = [];
 let OFFERS = [];
@@ -229,6 +229,11 @@ function groupLabel(head) {
 }
 
 const SENSOR_GROUPS = {
+  timer: "Timers",
+  telegram: "Telegram", rss: "News feed", github: "GitHub", picture: "Picture",
+  calendar: "Calendar", quakes: "Earthquakes", crypto: "Crypto",
+  air: "Air quality", sea: "Sea", check: "Checks", ups: "UPS",
+  media: "Now playing",
   cpu: "Processor", gpu: "Graphics", memory: "Memory", disk: "Storage",
   net: "Network", date: "Clock", weather: "Weather",
   // How each kind of source names its readings, from the registry.
@@ -242,6 +247,19 @@ const SENSOR_GROUPS = {
 };
 // Extra words that should find a reading even though they are not in its path.
 const SENSOR_ALIASES = {
+  timer: "clock zone countdown pomodoro focus",
+  telegram: "message chat bot note",
+  rss: "news headline feed ticker",
+  github: "ci build stars issues pull",
+  picture: "image webcam radar",
+  calendar: "meeting event next agenda",
+  quakes: "earthquake seismic",
+  crypto: "bitcoin coin price",
+  air: "pollution aqi uv pm",
+  sea: "wave surf marine tide",
+  check: "uptime status ping down",
+  ups: "battery power mains",
+  media: "music spotify song playing",
   cpu: "processor core load",
   gpu: "graphics card video",
   memory: "ram swap",
@@ -269,6 +287,32 @@ const SENSOR_ALIASES = {
  * the preview fabricates a value for every reading, so a panel bound to a
  * sensor this machine lacks looks finished and reads 0 on the glass.
  */
+/** Readings the open panel makes for itself, from its timers.
+ *
+ *  They are not in the sensor list, which is built once from what the machine
+ *  supplies: a timer is part of one panel, and appears the moment it is added.
+ */
+export function timerReadings(panel) {
+  const names = {
+    zone: ["time", "seconds", "time12", "day", "weekday", "hour", "offset", "zone"],
+    countdown: ["remaining", "days", "hours", "minutes", "elapsed", "done"],
+    cycle: ["phase", "remaining", "fraction", "round"],
+  };
+  const out = [];
+  for (const t of panel?.timers || []) {
+    for (const n of names[t.kind] || []) {
+      out.push({ path: `timer.${t.id}.${n}`, value: null, unit: "",
+                 text: "from this panel's clock", timer: true });
+    }
+  }
+  return out;
+}
+
+function findReading(path) {
+  return SENSORS.find((p) => p.path === path)
+    || timerReadings(state.panel).find((p) => p.path === path);
+}
+
 export function unavailableBindings(panel) {
   const lacking = new Set(SENSORS.filter((p) => p.unavailable).map((p) => p.path));
   const hits = [];
@@ -291,7 +335,7 @@ export function unavailableBindings(panel) {
  *  them rather than letting the invented value pass for a real one.
  */
 export function invalidBindings(panel) {
-  const known = new Map(SENSORS.map((p) => [p.path, p]));
+  const known = new Map([...SENSORS, ...timerReadings(panel)].map((p) => [p.path, p]));
   const out = new Map();
   for (const layer of panel?.layers || []) {
     for (const key of ["bind", "bind_a", "bind_b"]) {
@@ -321,7 +365,7 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
   fix.textContent = "Connect";
 
   const paint = () => {
-    const found = SENSORS.find((p) => p.path === current);
+    const found = findReading(current);
     const unknown = Boolean(current) && !found;
     b.textContent = current || "(not bound)";
     b.classList.toggle("unset", !current);
@@ -389,6 +433,10 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
         // Searched but not shown, so "lag" finds ping and "ram" finds memory.
         alias: SENSOR_ALIASES[aliasKey] || "",
       });
+    }
+    for (const p of timerReadings(state.panel)) {
+      items.push({ value: p.path, label: p.path, group: SENSOR_GROUPS.timer,
+                   hint: "from this panel's clock", alias: SENSOR_ALIASES.timer });
     }
     // One line per thing that could be connected, in the group whose readings
     // it would bring back, so the gap is visible where the readings would be

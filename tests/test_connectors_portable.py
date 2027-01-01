@@ -10,15 +10,17 @@ import importlib
 import os
 import sys
 import tempfile
+from pathlib import Path
 
 import pytest
 
 from app.backend.sensors import connectors as C
 
-CONNECTOR_MODULES = [
-    "base", "shm", "coretemp", "hwinfo", "lhm", "jsonhttp", "exchange",
-    "homeassistant", "prometheus", "glances", "openmeteo", "mqtt",
-]
+# Every module in the folder, found rather than listed: a fixed list did not
+# cover a connector added after it was written, which is exactly when a
+# Windows-only import at module level slips in.
+CONNECTOR_MODULES = sorted(
+    f.stem for f in (Path(C.__file__).parent).glob("*.py") if f.stem != "__init__")
 
 
 @pytest.mark.parametrize("name", CONNECTOR_MODULES)
@@ -72,7 +74,7 @@ def test_only_mqtt_needs_a_package_outside_the_standard_library():
     """Every other connector uses urllib and json, which is why they cost a
     build nothing."""
     needing = {k for k in C.KINDS if C.KINDS[k].get("requires")}
-    assert needing == {"mqtt", "lhm-wmi"}
+    assert needing == {"mqtt", "lhm-wmi", "media"}
 
 
 def test_a_missing_package_is_reported_rather_than_raised():

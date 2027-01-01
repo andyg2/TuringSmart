@@ -1049,3 +1049,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 .menu .panel-row .panel-del.blank { visibility: hidden; }
 .menu .panel-row .panel-load { border: 1px solid var(--line); padding: 2px 10px; }
 .menu .panel-row .panel-load:hover { border-color: var(--accent); }
+
+/* One condition, rule or timer: a small framed group inside a section. */
+.rule-box { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+            margin: 4px 0 8px; display: flex; flex-direction: column; gap: 4px; }
+.rule-box > strong { font-size: 11px; color: var(--dim); font-weight: 600; }

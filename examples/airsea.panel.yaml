@@ -1,0 +1,195 @@
+meta:
+  name: Air and sea
+  description: >
+    For a coastal town. The air quality as a word and a number, UV and fine
+    particles; the waves, their period and the sea temperature; the latest
+    nearby earthquake; and a live webcam picture of the beach along the top.
+
+    Needs Air quality and Sea conditions sources for the same place (the sea
+    one at a point just offshore), an Earthquakes source with that place and a
+    radius, and a Picture from an address source pointed at a webcam snapshot.
+    None of them needs an account or a key.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#07131c"
+
+layers:
+  - id: cam
+    type: image
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 150}
+    bind: /picture1/image
+    fit: cover
+    adjust: {vignette: 0.35}
+
+  - id: cam-fade
+    type: rect
+    at: {x: 0, y: 100}
+    size: {w: 320, h: 50}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#07131c00"}
+        - {at: 1.0, color: "#07131c"}
+
+  - id: clock
+    type: text
+    at: {x: 306, y: 132, anchor: bottom-right}
+    bind: date.hour
+    size: 14
+    fill: "#e2f1fb"
+    shadow: {blur: 4, color: "#000000c0"}
+
+  # --- air
+  - id: air-label
+    type: text
+    at: {x: 16, y: 162}
+    text: AIR
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#5b7f96"
+
+  - id: air-word
+    type: text
+    at: {x: 16, y: 180}
+    bind: /air1/quality
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 26
+    fill: "#4ade80"
+    rules:
+      - {above: 60, fill: "#f87171"}
+      - {above: 40, fill: "#fbbf24"}
+
+  - id: aqi
+    type: radial
+    at: {x: 272, y: 196}
+    radius: 26
+    thickness: 6
+    start: 135
+    sweep: 270
+    cap: round
+    bind: /air1/european_aqi
+    min: 0
+    max: 100
+    track: "#12293a"
+    fill: "#4ade80"
+    rules:
+      - {above: 60, fill: "#f87171"}
+      - {above: 40, fill: "#fbbf24"}
+    text: {format: '{value:.0f}', size: 14, fill: "#e2f1fb"}
+
+  - id: uv
+    type: text
+    at: {x: 16, y: 218}
+    bind: /air1/uv_index
+    format: 'UV {value:.0f}'
+    size: 13
+    fill: "#a5c7dc"
+    rules:
+      - {above: 7, fill: "#f87171"}
+
+  - id: pm
+    type: text
+    at: {x: 96, y: 218}
+    bind: /air1/pm2_5
+    format: 'PM2.5 {value:.0f}'
+    size: 13
+    fill: "#a5c7dc"
+
+  # --- sea
+  - id: sea-rule
+    type: rect
+    at: {x: 16, y: 248}
+    size: {w: 288, h: 1}
+    fill: "#12293a"
+
+  - id: sea-label
+    type: text
+    at: {x: 16, y: 260}
+    text: SEA
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#5b7f96"
+
+  - id: waves
+    type: text
+    at: {x: 16, y: 278}
+    bind: /sea1/wave_height
+    format: '{value:.1f} m'
+    font: roboto/Roboto-Light.ttf
+    size: 40
+    fill: "#7dd3fc"
+
+  - id: wave-from
+    type: text
+    at: {x: 160, y: 284}
+    bind: /sea1/wave_direction_text
+    format: 'from {value}'
+    size: 13
+    fill: "#a5c7dc"
+
+  - id: period
+    type: text
+    at: {x: 160, y: 304}
+    bind: /sea1/wave_period
+    format: 'every {value:.0f} s'
+    size: 13
+    fill: "#a5c7dc"
+
+  - id: sea-temp
+    type: text
+    at: {x: 16, y: 332}
+    bind: /sea1/sea_surface_temperature
+    format: 'water {value:.0f}{unit}'
+    size: 13
+    fill: "#a5c7dc"
+
+  - id: wave-graph
+    type: linegraph
+    at: {x: 16, y: 356}
+    size: {w: 288, h: 30}
+    bind: /sea1/wave_height
+    autoscale: true
+    stroke: {width: 2, fill: "#38bdf8", cap: round, join: round}
+    under: "#38bdf822"
+
+  # --- quakes
+  - id: quake-rule
+    type: rect
+    at: {x: 16, y: 400}
+    size: {w: 288, h: 1}
+    fill: "#12293a"
+
+  - id: quake-mag
+    type: text
+    at: {x: 16, y: 414}
+    bind: /quakes1/latest_magnitude
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 20
+    fill: "#a5c7dc"
+    rules:
+      - {above: 5, fill: "#f87171"}
+
+  - id: quake-place
+    type: text
+    at: {x: 80, y: 414}
+    bind: /quakes1/latest_place
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    width: 224
+    max_lines: 2
+    fill: "#a5c7dc"
+
+  - id: quake-count
+    type: text
+    at: {x: 16, y: 456}
+    bind: /quakes1/count_24h
+    format: '{value:.0f} nearby in 24 h'
+    size: 11
+    fill: "#5b7f96"

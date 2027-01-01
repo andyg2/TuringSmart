@@ -29,11 +29,25 @@ from .lhm import WebConnector, WmiConnector
 from .mqtt import MqttConnector
 from .openmeteo import OpenMeteoConnector
 from .prometheus import PrometheusConnector
+from .airsea import AirQualityConnector, MarineConnector
+from .calendar import CalendarConnector
+from .checks import CheckConnector
+from .crypto import CryptoConnector
+from .quakes import QuakeConnector
+from .github import GitHubConnector
+from .media import MediaConnector
+from .picture import PictureConnector
+from .rss import RssConnector
+from .telegram import TelegramConnector
+from .ups import UpsConnector
 
 __all__ = ["Probe", "Sensor", "parse_number", "parse_unit", "CoreTempConnector",
            "HwinfoConnector", "JsonHttpConnector", "WebConnector", "WmiConnector",
            "GlancesConnector", "HomeAssistantConnector", "OpenMeteoConnector",
            "PrometheusConnector", "MqttConnector", "ExchangeConnector",
+           "CheckConnector", "GitHubConnector", "MediaConnector", "PictureConnector",
+           "RssConnector", "TelegramConnector", "UpsConnector", "CalendarConnector",
+           "QuakeConnector", "CryptoConnector", "AirQualityConnector", "MarineConnector",
            "build", "KINDS", "recommend", "cache_seconds", "sources_for",
            "available_kinds", "runs_here", "requirements_for", "missing_requirement"]
 
@@ -156,6 +170,161 @@ KINDS = {
                 "reports hourly takes that long to appear.",
         "default_url": "localhost:1883",
     },
+    "media": {
+        "label": "Now playing (Windows media)",
+        "platforms": WINDOWS,
+        "requires": ("winrt.windows.media.control", "winrt.windows.storage.streams",
+                     "winrt.windows.foundation"),
+        "pip": "winrt-runtime winrt-Windows.Media.Control winrt-Windows.Storage.Streams "
+               "winrt-Windows.Foundation winrt-Windows.Foundation.Collections",
+        "needs": "",
+        "hint": "The title, artist, progress and album art of whatever is playing on "
+                "this PC: Spotify, a browser, any player that shows in the Windows "
+                "volume flyout. No account, no key, and nothing playing is a status, "
+                "not an error.",
+        "default_url": "",
+    },
+    "telegram": {
+        "label": "Telegram bot",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "url",
+        "token": True,
+        "url_label": "Allowed chat ids",
+        "url_hint": "Chat ids allowed to post, separated by commas. Blank accepts "
+                    "anyone, and the chat ids that message the bot are shown.",
+        "token_hint": "In Telegram, message @BotFather, send /newbot, and paste the "
+                      "token it gives you.",
+        "hint": "Shows messages sent to your bot, and commands such as /note buy milk "
+                "or /page 2 as readings of their own. Anyone who finds a bot can "
+                "message it, so put your own chat id in the allowed list.",
+        "default_url": "",
+    },
+    "rss": {
+        "label": "News feed (RSS or Atom)",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "url",
+        "url_label": "Feed address",
+        "url_hint": "The feed's own address, usually ending in rss, feed or .xml, "
+                    "not the web page's.",
+        "hint": "The newest five headlines of any news site, blog or status page, as "
+                "a list or one ticker line. No account and no key.",
+        "default_url": "https://feeds.bbci.co.uk/news/rss.xml",
+    },
+    "github": {
+        "label": "GitHub repository",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "url",
+        "token": True,
+        "url_label": "Repository",
+        "url_hint": "owner/repo, or paste the repository's github.com address.",
+        "token_hint": "Optional for a public repository. A fine-grained token with "
+                      "read access raises the limit from 60 to 5000 requests an hour "
+                      "and reaches private ones.",
+        "hint": "Stars, forks, open issues and pull requests, and whether the latest "
+                "CI run passed. Without a token GitHub allows 60 requests an hour, "
+                "which the five minute cache stays well inside.",
+        "default_url": "",
+    },
+    "check": {
+        "label": "Status checks (is it up)",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "url",
+        "url_label": "Addresses to check",
+        "url_hint": "Web addresses or host:port, separated by commas, with an optional "
+                    "Name= in front, for example NAS=192.168.1.10:445.",
+        "hint": "Up or down and how quickly, for each site or machine listed. Web "
+                "addresses are fetched and host:port is connected to; nothing is "
+                "pinged, because that needs elevation.",
+        "default_url": "",
+    },
+    "ups": {
+        "label": "UPS (NUT or apcupsd)",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "url",
+        "url_label": "UPS server",
+        "url_hint": "host:3493/upsname for NUT, or host:3551 for apcupsd. Leave the "
+                    "UPS name off to use the first one.",
+        "hint": "Battery charge, runtime left, load and whether it is on mains, from "
+                "Network UPS Tools or apcupsd. On another machine the daemon must "
+                "listen beyond localhost: LISTEN in upsd.conf, or NISIP in apcupsd.conf.",
+        "default_url": "localhost:3493",
+    },
+    "calendar": {
+        "label": "Calendar (iCal address)",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "url",
+        "url_label": "Calendar address (.ics)",
+        "url_hint": "In Google Calendar: Settings, the calendar, Integrate calendar, "
+                    "Secret address in iCal format. A webcal:// link works too.",
+        "hint": "The next few events from any calendar that publishes an iCal "
+                "address, such as Google or Outlook. The address is a secret: "
+                "anyone holding it can read the calendar.",
+        "default_url": "",
+    },
+    "air": {
+        "label": "Air quality (Open-Meteo)",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "coords",
+        "hint": "Air quality index, particles, gases and UV for one place, no "
+                "account and no key. The coordinates are sent to Open-Meteo.",
+        "default_url": "",
+    },
+    "sea": {
+        "label": "Sea conditions (Open-Meteo)",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "coords",
+        "url_label": "Latitude, longitude at sea",
+        "url_hint": "A point on the coast or offshore. A point on land has no sea data.",
+        "hint": "Waves, swell, sea temperature and current for one point, no "
+                "account and no key. The coordinates are sent to Open-Meteo.",
+        "default_url": "",
+    },
+    "quakes": {
+        "label": "Earthquakes (USGS)",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "url",
+        "url_label": "Place and radius (optional)",
+        "url_hint": "Latitude, longitude and radius in km, such as 51.5, -0.13, 500. "
+                    "Blank is the whole world.",
+        "hint": "Earthquakes in the last 24 hours from the US Geological Survey, no "
+                "account and no key. The whole world's list is downloaded and "
+                "filtered here, so your coordinates never leave this machine.",
+        "default_url": "",
+    },
+    "crypto": {
+        "label": "Crypto prices (Coinbase)",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "url",
+        "url_label": "Coins",
+        "url_hint": "Coin codes and the currency to price them in, such as "
+                    "BTC, ETH, SOL in USD.",
+        "hint": "Live prices and the change over 24 hours from Coinbase's public "
+                "market data, no account and no key.",
+        "default_url": "BTC, ETH in USD",
+    },
+    "picture": {
+        "label": "Picture from an address",
+        "platforms": ANY,
+        "requires": (),
+        "needs": "url",
+        "url_label": "Picture address",
+        "url_hint": "An http or https address that opens a picture, such as a "
+                    "webcam's snapshot.jpg or a weather radar image.",
+        "hint": "Fetches the picture on every refresh and keeps it on this machine "
+                "for a picture layer to show. If a fetch fails, the last picture stays "
+                "on the panel.",
+        "default_url": "",
+    },
     "json-http": {
         "label": "Any JSON over HTTP",
         "platforms": ANY,
@@ -187,6 +356,11 @@ def available_kinds(platform: str | None = None) -> dict:
 CACHE_DEFAULTS = {
     "exchange": 3600, "open-meteo": 900, "json-http": 30, "hass": 10,
     "lhm-web": 0, "prometheus": 0, "glances": 0,
+    "telegram": 0, "rss": 600, "github": 300, "picture": 60,
+    "check": 30, "ups": 10, "media": 0,
+    # The calendar keeps its file for five minutes on its own and works the
+    # readings out again each time, so "in 25 min" is never five minutes stale.
+    "calendar": 60, "quakes": 300, "crypto": 60, "air": 900, "sea": 900,
 }
 CACHE_MAX = 86400
 for _kind, _seconds in CACHE_DEFAULTS.items():
@@ -304,6 +478,30 @@ def build(entry: dict, timeout: float | None = None):
         if timeout:
             c.timeout = timeout
         return c
+    simple = {
+        "telegram": lambda: TelegramConnector(base=url, token=entry.get("token") or ""),
+        "rss": lambda: RssConnector(base=url or KINDS["rss"]["default_url"]),
+        "github": lambda: GitHubConnector(base=url, token=entry.get("token") or ""),
+        "picture": lambda: PictureConnector(base=url),
+        "check": lambda: CheckConnector(base=url),
+        "ups": lambda: UpsConnector(base=url or KINDS["ups"]["default_url"]),
+        "media": lambda: MediaConnector(),
+        "quakes": lambda: QuakeConnector(base=url),
+        "crypto": lambda: CryptoConnector(base=url or KINDS["crypto"]["default_url"]),
+        "air": lambda: AirQualityConnector(base=url),
+        "sea": lambda: MarineConnector(base=url),
+    }
+    if kind == "calendar":
+        c = CalendarConnector(base=url)
+        c.feed_for = float(max(300, cache_seconds(entry)))
+        if timeout:
+            c.timeout = timeout
+        return c
+    if kind in simple:
+        c = simple[kind]()
+        if timeout:
+            c.timeout = timeout
+        return c
     raise ValueError(f"unknown connector kind {kind!r}")
 
 
@@ -324,6 +522,10 @@ SOURCE_NAMES = {
     "lhm-wmi": "lhm", "hass": "hass", "prometheus": "prom",
     "glances": "glances", "open-meteo": "weather", "exchange": "fx",
     "mqtt": "mqtt", "json-http": "json",
+    "telegram": "telegram", "rss": "rss", "github": "github", "picture": "picture",
+    "check": "check", "ups": "ups", "media": "media",
+    "calendar": "calendar", "quakes": "quakes", "crypto": "crypto",
+    "air": "air", "sea": "sea",
 }
 
 

@@ -1,0 +1,172 @@
+meta:
+  name: Inbox
+  description: >
+    Messages sent to your own Telegram bot, on the desk. The newest fills the
+    middle, wrapped to fit, with the three before it underneath. Send the bot
+    /note and some text to pin a note along the bottom, and /page 2 to swap to
+    the big clock, /page 1 to come back.
+
+    Needs a Telegram bot source: message @BotFather, send /newbot, and paste
+    the token into Settings. Put your own chat id in its allowed list.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0d1117"
+
+pages:
+  bind: /telegram1/cmd/page
+
+layers:
+  - id: head-band
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 44}
+    fill: "#161b22"
+
+  - id: head
+    type: text
+    at: {x: 16, y: 22, anchor: left}
+    text: INBOX
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#58a6ff"
+
+  - id: clock
+    type: text
+    at: {x: 304, y: 22, anchor: right}
+    bind: date.hour
+    size: 14
+    fill: "#8b949e"
+
+  # --- page 1: the messages
+  - id: from
+    type: text
+    page: 1
+    at: {x: 16, y: 62}
+    bind: /telegram1/last_from
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 16
+    fill: "#e6edf3"
+
+  - id: when
+    type: text
+    page: 1
+    at: {x: 304, y: 64, anchor: top-right}
+    bind: /telegram1/last_time
+    format: '{value}'
+    size: 12
+    fill: "#8b949e"
+
+  - id: fresh
+    type: rect
+    page: 1
+    at: {x: 8, y: 60}
+    size: {w: 3, h: 22}
+    radius: 1.5
+    fill: "#3fb950"
+    # Green while the newest message is under ten minutes old.
+    show_when: {bind: /telegram1/last_age_minutes, below: 10}
+
+  - id: message
+    type: text
+    page: 1
+    at: {x: 16, y: 92}
+    bind: /telegram1/last_text
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 19
+    width: 288
+    max_lines: 7
+    line_height: 1.25
+    fill: "#f0f6fc"
+
+  - id: rule
+    type: rect
+    page: 1
+    at: {x: 16, y: 272}
+    size: {w: 288, h: 1}
+    fill: "#30363d"
+
+  - id: earlier-1
+    type: text
+    page: 1
+    at: {x: 16, y: 284}
+    bind: /telegram1/message2_text
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    width: 288
+    max_lines: 2
+    fill: "#8b949e"
+
+  - id: earlier-2
+    type: text
+    page: 1
+    at: {x: 16, y: 324}
+    bind: /telegram1/message3_text
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    width: 288
+    max_lines: 2
+    fill: "#6e7681"
+
+  - id: earlier-3
+    type: text
+    page: 1
+    at: {x: 16, y: 364}
+    bind: /telegram1/message4_text
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    width: 288
+    max_lines: 2
+    fill: "#484f58"
+
+  # --- page 2: the clock, for when the messages are not wanted
+  - id: big-clock
+    type: text
+    page: 2
+    at: {x: 160, y: 200, anchor: center}
+    bind: date.hour
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 52
+    fill: "#e6edf3"
+
+  - id: big-day
+    type: text
+    page: 2
+    at: {x: 160, y: 250, anchor: center}
+    bind: date.day
+    font: roboto/Roboto-Regular.ttf
+    size: 16
+    fill: "#8b949e"
+
+  # --- the pinned note, from /note, on every page
+  - id: note-band
+    type: rect
+    at: {x: 0, y: 418}
+    size: {w: 320, h: 62}
+    fill: "#1c2128"
+
+  - id: note-label
+    type: text
+    at: {x: 16, y: 428}
+    text: NOTE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#d29922"
+
+  - id: note
+    type: text
+    at: {x: 16, y: 444}
+    bind: /telegram1/cmd/note
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    width: 288
+    max_lines: 2
+    line_height: 1.15
+    fill: "#f0f6fc"

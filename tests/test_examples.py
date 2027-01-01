@@ -55,10 +55,15 @@ def test_every_binding_names_a_real_sensor(path: Path, known_sensors: set[str]):
     /weather1/temperature_2m, and cannot be in the stub: there is no honest
     value to invent for a town nobody has chosen yet.
     """
+    from app.backend.sensors import timers
+
     panel = load(path)
+    # A panel's own timers are a third kind: made by the panel from the clock.
+    own = {p for t in panel.timers for p in timers.paths(t)}
     bad = {l.bind for l in panel.layers
            if getattr(l, "bind", None)
            and l.bind not in known_sensors
+           and l.bind not in own
            and not SOURCE_PATH.match(l.bind)}
     assert not bad, f"{path.name} binds sensors that do not exist: {sorted(bad)}"
 

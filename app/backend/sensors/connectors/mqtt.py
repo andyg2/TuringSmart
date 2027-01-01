@@ -251,7 +251,7 @@ class MqttConnector:
         sensors = [
             Sensor(id=f"/mqtt/{topic}", name=topic.rsplit("/", 2)[-1] or topic,
                    kind=_kind_of(topic), value=c.value, unit=c.unit,
-                   where=topic.split("/", 1)[0], text=c.text)
+                   where=topic.split("/", 1)[0], text=c.text or None)
             for topic, c in sorted(values.items())
         ]
         return Probe(ok=True, sensors=sensors,

@@ -1,0 +1,239 @@
+meta:
+  name: Markets
+  description: >
+    Four coins, each with its price, the change since the day opened and a
+    line of the last few minutes. The change is green going up and red going
+    down. The dollar to peso rate sits at the bottom.
+
+    Needs a Crypto prices source set to BTC, ETH, SOL, DOGE in USD, and an
+    Exchange rates source on a US dollar base for the last row. Neither needs
+    an account or a key.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b0d12"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 14}
+    text: MARKETS
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#6b7385"
+
+  - id: clock
+    type: text
+    at: {x: 304, y: 14, anchor: top-right}
+    bind: date.hour
+    size: 12
+    fill: "#6b7385"
+
+  - id: btc-card
+    type: rect
+    at: {x: 10, y: 42}
+    size: {w: 300, h: 88}
+    radius: 10
+    fill: "#13161e"
+
+  - id: btc-dot
+    type: rect
+    at: {x: 22, y: 58}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#f7931a"
+
+  - id: btc-name
+    type: text
+    at: {x: 38, y: 54}
+    text: Bitcoin
+    font: roboto/Roboto-Medium.ttf
+    size: 13
+    fill: "#aab2c5"
+
+  - id: btc-price
+    type: text
+    at: {x: 22, y: 76}
+    bind: /crypto1/BTC
+    format: '{value:,.2f}'
+    font: roboto/Roboto-Light.ttf
+    size: 26
+    fill: "#f1f4fa"
+
+  - id: btc-change
+    type: text
+    at: {x: 298, y: 54, anchor: top-right}
+    bind: /crypto1/BTC_change
+    format: '{value:+.2f}%'
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#34d399"
+    rules:
+      - {below: 0, fill: "#f87171"}
+
+  - id: btc-line
+    type: linegraph
+    at: {x: 178, y: 80}
+    size: {w: 118, h: 36}
+    bind: /crypto1/BTC
+    autoscale: true
+    stroke: {width: 1.5, fill: "#f7931a", cap: round, join: round}
+
+  - id: eth-card
+    type: rect
+    at: {x: 10, y: 140}
+    size: {w: 300, h: 88}
+    radius: 10
+    fill: "#13161e"
+
+  - id: eth-dot
+    type: rect
+    at: {x: 22, y: 156}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#8c8cf7"
+
+  - id: eth-name
+    type: text
+    at: {x: 38, y: 152}
+    text: Ether
+    font: roboto/Roboto-Medium.ttf
+    size: 13
+    fill: "#aab2c5"
+
+  - id: eth-price
+    type: text
+    at: {x: 22, y: 174}
+    bind: /crypto1/ETH
+    format: '{value:,.2f}'
+    font: roboto/Roboto-Light.ttf
+    size: 26
+    fill: "#f1f4fa"
+
+  - id: eth-change
+    type: text
+    at: {x: 298, y: 152, anchor: top-right}
+    bind: /crypto1/ETH_change
+    format: '{value:+.2f}%'
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#34d399"
+    rules:
+      - {below: 0, fill: "#f87171"}
+
+  - id: eth-line
+    type: linegraph
+    at: {x: 178, y: 178}
+    size: {w: 118, h: 36}
+    bind: /crypto1/ETH
+    autoscale: true
+    stroke: {width: 1.5, fill: "#8c8cf7", cap: round, join: round}
+
+  - id: sol-card
+    type: rect
+    at: {x: 10, y: 238}
+    size: {w: 300, h: 88}
+    radius: 10
+    fill: "#13161e"
+
+  - id: sol-dot
+    type: rect
+    at: {x: 22, y: 254}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#14f195"
+
+  - id: sol-name
+    type: text
+    at: {x: 38, y: 250}
+    text: Solana
+    font: roboto/Roboto-Medium.ttf
+    size: 13
+    fill: "#aab2c5"
+
+  - id: sol-price
+    type: text
+    at: {x: 22, y: 272}
+    bind: /crypto1/SOL
+    format: '{value:,.2f}'
+    font: roboto/Roboto-Light.ttf
+    size: 26
+    fill: "#f1f4fa"
+
+  - id: sol-change
+    type: text
+    at: {x: 298, y: 250, anchor: top-right}
+    bind: /crypto1/SOL_change
+    format: '{value:+.2f}%'
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#34d399"
+    rules:
+      - {below: 0, fill: "#f87171"}
+
+  - id: sol-line
+    type: linegraph
+    at: {x: 178, y: 276}
+    size: {w: 118, h: 36}
+    bind: /crypto1/SOL
+    autoscale: true
+    stroke: {width: 1.5, fill: "#14f195", cap: round, join: round}
+
+  - id: doge-card
+    type: rect
+    at: {x: 10, y: 336}
+    size: {w: 300, h: 88}
+    radius: 10
+    fill: "#13161e"
+
+  - id: doge-dot
+    type: rect
+    at: {x: 22, y: 352}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#c2a633"
+
+  - id: doge-name
+    type: text
+    at: {x: 38, y: 348}
+    text: Dogecoin
+    font: roboto/Roboto-Medium.ttf
+    size: 13
+    fill: "#aab2c5"
+
+  - id: doge-price
+    type: text
+    at: {x: 22, y: 370}
+    bind: /crypto1/DOGE
+    format: '{value:,.4f}'
+    font: roboto/Roboto-Light.ttf
+    size: 26
+    fill: "#f1f4fa"
+
+  - id: doge-change
+    type: text
+    at: {x: 298, y: 348, anchor: top-right}
+    bind: /crypto1/DOGE_change
+    format: '{value:+.2f}%'
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#34d399"
+    rules:
+      - {below: 0, fill: "#f87171"}
+
+  - id: doge-line
+    type: linegraph
+    at: {x: 178, y: 374}
+    size: {w: 118, h: 36}
+    bind: /crypto1/DOGE
+    autoscale: true
+    stroke: {width: 1.5, fill: "#c2a633", cap: round, join: round}
+
+  - id: fx
+    type: text
+    at: {x: 160, y: 454, anchor: top}
+    bind: /fx1/PHP
+    format: '1 USD = {value:.2f} PHP'
+    size: 12
+    fill: "#6b7385"

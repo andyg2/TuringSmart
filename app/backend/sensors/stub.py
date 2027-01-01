@@ -86,6 +86,14 @@ def _wobble(path: str, base: float, amp: float, t: float) -> float:
     return max(0.0, base + v * amp)
 
 
+FIXED_CLOCK = datetime(2026, 12, 30, 13, 45, 0)
+
+
+def clock(phase: float = 0.0, live_clock: bool = True) -> datetime:
+    """The preview's time: the real one, or a fixed moment moved on by the phase."""
+    return datetime.now() if live_clock else FIXED_CLOCK + timedelta(seconds=phase)
+
+
 def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
     """Build a full stub snapshot. `phase` advances the animation."""
     snap = Snapshot(at=phase)
@@ -107,8 +115,7 @@ def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
     # which understates a panel that redraws its digits every second; the real
     # clock makes the same panel measure differently every time it is asked.
     # Advancing with the phase is both reproducible and true to the cost.
-    now = (datetime.now() if live_clock
-           else datetime(2026, 12, 30, 13, 45, 0) + timedelta(seconds=phase))
+    now = clock(phase, live_clock)
     snap.readings["date.day"] = Reading(text=now.strftime("%a %d %b"), unit="")
     snap.readings["date.hour"] = Reading(text=now.strftime("%H:%M:%S"), unit="")
     up = int(BASE["uptime.seconds"][0])
@@ -154,7 +161,7 @@ def fill_missing(snap: Snapshot, layers, phase: float, live: dict | None = None)
 
     for path in wanted:
         here = live.get(path)
-        if here and here.get("text"):
+        if here and here.get("text") is not None:
             snap.readings[path] = Reading(value=float(here.get("value") or 0.0),
                                           text=here["text"],
                                           unit=here.get("unit") or "")

@@ -17,8 +17,8 @@ const post = (url, body) =>
   req(url, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
 
 export const api = {
-  frame: (panel, phase, liveClock = true) =>
-    post("/api/frame", { panel, phase, live_clock: liveClock }),
+  frame: (panel, phase, liveClock = true, page = 0) =>
+    post("/api/frame", { panel, phase, live_clock: liveClock, page }),
   sensors: () => req("/api/sensors"),
   fonts: () => req("/api/fonts"),
   sizes: () => req("/api/sizes"),

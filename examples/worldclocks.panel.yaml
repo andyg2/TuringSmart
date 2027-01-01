@@ -1,0 +1,251 @@
+meta:
+  name: World clocks
+  description: >
+    Four cities at a glance, each with its own time, day and offset from UTC.
+    The dial on the left runs round once a day, and a city's time dims while
+    it is night there. These are timers the panel works out from the clock,
+    so nothing needs connecting. Change the cities in the panel's timers.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0e14"
+
+timers:
+  - {id: manila, kind: zone, zone: Asia/Manila}
+  - {id: london, kind: zone, zone: Europe/London}
+  - {id: newyork, kind: zone, zone: America/New_York}
+  - {id: tokyo, kind: zone, zone: Asia/Tokyo}
+
+layers:
+  - id: manila-card
+    type: rect
+    at: {x: 10, y: 12}
+    size: {w: 300, h: 107}
+    radius: 12
+    fill: "#121923"
+
+  - id: manila-dial
+    type: radial
+    at: {x: 62, y: 65}
+    radius: 34
+    thickness: 6
+    start: -90
+    sweep: 360
+    cap: round
+    bind: timer.manila.hour
+    min: 0
+    max: 24
+    track: "#1f2a38"
+    fill: "#ffb454"
+    rules:
+      - {below: 6, fill: "#3d5a80"}
+      - {above: 19, fill: "#3d5a80"}
+
+  - id: manila-day
+    type: text
+    at: {x: 62, y: 65, anchor: center}
+    bind: timer.manila.weekday
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#8a9bb0"
+
+  - id: manila-city
+    type: text
+    at: {x: 116, y: 28}
+    text: MANILA
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#8a9bb0"
+
+  - id: manila-time
+    type: text
+    at: {x: 114, y: 44}
+    bind: timer.manila.time
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 40
+    fill: "#e6edf5"
+    rules:
+      - {bind: timer.manila.hour, below: 6, fill: "#5f7390"}
+      - {bind: timer.manila.hour, above: 21, fill: "#5f7390"}
+
+  - id: manila-offset
+    type: text
+    at: {x: 116, y: 96}
+    bind: timer.manila.offset
+    size: 11
+    fill: "#56677d"
+
+  - id: london-card
+    type: rect
+    at: {x: 10, y: 129}
+    size: {w: 300, h: 107}
+    radius: 12
+    fill: "#121923"
+
+  - id: london-dial
+    type: radial
+    at: {x: 62, y: 182}
+    radius: 34
+    thickness: 6
+    start: -90
+    sweep: 360
+    cap: round
+    bind: timer.london.hour
+    min: 0
+    max: 24
+    track: "#1f2a38"
+    fill: "#ffb454"
+    rules:
+      - {below: 6, fill: "#3d5a80"}
+      - {above: 19, fill: "#3d5a80"}
+
+  - id: london-day
+    type: text
+    at: {x: 62, y: 182, anchor: center}
+    bind: timer.london.weekday
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#8a9bb0"
+
+  - id: london-city
+    type: text
+    at: {x: 116, y: 145}
+    text: LONDON
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#8a9bb0"
+
+  - id: london-time
+    type: text
+    at: {x: 114, y: 161}
+    bind: timer.london.time
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 40
+    fill: "#e6edf5"
+    rules:
+      - {bind: timer.london.hour, below: 6, fill: "#5f7390"}
+      - {bind: timer.london.hour, above: 21, fill: "#5f7390"}
+
+  - id: london-offset
+    type: text
+    at: {x: 116, y: 213}
+    bind: timer.london.offset
+    size: 11
+    fill: "#56677d"
+
+  - id: newyork-card
+    type: rect
+    at: {x: 10, y: 246}
+    size: {w: 300, h: 107}
+    radius: 12
+    fill: "#121923"
+
+  - id: newyork-dial
+    type: radial
+    at: {x: 62, y: 299}
+    radius: 34
+    thickness: 6
+    start: -90
+    sweep: 360
+    cap: round
+    bind: timer.newyork.hour
+    min: 0
+    max: 24
+    track: "#1f2a38"
+    fill: "#ffb454"
+    rules:
+      - {below: 6, fill: "#3d5a80"}
+      - {above: 19, fill: "#3d5a80"}
+
+  - id: newyork-day
+    type: text
+    at: {x: 62, y: 299, anchor: center}
+    bind: timer.newyork.weekday
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#8a9bb0"
+
+  - id: newyork-city
+    type: text
+    at: {x: 116, y: 262}
+    text: NEW YORK
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#8a9bb0"
+
+  - id: newyork-time
+    type: text
+    at: {x: 114, y: 278}
+    bind: timer.newyork.time
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 40
+    fill: "#e6edf5"
+    rules:
+      - {bind: timer.newyork.hour, below: 6, fill: "#5f7390"}
+      - {bind: timer.newyork.hour, above: 21, fill: "#5f7390"}
+
+  - id: newyork-offset
+    type: text
+    at: {x: 116, y: 330}
+    bind: timer.newyork.offset
+    size: 11
+    fill: "#56677d"
+
+  - id: tokyo-card
+    type: rect
+    at: {x: 10, y: 363}
+    size: {w: 300, h: 107}
+    radius: 12
+    fill: "#121923"
+
+  - id: tokyo-dial
+    type: radial
+    at: {x: 62, y: 416}
+    radius: 34
+    thickness: 6
+    start: -90
+    sweep: 360
+    cap: round
+    bind: timer.tokyo.hour
+    min: 0
+    max: 24
+    track: "#1f2a38"
+    fill: "#ffb454"
+    rules:
+      - {below: 6, fill: "#3d5a80"}
+      - {above: 19, fill: "#3d5a80"}
+
+  - id: tokyo-day
+    type: text
+    at: {x: 62, y: 416, anchor: center}
+    bind: timer.tokyo.weekday
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#8a9bb0"
+
+  - id: tokyo-city
+    type: text
+    at: {x: 116, y: 379}
+    text: TOKYO
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#8a9bb0"
+
+  - id: tokyo-time
+    type: text
+    at: {x: 114, y: 395}
+    bind: timer.tokyo.time
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 40
+    fill: "#e6edf5"
+    rules:
+      - {bind: timer.tokyo.hour, below: 6, fill: "#5f7390"}
+      - {bind: timer.tokyo.hour, above: 21, fill: "#5f7390"}
+
+  - id: tokyo-offset
+    type: text
+    at: {x: 116, y: 447}
+    bind: timer.tokyo.offset
+    size: 11
+    fill: "#56677d"

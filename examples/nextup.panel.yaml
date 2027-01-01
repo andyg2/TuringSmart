@@ -1,0 +1,179 @@
+meta:
+  name: Next up
+  description: >
+    Your calendar, reduced to what matters right now: the next meeting, how
+    long until it starts as a ring that closes in over the last hour, and the
+    two after it. While a meeting is on, a bar across the top says so. A news
+    ticker runs along the bottom.
+
+    Needs a Calendar source, given the secret iCal address from Google or
+    Outlook, and a News feed source for the ticker.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0f1115"
+
+layers:
+  - id: now-band
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 40}
+    fill: "#7c3aed"
+    show_when: {bind: /calendar1/now_title, above: 0}
+
+  - id: now
+    type: text
+    at: {x: 14, y: 20, anchor: left}
+    bind: /calendar1/now_title
+    format: 'NOW  {value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    width: 230
+    max_lines: 1
+    fill: "#ffffff"
+    show_when: {bind: /calendar1/now_title, above: 0}
+
+  - id: now-ends
+    type: text
+    at: {x: 306, y: 20, anchor: right}
+    bind: /calendar1/now_ends_in_minutes
+    format: '{value:.0f} min left'
+    size: 11
+    fill: "#ddd6fe"
+    show_when: {bind: /calendar1/now_title, above: 0}
+
+  - id: clock
+    type: text
+    at: {x: 14, y: 20, anchor: left}
+    bind: date.hour
+    size: 14
+    fill: "#6b7280"
+    show_when: {bind: /calendar1/now_title, below: 1}
+
+  - id: label
+    type: text
+    at: {x: 160, y: 62, anchor: top}
+    text: NEXT UP
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#6b7280"
+
+  - id: countdown-ring
+    type: radial
+    at: {x: 160, y: 150}
+    radius: 58
+    thickness: 8
+    start: -90
+    sweep: 360
+    cap: round
+    bind: /calendar1/next_in_minutes
+    min: 60
+    max: 0
+    track: "#1f2430"
+    fill: "#a78bfa"
+    rules:
+      - {below: 10, fill: "#f59e0b"}
+
+  - id: countdown
+    type: text
+    at: {x: 160, y: 150, anchor: center}
+    bind: /calendar1/next_in_minutes
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 16
+    fill: "#e5e7eb"
+
+  - id: title
+    type: text
+    at: {x: 160, y: 226, anchor: top}
+    bind: /calendar1/next_title
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 20
+    width: 288
+    max_lines: 2
+    align: center
+    fill: "#f9fafb"
+
+  - id: when
+    type: text
+    at: {x: 160, y: 284, anchor: top}
+    bind: /calendar1/next_start
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#a78bfa"
+
+  - id: where
+    type: text
+    at: {x: 160, y: 304, anchor: top}
+    bind: /calendar1/next_location
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    width: 288
+    max_lines: 1
+    align: center
+    fill: "#6b7280"
+
+  - id: later-rule
+    type: rect
+    at: {x: 24, y: 334}
+    size: {w: 272, h: 1}
+    fill: "#1f2430"
+
+  - id: later-2-when
+    type: text
+    at: {x: 24, y: 348}
+    bind: /calendar1/next2_start
+    format: '{value}'
+    size: 11
+    fill: "#6b7280"
+
+  - id: later-2
+    type: text
+    at: {x: 24, y: 364}
+    bind: /calendar1/next2_title
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    width: 272
+    max_lines: 1
+    fill: "#d1d5db"
+
+  - id: later-3-when
+    type: text
+    at: {x: 24, y: 390}
+    bind: /calendar1/next3_start
+    format: '{value}'
+    size: 11
+    fill: "#6b7280"
+
+  - id: later-3
+    type: text
+    at: {x: 24, y: 406}
+    bind: /calendar1/next3_title
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    width: 272
+    max_lines: 1
+    fill: "#d1d5db"
+
+  - id: ticker-band
+    type: rect
+    at: {x: 0, y: 444}
+    size: {w: 320, h: 36}
+    fill: "#171a21"
+
+  - id: ticker
+    type: text
+    at: {x: 0, y: 462, anchor: left}
+    bind: /rss1/headlines
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    width: 320
+    scroll: 40
+    fill: "#9ca3af"

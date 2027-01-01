@@ -63,7 +63,12 @@ def _preview(panel: Panel, phase: float, *, live_clock: bool = True):
     refreshing means asking every source, and doing that from inside Play
     would stall a frame every half minute.
     """
+    from ..sensors import timers
+
     snap = stub.snapshot(phase, live_clock=live_clock)
+    # Timers before the fill, so a layer bound to one is drawn from the real
+    # arithmetic rather than given an invented value like a missing reading.
+    timers.apply(snap, panel.timers, stub.clock(phase, live_clock).astimezone())
     return stub.fill_missing(snap, panel.layers, phase, _live_cache.get("live"))
 
 

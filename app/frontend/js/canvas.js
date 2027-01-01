@@ -74,7 +74,11 @@ async function doRender() {
   if (inFlight) { queued = true; return; }
   inFlight = true;
   try {
-    const r = await api.frame(state.panel, state.phase);
+    // A layer on one page is edited on that page: selecting it shows it,
+    // rather than leaving it to come round in turn.
+    const sel = state.panel.layers.find((l) => l.id === state.selected);
+    const page = (sel && sel.page) || state.page || 0;
+    const r = await api.frame(state.panel, state.phase, true, page);
     preview.src = r.png;
     state.bounds = r.bounds;
     state.canvas = r.canvas;
@@ -98,6 +102,9 @@ function drawOverlay() {
   const dead = invalidBindings(state.panel);
   for (const b of state.bounds) {
     if (!b.visible) continue;
+    // On another page, or hidden by its condition: nothing there to click,
+    // unless it is the one being edited.
+    if (b.shown === false && b.id !== state.selected) continue;
     const el = document.createElement("div");
     const picked = isSelected(b.id);
     el.className = "box" + (picked ? " sel" : "")
@@ -266,6 +273,11 @@ function applyResize(L, start, corner, dx, dy, b) {
     // Radials are anchored at their centre: grow by whichever axis moved most.
     const delta = (west ? -dx : dx) + (north ? -dy : dy);
     L.radius = Math.max(4, round(start.layer.radius + delta / 2));
+    return;
+  }
+  if (b.resize === "square") {
+    const delta = Math.max(west ? -dx : dx, north ? -dy : dy);
+    L.size = Math.max(16, round(start.layer.size + delta));
     return;
   }
   if (b.resize === "font") {

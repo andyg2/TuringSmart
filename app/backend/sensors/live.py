@@ -320,7 +320,9 @@ class LiveSensors:
         # warning disappear once a monitor is wired up.
         self._kick_extra()
         for path, (value, unit, text) in self._extra.items():
-            snap.readings[path] = Reading(value=value, unit=unit, text=text or None)
+            # An empty text stays text: it is a word with nothing to say just
+            # now, and turning it into None printed the number behind it, 0.
+            snap.readings[path] = Reading(value=value, unit=unit, text=text)
             self._push(path, value)
             snap.histories[path] = list(self._hist[path])
             unavailable.discard(path)

@@ -1,0 +1,88 @@
+meta:
+  name: Welcome
+  description: >
+    For a guest room or a front desk: the time, a greeting, and the Wi-Fi as a
+    QR code a phone camera offers to join. Change the network name and
+    password in the QR layer's text. The latest headlines scroll along the
+    bottom.
+
+    The QR code and the clock need nothing connected. Add a News feed source
+    for the ticker.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#1b2735"}
+      - {at: 1.0, color: "#090a0f"}
+
+layers:
+  - id: hello
+    type: text
+    at: {x: 160, y: 36, anchor: top}
+    text: Welcome
+    font: roboto/Roboto-Light.ttf
+    size: 34
+    fill: "#f4f1ea"
+
+  - id: clock
+    type: text
+    at: {x: 160, y: 84, anchor: top}
+    bind: date.hour
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 22
+    fill: "#c9b88a"
+
+  - id: day
+    type: text
+    at: {x: 160, y: 114, anchor: top}
+    bind: date.day
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#8a94a6"
+
+  - id: qr-card
+    type: rect
+    at: {x: 60, y: 150}
+    size: {w: 200, h: 200}
+    radius: 16
+    fill: "#f4f1ea"
+
+  - id: wifi
+    type: qr
+    at: {x: 160, y: 250, anchor: center}
+    size: 184
+    text: "WIFI:T:WPA;S:Guest Wi-Fi;P:change-me-please;;"
+    fill: "#111111"
+    background: "#f4f1ea"
+    border: 1
+
+  - id: wifi-label
+    type: text
+    at: {x: 160, y: 364, anchor: top}
+    text: Scan to join the Wi-Fi
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#f4f1ea"
+
+  - id: wifi-name
+    type: text
+    at: {x: 160, y: 386, anchor: top}
+    text: Guest Wi-Fi
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#8a94a6"
+
+  - id: ticker
+    type: text
+    at: {x: 0, y: 456, anchor: left}
+    bind: /rss1/headlines
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    width: 320
+    scroll: 35
+    fill: "#8a94a6"

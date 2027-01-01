@@ -163,7 +163,7 @@ function percent(obj, path) {
   return row;
 }
 
-function num(obj, path, { step = 1, min, max, placeholder } = {}) {
+function num(obj, path, { step = 1, min, max, placeholder, commit: put = commit } = {}) {
   const i = document.createElement("input");
   i.type = "number"; i.step = step;
   if (min !== undefined) i.min = min;
@@ -172,7 +172,7 @@ function num(obj, path, { step = 1, min, max, placeholder } = {}) {
   const v = get(obj, path);
   i.value = v ?? "";
   i.addEventListener("change", () =>
-    commit(path, i.value === "" ? undefined : Number(i.value)));
+    put(path, i.value === "" ? undefined : Number(i.value)));
   return i;
 }
 
@@ -199,12 +199,16 @@ function select(obj, path, options, { allowEmpty = false } = {}) {
   return s;
 }
 
-function bool(obj, path, labelText, { commit: put = commit } = {}) {
+function bool(obj, path, labelText, { commit: put = commit, defaultOn } = {}) {
+  // Most switches here are on unless switched off; a rule's "hide" is off
+  // unless switched on. Which is told by the path, so callers need not say.
+  if (defaultOn === undefined) defaultOn = !/\.hide$/.test(path);
   const w = document.createElement("label");
   w.className = "checkbox";
   const i = document.createElement("input");
   i.type = "checkbox";
-  i.checked = get(obj, path) !== false;
+  const v = get(obj, path);
+  i.checked = defaultOn ? v !== false : v === true;
   i.addEventListener("change", () => put(path, i.checked));
   w.appendChild(i);
   w.appendChild(document.createTextNode(labelText));
@@ -538,6 +542,74 @@ function alignRow(L) {
   return row;
 }
 
+/** When a layer is drawn: its page, a condition, and colour rules.
+ *
+ *  All three read the same way on purpose - a reading, then "above", "below"
+ *  or "is" - so learning one is learning the others. A condition or rule
+ *  with no reading of its own watches the layer's own, which is the usual
+ *  case: this bar goes red when its own value is high.
+ */
+function conditionFields(obj, path, put = commit) {
+  const rows = [];
+  const cur = get(obj, path) || {};
+  rows.push(field("reading",
+    sensorField(cur.bind ?? "", (v) => put(`${path}.bind`, v || undefined))));
+  rows.push(hint("Not bound: the layer's own reading."));
+  rows.push(field("above / below", num(obj, `${path}.above`, { step: 1, placeholder: "any" }),
+                                   num(obj, `${path}.below`, { step: 1, placeholder: "any" })));
+  rows.push(field("or is exactly", text(obj, `${path}.equals`, "a word, e.g. down")));
+  return rows;
+}
+
+function whenFields(L, out) {
+  out.push(groupTitle("when shown"));
+  out.push(field("page", num(L, "page", { min: 0, step: 1, placeholder: "0" })));
+  out.push(hint("0 is every page. Give layers pages 1, 2, 3 to make a panel that takes "
+    + "turns; set how in the panel's own settings, with nothing selected."));
+
+  if (!L.show_when) {
+    const b = document.createElement("button");
+    b.textContent = "+ show only when...";
+    b.addEventListener("click", () =>
+      commit("show_when", { ...(L.bind ? {} : { bind: "cpu.percent" }), above: 80 }));
+    out.push(b);
+  } else {
+    out.push(hint("Drawn only while this holds."));
+    for (const el of conditionFields(L, "show_when")) out.push(el);
+    const rm = document.createElement("button");
+    rm.className = "danger"; rm.textContent = "always show";
+    rm.addEventListener("click", () => commit("show_when", undefined));
+    out.push(rm);
+  }
+
+  out.push(groupTitle("colour rules"));
+  out.push(hint("A different colour while a reading is high, low or says a word. "
+    + "The first rule that holds wins."));
+  (L.rules || []).forEach((rule, i) => {
+    const box = document.createElement("div");
+    box.className = "rule-box";
+    const head = document.createElement("strong");
+    head.textContent = `rule ${i + 1}`;
+    box.appendChild(head);
+    for (const el of conditionFields(L, `rules.${i}`)) box.appendChild(el);
+    box.appendChild(field("then colour", colour(L, `rules.${i}.fill`, { optional: true })));
+    box.appendChild(field("", bool(L, `rules.${i}.hide`, "or hide it")));
+    const rm = document.createElement("button");
+    rm.className = "danger"; rm.textContent = "remove rule";
+    rm.addEventListener("click", () => {
+      const next = (L.rules || []).filter((_, j) => j !== i);
+      commit("rules", next.length ? next : undefined);
+    });
+    box.appendChild(rm);
+    out.push(box);
+  });
+  const add = document.createElement("button");
+  add.textContent = "+ add rule";
+  add.addEventListener("click", () =>
+    commit("rules", [...(L.rules || []), { above: 80, fill: "#ef4444" }]));
+  out.push(add);
+}
+
 function boundFields(L, out) {
   out.push(groupTitle("data"));
   out.push(field("binding", bindPicker(L, "bind")));
@@ -554,7 +626,10 @@ const FORMS = {
   },
   image(L, out) {
     out.push(groupTitle("picture"));
-    out.push(field("source", sourcePicker(L)));
+    out.push(field("from a reading", bindPicker(L, "bind")));
+    out.push(hint("Album art, a webcam or a radar picture: bind to a source that saves "
+      + "one, such as Now playing or Picture from an address. Otherwise pick a file."));
+    if (!L.bind) out.push(field("source", sourcePicker(L)));
     out.push(field("fit", select(L, "fit", ["cover", "contain", "stretch", "none"])));
     if (L.fit === "cover") {
       out.push(field("keep this part", focusPad(L)));
@@ -595,6 +670,19 @@ const FORMS = {
                     { phase: state.phase, onLive: (v) => typeLive("format", v) })));
     }
     else out.push(field("text", text(L, "text")));
+    out.push(groupTitle("box"));
+    out.push(field("wrap width", num(L, "width", { min: 1, placeholder: "one line" })));
+    out.push(hint("Give a width for a message or a headline: the text wraps to it. "
+      + "Blank is one line, however long."));
+    if (L.width) {
+      out.push(field("max lines / spacing",
+        num(L, "max_lines", { min: 0, step: 1, placeholder: "no limit" }),
+        num(L, "line_height", { min: 0.5, step: 0.1, placeholder: "1.2" })));
+      out.push(field("align", select(L, "align", ["left", "center", "right"])));
+      out.push(field("scroll (px a second)", num(L, "scroll", { min: 0, step: 5, placeholder: "0" })));
+      out.push(hint("A scrolling line moves through its box once a frame, so how smoothly "
+        + "depends on how often the panel updates. Text that fits stands still."));
+    }
     out.push(groupTitle("style"));
     out.push(field("font", fontPicker(L, "font")));
     out.push(field("size", num(L, "size", { min: 1 })));
@@ -651,6 +739,26 @@ const FORMS = {
       out.push(rm);
     }
   },
+  qr(L, out) {
+    out.push(groupTitle("content"));
+    out.push(field("binding", bindPicker(L, "bind")));
+    if (L.bind) {
+      out.push(field("format",
+        formatField(L.format, L.bind, (v) => commit("format", v),
+                    { phase: state.phase, onLive: (v) => typeLive("format", v) })));
+    } else {
+      out.push(field("text", text(L, "text", "https://... or WIFI:T:WPA;S:name;P:password;;")));
+      out.push(hint("For guest Wi-Fi: WIFI:T:WPA;S:network name;P:password;; - a phone "
+        + "camera offers to join."));
+    }
+    out.push(groupTitle("style"));
+    out.push(field("size", num(L, "size", { min: 16 })));
+    out.push(field("dark / light", colour(L, "fill"), colour(L, "background", { optional: true })));
+    out.push(hint("Dark on light scans best. A scanner needs the quiet border round the code."));
+    out.push(field("border (modules) / corner",
+      num(L, "border", { min: 0, max: 10, step: 1, placeholder: "2" }),
+      num(L, "radius", { min: 0 })));
+  },
   linegraph(L, out) {
     boundFields(L, out);
     out.push(groupTitle("plot"));
@@ -677,6 +785,10 @@ function panelForm(P, out) {
     + "appear in gradients and glows. It does nothing for photographs, so a "
     + "picture frame is better with it off."));
 
+  pagesForm(P, out);
+  brightnessForm(P, out);
+  timersForm(P, out);
+
   out.push(groupTitle("about this panel"));
   out.push(field("name", text(P, "meta.name", "Untitled", { commit: commitPanel })));
   out.push(field("author", text(P, "meta.author", "", { commit: commitPanel })));
@@ -686,6 +798,133 @@ function panelForm(P, out) {
   for (const l of P.layers || []) counts[l.type] = (counts[l.type] || 0) + 1;
   const summary = Object.entries(counts).map(([k, n]) => `${n} ${k}`).join(", ");
   out.push(hint(`${(P.layers || []).length} layers: ${summary || "none yet"}.`));
+}
+
+function pagesForm(P, out) {
+  out.push(groupTitle("pages"));
+  const count = Math.max(1, ...(P.layers || []).map((l) => l.page || 0));
+  out.push(hint(count > 1
+    ? `${count} pages. Layers on page 0 are on every page.`
+    : "One page. Give layers a page number to make more, and they take turns."));
+  out.push(field("seconds each", num(P, "pages.seconds",
+    { min: 0, step: 1, placeholder: "0", commit: commitPanel })));
+  out.push(field("or chosen by",
+    sensorField(P.pages?.bind ?? "", (v) => commitPanel("pages.bind", v || undefined))));
+  out.push(hint("A reading whose number is the page, such as a Telegram /page 2."));
+  if (count > 1) {
+    const pick = document.createElement("select");
+    for (let i = 0; i <= count; i++) {
+      const o = document.createElement("option");
+      o.value = String(i);
+      o.textContent = i ? `page ${i}` : "in turn";
+      pick.appendChild(o);
+    }
+    pick.value = String(state.page || 0);
+    pick.addEventListener("change", () => { state.page = Number(pick.value); onChange(); });
+    out.push(field("show in the editor", pick));
+  }
+}
+
+function timeBox(obj, path, put) {
+  const i = document.createElement("input");
+  i.type = "time";
+  i.value = get(obj, path) ?? "";
+  i.addEventListener("change", () => put(path, i.value || undefined));
+  return i;
+}
+
+function brightnessForm(P, out) {
+  out.push(groupTitle("brightness"));
+  if (!P.brightness) {
+    out.push(hint("The screen stays at one brightness. A schedule dims it at night, "
+      + "and when nobody has touched this computer for a while."));
+    const b = document.createElement("button");
+    b.textContent = "+ add a brightness schedule";
+    b.addEventListener("click", () => commitPanel("brightness",
+      { day: 50, night: 10, night_from: "22:00", night_to: "07:00" }));
+    out.push(b);
+    return;
+  }
+  out.push(field("day / night %",
+    num(P, "brightness.day", { min: 0, max: 100, commit: commitPanel }),
+    num(P, "brightness.night", { min: 0, max: 100, commit: commitPanel })));
+  out.push(field("night from / to",
+    timeBox(P, "brightness.night_from", commitPanel),
+    timeBox(P, "brightness.night_to", commitPanel)));
+  out.push(field("idle min / %",
+    num(P, "brightness.idle_minutes", { min: 0, placeholder: "never", commit: commitPanel }),
+    num(P, "brightness.idle", { min: 0, max: 100, placeholder: "5", commit: commitPanel })));
+  out.push(hint("Applied by the built app. Idle is read from Windows: no keyboard or mouse."));
+  const rm = document.createElement("button");
+  rm.className = "danger"; rm.textContent = "remove schedule";
+  rm.addEventListener("click", () => commitPanel("brightness", undefined));
+  out.push(rm);
+}
+
+const TIMER_STARTS = {
+  zone: () => ({ kind: "zone", zone: "Europe/London" }),
+  countdown: () => {
+    const d = new Date(Date.now() + 7 * 86400000);
+    const pad = (n) => String(n).padStart(2, "0");
+    return { kind: "countdown",
+             until: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T09:00` };
+  },
+  cycle: () => ({ kind: "cycle", work: 25, rest: 5, start: "09:00" }),
+};
+const TIMER_NAMES = { zone: "clock", countdown: "countdown", cycle: "focus" };
+
+function timersForm(P, out) {
+  out.push(groupTitle("timers"));
+  out.push(hint("Readings this panel makes from the clock: the time somewhere else, a "
+    + "countdown, or focus and break turns. Bind a layer to timer.<id>.<reading>."));
+  const list = P.timers || [];
+  list.forEach((t, i) => {
+    const box = document.createElement("div");
+    box.className = "rule-box";
+    const head = document.createElement("strong");
+    head.textContent = `timer.${t.id}`;
+    box.appendChild(head);
+    box.appendChild(field("name", text(P, `timers.${i}.id`, "london", { commit: commitPanel })));
+    if (t.kind === "zone") {
+      box.appendChild(field("time zone",
+        text(P, `timers.${i}.zone`, "Europe/London", { commit: commitPanel })));
+      box.appendChild(hint("Continent/City, as in America/New_York or Asia/Manila."));
+    } else if (t.kind === "countdown") {
+      const i2 = document.createElement("input");
+      i2.type = "datetime-local";
+      i2.value = (t.until || "").replace(" ", "T").slice(0, 16);
+      i2.addEventListener("change", () => commitPanel(`timers.${i}.until`, i2.value));
+      box.appendChild(field("until", i2));
+    } else {
+      box.appendChild(field("focus / break",
+        num(P, `timers.${i}.work`, { min: 1, commit: commitPanel }),
+        num(P, `timers.${i}.rest`, { min: 0, commit: commitPanel })));
+      box.appendChild(field("first focus at", timeBox(P, `timers.${i}.start`, commitPanel)));
+    }
+    const rm = document.createElement("button");
+    rm.className = "danger"; rm.textContent = "remove timer";
+    rm.addEventListener("click", () => {
+      const next = list.filter((_, j) => j !== i);
+      commitPanel("timers", next.length ? next : undefined);
+    });
+    box.appendChild(rm);
+    out.push(box);
+  });
+  const row = document.createElement("div");
+  row.className = "look-row";
+  for (const [kind, label] of Object.entries(TIMER_NAMES)) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "look-chip";
+    b.textContent = `+ ${label}`;
+    b.addEventListener("click", () => {
+      const taken = new Set(list.map((t) => t.id));
+      let n = 1;
+      while (taken.has(`${label}${n}`)) n++;
+      commitPanel("timers", [...list, { id: `${label}${n}`, ...TIMER_STARTS[kind]() }]);
+    });
+    row.appendChild(b);
+  }
+  out.push(row);
 }
 
 /** Turn the flat list a form produces into collapsible sections.
@@ -751,6 +990,7 @@ export function render() {
   const out = [];
   common(L, out);
   FORMS[L.type]?.(L, out);
+  whenFields(L, out);
   paint(sectionise(out));
 }
 
