@@ -1,0 +1,116 @@
+meta:
+  name: Now playing
+  description: >
+    Whatever this PC is playing: Spotify, a browser tab, any player that shows
+    in the Windows volume flyout. The cover fills the top, with the title,
+    artist and how far through underneath. No account and no key.
+
+    Needs the Now playing source, which is Windows only. When nothing is
+    playing the panel says so instead of showing a stale song.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b0b10"
+
+layers:
+  - id: art-shadow
+    type: rect
+    at: {x: 24, y: 28}
+    size: {w: 272, h: 272}
+    radius: 14
+    fill: "#000000"
+    shadow: {blur: 18, color: "#00000099", dy: 6}
+
+  - id: art
+    type: image
+    at: {x: 24, y: 28}
+    size: {w: 272, h: 272}
+    bind: /media1/art
+    fit: cover
+    radius: 14
+
+  - id: title
+    type: text
+    at: {x: 24, y: 318}
+    bind: /media1/title
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 21
+    width: 272
+    max_lines: 2
+    line_height: 1.15
+    fill: "#ffffff"
+
+  - id: artist
+    type: text
+    at: {x: 24, y: 372}
+    bind: /media1/artist
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 15
+    width: 272
+    max_lines: 1
+    fill: "#a1a1b5"
+
+  - id: progress
+    type: bar
+    at: {x: 24, y: 412}
+    size: {w: 272, h: 4}
+    radius: 2
+    bind: /media1/progress
+    track: "#ffffff1f"
+    fill: "#1ed760"
+    # Grey while paused, so a glance says whether it is still going.
+    rules:
+      - {bind: /media1/status, equals: paused, fill: "#6b6b80"}
+
+  - id: position
+    type: text
+    at: {x: 24, y: 426}
+    bind: /media1/position
+    format: '{value}'
+    size: 11
+    fill: "#a1a1b5"
+
+  - id: duration
+    type: text
+    at: {x: 296, y: 426, anchor: top-right}
+    bind: /media1/duration
+    format: '{value}'
+    size: 11
+    fill: "#a1a1b5"
+
+  - id: source-app
+    type: text
+    at: {x: 160, y: 456, anchor: top}
+    bind: /media1/app
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#5c5c70"
+
+  # Laid over everything, only while nothing plays.
+  - id: quiet-cover
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 480}
+    fill: "#0b0b10"
+    show_when: {bind: /media1/status, equals: nothing playing}
+
+  - id: quiet
+    type: text
+    at: {x: 160, y: 220, anchor: center}
+    text: nothing playing
+    font: roboto/Roboto-Light.ttf
+    size: 22
+    fill: "#5c5c70"
+    show_when: {bind: /media1/status, equals: nothing playing}
+
+  - id: quiet-clock
+    type: text
+    at: {x: 160, y: 260, anchor: center}
+    bind: date.hour
+    size: 16
+    fill: "#3c3c4c"
+    show_when: {bind: /media1/status, equals: nothing playing}

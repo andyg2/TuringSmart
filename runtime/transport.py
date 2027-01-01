@@ -89,6 +89,13 @@ class DirectTransport:
         self.display = Display(width, height, brightness=brightness)
         self.streamer = FrameStreamer(self.display, dither=dither)
 
+    @property
+    def brightness(self) -> int:
+        return self.display.brightness
+
+    def set_brightness(self, percent: int) -> None:
+        self.display.set_brightness(percent)
+
     def update(self, img: Image.Image) -> tuple[int, int]:
         return self.streamer.update(img)
 
@@ -114,6 +121,10 @@ class ApiTransport:
         self.panel_name = panel_name
         self.brightness = brightness
         self.dither = dither
+
+    def set_brightness(self, percent: int) -> None:
+        # Carried on the next frame: the editor sets it as it blits.
+        self.brightness = max(0, min(100, int(percent)))
 
     def update(self, img: Image.Image) -> tuple[int, int]:
         buf = io.BytesIO()

@@ -86,6 +86,14 @@ def _wobble(path: str, base: float, amp: float, t: float) -> float:
     return max(0.0, base + v * amp)
 
 
+FIXED_CLOCK = datetime(2026, 12, 30, 13, 45, 0)
+
+
+def clock(phase: float = 0.0, live_clock: bool = True) -> datetime:
+    """The preview's time: the real one, or a fixed moment moved on by the phase."""
+    return datetime.now() if live_clock else FIXED_CLOCK + timedelta(seconds=phase)
+
+
 def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
     """Build a full stub snapshot. `phase` advances the animation."""
     snap = Snapshot(at=phase)
@@ -107,8 +115,7 @@ def snapshot(phase: float = 0.0, *, live_clock: bool = True) -> Snapshot:
     # which understates a panel that redraws its digits every second; the real
     # clock makes the same panel measure differently every time it is asked.
     # Advancing with the phase is both reproducible and true to the cost.
-    now = (datetime.now() if live_clock
-           else datetime(2026, 12, 30, 13, 45, 0) + timedelta(seconds=phase))
+    now = clock(phase, live_clock)
     snap.readings["date.day"] = Reading(text=now.strftime("%a %d %b"), unit="")
     snap.readings["date.hour"] = Reading(text=now.strftime("%H:%M:%S"), unit="")
     up = int(BASE["uptime.seconds"][0])
@@ -122,7 +129,8 @@ def animated() -> Snapshot:
     return snapshot(phase=time.time() % 1000.0)
 
 
-def fill_missing(snap: Snapshot, layers, phase: float, live: dict | None = None) -> Snapshot:
+def fill_missing(snap: Snapshot, layers, phase: float, live: dict | None = None,
+                 extra: tuple[str, ...] = ()) -> Snapshot:
     """Give every bound reading the stub lacks something to show in a preview.
 
     A reading from a source, /fx1/USD, has no stub value, so a panel built on
@@ -143,6 +151,15 @@ def fill_missing(snap: Snapshot, layers, phase: float, live: dict | None = None)
     ranges: dict[str, tuple[float, float]] = {}
     wanted: list[str] = []
     for layer in layers or ():
+        # Readings a rule, a condition or the page chooser watches count too:
+        # a status tile has no binding of its own, only a rule on /check1/nas/up,
+        # and left unfilled every tile previewed red.
+        watched = [c.bind for c in [getattr(layer, "show_when", None),
+                                    *(getattr(layer, "rules", None) or [])]
+                   if c is not None and c.bind]
+        for p in watched + list(extra):
+            if p not in snap.readings and p not in wanted:
+                wanted.append(p)
         path = getattr(layer, "bind", None)
         if not path or path in snap.readings:
             continue
@@ -152,9 +169,21 @@ def fill_missing(snap: Snapshot, layers, phase: float, live: dict | None = None)
         if lo is not None and hi is not None and hi > lo and path not in ranges:
             ranges[path] = (float(lo), float(hi))
 
+    from .samples import sample_for
+
     for path in wanted:
         here = live.get(path)
-        if here and here.get("text"):
+        if here is None:
+            # Nothing supplies it: a believable stand-in, a word for a word,
+            # rather than a number invented for a message or a song title.
+            sample = sample_for(path)
+            if sample is not None and (sample.text is not None or not sample.moves):
+                snap.readings[path] = Reading(value=sample.value, unit=sample.unit,
+                                              text=sample.text)
+                continue
+            if sample is not None:
+                here = {"value": sample.value, "unit": sample.unit, "text": None}
+        if here and here.get("text") is not None:
             snap.readings[path] = Reading(value=float(here.get("value") or 0.0),
                                           text=here["text"],
                                           unit=here.get("unit") or "")

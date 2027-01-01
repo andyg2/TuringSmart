@@ -11,6 +11,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from serial import SerialException
@@ -18,6 +19,8 @@ from serial import SerialException
 from app.backend.device.rev_a import DeviceNotFound
 from app.backend.model.panel import Panel
 from app.backend.render.compositor import Compositor
+from app.backend.sensors import timers
+from app.backend.sensors.idle import idle_seconds
 from app.backend.sensors.live import LiveSensors
 
 from .transport import (DEFAULT_EDITOR, PROBE_EVERY, DirectTransport,
@@ -226,6 +229,27 @@ class PanelRunner:
             return False      # it answers, but we already know it cannot draw
         return editor_is_up(self.editor)
 
+    def _apply_brightness(self, transport) -> None:
+        """Follow the panel's brightness schedule, if it has one.
+
+        Sent only when the level changes: the editor route carries it on every
+        frame anyway, and the direct route should not spend a command a second
+        saying the same thing.
+        """
+        schedule = getattr(self.panel, "brightness", None)
+        if schedule is None:
+            return
+        now = datetime.now()
+        level = schedule.level(now.hour * 60 + now.minute,
+                               idle_seconds() if schedule.idle_minutes else None)
+        if level == getattr(transport, "brightness", None):
+            return
+        try:
+            transport.set_brightness(level)
+        except Exception:
+            pass        # a dimming that fails must not stop the frames
+        self.brightness = level
+
     def _finished(self) -> bool:
         return bool(self.max_frames and self.stats.frames >= self.max_frames)
 
@@ -240,8 +264,10 @@ class PanelRunner:
                     self._set_state("waiting", "Handing the panel to the editor.")
                     return
             cycle = time.perf_counter()
+            self._apply_brightness(streamer)
             t0 = time.perf_counter()
-            img = comp.frame(sensors.snapshot())
+            snap = timers.apply(sensors.snapshot(), self.panel.timers)
+            img = comp.frame(snap)
             t1 = time.perf_counter()
             rects, sent = streamer.update(img)   # raises if the device vanished
             t2 = time.perf_counter()

@@ -1,0 +1,101 @@
+meta:
+  name: Focus timer
+  description: >
+    Twenty-five minutes of focus, then five of break, round and round from nine
+    in the morning. The ring fills as the time goes and turns green for the
+    break. Below it, a countdown to a date of your choosing.
+
+    Everything here is a timer the panel makes from the clock, so it needs no
+    source and every copy of the panel agrees where in the cycle it is. It
+    also dims itself at night and after ten minutes away from the keyboard.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#10111a"
+
+brightness:
+  day: 60
+  night: 8
+  night_from: "22:00"
+  night_to: "07:00"
+  idle_minutes: 10
+  idle: 4
+
+timers:
+  - {id: focus, kind: cycle, work: 25, rest: 5, start: "09:00"}
+  - {id: holiday, kind: countdown, until: "2027-12-24 18:00"}
+
+layers:
+  - id: phase
+    type: text
+    at: {x: 160, y: 40, anchor: top}
+    bind: timer.focus.phase
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 18
+    fill: "#f78c6c"
+    rules:
+      - {equals: break, fill: "#7fd88f"}
+
+  - id: ring
+    type: radial
+    at: {x: 160, y: 200}
+    radius: 110
+    thickness: 14
+    start: -90
+    sweep: 360
+    cap: round
+    bind: timer.focus.fraction
+    track: "#1e2030"
+    fill: "#f78c6c"
+    rules:
+      - {bind: timer.focus.phase, equals: break, fill: "#7fd88f"}
+
+  - id: remaining
+    type: text
+    at: {x: 160, y: 192, anchor: center}
+    bind: timer.focus.remaining
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 56
+    fill: "#ffffff"
+
+  - id: round
+    type: text
+    at: {x: 160, y: 240, anchor: center}
+    bind: timer.focus.round
+    format: 'round {value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#7a7f9a"
+
+  - id: away
+    type: rect
+    at: {x: 24, y: 350}
+    size: {w: 272, h: 100}
+    radius: 12
+    fill: "#181a28"
+
+  - id: away-label
+    type: text
+    at: {x: 160, y: 366, anchor: top}
+    text: HOLIDAY IN
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#7a7f9a"
+
+  - id: away-days
+    type: text
+    at: {x: 160, y: 388, anchor: top}
+    bind: timer.holiday.days
+    format: '{value} days'
+    font: roboto/Roboto-Light.ttf
+    size: 30
+    fill: "#c3e88d"
+
+  - id: away-clock
+    type: text
+    at: {x: 160, y: 426, anchor: top}
+    bind: timer.holiday.remaining
+    size: 12
+    fill: "#7a7f9a"

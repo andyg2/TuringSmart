@@ -122,7 +122,7 @@ def test_ordinary_formats_are_fine(spec):
 
 def test_a_huge_width_draws_the_plain_value_at_once():
     t0 = time.perf_counter()
-    assert Reading(value=4.0).formatted("{value:>500000000}") == "4.0"
+    assert Reading(value=4.0).formatted("{value:>500000000}") == "4"
     assert time.perf_counter() - t0 < 0.1
 
 

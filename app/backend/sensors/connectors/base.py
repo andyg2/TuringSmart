@@ -31,7 +31,10 @@ class Sensor:
     # Some readings are a word, not a number: a weather description, a battery
     # state, a fan mode. `value` still carries whatever number stands behind it
     # so a gauge bound to one is not an error, but `text` is what a panel shows.
-    text: str = ""
+    # None is a number; "" is a word that is currently empty, such as the
+    # meeting in progress when there is none. The two must stay apart: an
+    # empty word treated as a number put a "0" on the panel.
+    text: str | None = None
 
 
 @dataclass

@@ -19,6 +19,8 @@ const TEMPLATES = {
   linegraph: () => ({ type: "linegraph", bind: "cpu.percent", at: { x: 20, y: 20 },
                       size: { w: 260, h: 60 }, history: 60, autoscale: true,
                       stroke: { width: 2, fill: "#50c8ff", cap: "round", join: "round" } }),
+  qr: () => ({ type: "qr", at: { x: 100, y: 100 }, size: 120,
+               text: "https://example.com", fill: "#000000", background: "#ffffff" }),
   // Sized to the canvas, because an image layer is nearly always a background.
   // The source is filled in by the picker; an empty one draws a placeholder
   // rather than a working-looking layer pointing at a file nobody has.

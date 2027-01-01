@@ -153,6 +153,11 @@ def _connector_imports() -> list[str]:
         # static scan does not follow.
         if module == "paho.mqtt":
             args += ["--hidden-import", "paho.mqtt.client"]
+        # winrt's projections load their native parts through winrt.runtime,
+        # which nothing imports by name.
+        if module.startswith("winrt."):
+            args += ["--hidden-import", "winrt.runtime",
+                     "--hidden-import", "winrt.windows.foundation.collections"]
     return args
 
 
@@ -343,6 +348,14 @@ def build_with_pyinstaller(panel: Panel, name: str, *, source_dir: Path, console
             "--hidden-import", "numpy",
             "--hidden-import", "pystray._win32",
             *_connector_imports(),
+            # Timers and calendars need the time zone database, which Python
+            # on Windows does not have: it comes as data files in the tzdata
+            # package, read through importlib.resources, so a scan of the
+            # imports misses it. The QR encoder is imported inside a function,
+            # which a scan does find, but it is named so a build never
+            # depends on that.
+            "--collect-data", "tzdata", "--hidden-import", "tzdata",
+            "--hidden-import", "segno",
             "--add-data", f"{panel_dir}{sep}panel",
             "--add-data", f"{staging / 'assets'}{sep}assets",
             # The connector settings travel with the build, so a panel reading

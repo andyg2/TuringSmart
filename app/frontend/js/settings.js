@@ -122,17 +122,22 @@ function fieldsFor(kind) {
   } else if (info.needs) {
     out.push({
       key: "url",
-      label: info.needs === "coords" ? "Latitude, longitude"
-           : info.needs === "namespace" ? "Namespace"
-           : "Address",
+      // A kind can name its own box: "Feed address" or "Allowed chat ids"
+      // says what to type where a bare "Address" would leave it a guess.
+      label: info.url_label
+           || (info.needs === "coords" ? "Latitude, longitude"
+             : info.needs === "namespace" ? "Namespace"
+             : "Address"),
       type: "text",
       placeholder: info.needs === "coords" ? "51.5, -0.13" : (info.default_url || ""),
+      hint: info.url_hint || "",
     });
   }
   if (info.token) {
     out.push({ key: "token", label: "Access token", type: "password",
-               hint: "Home Assistant: your profile, Security, Create token. "
-                   + "Kept on this machine and sent to that address only." });
+               hint: (info.token_hint
+                      || "Home Assistant: your profile, Security, Create token.")
+                   + " Kept on this machine and sent to that address only." });
   }
   if (info.query) {
     out.push({ key: "query", label: "Query", type: "text",

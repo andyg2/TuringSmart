@@ -74,7 +74,11 @@ async function doRender() {
   if (inFlight) { queued = true; return; }
   inFlight = true;
   try {
-    const r = await api.frame(state.panel, state.phase);
+    // A layer on one page is edited on that page: selecting it shows it,
+    // rather than leaving it to come round in turn.
+    const sel = state.panel.layers.find((l) => l.id === state.selected);
+    const page = (sel && sel.page) || state.page || 0;
+    const r = await api.frame(state.panel, state.phase, true, page);
     preview.src = r.png;
     state.bounds = r.bounds;
     state.canvas = r.canvas;
@@ -98,6 +102,9 @@ function drawOverlay() {
   const dead = invalidBindings(state.panel);
   for (const b of state.bounds) {
     if (!b.visible) continue;
+    // On another page, or hidden by its condition: nothing there to click,
+    // unless it is the one being edited.
+    if (b.shown === false && b.id !== state.selected) continue;
     const el = document.createElement("div");
     const picked = isSelected(b.id);
     el.className = "box" + (picked ? " sel" : "")
@@ -173,6 +180,11 @@ overlay.addEventListener("pointerdown", (e) => {
   if (addToSelection) select(id, { add: true });
   else if (!isSelected(id)) select(id);
   drawOverlay();
+  // A red layer reads 0 on the glass. Clicking it is nearly always the start
+  // of fixing that, so take the properties straight to its reading.
+  if (boxEl.classList.contains("dead") && !addToSelection) {
+    document.dispatchEvent(new CustomEvent("turingsmart:reveal-binding", { detail: { id } }));
+  }
   if (!isSelected(id)) return;        // shift-clicked it off: nothing to drag
 
   const b = state.bounds.find((x) => x.id === id);
@@ -266,6 +278,11 @@ function applyResize(L, start, corner, dx, dy, b) {
     // Radials are anchored at their centre: grow by whichever axis moved most.
     const delta = (west ? -dx : dx) + (north ? -dy : dy);
     L.radius = Math.max(4, round(start.layer.radius + delta / 2));
+    return;
+  }
+  if (b.resize === "square") {
+    const delta = Math.max(west ? -dx : dx, north ? -dy : dy);
+    L.size = Math.max(16, round(start.layer.size + delta));
     return;
   }
   if (b.resize === "font") {

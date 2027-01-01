@@ -48,21 +48,21 @@ layers:
     type: text
     at: {x: 160, y: 104, anchor: top}
     bind: /weather1/temperature_2m
-    format: '{value:.0f}{unit}'
+    format: '{value:.0f}°'
     size: 54
     fill: "#ffd166"
 
   - id: feels
     type: text
-    at: {x: 160, y: 158, anchor: top}
+    at: {x: 160, y: 166, anchor: top}
     bind: /weather1/apparent_temperature
-    format: 'feels like {value:.0f}{unit}'
+    format: 'feels like {value:.0f}°'
     size: 10
     fill: "#7f94ad"
 
   - id: sky-desc
     type: text
-    at: {x: 160, y: 174, anchor: top}
+    at: {x: 160, y: 182, anchor: top}
     bind: /weather1/conditions
     format: '{value}'
     size: 12

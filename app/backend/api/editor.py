@@ -39,6 +39,8 @@ class FrameRequest(BaseModel):
     phase: float = 0.0
     live_clock: bool = True
     want_bounds: bool = True
+    # A page to hold while editing it; 0 lets the panel take turns as it will.
+    page: int = Field(default=0, ge=0, le=20)
 
 
 @router.post("/frame")
@@ -57,9 +59,9 @@ def frame(req: FrameRequest) -> dict:
 
         snap = _preview(req.panel, req.phase, live_clock=req.live_clock)
         t0 = time.perf_counter()
-        img = comp.frame(snap)
+        img = comp.frame(snap, page=req.page or None)
         ms = (time.perf_counter() - t0) * 1000
-        bounds = comp.bounds(snap) if req.want_bounds else []
+        bounds = comp.bounds(snap, page=req.page or None) if req.want_bounds else []
     except FileNotFoundError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     buf = io.BytesIO()

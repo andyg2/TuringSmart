@@ -1,0 +1,334 @@
+meta:
+  name: Status wall
+  description: >
+    Is everything up? One tile per address, green while it answers and red the
+    moment it does not, with how long it took. The header turns into a red
+    banner only while something is down. Along the bottom, the UPS and whether
+    the last build passed.
+
+    Needs a Status checks source listing the six by name, for example
+    web=https://example.com, router=192.168.1.1:80, nas=192.168.1.10:445,
+    printer=192.168.1.20:631, dns=1.1.1.1:53, backup=192.168.1.30:22. Add a
+    UPS source and a GitHub source for the bottom row.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c0f14"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 14, y: 14}
+    text: STATUS
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#8b98a9"
+
+  - id: down-banner
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 38}
+    fill: "#a3122a"
+    show_when: {bind: /check1/down_count, above: 0}
+
+  - id: summary
+    type: text
+    at: {x: 306, y: 16, anchor: top-right}
+    bind: /check1/summary
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#8b98a9"
+    rules:
+      - {bind: /check1/down_count, above: 0, fill: "#ffffff"}
+
+  - id: web-tile
+    type: rect
+    at: {x: 12, y: 44}
+    size: {w: 144, h: 96}
+    radius: 10
+    fill: "#123d2a"
+    rules:
+      - {bind: /check1/web/up, below: 1, fill: "#5a1620"}
+
+  - id: web-label
+    type: text
+    at: {x: 24, y: 56}
+    text: WEBSITE
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#d6e2ef"
+
+  - id: web-state
+    type: text
+    at: {x: 24, y: 78}
+    bind: /check1/web/up
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 28
+    fill: "#4ade80"
+    rules:
+      - {below: 1, fill: "#ff6b7d"}
+
+  - id: web-ms
+    type: text
+    at: {x: 24, y: 116}
+    bind: /check1/web/ms
+    format: '{value:.0f} ms'
+    size: 11
+    fill: "#8b98a9"
+    show_when: {bind: /check1/web/up, above: 0}
+
+  - id: router-tile
+    type: rect
+    at: {x: 164, y: 44}
+    size: {w: 144, h: 96}
+    radius: 10
+    fill: "#123d2a"
+    rules:
+      - {bind: /check1/router/up, below: 1, fill: "#5a1620"}
+
+  - id: router-label
+    type: text
+    at: {x: 176, y: 56}
+    text: ROUTER
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#d6e2ef"
+
+  - id: router-state
+    type: text
+    at: {x: 176, y: 78}
+    bind: /check1/router/up
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 28
+    fill: "#4ade80"
+    rules:
+      - {below: 1, fill: "#ff6b7d"}
+
+  - id: router-ms
+    type: text
+    at: {x: 176, y: 116}
+    bind: /check1/router/ms
+    format: '{value:.0f} ms'
+    size: 11
+    fill: "#8b98a9"
+    show_when: {bind: /check1/router/up, above: 0}
+
+  - id: nas-tile
+    type: rect
+    at: {x: 12, y: 148}
+    size: {w: 144, h: 96}
+    radius: 10
+    fill: "#123d2a"
+    rules:
+      - {bind: /check1/nas/up, below: 1, fill: "#5a1620"}
+
+  - id: nas-label
+    type: text
+    at: {x: 24, y: 160}
+    text: NAS
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#d6e2ef"
+
+  - id: nas-state
+    type: text
+    at: {x: 24, y: 182}
+    bind: /check1/nas/up
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 28
+    fill: "#4ade80"
+    rules:
+      - {below: 1, fill: "#ff6b7d"}
+
+  - id: nas-ms
+    type: text
+    at: {x: 24, y: 220}
+    bind: /check1/nas/ms
+    format: '{value:.0f} ms'
+    size: 11
+    fill: "#8b98a9"
+    show_when: {bind: /check1/nas/up, above: 0}
+
+  - id: printer-tile
+    type: rect
+    at: {x: 164, y: 148}
+    size: {w: 144, h: 96}
+    radius: 10
+    fill: "#123d2a"
+    rules:
+      - {bind: /check1/printer/up, below: 1, fill: "#5a1620"}
+
+  - id: printer-label
+    type: text
+    at: {x: 176, y: 160}
+    text: PRINTER
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#d6e2ef"
+
+  - id: printer-state
+    type: text
+    at: {x: 176, y: 182}
+    bind: /check1/printer/up
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 28
+    fill: "#4ade80"
+    rules:
+      - {below: 1, fill: "#ff6b7d"}
+
+  - id: printer-ms
+    type: text
+    at: {x: 176, y: 220}
+    bind: /check1/printer/ms
+    format: '{value:.0f} ms'
+    size: 11
+    fill: "#8b98a9"
+    show_when: {bind: /check1/printer/up, above: 0}
+
+  - id: dns-tile
+    type: rect
+    at: {x: 12, y: 252}
+    size: {w: 144, h: 96}
+    radius: 10
+    fill: "#123d2a"
+    rules:
+      - {bind: /check1/dns/up, below: 1, fill: "#5a1620"}
+
+  - id: dns-label
+    type: text
+    at: {x: 24, y: 264}
+    text: DNS
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#d6e2ef"
+
+  - id: dns-state
+    type: text
+    at: {x: 24, y: 286}
+    bind: /check1/dns/up
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 28
+    fill: "#4ade80"
+    rules:
+      - {below: 1, fill: "#ff6b7d"}
+
+  - id: dns-ms
+    type: text
+    at: {x: 24, y: 324}
+    bind: /check1/dns/ms
+    format: '{value:.0f} ms'
+    size: 11
+    fill: "#8b98a9"
+    show_when: {bind: /check1/dns/up, above: 0}
+
+  - id: backup-tile
+    type: rect
+    at: {x: 164, y: 252}
+    size: {w: 144, h: 96}
+    radius: 10
+    fill: "#123d2a"
+    rules:
+      - {bind: /check1/backup/up, below: 1, fill: "#5a1620"}
+
+  - id: backup-label
+    type: text
+    at: {x: 176, y: 264}
+    text: BACKUP
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#d6e2ef"
+
+  - id: backup-state
+    type: text
+    at: {x: 176, y: 286}
+    bind: /check1/backup/up
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 28
+    fill: "#4ade80"
+    rules:
+      - {below: 1, fill: "#ff6b7d"}
+
+  - id: backup-ms
+    type: text
+    at: {x: 176, y: 324}
+    bind: /check1/backup/ms
+    format: '{value:.0f} ms'
+    size: 11
+    fill: "#8b98a9"
+    show_when: {bind: /check1/backup/up, above: 0}
+
+  - id: ups-label
+    type: text
+    at: {x: 14, y: 372}
+    text: UPS
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#8b98a9"
+
+  - id: ups-status
+    type: text
+    at: {x: 306, y: 372, anchor: top-right}
+    bind: /ups1/status
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#d6e2ef"
+    rules:
+      - {below: 1, fill: "#fbbf24"}
+
+  - id: ups-bar
+    type: bar
+    at: {x: 14, y: 392}
+    size: {w: 292, h: 10}
+    radius: 5
+    bind: /ups1/battery_charge
+    track: "#1c2330"
+    fill: "#4ade80"
+    rules:
+      - {below: 30, fill: "#ff6b7d"}
+      - {below: 60, fill: "#fbbf24"}
+
+  - id: ups-runtime
+    type: text
+    at: {x: 14, y: 408}
+    bind: /ups1/runtime_minutes
+    format: '{value:.0f} min on battery'
+    size: 11
+    fill: "#8b98a9"
+
+  - id: ci-card
+    type: rect
+    at: {x: 12, y: 432}
+    size: {w: 296, h: 36}
+    radius: 8
+    fill: "#161c26"
+
+  - id: ci-name
+    type: text
+    at: {x: 24, y: 450, anchor: left}
+    bind: /github1/repo
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#d6e2ef"
+
+  - id: ci
+    type: text
+    at: {x: 296, y: 450, anchor: right}
+    bind: /github1/ci
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#8b98a9"
+    rules:
+      - {equals: passing, fill: "#4ade80"}
+      - {equals: failing, fill: "#ff6b7d"}
+      - {equals: running, fill: "#fbbf24"}
