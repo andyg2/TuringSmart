@@ -994,4 +994,39 @@ export function render() {
   paint(sectionise(out));
 }
 
+/** Where a layer's reading is edited, by layer type. */
+const BINDING_SECTION = {
+  text: "content", qr: "content", image: "picture",
+  bar: "data", radial: "data", linegraph: "data",
+};
+
+/** Open the section holding the selected layer's reading and bring it into view.
+ *
+ *  Asked for when a red layer is clicked on the canvas: the red says the
+ *  reading will be 0 on the glass, and hunting down a section that may be
+ *  closed, below the fold, is the slow part of fixing it. A closed section is
+ *  opened the way a click would, so it is remembered as open.
+ */
+export function revealBinding() {
+  const L = selectedLayer();
+  const name = L && BINDING_SECTION[L.type];
+  if (!name) return;
+  const sect = [...host.querySelectorAll(".sect")].find((s) => s.dataset.name === name);
+  if (!sect) return;
+  if (sect.classList.contains("shut")) sect.querySelector(".sect-head").click();
+  sect.scrollIntoView({ block: "start", behavior: "smooth" });
+  const button = sect.querySelector(".picker-button");
+  if (button) {
+    button.classList.remove("flash");
+    void button.offsetWidth;          // restart the animation on a second click
+    button.classList.add("flash");
+    button.focus({ preventScroll: true });
+  }
+}
+
+document.addEventListener("turingsmart:reveal-binding", () => {
+  // After the selection has redrawn this panel for the layer just clicked.
+  requestAnimationFrame(revealBinding);
+});
+
 makeReorderable(host);

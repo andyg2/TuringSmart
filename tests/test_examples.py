@@ -112,3 +112,51 @@ def test_the_examples_cover_every_sensor(known_sensors: set[str]):
         used |= {l.bind for l in load(path).layers if getattr(l, "bind", None)}
     missing = known_sensors - used
     assert not missing, f"no example shows: {sorted(missing)}"
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.stem)
+def test_every_source_reading_previews_with_a_plausible_sample(path: Path):
+    """With nothing connected an example must still read as a real panel.
+
+    It previewed with an invented number everywhere, so the Inbox message box
+    showed 49.8892552. Every source reading an example watches, whether a
+    layer binds it or only a rule, a condition or the page chooser does, needs
+    a sample, and a word needs a word.
+    """
+    from app.backend.sensors.samples import sample_for
+
+    panel = load(path)
+    missing = sorted(p for p in panel.bound_paths()
+                     if p.startswith("/") and sample_for(p) is None)
+    assert not missing, f"{path.name} has no sample for {missing}"
+
+
+def test_a_word_previews_as_a_word():
+    from app.backend.api.render import _preview
+
+    panel = load(ROOT / "examples" / "inbox.panel.yaml")
+    snap = _preview(panel, 3.0, live_clock=False)
+    message = snap.reading("/telegram1/last_text")
+    assert message.text and "parcel" in message.text
+
+
+def test_a_rule_only_reading_is_filled_in_the_preview():
+    """A status tile has no binding, only a rule. Unfilled, it read 0 and every
+    tile previewed red."""
+    from app.backend.api.render import _preview
+
+    panel = load(ROOT / "examples" / "statuswall.panel.yaml")
+    snap = _preview(panel, 3.0, live_clock=False)
+    assert snap.reading("/check1/web/up").value == 1
+    assert snap.reading("/check1/nas/up").value == 0
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.stem)
+def test_every_picture_an_example_names_is_shipped(path: Path):
+    """Overlook named library/portrait.jpg, which was never in the repo, so it
+    opened with "missing portrait.jpg" across the middle for everyone."""
+    panel = load(path)
+    for layer in panel.layers:
+        source = getattr(layer, "source", "")
+        if layer.type == "image" and source and not getattr(layer, "slideshow", None):
+            assert (path.parent / source).exists(), f"{path.name}: {layer.id} needs {source}"

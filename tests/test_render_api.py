@@ -275,11 +275,14 @@ def test_a_missing_reading_previews_within_its_layer_s_range():
 
     from app.backend.sensors import stub
 
-    layers = [SimpleNamespace(bind="/fx1/USD", min=50.0, max=60.0)]
+    # A reading with no sample to stand in for it: any JSON endpoint's own
+    # field. One with a sample previews as the sample instead.
+    path = "/json1/tank/level"
+    layers = [SimpleNamespace(bind=path, min=50.0, max=60.0)]
     for phase in (0.0, 1.7, 9.3):
         snap = stub.fill_missing(stub.snapshot(phase), layers, phase, {})
-        assert 50.0 <= snap.reading("/fx1/USD").value <= 60.0
-    assert len(snap.histories["/fx1/USD"]) > 10, "a graph would have nothing to draw"
+        assert 50.0 <= snap.reading(path).value <= 60.0
+    assert len(snap.histories[path]) > 10, "a graph would have nothing to draw"
 
 
 def test_a_connected_reading_previews_near_its_real_value():
@@ -314,3 +317,21 @@ def test_the_editor_s_files_are_never_used_stale():
         r = client.get(path)
         assert r.status_code == 200
         assert r.headers.get("cache-control") == "no-cache", path
+
+
+@pytest.mark.parametrize("value,expected", [
+    (20.86993164742477, "20.87"), (20.0, "20"), (-1.299, "-1.3"),
+    (0.0157, "0.016"), (1234.5, "1234.5"), (0.0, "0"),
+])
+def test_a_bare_value_is_written_tidily(value, expected):
+    """A bare {value} printed every digit Python had: 20.86993164742477."""
+    from app.backend.sensors.base import Reading
+
+    assert Reading(value=value).formatted("{value}") == expected
+
+
+def test_a_format_that_asks_for_precision_gets_it():
+    from app.backend.sensors.base import Reading
+
+    assert Reading(value=0.31214).formatted("{value:,.4f}") == "0.3121"
+    assert Reading(value=96412.5).formatted("{value:,.0f}") == "96,412"

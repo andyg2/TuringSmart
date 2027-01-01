@@ -18,7 +18,7 @@ layers:
     type: image
     at: {x: 0, y: 0}
     size: {w: 320, h: 480}
-    source: library/portrait.jpg
+    source: samples/overlook.jpg   # point it at a photo of your own
     fit: cover
     focus: [0.5, 0.35]
     adjust:

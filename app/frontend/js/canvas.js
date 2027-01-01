@@ -180,6 +180,11 @@ overlay.addEventListener("pointerdown", (e) => {
   if (addToSelection) select(id, { add: true });
   else if (!isSelected(id)) select(id);
   drawOverlay();
+  // A red layer reads 0 on the glass. Clicking it is nearly always the start
+  // of fixing that, so take the properties straight to its reading.
+  if (boxEl.classList.contains("dead") && !addToSelection) {
+    document.dispatchEvent(new CustomEvent("turingsmart:reveal-binding", { detail: { id } }));
+  }
   if (!isSelected(id)) return;        // shift-clicked it off: nothing to drag
 
   const b = state.bounds.find((x) => x.id === id);

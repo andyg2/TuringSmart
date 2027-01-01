@@ -1054,3 +1054,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .rule-box { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
             margin: 4px 0 8px; display: flex; flex-direction: column; gap: 4px; }
 .rule-box > strong { font-size: 11px; color: var(--dim); font-weight: 600; }
+
+/* The reading button a red layer's click brought into view. */
+@keyframes bind-flash { 0%, 60% { box-shadow: 0 0 0 2px var(--danger); } 100% { box-shadow: none; } }
+.picker-button.flash { animation: bind-flash 1.6s ease-out; }

@@ -69,7 +69,8 @@ def _preview(panel: Panel, phase: float, *, live_clock: bool = True):
     # Timers before the fill, so a layer bound to one is drawn from the real
     # arithmetic rather than given an invented value like a missing reading.
     timers.apply(snap, panel.timers, stub.clock(phase, live_clock).astimezone())
-    return stub.fill_missing(snap, panel.layers, phase, _live_cache.get("live"))
+    return stub.fill_missing(snap, panel.layers, phase, _live_cache.get("live"),
+                             extra=tuple(p for p in [panel.pages.bind] if p))
 
 
 @router.post("/render", responses={200: {"content": {"image/png": {}}}})
