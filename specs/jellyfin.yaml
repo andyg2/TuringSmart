@@ -1,0 +1,27 @@
+spec: turingsmart-source/1
+id: jellyfin
+name: Jellyfin media server
+category: Media / Servers
+brand: Jellyfin
+aliases: [emby, media server, plex alternative]
+hint: How many are watching, how many films and episodes the library holds, and the server's version. Make an API key in the Dashboard, API Keys.
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.20:8096", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: X-Emby-Token}}
+poll: {every: 30, at_least: 5}
+requests:
+  sessions: {url: "http://{host}/Sessions", query: {activeWithinSeconds: "60"}}
+  counts: {url: "http://{host}/Items/Counts"}
+  info: {url: "http://{host}/System/Info"}
+probe: info
+readings:
+  - {id: active, from: sessions, path: "#", name: Active sessions, sample: 2}
+  - {id: playing, from: sessions, path: "[0].NowPlayingItem.Name", kind: word, name: Now playing, sample: The Matrix}
+  - {id: movies, from: counts, path: MovieCount, name: Films, sample: 412}
+  - {id: episodes, from: counts, path: EpisodeCount, name: Episodes, sample: 5230}
+  - {id: version, from: info, path: Version, kind: word, name: Version, sample: 10.9.11}
+recorded:
+  sessions: [{"UserName": "sam", "Client": "Android TV", "NowPlayingItem": {"Name": "The Matrix", "Type": "Movie"}}, {"UserName": "alex", "Client": "Web"}]
+  counts: {"MovieCount": 412, "SeriesCount": 61, "EpisodeCount": 5230, "SongCount": 9120}
+  info: {"ServerName": "media", "Version": "10.9.11", "OperatingSystem": "Linux"}

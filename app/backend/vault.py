@@ -95,10 +95,43 @@ def unprotect(value: str) -> str | None:
         return None
 
 
+def secret_names(entry: dict) -> list[str]:
+    """Every secret field of one saved source, by name.
+
+    The built-in ones are `token` and `password`. A source described by a
+    spec keeps all of its secret settings in `secrets`, named here as
+    `secrets.<key>`, whatever the spec calls them.
+    """
+    names = [f for f in SECRET_FIELDS if f in entry]
+    nested = entry.get("secrets")
+    if isinstance(nested, dict):
+        names += [f"secrets.{k}" for k in nested]
+    return names
+
+
+def get_field(entry: dict, name: str):
+    head, _, key = name.partition(".")
+    if key:
+        nested = entry.get(head)
+        return nested.get(key) if isinstance(nested, dict) else None
+    return entry.get(name)
+
+
+def set_field(entry: dict, name: str, value) -> None:
+    head, _, key = name.partition(".")
+    if key:
+        nested = dict(entry.get(head) or {})
+        nested[key] = value
+        entry[head] = nested
+    else:
+        entry[name] = value
+
+
 def protect_entry(entry: dict) -> dict:
     """A copy of one saved source with its secret fields locked."""
     out = dict(entry)
-    for field in SECRET_FIELDS:
-        if isinstance(out.get(field), str):
-            out[field] = protect(out[field])
+    for field in secret_names(out):
+        value = get_field(out, field)
+        if isinstance(value, str):
+            set_field(out, field, protect(value))
     return out

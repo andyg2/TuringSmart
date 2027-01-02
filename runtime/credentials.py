@@ -47,10 +47,11 @@ def ensure(prompt: Prompt | None = None) -> int:
     answered = 0
     for entry, field in todo:
         kind = entry.get("kind", "source")
-        name = C.KINDS.get(kind, {}).get("label", kind)
+        name, label = _names(entry, field)
+        name = name or C.KINDS.get(kind, {}).get("label", kind)
         where = entry.get("url") or ""
         message = (f"This panel reads from {name}{' at ' + where if where else ''}. "
-                   f"Its {_LABELS.get(field, field)} was saved by someone else, so "
+                   f"Its {label} was saved by someone else, so "
                    "it cannot be used here. Type it in once and it is kept for this "
                    "Windows account only.")
         secret = prompt(f"TuringSmart: {name}", message, entry.get("username") or name)
@@ -58,6 +59,18 @@ def ensure(prompt: Prompt | None = None) -> int:
             store.asked_put(entry, field, secret)
             answered += 1
     return answered
+
+
+def _names(entry: dict, field: str) -> tuple[str | None, str]:
+    """The source's name and what the secret is called, as its spec says."""
+    doc = entry.get("spec_doc")
+    key = field.partition(".")[2]
+    if isinstance(doc, dict) and key:
+        for s in doc.get("settings") or []:
+            if s.get("key") == key:
+                return doc.get("name"), str(s.get("label") or key).lower()
+        return doc.get("name"), key
+    return None, _LABELS.get(field, key or field)
 
 
 def windows_prompt(title: str, message: str, username: str) -> str | None:

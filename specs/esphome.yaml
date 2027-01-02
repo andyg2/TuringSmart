@@ -1,0 +1,25 @@
+spec: turingsmart-source/1
+id: esphome
+name: ESPHome sensor (web server)
+category: Smart home / Sensors
+brand: ESPHome
+aliases: [esp32, esp8266, diy sensor]
+hint: One sensor from an ESPHome device that has the web_server component. The sensor's id is its name in lowercase with spaces as underscores, such as living_room_temperature.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.120, required: true}
+  - {key: sensor, label: Sensor id, placeholder: living_room_temperature, required: true}
+  - {key: username, label: Username, hint: "Only if web_server has auth set."}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: try
+  methods:
+    - {id: open, label: No sign-in, type: none}
+    - {id: password, label: Signed in, type: digest, settings: [username, password]}
+poll: {every: 10, at_least: 1}
+requests:
+  sensor: {url: "http://{host}/sensor/{sensor}"}
+readings:
+  - {id: value, path: value, name: Value, round: 2, sample: 21.6, moves: true}
+  - {id: state, path: state, kind: word, name: As shown, sample: "21.6 C"}
+recorded:
+  sensor: {"id": "sensor-living_room_temperature", "value": 21.625, "state": "21.6 \u00b0C"}

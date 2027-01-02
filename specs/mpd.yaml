@@ -1,0 +1,24 @@
+spec: turingsmart-source/1
+id: mpd
+name: Music Player Daemon (MPD)
+category: Media / Music
+aliases: [mopidy, volumio, moode, now playing]
+hint: What is playing, the volume and where in the track it is, from MPD or anything speaking its protocol, such as Mopidy, Volumio and moOde. Give the address with the port if it is not 6600.
+protocol: mpd
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.110:6600", required: true}
+  - {key: password, label: Password, secret: true, hint: "Only if the server has a password set."}
+poll: {every: 5, at_least: 1}
+readings:
+  - {id: title, path: currentsong.title, kind: word, name: Title, sample: Blue}
+  - {id: artist, path: currentsong.artist, kind: word, name: Artist, sample: Joni Mitchell}
+  - {id: album, path: currentsong.album, kind: word, name: Album, sample: Blue}
+  - {id: state, path: status.state, kind: word, name: State, map: {play: Playing, pause: Paused, stop: Stopped}, sample: Playing}
+  - {id: volume, path: status.volume, name: Volume, unit: "%", sample: 40}
+  - {id: elapsed, path: status.elapsed, name: Seconds in, round: 0, sample: 62, moves: true}
+  - {id: length, path: status.duration, name: Length in seconds, round: 0, sample: 184}
+  - {id: songs, path: stats.songs, name: Songs in the library, sample: 9120}
+recorded:
+  status: {"volume": "40", "state": "play", "elapsed": "61.532", "duration": "184.200", "song": "3"}
+  currentsong: {"title": "Blue", "artist": "Joni Mitchell", "album": "Blue", "file": "joni/blue.flac"}
+  stats: {"songs": "9120", "artists": "410", "uptime": "86400"}

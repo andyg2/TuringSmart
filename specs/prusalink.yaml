@@ -1,0 +1,23 @@
+spec: turingsmart-source/1
+id: prusalink
+name: Prusa printer (PrusaLink)
+category: 3D printing
+brand: Prusa
+aliases: [prusa mk4, prusa mini, prusa xl, core one, 3d printer]
+hint: Nozzle and bed temperatures, progress and time left from a Prusa printer's built-in PrusaLink. The username and password are on the printer, under Settings, Network, PrusaLink.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.60, required: true}
+  - {key: username, label: Username, default: maker}
+  - {key: password, label: Password, secret: true, required: true}
+auth: {type: digest}
+poll: {every: 10, at_least: 2}
+requests:
+  status: {url: "http://{host}/api/v1/status"}
+readings:
+  - {id: state, path: printer.state, kind: word, name: State, map: {IDLE: Idle, PRINTING: Printing, PAUSED: Paused, FINISHED: Done, ERROR: Error, READY: Ready}, sample: Printing}
+  - {id: nozzle, path: printer.temp_nozzle, name: Nozzle, unit: " C", sample: 215.1, moves: true}
+  - {id: bed, path: printer.temp_bed, name: Bed, unit: " C", sample: 60.2, moves: true}
+  - {id: progress, path: job.progress, name: Progress, unit: "%", sample: 37, moves: true}
+  - {id: time_left, path: job.time_remaining, name: Minutes left, scale: 0.0166667, round: 0, unit: " min", sample: 52}
+recorded:
+  status: {"job": {"id": 12, "progress": 37.0, "time_remaining": 3120, "time_printing": 1800}, "printer": {"state": "PRINTING", "temp_bed": 60.2, "target_bed": 60.0, "temp_nozzle": 215.1, "target_nozzle": 215.0, "fan_print": 5000}}

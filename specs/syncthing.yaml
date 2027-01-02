@@ -1,0 +1,24 @@
+spec: turingsmart-source/1
+id: syncthing
+name: Syncthing
+category: Computers / Backup
+brand: Syncthing
+aliases: [file sync, backup]
+hint: Whether everything is in sync, how much is left to fetch and how long Syncthing has been up. The API key is in Syncthing's web page, Actions, Settings, General.
+settings:
+  - {key: host, label: Address, default: "localhost:8384", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: X-API-Key}}
+poll: {every: 30, at_least: 5}
+requests:
+  completion: {url: "http://{host}/rest/db/completion"}
+  status: {url: "http://{host}/rest/system/status"}
+probe: status
+readings:
+  - {id: completion, from: completion, path: completion, name: In sync, round: 1, unit: "%", sample: 100}
+  - {id: need_mb, from: completion, path: needBytes, name: Left to fetch, scale: 0.000001, round: 1, unit: " MB", sample: 0}
+  - {id: uptime_hours, from: status, path: uptime, name: Up for, scale: 0.000277778, round: 1, unit: " h", sample: 52.3}
+  - {id: memory_mb, from: status, path: alloc, name: Memory in use, scale: 0.000001, round: 0, unit: " MB", sample: 84}
+recorded:
+  completion: {"completion": 100, "globalBytes": 21474836480, "needBytes": 0, "needDeletes": 0, "needItems": 0, "remoteState": "valid", "sequence": 4127}
+  status: {"alloc": 84123456, "cpuPercent": 0.4, "goroutines": 62, "myID": "ABCDEFG-HIJKLMN", "uptime": 188280}

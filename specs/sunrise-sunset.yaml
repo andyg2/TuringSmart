@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: sunrise-sunset
+name: Sunrise and sunset
+prefix: sun
+category: Weather / Sky
+aliases: [daylight, twilight, day length]
+hint: Today's sunrise, sunset and day length for one place, in UTC, from sunrise-sunset.org. No account and no key. The coordinates are sent to that service.
+settings:
+  - {key: lat, label: Latitude, placeholder: "51.5", required: true}
+  - {key: lng, label: Longitude, placeholder: "-0.13", required: true}
+poll: {every: 3600, at_least: 600}
+requests:
+  today: {url: "https://api.sunrise-sunset.org/json", query: {lat: "{lat}", lng: "{lng}", formatted: "0"}}
+readings:
+  - {id: sunrise, path: results.sunrise, kind: word, match: "T(\\d\\d:\\d\\d)", name: Sunrise (UTC), sample: "08:05"}
+  - {id: sunset, path: results.sunset, kind: word, match: "T(\\d\\d:\\d\\d)", name: Sunset (UTC), sample: "16:03"}
+  - {id: day_hours, path: results.day_length, name: Day length, scale: 0.000277778, round: 1, unit: " h", sample: 7.9}
+recorded:
+  today: {"results": {"sunrise": "2027-01-02T08:05:49+00:00", "sunset": "2027-01-02T16:03:03+00:00", "solar_noon": "2027-01-02T12:04:26+00:00", "day_length": 28634}, "status": "OK"}

@@ -30,6 +30,11 @@ PANELS = DATA / "panels"
 LIBRARY = DATA / "library"
 BUILT = DATA / os.environ.get("TURINGSMART_BUILT", "dist")
 PLAYER = RESOURCES / "player" / "TuringSmartPlayer.exe"
+# Sources described by spec files: the ones shipped with the editor, and the
+# person's own. Running from source the two roots are the same folder, so the
+# person's go in a folder of their own rather than among the shipped ones.
+SPECS = RESOURCES / "specs"
+USER_SPECS = DATA / ("my-specs" if DATA.resolve() == RESOURCES.resolve() else "specs")
 
 
 def home_id(home: Path | None = None) -> str:

@@ -91,8 +91,9 @@ def _unlock(entry: dict) -> dict:
 
     out = dict(entry)
     locked = []
-    for field in vault.SECRET_FIELDS:
-        value = out.get(field)
+    sealed = {}
+    for field in vault.secret_names(out):
+        value = vault.get_field(out, field)
         if not vault.is_protected(value):
             continue
         plain = vault.unprotect(value)
@@ -100,13 +101,14 @@ def _unlock(entry: dict) -> dict:
             plain = asked_get(out, field)
         if plain is None:
             locked.append(field)
+            sealed[field] = value
             plain = ""
-        out[field] = plain
+        vault.set_field(out, field, plain)
     if locked:
         # The original stays with it, so saving the settings again does not
         # replace a secret someone else can still unlock with an empty one.
         out["locked"] = locked
-        out["sealed"] = {f: entry[f] for f in locked}
+        out["sealed"] = sealed
     return out
 
 
@@ -175,12 +177,7 @@ def save(data: dict) -> dict:
     for c in keep.get("connectors") or []:
         if not isinstance(c, dict):
             continue
-        sealed = c.get("sealed") or {}
-        c = {k: v for k, v in c.items() if k not in ("locked", "sealed")}
-        for field, blob in sealed.items():
-            if not c.get(field):
-                c[field] = blob
-        conns.append(vault.protect_entry(c))
+        conns.append(vault.protect_entry(restore_sealed(c)))
     keep["connectors"] = conns
     target = path()
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -193,6 +190,18 @@ def save(data: dict) -> dict:
         Path(tmp).unlink(missing_ok=True)
         raise
     return load()
+
+
+def restore_sealed(entry: dict) -> dict:
+    """A saved source with its locked originals back in any empty field."""
+    from . import vault
+
+    sealed = entry.get("sealed") or {}
+    out = {k: v for k, v in entry.items() if k not in ("locked", "sealed")}
+    for field, blob in sealed.items():
+        if not vault.get_field(out, field):
+            vault.set_field(out, field, blob)
+    return out
 
 
 def protect_plain() -> bool:
@@ -213,9 +222,9 @@ def protect_plain() -> bool:
     conns = raw.get("connectors") if isinstance(raw, dict) else None
     if not isinstance(conns, list):
         return False
-    plain = any(isinstance(c, dict) and isinstance(c.get(f), str) and c.get(f)
-                and not vault.is_protected(c.get(f))
-                for c in conns for f in vault.SECRET_FIELDS)
+    plain = any(isinstance(v, str) and v and not vault.is_protected(v)
+                for c in conns if isinstance(c, dict)
+                for v in (vault.get_field(c, f) for f in vault.secret_names(c)))
     if plain:
         save(load())
     return plain

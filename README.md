@@ -60,6 +60,13 @@ Closing the editor's own console window stops it too. It serves on
   becomes a binding named after the source, such as `/weather1/temperature_2m` or `/fx1/EUR`.
   Several of the same kind are fine: weather for three cities is `/weather1`, `/weather2` and
   `/weather3`.
+- **Sources from spec files.** Most devices and services are not built in: each is a YAML spec
+  file that describes it completely, in data. 29 ship with the editor, among them Pi-hole,
+  AdGuard Home, Shelly, Tasmota, OctoPrint, Klipper, PrusaLink, WLED, Fronius, OpenDTU, a
+  FRITZ!Box's DECT plugs, Proxmox, Jellyfin, Syncthing, MPD, Tibber and aurora forecasts. Search
+  for one in Settings, or install another with "Install a source from a spec file". The format
+  is in [docs/specs.md](docs/specs.md), and `python tools/check_specs.py` checks a spec without
+  the device.
 - **Build EXE** produces the standalone app, with the panel, its fonts, its pictures and its
   data sources embedded.
 

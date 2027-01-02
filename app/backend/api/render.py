@@ -191,9 +191,16 @@ def list_sensors(phase: float = 0.0) -> dict:
          "action": (f"Add another {info['label']}" if have.get(kind)
                     else f"Add {info['label']}"),
          "have": have.get(kind, 0),
-         "paths": [], "groups": ["add"], "connected": bool(have.get(kind))}
+         "paths": [], "groups": ["add"], "connected": bool(have.get(kind)),
+         # Sources from spec files run to dozens, so the picker lists one only
+         # once it is connected. Every offer still travels, because a dead
+         # binding like /pihole1/... is matched to its kind through them.
+         "listed": kind in connectors.BUILT_IN or bool(have.get(kind))}
         for kind, info in connectors.available_kinds().items()
     ]
+    offers.append({"kind": "", "source": "", "have": 0, "paths": [], "groups": ["add"],
+                   "connected": False, "listed": True,
+                   "action": "Find a source in the full list"})
 
     # One run per heading. The readings found only in the live snapshot were
     # appended after the stub's, so net.* appeared twice in the picker with a

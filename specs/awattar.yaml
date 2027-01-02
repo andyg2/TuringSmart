@@ -1,0 +1,18 @@
+spec: turingsmart-source/1
+id: awattar
+name: Electricity market price (aWATTar)
+category: Energy / Prices
+brand: aWATTar
+aliases: [epex spot, day ahead, electricity price, strompreis]
+hint: The wholesale electricity price this hour and the next few, for Germany or Austria, from aWATTar. No account and no key.
+settings:
+  - {key: country, label: Country, type: select, options: [de, at], default: de}
+poll: {every: 900, at_least: 300}
+requests:
+  market: {url: "https://api.awattar.{country}/v1/marketdata"}
+readings:
+  - {id: price_now, path: "data[0].marketprice", name: Price this hour, scale: 0.1, round: 2, unit: " ct/kWh", sample: 12.46, moves: true}
+  - {id: price_next, path: "data[1].marketprice", name: Price next hour, scale: 0.1, round: 2, unit: " ct/kWh", sample: 12.24}
+  - {id: price_in_2h, path: "data[2].marketprice", name: Price in two hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 11.79}
+recorded:
+  market: {"object": "list", "data": [{"start_timestamp": 1798884000000, "end_timestamp": 1798887600000, "marketprice": 124.59, "unit": "Eur/MWh"}, {"start_timestamp": 1798887600000, "end_timestamp": 1798891200000, "marketprice": 122.35, "unit": "Eur/MWh"}, {"start_timestamp": 1798891200000, "end_timestamp": 1798894800000, "marketprice": 117.92, "unit": "Eur/MWh"}]}

@@ -1,0 +1,23 @@
+spec: turingsmart-source/1
+id: airly
+name: Air quality (Airly)
+category: Weather / Air quality
+brand: Airly
+aliases: [air quality, pollution, pm2.5, smog]
+hint: The air quality index and fine particles at the Airly sensor nearest a place. Needs a free API key from developer.airly.org.
+settings:
+  - {key: lat, label: Latitude, placeholder: "50.06", required: true}
+  - {key: lng, label: Longitude, placeholder: "19.94", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: apikey}}
+poll: {every: 900, at_least: 300}
+requests:
+  point: {url: "https://airapi.airly.eu/v2/measurements/point", query: {lat: "{lat}", lng: "{lng}"}}
+readings:
+  - {id: index, path: "current.indexes[0].value", name: Air quality index, round: 0, sample: 38, moves: true}
+  - {id: level, path: "current.indexes[0].description", kind: word, name: Air quality, sample: Air is quite good.}
+  - {id: pm25, path: "current.values[name=PM25].value", name: PM2.5, round: 1, unit: " ug/m3", sample: 9.6, moves: true}
+  - {id: pm10, path: "current.values[name=PM10].value", name: PM10, round: 1, unit: " ug/m3", sample: 16.2, moves: true}
+  - {id: temperature, path: "current.values[name=TEMPERATURE].value", name: Temperature, round: 1, unit: " C", sample: 4.2}
+recorded:
+  point: {"current": {"values": [{"name": "PM1", "value": 6.1}, {"name": "PM25", "value": 9.6}, {"name": "PM10", "value": 16.2}, {"name": "TEMPERATURE", "value": 4.2}], "indexes": [{"name": "AIRLY_CAQI", "value": 38.2, "level": "LOW", "description": "Air is quite good."}]}}

@@ -1,0 +1,31 @@
+spec: turingsmart-source/1
+id: pihole
+name: Pi-hole
+category: Network / Ad blocking
+brand: Pi-hole
+aliases: [pi hole, dns blocker, ad blocker]
+hint: Queries, how many were blocked and whether blocking is on, from a Pi-hole version 6. Give its address and its app password (Settings, Web interface / API, Configure app password).
+settings:
+  - {key: host, label: Address, placeholder: pi.hole, required: true}
+  - {key: password, label: App password, secret: true, hint: "Blank if the Pi-hole has no password."}
+auth:
+  type: login
+  request: {method: POST, url: "http://{host}/api/auth", json: {password: "{password}"}}
+  token: session.sid
+  send: {header: X-FTL-SID}
+  expires: 1500
+poll: {every: 30, at_least: 5}
+requests:
+  summary: {url: "http://{host}/api/stats/summary"}
+  blocking: {url: "http://{host}/api/dns/blocking"}
+probe: summary
+readings:
+  - {id: queries_today, from: summary, path: queries.total, name: Queries today, sample: 48213}
+  - {id: blocked_today, from: summary, path: queries.blocked, name: Blocked today, sample: 6840}
+  - {id: blocked_percent, from: summary, path: queries.percent_blocked, name: Blocked, unit: "%", round: 1, sample: 14.2, moves: true}
+  - {id: clients, from: summary, path: clients.active, name: Active clients, sample: 9}
+  - {id: blocklist, from: summary, path: gravity.domains_being_blocked, name: Domains on the blocklist, sample: 146512}
+  - {id: blocking, from: blocking, path: blocking, kind: word, name: Blocking, map: {enabled: "on", disabled: "off"}, sample: "on"}
+recorded:
+  summary: {"queries": {"total": 48213, "blocked": 6840, "percent_blocked": 14.18, "unique_domains": 4021}, "clients": {"active": 9, "total": 14}, "gravity": {"domains_being_blocked": 146512}}
+  blocking: {"blocking": "enabled", "timer": null}

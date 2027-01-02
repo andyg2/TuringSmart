@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: opendtu
+name: OpenDTU (Hoymiles and TSUN micro inverters)
+category: Energy / Solar
+brand: OpenDTU
+aliases: [hoymiles, tsun, balcony solar, micro inverter, ahoydtu]
+hint: The solar power now and the yield today and in total, across every inverter an OpenDTU reads. No sign-in for reading.
+settings:
+  - {key: host, label: Address, placeholder: opendtu.local, required: true}
+poll: {every: 10, at_least: 2}
+requests:
+  live: {url: "http://{host}/api/livedata/status"}
+readings:
+  - {id: power, path: total.Power.v, name: Solar power, round: 0, unit: " W", sample: 612, moves: true}
+  - {id: yield_today, path: total.YieldDay.v, name: Yield today, scale: 0.001, round: 2, unit: " kWh", sample: 2.34}
+  - {id: yield_total, path: total.YieldTotal.v, name: Yield in total, round: 1, unit: " kWh", sample: 1864.2}
+  - {id: "{item.name}_power", name: "{item.name} power", each: inverters, path: "AC.0.Power.v", unit: " W"}
+recorded:
+  live: {"inverters": [{"serial": "116180000001", "name": "Roof", "reachable": true, "producing": true, "AC": {"0": {"Power": {"v": 612.4, "u": "W", "d": 1}}}}], "total": {"Power": {"v": 612.4, "u": "W", "d": 1}, "YieldDay": {"v": 2340, "u": "Wh", "d": 0}, "YieldTotal": {"v": 1864.2, "u": "kWh", "d": 3}}}

@@ -1,0 +1,23 @@
+spec: turingsmart-source/1
+id: tasmota
+name: Tasmota device
+category: Smart home / Energy
+brand: Tasmota
+aliases: [sonoff, smart plug, esp8266, energy monitor]
+hint: Power, energy and the on or off state of any device running Tasmota, read from its web interface. Give a password only if one is set in Tasmota's web admin.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.50, required: true}
+  - {key: password, label: Web admin password, secret: true}
+poll: {every: 10, at_least: 2}
+requests:
+  status: {url: "http://{host}/cm", query: {cmnd: "Status 0", user: admin, password: "{password}"}}
+readings:
+  - {id: power, path: StatusSNS.ENERGY.Power, name: Power, unit: " W", sample: 61, moves: true}
+  - {id: voltage, path: StatusSNS.ENERGY.Voltage, name: Voltage, unit: " V", sample: 229, moves: true}
+  - {id: energy_today, path: StatusSNS.ENERGY.Today, name: Energy today, unit: " kWh", sample: 0.84}
+  - {id: energy_total, path: StatusSNS.ENERGY.Total, name: Energy in total, unit: " kWh", sample: 212.6}
+  - {id: switched, path: StatusSTS.POWER, kind: word, name: Switched, map: {"ON": "on", "OFF": "off"}, sample: "on"}
+  - {id: wifi_signal, path: StatusSTS.Wifi.RSSI, name: Wi-Fi signal, unit: "%", sample: 76}
+  - {id: name, path: Status.DeviceName, kind: word, name: Device name, sample: Kettle}
+recorded:
+  status: {"Status": {"Module": 0, "DeviceName": "Kettle", "FriendlyName": ["Kettle"], "Power": 1}, "StatusSTS": {"POWER": "ON", "Wifi": {"RSSI": 76, "Signal": -62}}, "StatusSNS": {"Time": "2027-01-02T10:00:00", "ENERGY": {"Total": 212.6, "Yesterday": 1.1, "Today": 0.84, "Power": 61, "Voltage": 229, "Current": 0.27}}}

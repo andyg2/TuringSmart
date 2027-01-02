@@ -1,0 +1,27 @@
+spec: turingsmart-source/1
+id: octoprint
+name: OctoPrint 3D printer
+category: 3D printing
+brand: OctoPrint
+aliases: [3d printer, octopi, prusa, ender]
+hint: Nozzle and bed temperatures, the job's progress and time left, from OctoPrint. Give its address and an application key (Settings, Application Keys).
+settings:
+  - {key: host, label: Address, placeholder: octopi.local, required: true}
+  - {key: api_key, label: Application key, secret: true, required: true}
+auth: {type: key, send: {header: X-Api-Key}}
+poll: {every: 10, at_least: 2}
+requests:
+  job: {url: "http://{host}/api/job"}
+  printer: {url: "http://{host}/api/printer", query: {exclude: "sd"}}
+probe: job
+readings:
+  - {id: state, from: job, path: state, kind: word, name: State, sample: Printing}
+  - {id: progress, from: job, path: progress.completion, name: Progress, unit: "%", round: 0, sample: 42, moves: true}
+  - {id: time_left, from: job, path: progress.printTimeLeft, name: Minutes left, scale: 0.0166667, round: 0, unit: " min", sample: 74}
+  - {id: file, from: job, path: job.file.display, kind: word, name: File, sample: benchy.gcode}
+  - {id: nozzle, from: printer, path: temperature.tool0.actual, name: Nozzle, unit: " C", sample: 210.3, moves: true}
+  - {id: nozzle_target, from: printer, path: temperature.tool0.target, name: Nozzle target, unit: " C", sample: 210}
+  - {id: bed, from: printer, path: temperature.bed.actual, name: Bed, unit: " C", sample: 60.1, moves: true}
+recorded:
+  job: {"job": {"file": {"name": "benchy.gcode", "display": "benchy.gcode"}, "estimatedPrintTime": 7600}, "progress": {"completion": 42.37, "printTime": 3200, "printTimeLeft": 4440}, "state": "Printing"}
+  printer: {"temperature": {"tool0": {"actual": 210.3, "target": 210.0}, "bed": {"actual": 60.1, "target": 60.0}}, "state": {"text": "Printing", "flags": {"printing": true}}}

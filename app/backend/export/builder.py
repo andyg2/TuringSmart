@@ -196,18 +196,24 @@ def _stage_settings(target: Path, panel: Panel, readable_credentials: bool = Fal
 
     data = store.load()
     used = C.sources_for(data.get("connectors") or [], panel.bound_paths())
-    secrets = any(c.get(f) or (c.get("sealed") or {}).get(f)
-                  for c in used for f in vault.SECRET_FIELDS)
+    secrets = any(vault.get_field(c, f) or (c.get("sealed") or {}).get(f)
+                  for c in used for f in vault.secret_names(c))
     if secrets and not readable_credentials and not vault.available():
         raise RuntimeError("passwords and tokens cannot be locked to this account here; "
                            "choose to include them readable, or remove them first")
     out = []
     for c in used:
-        sealed = c.get("sealed") or {}
-        c = {k: v for k, v in c.items() if k not in ("locked", "sealed")}
-        for f, blob in sealed.items():     # locked to someone else: passed on as it is
-            if not c.get(f):
-                c[f] = blob
+        # Locked to someone else: passed on as it is.
+        c = store.restore_sealed(c)
+        if C.is_spec(c) and not isinstance(c.get("spec_doc"), dict):
+            # The app has no specs folder, so it carries the spec it was
+            # built with, and reads exactly that.
+            from ..sensors import specs
+
+            spec = specs.get(c.get("kind") or "")
+            if spec is None:
+                raise RuntimeError(f"the spec for {c.get('kind')} is no longer installed")
+            c["spec_doc"] = spec.model_dump(mode="json", by_alias=True, exclude_none=True)
         # By default every secret travels locked to this Windows account, so
         # a copy of the exe is no copy of the credentials.
         out.append(c if readable_credentials else vault.protect_entry(c))

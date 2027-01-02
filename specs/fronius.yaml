@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: fronius
+name: Fronius solar inverter
+category: Energy / Solar
+brand: Fronius
+aliases: [fronius symo, fronius gen24, solar api, pv inverter]
+hint: Solar power, the house's load, what goes to or comes from the grid and the battery, from a Fronius inverter's own Solar API. Switch on "Solar API" in the inverter's web page first. No sign-in.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.80, required: true}
+poll: {every: 10, at_least: 2}
+requests:
+  flow: {url: "http://{host}/solar_api/v1/GetPowerFlowRealtimeData.fcgi"}
+readings:
+  - {id: solar, path: Body.Data.Site.P_PV, name: Solar power, round: 0, unit: " W", sample: 3480, moves: true}
+  - {id: load, path: Body.Data.Site.P_Load, name: House load, scale: -1, round: 0, unit: " W", sample: 1120, moves: true}
+  - {id: grid, path: Body.Data.Site.P_Grid, name: From the grid (negative is to it), round: 0, unit: " W", sample: -2360, moves: true}
+  - {id: battery, path: Body.Data.Site.P_Akku, name: Battery (negative is charging), round: 0, unit: " W", sample: 0}
+  - {id: autonomy, path: Body.Data.Site.rel_Autonomy, name: Self-sufficiency, round: 0, unit: "%", sample: 100}
+  - {id: energy_today, path: Body.Data.Site.E_Day, name: Energy today, scale: 0.001, round: 2, unit: " kWh", sample: 14.6}
+recorded:
+  flow: {"Body": {"Data": {"Site": {"Mode": "meter", "P_Akku": -250.0, "P_Grid": -2360.5, "P_Load": -1120.2, "P_PV": 3480.7, "E_Day": 14600.0, "E_Total": 18450000.0, "rel_Autonomy": 100.0}, "Version": "12"}}, "Head": {"Status": {"Code": 0}}}
