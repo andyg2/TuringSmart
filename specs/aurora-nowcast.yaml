@@ -72,6 +72,12 @@ readings:
   - {id: flare_began_at, from: flare, path: "[0].begin_time", kind: word, time: iso, show: "%H:%M", name: Latest flare began (local time), sample: "01:47"}
   - {id: flare_peak_at, from: flare, path: "[0].max_time", kind: word, time: iso, show: "%H:%M", name: Latest flare peaked (local time), sample: "01:54"}
   - {id: flare_ended_at, from: flare, path: "[0].end_time", kind: word, time: iso, show: "%H:%M", name: Latest flare ended (local time), sample: "01:56"}
+  - {id: storm_periods, from: forecast, path: "[?observed!=observed][?kp>=5].#", name: Three hour periods ahead at storm level, sample: 1}
+  - {id: storm_expected_kp, from: forecast, path: "[?observed!=observed][?kp>=5][0].kp", name: K index in the first storm period ahead, round: 2, sample: 5.0}
+  - {id: storm_expected_at, from: forecast, path: "[?observed!=observed][?kp>=5][0].time_tag", kind: word, time: iso, show: "%a %H:%M", name: First storm period ahead starts (local time), sample: "Sun 03:00"}
+  - {id: storm_expected_in, from: forecast, path: "[?observed!=observed][?kp>=5][0].time_tag", kind: word, time: iso, show: relative, name: How long until the first storm period ahead, sample: in 22 h}
+  - {id: storm_expected_scale, from: forecast, path: "[?observed!=observed][?kp>=5][0].noaa_scale", kind: word, name: Storm scale of the first storm period ahead, sample: G1}
+  - {id: storm_expected_hours, calc: "(storm_expected_in - now) / 3600", round: 0, unit: " h", name: Hours until the first storm period ahead, sample: 22}
 recorded:
   kp: [{"time_tag": "2027-01-02T04:37:00", "kp_index": 1, "estimated_kp": 1.33, "kp": "1P"}, {"time_tag": "2027-01-02T04:38:00", "kp_index": 2, "estimated_kp": 2.33, "kp": "2P"}]
   wind: [{"proton_speed": 420, "time_tag": "2027-01-02T04:35:00Z"}]

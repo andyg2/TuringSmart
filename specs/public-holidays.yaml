@@ -38,6 +38,8 @@ readings:
   - {id: date_in, path: "[0].date", kind: word, time: iso, show: relative, name: How long until the next holiday, sample: in 83 d}
   - {id: after_in, path: "[1].date", kind: word, time: iso, show: relative, name: How long until the one after, sample: in 86 d}
   - {id: third_in, path: "[2].date", kind: word, time: iso, show: relative, name: How long until the third, sample: in 121 d}
+  - {id: days_until, calc: "(date_in - now) / 86400 + 0.5", round: 0, unit: " d", name: Days until the next holiday, sample: 83}
+  - {id: after_days_until, calc: "(after_in - now) / 86400 + 0.5", round: 0, unit: " d", name: Days until the one after, sample: 86}
 recorded:
   next: [{"date": "2027-03-26", "localName": "Good Friday", "name": "Good Friday", "countryCode": "GB", "fixed": false, "global": true, "counties": ["GB-ENG"], "launchYear": 1871, "types": ["Public"]}, {"date": "2027-03-29", "localName": "Easter Monday", "name": "Easter Monday", "countryCode": "GB", "fixed": false, "global": false, "counties": ["GB-ENG", "GB-WLS", "GB-NIR"], "launchYear": null, "types": ["Public"]}, {"date": "2027-05-03", "localName": "Early May Bank Holiday", "name": "Early May Bank Holiday", "countryCode": "GB", "fixed": false, "global": true, "counties": null, "launchYear": 1978, "types": ["Public"]}]
   country: {"commonName": "United Kingdom", "nativeName": "United Kingdom", "officialName": "United Kingdom of Great Britain and Northern Ireland", "countryCode": "GB", "region": "Europe", "borders": [{"commonName": "Ireland", "nativeName": "Éire", "officialName": "Republic of Ireland", "countryCode": "IE", "region": "Europe"}]}
