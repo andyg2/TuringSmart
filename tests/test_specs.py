@@ -982,7 +982,7 @@ def test_a_reading_can_be_worked_out_from_others():
 
 
 @pytest.mark.parametrize("calc, why", [
-    ("__import__('os').system('x')", "min, max and abs"),
+    ("__import__('os').system('x')", "min, max, abs and km"),
     ("pos.real", "\\+ - \\* /"),
     ("pos ** 99", "\\+ - \\* /"),
     ("'a' * 9", "numbers"),
@@ -1171,3 +1171,52 @@ def test_a_github_source_saved_by_an_older_version_is_carried_over(tmp_path, mon
     assert second["values"] == {"owner": "octo", "repo": "plain"} and second["method"] == "open"
     # Carried over once: a source already in the new shape is left alone.
     assert settings._moved(first) == first
+
+
+# ----------------------------- bands, distances and "since" in a request
+
+def test_a_number_can_show_the_word_for_its_band():
+    spec = spec_of(readings=[
+        {"id": "aqi", "path": "aqi", "bands": [[20, "good"], [40, "fair"], [None, "poor"]]},
+        {"id": "wind", "path": "deg", "bands": [[22.5, "N"], [67.5, "NE"], [360, "N"]]},
+        {"id": "double", "calc": "aqi * 2", "bands": [[50, "low"], [None, "high"]]}])
+    got = {s.id: s for s in extract(spec, spec.readings, {"status": {"aqi": 20, "deg": 45}})}
+    assert (got["/thing/aqi"].text, got["/thing/aqi"].value) == ("good", 20.0)
+    assert got["/thing/wind"].text == "NE" and got["/thing/double"].text == "low"
+    got = {s.id: s for s in extract(spec, spec.readings, {"status": {"aqi": 77, "deg": 400}})}
+    assert got["/thing/aqi"].text == "poor" and got["/thing/wind"].text is None
+    with pytest.raises(Exception, match="lowest"):
+        spec_of(readings=[{"id": "x", "path": "x", "bands": [[40, "a"], [20, "b"]]}])
+
+
+def test_a_sum_can_use_a_setting_and_measure_a_distance():
+    spec = spec_of(settings=[{"key": "host", "label": "Address", "required": True},
+                             {"key": "lat", "label": "Latitude"}, {"key": "lon", "label": "Longitude"}],
+                   readings=[{"id": "qlat", "path": "lat"}, {"id": "qlon", "path": "lon"},
+                             {"id": "away", "calc": "km(lat, lon, qlat, qlon)", "round": 0, "unit": " km"}])
+    answers = {"status": {"lat": 48.8566, "lon": 2.3522}}
+    got = {s.id: s for s in extract(spec, spec.readings, answers,
+                                    {"host": "x", "lat": "51.5072", "lon": "-0.1276"})}
+    assert 338 <= got["/thing/away"].value <= 348          # London to Paris
+    # No place given: no distance, rather than one from nowhere.
+    got = {s.id for s in extract(spec, spec.readings, answers, {"host": "x", "lat": "", "lon": ""})}
+    assert "/thing/away" not in got
+
+
+def test_a_request_can_ask_for_what_happened_since_a_while_ago():
+    import time as _t
+    seen = []
+    spec = spec_of(requests={"status": {"url": "http://{host}/q", "query": {
+        "since": "{time.ago.86400}", "until": "{time.now}"}}})
+    SpecSource(spec=spec, values={"host": "10.0.0.5"},
+               transport=lambda url, *a: seen.append(url) or _answer({"power": 1})).probe()
+    query = dict(p.split("=") for p in seen[0].split("?")[1].split("&"))
+    stamp = _t.strftime("%Y-%m-%dT%H", _t.gmtime(_t.time() - 86400))
+    assert query["since"].startswith(stamp) and query["until"] > query["since"]
+
+
+def test_a_tally_reaches_into_a_nested_field():
+    from app.backend.sensors.specs.engine import pick
+    data = {"features": [{"properties": {"mag": 2.1}}, {"properties": {"mag": 5.4}}, {"properties": {}}]}
+    assert pick(data, "features.max(properties/mag)") == 5.4
+    assert pick(data, "features[?properties.mag>=2.5].#") == 1

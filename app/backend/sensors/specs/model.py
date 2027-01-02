@@ -157,7 +157,7 @@ class Poll(_Strict):
 
 # The date and time letters that mean the same on every system.
 _SHOW = "aAbBdHIjmMpSyY%"
-_CALC_CALLS = ("min", "max", "abs")
+_CALC_CALLS = ("min", "max", "abs", "km")
 
 
 def calc_names(expr: str) -> set[str]:
@@ -175,7 +175,7 @@ def calc_names(expr: str) -> set[str]:
         elif isinstance(node, ast.Call):
             if not (isinstance(node.func, ast.Name) and node.func.id in _CALC_CALLS) \
                     or node.keywords:
-                raise ValueError("calc may only call min, max and abs")
+                raise ValueError("calc may only call min, max, abs and km")
         elif isinstance(node, ast.Constant):
             if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
                 raise ValueError("calc may only hold numbers and reading ids")
@@ -227,6 +227,10 @@ class Reading(_Strict):
     # "position_min / length_min * 100". + - * / and brackets, and min, max,
     # abs. It has no path. Absent when any reading it names is absent.
     calc: str | None = None
+    # Words for ranges of a number: [[20, good], [40, fair], [null, poor]] is
+    # good up to and including 20, fair up to 40, poor beyond. The reading
+    # keeps its number and shows the word.
+    bands: list[tuple[float | None, str]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _url_is_for_pictures(self):
@@ -239,9 +243,16 @@ class Reading(_Strict):
             if self.show != "relative" and bad:
                 raise ValueError(f"show uses %{bad[0]}, which is not one of "
                                  f"{' '.join('%' + c for c in _SHOW)}")
+        if self.bands:
+            tops = [t for t, _ in self.bands if t is not None]
+            if tops != sorted(tops) or any(t is None for t, _ in self.bands[:-1]):
+                raise ValueError("bands go from the lowest top to the highest, and only "
+                                 "the last may have no top")
+            if self.kind == "picture" or self.time is not None:
+                raise ValueError("bands are for a number")
         if self.calc is not None:
-            if self.path or self.each or self.kind != "number":
-                raise ValueError("a calc reading is a number with no path and no each")
+            if self.path or self.each or self.kind == "picture":
+                raise ValueError("a calc reading has no path and no each")
             calc_names(self.calc)
         return self
 
@@ -346,7 +357,7 @@ class Spec(_Strict):
                     if src not in reqs:
                         raise ValueError(f"reading {r.id} is from {src!r}, which "
                                          f"is not a request")
-                ids = {r.id for r in m.readings or self.readings if not r.each}
+                ids = {r.id for r in m.readings or self.readings if not r.each} | set(keys)
                 for r in m.readings or self.readings:
                     if r.calc is not None:
                         for n in calc_names(r.calc) - ids:

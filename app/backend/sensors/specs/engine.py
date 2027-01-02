@@ -204,7 +204,7 @@ _SEG = re.compile(r"([^.\[\]]+)|\[(-?\d+)\]|\[\?([^\]=!<>]+)(!=|>=|<=|=|>|<)([^\
                   r"|\[([^\]=]+)=([^\]]*)\]|(\[\])")
 
 
-_TALLY = re.compile(r"(sum|min|max|avg)\(([A-Za-z0-9_-]*)\)")
+_TALLY = re.compile(r"(sum|min|max|avg)\(([A-Za-z0-9_/-]*)\)")
 
 
 def _tally(items: list | None, how: str, field: str) -> float | None:
@@ -212,9 +212,10 @@ def _tally(items: list | None, how: str, field: str) -> float | None:
     list's own numbers when no field is named. None when there is nothing to add."""
     if items is None:
         return None
-    found = [parse_number(x.get(field) if field and isinstance(x, dict) else x)
-             for x in items
-             if not isinstance(x.get(field) if field and isinstance(x, dict) else x, bool)]
+    # A field inside another is written with a slash: max(properties/mag).
+    path = field.replace("/", ".")
+    held = [pick(x, path) if path and isinstance(x, dict) else x for x in items]
+    found = [parse_number(v) for v in held if not isinstance(v, (bool, dict, list))]
     numbers = [n for n in found if n is not None]
     if not numbers:
         return None
@@ -457,6 +458,13 @@ class SpecSource:
             if name in base:
                 return base[name]
             head, _, rest = name.partition(".")
+            if head == "time":
+                # {time.now} and {time.ago.86400}: the present, or so many
+                # seconds before it, as a service's "since" wants it.
+                back = rest.partition(".")[2] if rest.startswith("ago.") else "0"
+                if (rest == "now" or rest.startswith("ago.")) and back.isdigit():
+                    return datetime.fromtimestamp(time.time() - int(back), tz=timezone.utc) \
+                        .strftime("%Y-%m-%dT%H:%M:%S")
             if head in extra and isinstance(extra[head], (dict, list)):
                 v = pick(extra[head], rest)
                 if v is None:
@@ -843,7 +851,16 @@ def _value(r: Reading, raw: Any, source: str, rid: str, name: str) -> Sensor | N
     number = number * r.scale + r.offset
     if r.round is not None:
         number = round(number, r.round)
-    return Sensor(id=sid, name=label, kind=cat, value=float(number), unit=r.unit)
+    return Sensor(id=sid, name=label, kind=cat, value=float(number), unit=r.unit,
+                  text=band_word(r.bands, number))
+
+
+def band_word(bands: list, number: float) -> str | None:
+    """The word for a number's band: the first whose top it does not pass."""
+    for top, word in bands or ():
+        if top is None or number <= top:
+            return word
+    return None
 
 
 def _moment(how: str, raw: Any, local: bool = False) -> datetime | None:
@@ -896,7 +913,16 @@ def _shown(moment: datetime, show: str, now: datetime | None = None) -> str:
 
 _CALC_OPS = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b,
              ast.Mult: lambda a, b: a * b, ast.Div: lambda a, b: a / b}
-_CALC_FNS = {"min": min, "max": max, "abs": abs}
+def _km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """How far apart two places are, over the surface, in kilometres."""
+    import math
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (math.sin((p2 - p1) / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2)
+    return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(a)))
+
+
+_CALC_FNS = {"min": min, "max": max, "abs": abs, "km": _km}
 
 
 def work_out(expr: str, values: dict[str, float]) -> float | None:
@@ -1021,6 +1047,11 @@ def extract(spec: Spec, readings: list[Reading], answers: dict[str, Any],
     # `now`, in seconds, so a sum can say how long until a moment: a time
     # reading's number is its moment in seconds.
     have.setdefault("now", time.time())
+    # A setting that is a number may be used in a sum: a latitude, a capacity.
+    for key, value in values.items():
+        number = parse_number(value) if isinstance(value, str) else None
+        if number is not None and _NUMERIC.fullmatch(value.strip()):
+            have.setdefault(key, number)
     for r in readings:
         if r.calc is None:
             continue
@@ -1030,12 +1061,13 @@ def extract(spec: Spec, readings: list[Reading], answers: dict[str, Any],
         answer = answer * r.scale + r.offset
         if r.round is not None:
             answer = round(answer, r.round)
+        worded = band_word(r.bands, answer)
         have[r.id] = answer
         sid = f"/{spec.source}/{r.id}"
         if sid not in seen:
             seen.add(sid)
             out.append(Sensor(id=sid, name=r.name or r.id, kind=r.category or "Reading",
-                              value=float(answer), unit=r.unit))
+                              value=float(answer), unit=r.unit, text=worded))
     return out
 
 
