@@ -334,6 +334,11 @@
           "title": "Kind",
           "type": "string"
         },
+        "local": {
+          "default": false,
+          "title": "Local",
+          "type": "boolean"
+        },
         "map": {
           "additionalProperties": {
             "type": "string"

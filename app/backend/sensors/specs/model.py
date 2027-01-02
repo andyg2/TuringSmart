@@ -170,7 +170,7 @@ def calc_names(expr: str) -> set[str]:
     names: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Name):
-            if node.id not in _CALC_CALLS:
+            if node.id not in _CALC_CALLS and node.id != "now":
                 names.add(node.id)
         elif isinstance(node, ast.Call):
             if not (isinstance(node.func, ast.Name) and node.func.id in _CALC_CALLS) \
@@ -220,6 +220,9 @@ class Reading(_Strict):
     # and "5 min ago". The reading is then a word.
     time: Literal["unix", "unix_ms", "iso"] | None = None
     show: str = "%Y-%m-%d %H:%M"
+    # The device reports its own wall clock with no zone: read it as this
+    # machine's time rather than as Greenwich.
+    local: bool = False
     # A sum worked out from other readings of this source, by their ids:
     # "position_min / length_min * 100". + - * / and brackets, and min, max,
     # abs. It has no path. Absent when any reading it names is absent.

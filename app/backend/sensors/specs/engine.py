@@ -200,8 +200,30 @@ def parse_answer(body: bytes, content_type: str, how: str) -> Any:
     return text
 
 
-_SEG = re.compile(r"([^.\[\]]+)|\[(-?\d+)\]|\[\?([^\]=!]+)(!?=)([^\]]*)\]"
+_SEG = re.compile(r"([^.\[\]]+)|\[(-?\d+)\]|\[\?([^\]=!<>]+)(!=|>=|<=|=|>|<)([^\]]*)\]"
                   r"|\[([^\]=]+)=([^\]]*)\]|(\[\])")
+
+
+def _meets(found: Any, op: str, wanted: str) -> bool:
+    """Whether a value passes a filter: the same, different, or a size."""
+    if op == "=":
+        return _is(found, wanted)
+    if op == "!=":
+        return not _is(found, wanted)
+    a, b = parse_number(found), parse_number(wanted)
+    if a is None or b is None or isinstance(found, bool):
+        return False
+    return {">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b}[op]
+
+
+def _items(cur: Any) -> list | None:
+    """What a filter looks through: a list, or the values of an object keyed
+    by name or number, which is how many devices list their parts."""
+    if isinstance(cur, list):
+        return cur
+    if isinstance(cur, dict) and cur and all(isinstance(v, dict) for v in cur.values()):
+        return list(cur.values())
+    return None
 
 
 def _is(found: Any, wanted: str) -> bool:
@@ -216,7 +238,9 @@ def pick(data: Any, path: str) -> Any:
 
     `[?state=down]` keeps every item that matches, and `[?state!=up]` every
     one that does not, so `checks[?status=down].#` counts them and
-    `checks[?status=down][0].name` names the first.
+    `checks[?status=down][0].name` names the first. `[?level>=5]` and the
+    other sizes compare numbers. A filter also looks through an object whose
+    values are all objects, such as lights keyed by number.
 
     `#` is how many items a list or object has. `[]` makes a list of one out
     of a single item, for XML, where one <device> and several look different.
@@ -230,10 +254,11 @@ def pick(data: Any, path: str) -> Any:
             return None
         key, index, akey, aop, aval, fkey, fval, as_list = m.groups()
         if akey is not None:
-            if not isinstance(cur, list):
+            cur = _items(cur)
+            if cur is None:
                 return None
             cur = [x for x in cur if isinstance(x, dict)
-                   and _is(pick(x, akey), aval) == (aop == "=")]
+                   and _meets(pick(x, akey), aop, aval)]
         elif as_list:
             cur = cur if isinstance(cur, list) else [cur]
         elif key == "#":
@@ -249,7 +274,8 @@ def pick(data: Any, path: str) -> Any:
             i = int(index)
             cur = cur[i] if isinstance(cur, list) and -len(cur) <= i < len(cur) else None
         else:
-            if not isinstance(cur, list):
+            cur = _items(cur)
+            if cur is None:
                 return None
             cur = next((x for x in cur if isinstance(x, dict)
                         and _is(pick(x, fkey), fval)), None)
@@ -751,7 +777,7 @@ def _value(r: Reading, raw: Any, source: str, rid: str, name: str) -> Sensor | N
     label = r.name or name or rid
     sid = f"/{source}/{rid}"
     if r.time is not None:
-        moment = _moment(r.time, raw)
+        moment = _moment(r.time, raw, r.local)
         if moment is None:
             return None
         return Sensor(id=sid, name=label, kind=r.category or "Time",
@@ -783,20 +809,32 @@ def _value(r: Reading, raw: Any, source: str, rid: str, name: str) -> Sensor | N
     return Sensor(id=sid, name=label, kind=cat, value=float(number), unit=r.unit)
 
 
-def _moment(how: str, raw: Any) -> datetime | None:
-    """The moment a value names, or None when it names none."""
+def _moment(how: str, raw: Any, local: bool = False) -> datetime | None:
+    """The moment a value names, or None when it names none.
+
+    `local` is for a device that reports its own wall clock with no zone: the
+    figures are taken to be this machine's time, which is right whenever the
+    two sit in the same zone, as a device on the same desk does.
+    """
     try:
         if how == "iso":
             text = str(raw).strip().replace("Z", "+00:00")
             # Seven decimals, as .NET writes them, are more than Python reads.
             text = re.sub(r"(\.\d{6})\d+", r"\1", text)
             moment = datetime.fromisoformat(text)
-            return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+            if moment.tzinfo:
+                return moment
+            # A bare date is that day here, not midnight in Greenwich, or it
+            # would show as the day before anywhere west of it.
+            if local or len(text) == 10:
+                return moment.astimezone()
+            return moment.replace(tzinfo=timezone.utc)
         number = parse_number(raw)
         if number is None or number <= 0:
             return None
-        return datetime.fromtimestamp(number / (1000.0 if how == "unix_ms" else 1.0),
-                                      tz=timezone.utc)
+        moment = datetime.fromtimestamp(number / (1000.0 if how == "unix_ms" else 1.0),
+                                        tz=timezone.utc)
+        return moment.replace(tzinfo=None).astimezone() if local else moment
     except (ValueError, OverflowError, OSError):
         return None
 
@@ -943,6 +981,9 @@ def extract(spec: Spec, readings: list[Reading], answers: dict[str, Any],
             out.append(s)
     # Sums last, in the order written, so one may build on another.
     have = {s.id.rsplit("/", 1)[-1]: s.value for s in out}
+    # `now`, in seconds, so a sum can say how long until a moment: a time
+    # reading's number is its moment in seconds.
+    have.setdefault("now", time.time())
     for r in readings:
         if r.calc is None:
             continue

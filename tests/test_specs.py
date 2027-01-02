@@ -999,3 +999,39 @@ def test_a_calc_is_only_ever_arithmetic(calc, why):
 def test_a_calc_reading_has_no_path():
     with pytest.raises(Exception, match="no path"):
         spec_of(readings=[{"id": "pos", "path": "pos"}, {"id": "out", "calc": "pos", "path": "x"}])
+
+
+def test_a_filter_compares_sizes_and_looks_through_keyed_objects():
+    from app.backend.sensors.specs.engine import pick
+    data = {"kp": [{"v": 3}, {"v": 5}, {"v": "6.3"}, {"v": None}, {"v": True}],
+            "lights": {"1": {"state": {"on": True}, "name": "Desk"},
+                       "2": {"state": {"on": False}, "name": "Hall"},
+                       "3": {"state": {"on": True}, "name": "Door"}},
+            "plain": {"a": 1, "b": 2}}
+    assert pick(data, "kp[?v>=5].#") == 2 and pick(data, "kp[?v>5].#") == 1
+    assert pick(data, "kp[?v<5].#") == 1 and pick(data, "kp[?v<=5].#") == 2
+    assert pick(data, "lights[?state.on=true].#") == 2
+    assert pick(data, "lights[?state.on=false][0].name") == "Hall"
+    assert pick(data, "lights[name=Door].state.on") is True
+    # An object of plain values is not a list of things.
+    assert pick(data, "plain[?a=1].#") is None
+
+
+def test_a_bare_date_and_a_local_clock_are_read_as_this_machines_time():
+    from datetime import datetime
+    from app.backend.sensors.specs.engine import _moment
+    assert _moment("iso", "2027-01-02").astimezone().strftime("%d %b") == "02 Jan"
+    here = datetime(2027, 1, 2, 6, 30).astimezone()
+    assert _moment("iso", "2027-01-02T06:30:00", local=True) == here
+    # A device that writes its local clock as though it were an epoch.
+    as_epoch = datetime(2027, 1, 2, 6, 30).replace(tzinfo=__import__("datetime").timezone.utc).timestamp()
+    assert _moment("unix", as_epoch, local=True) == here
+
+
+def test_a_sum_can_count_down_to_a_moment():
+    import time as _t
+    spec = spec_of(readings=[
+        {"id": "due", "path": "due", "time": "unix", "show": "%H:%M"},
+        {"id": "minutes_left", "calc": "(due - now) / 60", "round": 0}])
+    got = {s.id: s for s in extract(spec, spec.readings, {"status": {"due": _t.time() + 1800}})}
+    assert got["/thing/minutes_left"].value in (29.0, 30.0)
