@@ -4,7 +4,7 @@ name: Jellyfin media server
 category: Media / Servers
 brand: Jellyfin
 aliases: [emby, media server, plex alternative]
-hint: How many are watching, how many films and episodes the library holds, and the server's version. Make an API key in the Dashboard, API Keys.
+hint: Who is watching what and how far in, what the library holds, the newest entry in the activity log, and whether the server wants a restart or an update. Make an API key in the Dashboard, API Keys.
 settings:
   - {key: host, label: Address, placeholder: "192.168.1.20:8096", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
@@ -14,14 +14,38 @@ requests:
   sessions: {url: "http://{host}/Sessions", query: {activeWithinSeconds: "60"}}
   counts: {url: "http://{host}/Items/Counts"}
   info: {url: "http://{host}/System/Info"}
+  ping: {url: "http://{host}/System/Ping", parse: text}
+  activity: {url: "http://{host}/System/ActivityLog/Entries", query: {limit: "1"}}
 probe: info
 readings:
   - {id: active, from: sessions, path: "#", name: Active sessions, sample: 2}
   - {id: playing, from: sessions, path: "[0].NowPlayingItem.Name", kind: word, name: Now playing, sample: The Matrix}
+  - {id: series, from: sessions, path: "[0].NowPlayingItem.SeriesName", kind: word, name: Series of what is playing, sample: ""}
+  - {id: year, from: sessions, path: "[0].NowPlayingItem.ProductionYear", name: Year of what is playing, sample: 1999}
+  - {id: user, from: sessions, path: "[0].UserName", kind: word, name: Who is watching, sample: sam}
+  - {id: client, from: sessions, path: "[0].Client", kind: word, name: Watching with, sample: Android TV}
+  - {id: device, from: sessions, path: "[0].DeviceName", kind: word, name: Watching on, sample: Living room}
+  - {id: state, from: sessions, path: "[0].PlayState.IsPaused", kind: word, name: Playing or paused, map: {"true": Paused, "false": Playing}, sample: Playing}
+  - {id: method, from: sessions, path: "[0].PlayState.PlayMethod", kind: word, name: How it is being sent, sample: DirectPlay}
+  - {id: position_min, from: sessions, path: "[0].PlayState.PositionTicks", name: Minutes in, scale: 0.0000000016666667, round: 0, unit: " min", sample: 47, moves: true}
+  - {id: length_min, from: sessions, path: "[0].NowPlayingItem.RunTimeTicks", name: Length, scale: 0.0000000016666667, round: 0, unit: " min", sample: 136}
   - {id: movies, from: counts, path: MovieCount, name: Films, sample: 412}
+  - {id: shows, from: counts, path: SeriesCount, name: Series, sample: 61}
   - {id: episodes, from: counts, path: EpisodeCount, name: Episodes, sample: 5230}
+  - {id: songs, from: counts, path: SongCount, name: Songs, sample: 9120}
+  - {id: albums, from: counts, path: AlbumCount, name: Albums, sample: 704}
   - {id: version, from: info, path: Version, kind: word, name: Version, sample: 10.9.11}
+  - {id: server, from: info, path: ServerName, kind: word, name: Server name, sample: media}
+  - {id: restart, from: info, path: HasPendingRestart, kind: word, name: Restart needed, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: update, from: info, path: HasUpdateAvailable, kind: word, name: Update waiting, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: answering, from: ping, match: "(Jellyfin[^\"]*)", kind: word, name: Answering, sample: Jellyfin Server}
+  - {id: last_event, from: activity, path: "Items[0].Name", kind: word, name: Newest log entry, sample: sam is playing The Matrix on Android TV}
+  - {id: last_event_at, from: activity, path: "Items[0].Date", kind: word, name: When it was logged, sample: "2027-01-02T19:42:10Z"}
+  - {id: last_event_level, from: activity, path: "Items[0].Severity", kind: word, name: How serious it was, sample: Information}
+  - {id: events, from: activity, path: TotalRecordCount, name: Log entries in all, sample: 1842}
 recorded:
-  sessions: [{"UserName": "sam", "Client": "Android TV", "NowPlayingItem": {"Name": "The Matrix", "Type": "Movie"}}, {"UserName": "alex", "Client": "Web"}]
-  counts: {"MovieCount": 412, "SeriesCount": 61, "EpisodeCount": 5230, "SongCount": 9120}
-  info: {"ServerName": "media", "Version": "10.9.11", "OperatingSystem": "Linux"}
+  sessions: [{"UserName": "sam", "Client": "Android TV", "DeviceName": "Living room", "PlayState": {"PositionTicks": 28200000000, "IsPaused": false, "PlayMethod": "DirectPlay"}, "NowPlayingItem": {"Name": "The Matrix", "Type": "Movie", "ProductionYear": 1999, "RunTimeTicks": 81600000000, "SeriesName": ""}}, {"UserName": "alex", "Client": "Web"}]
+  counts: {"MovieCount": 412, "SeriesCount": 61, "EpisodeCount": 5230, "SongCount": 9120, "AlbumCount": 704}
+  info: {"ServerName": "media", "Version": "10.9.11", "OperatingSystem": "Linux", "HasPendingRestart": false, "HasUpdateAvailable": false}
+  ping: "\"Jellyfin Server\""
+  activity: {"Items": [{"Id": 1842, "Name": "sam is playing The Matrix on Android TV", "Type": "VideoPlayback", "Date": "2027-01-02T19:42:10Z", "Severity": "Information"}], "TotalRecordCount": 1842, "StartIndex": 0}

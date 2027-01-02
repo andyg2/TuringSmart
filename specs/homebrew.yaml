@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: homebrew
+name: Homebrew formula installs
+prefix: brew
+category: Developer
+brand: Homebrew
+aliases: [brew, mac, formula, installs]
+hint: How many times a Homebrew formula was installed in the last 30, 90 and 365 days. No account.
+settings:
+  - {key: formula, label: Formula, default: wget, required: true}
+poll: {every: 21600, at_least: 3600}
+requests:
+  formula: {url: "https://formulae.brew.sh/api/formula/{formula}.json"}
+readings:
+  - {id: month, path: "analytics.install.30d.{formula}", name: Installs in 30 days, sample: 48210}
+  - {id: quarter, path: "analytics.install.90d.{formula}", name: Installs in 90 days, sample: 146800}
+  - {id: year, path: "analytics.install.365d.{formula}", name: Installs in a year, sample: 601400}
+  - {id: version, path: versions.stable, kind: word, name: Current version, sample: 1.25.0}
+recorded:
+  formula: {"name": "wget", "versions": {"stable": "1.25.0"}, "analytics": {"install": {"30d": {"wget": 48210}, "90d": {"wget": 146800}, "365d": {"wget": 601400}}}}

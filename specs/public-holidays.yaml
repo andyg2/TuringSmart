@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: public-holidays
+name: Next public holiday
+prefix: holiday
+category: Clock and calendar
+brand: Nager.Date
+aliases: [bank holiday, day off, calendar, nager]
+hint: The next public holiday in a country, and the one after. No account. The country is its two-letter code, such as GB, US or DE.
+settings:
+  - {key: country, label: Country code, default: GB, required: true}
+poll: {every: 21600, at_least: 3600}
+requests:
+  next: {url: "https://date.nager.at/api/v3/NextPublicHolidays/{country}"}
+readings:
+  - {id: name, path: "[0].localName", kind: word, name: Next holiday, sample: Good Friday}
+  - {id: date, path: "[0].date", kind: word, name: Its date, sample: "2027-03-26"}
+  - {id: after_name, path: "[1].localName", kind: word, name: The one after, sample: Easter Monday}
+  - {id: after_date, path: "[1].date", kind: word, name: Its date, sample: "2027-03-29"}
+recorded:
+  next: [{"date": "2027-03-26", "localName": "Good Friday", "name": "Good Friday", "countryCode": "GB"}, {"date": "2027-03-29", "localName": "Easter Monday", "name": "Easter Monday", "countryCode": "GB"}]

@@ -1,0 +1,77 @@
+meta:
+  name: Binance price
+  category: Money
+  description: >
+    The last price of one trading pair with the line it has drawn, its move
+    over 24 hours in green or red, the day's high and low, and how much was
+    traded.
+    Add the "Binance price" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b0e11"
+
+layers:
+  - {id: logo, type: rect, at: {x: 20, y: 20}, size: {w: 28, h: 28}, radius: 6, fill: "#f0b90b"}
+  - {id: logo-hole, type: rect, at: {x: 34, y: 34, anchor: center}, size: {w: 10, h: 10}, radius: 2, fill: "#0b0e11"}
+  - {id: title, type: text, at: {x: 58, y: 34, anchor: left}, text: BINANCE, font: roboto/Roboto-Black.ttf, size: 16, fill: "#f0b90b"}
+
+  - id: change-pill
+    type: rect
+    at: {x: 302, y: 34, anchor: right}
+    size: {w: 86, h: 28}
+    radius: 6
+    fill: "#0f3a2b"
+    rules:
+      - {bind: /binance1/change, below: 0, fill: "#4a1822"}
+
+  - id: change
+    type: text
+    at: {x: 259, y: 34, anchor: center}
+    bind: /binance1/change
+    format: '{value:+.2f}%'
+    font: roboto-mono/RobotoMono-Bold.ttf
+    size: 14
+    fill: "#0ecb81"
+    rules:
+      - {below: 0, fill: "#f6465d"}
+
+  - {id: price-label, type: text, at: {x: 20, y: 76}, text: LAST PRICE, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#848e9c"}
+  - id: price
+    type: text
+    at: {x: 18, y: 92}
+    bind: /binance1/price
+    format: '{value:,.2f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 56
+    fill: "#0ecb81"
+    rules:
+      - {bind: /binance1/change, below: 0, fill: "#f6465d"}
+
+  - id: price-graph
+    type: linegraph
+    bind: /binance1/price
+    autoscale: true
+    at: {x: 0, y: 170}
+    size: {w: 320, h: 110}
+    history: 120
+    stroke: {width: 2, fill: "#f0b90b", cap: round, join: round}
+    under:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#f0b90b44"}
+        - {at: 1.0, color: "#f0b90b00"}
+
+  - {id: range-label, type: text, at: {x: 160, y: 298, anchor: top}, text: 24 HOUR RANGE, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#848e9c"}
+  - {id: range-rule, type: rect, at: {x: 20, y: 322}, size: {w: 280, h: 3}, radius: 1.5, fill: {type: linear, angle: 0, stops: [{at: 0.0, color: "#f6465d"}, {at: 1.0, color: "#0ecb81"}]}}
+  - {id: low-label, type: text, at: {x: 20, y: 338}, text: LOW, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#f6465d"}
+  - {id: low, type: text, at: {x: 20, y: 354}, bind: /binance1/low, format: '{value:,.2f}', font: roboto-mono/RobotoMono-Medium.ttf, size: 17, fill: "#eaecef"}
+  - {id: high-label, type: text, at: {x: 300, y: 338, anchor: top-right}, text: HIGH, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#0ecb81"}
+  - {id: high, type: text, at: {x: 300, y: 354, anchor: top-right}, bind: /binance1/high, format: '{value:,.2f}', font: roboto-mono/RobotoMono-Medium.ttf, size: 17, fill: "#eaecef"}
+
+  - {id: volume-card, type: rect, at: {x: 16, y: 396}, size: {w: 288, h: 64}, radius: 8, fill: "#181a20"}
+  - {id: volume-label, type: text, at: {x: 32, y: 414}, text: TRADED IN 24 HOURS, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#848e9c"}
+  - {id: volume-note, type: text, at: {x: 32, y: 432}, text: coins changing hands, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#5e6673"}
+  - {id: volume, type: text, at: {x: 288, y: 428, anchor: right}, bind: /binance1/volume, format: '{value:,.0f}', font: roboto-mono/RobotoMono-Medium.ttf, size: 26, fill: "#f0b90b"}

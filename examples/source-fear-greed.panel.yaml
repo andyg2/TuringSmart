@@ -1,0 +1,180 @@
+meta:
+  name: Crypto fear and greed index
+  category: Money
+  description: >
+    The mood of the crypto market as one number from 0 to 100 on a dial that
+    runs from red fear to green greed, with the mood in a word and how the
+    same reading on a scale from extreme fear to extreme greed.
+    Add the "Crypto fear and greed index" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0e0f14"
+
+layers:
+  - id: kicker
+    type: text
+    at: {x: 160, y: 18, anchor: top}
+    text: CRYPTO FEAR AND GREED
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#f7931a"
+
+  - id: dial
+    type: radial
+    bind: /feargreed1/value
+    min: 0
+    max: 100
+    at: {x: 160, y: 176}
+    radius: 112
+    thickness: 20
+    start: 150
+    sweep: 240
+    segments: 20
+    gap: 3
+    track: "#ffffff12"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#4ade80"}
+        - {at: 0.083, color: "#22c55e"}
+        - {at: 0.417, color: "#ef4444"}
+        - {at: 0.58, color: "#f97316"}
+        - {at: 0.75, color: "#facc15"}
+        - {at: 1.0, color: "#4ade80"}
+
+  - id: value
+    type: text
+    at: {x: 160, y: 160, anchor: center}
+    bind: /feargreed1/value
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 92
+    fill: "#ffffff"
+
+  - id: out-of
+    type: text
+    at: {x: 160, y: 216, anchor: center}
+    text: out of 100
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#7a7d8c"
+
+  - id: dial-lo
+    type: text
+    at: {x: 44, y: 252, anchor: top}
+    text: FEAR
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#ef4444"
+
+  - id: dial-hi
+    type: text
+    at: {x: 276, y: 252, anchor: top}
+    text: GREED
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#22c55e"
+
+  - id: mood
+    type: text
+    at: {x: 16, y: 280}
+    bind: /feargreed1/mood
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 34
+    fill: "#a3e635"
+    width: 288
+    max_lines: 1
+    align: center
+    rules:
+      - {bind: /feargreed1/value, below: 25, fill: "#ef4444"}
+      - {bind: /feargreed1/value, below: 46, fill: "#f97316"}
+      - {bind: /feargreed1/value, below: 55, fill: "#facc15"}
+      - {bind: /feargreed1/value, above: 75, fill: "#22c55e"}
+
+  - id: card
+    type: rect
+    at: {x: 12, y: 342}
+    size: {w: 296, h: 122}
+    radius: 14
+    fill: "#171922"
+
+  - id: scale-label
+    type: text
+    at: {x: 28, y: 356}
+    text: WHERE THAT SITS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7a7d8c"
+
+  - id: marker
+    type: bar
+    at: {x: 28, y: 380}
+    size: {w: 264, h: 14}
+    radius: 7
+    bind: /feargreed1/value
+    min: 0
+    max: 100
+    track: "#ffffff10"
+    fill: "#f7931a"
+
+  - id: zone-1
+    type: rect
+    at: {x: 28, y: 402}
+    size: {w: 52, h: 5}
+    radius: 2
+    fill: "#ef4444"
+
+  - id: zone-2
+    type: rect
+    at: {x: 81, y: 402}
+    size: {w: 52, h: 5}
+    radius: 2
+    fill: "#f97316"
+
+  - id: zone-3
+    type: rect
+    at: {x: 134, y: 402}
+    size: {w: 52, h: 5}
+    radius: 2
+    fill: "#facc15"
+
+  - id: zone-4
+    type: rect
+    at: {x: 187, y: 402}
+    size: {w: 52, h: 5}
+    radius: 2
+    fill: "#a3e635"
+
+  - id: zone-5
+    type: rect
+    at: {x: 240, y: 402}
+    size: {w: 52, h: 5}
+    radius: 2
+    fill: "#22c55e"
+
+  - id: zone-lo
+    type: text
+    at: {x: 28, y: 416, anchor: top-left}
+    text: extreme fear
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#7a7d8c"
+
+  - id: zone-mid
+    type: text
+    at: {x: 160, y: 416, anchor: top}
+    text: neutral
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#7a7d8c"
+
+  - id: zone-hi
+    type: text
+    at: {x: 292, y: 416, anchor: top-right}
+    text: extreme greed
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#7a7d8c"

@@ -1,0 +1,36 @@
+meta:
+  name: Ruby gem downloads (RubyGems)
+  category: Developer
+  description: >
+    How many million times one Ruby gem has been downloaded in all, with its
+    newest version and how many downloads that version has had.
+    Add the "Ruby gem downloads (RubyGems)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#3a0d0a"}
+      - {at: 1.0, color: "#140606"}
+
+layers:
+  - {id: gem, type: rect, at: {x: 20, y: 22}, size: {w: 30, h: 30}, radius: 7, fill: {type: linear, angle: 45, stops: [{at: 0.0, color: "#e9573f"}, {at: 1.0, color: "#ff9d8a"}]}}
+  - {id: gem-facet, type: rect, at: {x: 35, y: 37, anchor: center}, size: {w: 12, h: 12}, radius: 2, fill: "#ffd4cb"}
+  - {id: title, type: text, at: {x: 60, y: 22}, text: RubyGems, font: roboto/Roboto-Bold.ttf, size: 17, fill: "#ffffff"}
+  - {id: subtitle, type: text, at: {x: 60, y: 42}, text: gem downloads, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#b07a72"}
+
+  - {id: total, type: text, at: {x: 160, y: 138, anchor: center}, bind: /gem1/downloads_m, format: '{value:,.1f}', font: roboto/Roboto-Thin.ttf, size: 96, fill: "#ffffff"}
+  - {id: total-label, type: text, at: {x: 160, y: 194, anchor: top}, text: MILLION DOWNLOADS IN ALL, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#ff8f7a"}
+
+  - {id: rule, type: rect, at: {x: 20, y: 234}, size: {w: 280, h: 1}, fill: "#5a2620"}
+
+  - {id: version-label, type: text, at: {x: 20, y: 256}, text: NEWEST VERSION, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#b07a72"}
+  - {id: version, type: text, at: {x: 20, y: 274}, bind: /gem1/version, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 38, width: 280, max_lines: 1, fill: "#ff9d8a"}
+
+  - {id: vd-card, type: rect, at: {x: 16, y: 346}, size: {w: 288, h: 112}, radius: 14, fill: "#2b0f0c"}
+  - {id: vd-label, type: text, at: {x: 32, y: 362}, text: DOWNLOADS OF THIS VERSION, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#b07a72"}
+  - {id: vd, type: text, at: {x: 32, y: 380}, bind: /gem1/version_downloads, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 40, fill: "#ffffff"}
+  - {id: vd-bar, type: bar, bind: /gem1/version_downloads, min: 0, max: 1000000, at: {x: 32, y: 436}, size: {w: 256, h: 6}, radius: 3, track: "#4a1c17", fill: "#e9573f"}

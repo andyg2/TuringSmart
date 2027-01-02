@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: bluesky
+name: Bluesky account
+category: Social
+brand: Bluesky
+aliases: [bsky, followers, social, atproto]
+hint: Followers, following and posts for any public Bluesky account. No sign-in. The handle looks like name.bsky.social.
+settings:
+  - {key: handle, label: Handle, placeholder: bsky.app, required: true}
+poll: {every: 900, at_least: 120}
+requests:
+  profile: {url: "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile", query: {actor: "{handle}"}}
+readings:
+  - {id: followers, path: followersCount, name: Followers, sample: 3482}
+  - {id: following, path: followsCount, name: Following, sample: 291}
+  - {id: posts, path: postsCount, name: Posts, sample: 1206}
+  - {id: name, path: displayName, kind: word, name: Name, sample: Sam}
+recorded:
+  profile: {"did": "did:plc:example", "handle": "sam.bsky.social", "displayName": "Sam", "followersCount": 3482, "followsCount": 291, "postsCount": 1206}

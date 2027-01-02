@@ -1,0 +1,37 @@
+meta:
+  name: Rust crate downloads (crates.io)
+  category: Developer
+  description: >
+    How many million times one Rust crate has been downloaded in all, and in
+    the last 90 days, with its newest version and when it was last updated.
+    Add the "Rust crate downloads (crates.io)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#16241a"
+
+layers:
+  - {id: top-band, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 6}, fill: "#ffc833"}
+
+  - {id: crate-box, type: rect, at: {x: 20, y: 24}, size: {w: 32, h: 32}, radius: 6, fill: "#ffc833"}
+  - {id: crate-lid, type: rect, at: {x: 20, y: 35}, size: {w: 32, h: 3}, fill: "#16241a"}
+  - {id: crate-tape, type: rect, at: {x: 33, y: 24}, size: {w: 6, h: 32}, fill: "#c8940f"}
+  - {id: title, type: text, at: {x: 62, y: 24}, text: crates.io, font: roboto/Roboto-Bold.ttf, size: 17, fill: "#ffffff"}
+  - {id: subtitle, type: text, at: {x: 62, y: 44}, text: Rust crate downloads, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#7f9a84"}
+
+  - {id: total-label, type: text, at: {x: 20, y: 84}, text: DOWNLOADS IN ALL, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#ffc833"}
+  - {id: total, type: text, at: {x: 18, y: 100}, bind: /crates1/downloads_m, format: '{value:,.1f}', font: roboto/Roboto-Light.ttf, size: 84, fill: "#ffffff"}
+  - {id: total-unit, type: text, at: {x: 300, y: 172, anchor: top-right}, text: million, font: roboto/Roboto-Regular.ttf, size: 14, fill: "#7f9a84"}
+
+  - {id: recent-card, type: rect, at: {x: 16, y: 216}, size: {w: 288, h: 112}, radius: 12, fill: "#1f3325"}
+  - {id: recent-label, type: text, at: {x: 32, y: 232}, text: LAST 90 DAYS, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#7f9a84"}
+  - {id: recent, type: text, at: {x: 32, y: 248}, bind: /crates1/recent_m, format: '{value:,.1f} M', font: roboto/Roboto-Light.ttf, size: 40, fill: "#ffe08a"}
+  - {id: recent-bar, type: bar, bind: /crates1/recent_m, min: 0, max: 60, at: {x: 32, y: 304}, size: {w: 256, h: 6}, radius: 3, track: "#2c4633", fill: "#ffc833"}
+
+  - {id: version-card, type: rect, at: {x: 16, y: 340}, size: {w: 288, h: 56}, radius: 12, fill: "#1f3325"}
+  - {id: version-label, type: text, at: {x: 32, y: 361}, text: NEWEST VERSION, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#7f9a84"}
+  - {id: version, type: text, at: {x: 288, y: 368, anchor: right}, bind: /crates1/version, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 22, fill: "#ffffff"}
+
+  - {id: updated-label, type: text, at: {x: 160, y: 416, anchor: top}, text: LAST UPDATED, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#7f9a84"}
+  - {id: updated, type: text, at: {x: 20, y: 434}, bind: /crates1/updated, format: '{value}', font: jetbrains-mono/JetBrainsMono-Regular.ttf, size: 13, width: 280, max_lines: 1, align: center, fill: "#c9d8cc"}

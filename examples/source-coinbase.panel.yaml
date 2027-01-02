@@ -1,0 +1,45 @@
+meta:
+  name: Coinbase price
+  category: Money
+  description: >
+    The going price of one coin on Coinbase in large figures, with the coin
+    and the currency it is priced in named, and the line the price has drawn.
+    Add the "Coinbase price" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#f4f7ff"
+
+layers:
+  - {id: head, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 150}, fill: "#0052ff"}
+  - {id: logo, type: rect, at: {x: 20, y: 20}, size: {w: 28, h: 28}, radius: 14, fill: "#ffffff"}
+  - {id: logo-hole, type: rect, at: {x: 34, y: 34, anchor: center}, size: {w: 10, h: 10}, radius: 2, fill: "#0052ff"}
+  - {id: title, type: text, at: {x: 58, y: 34, anchor: left}, text: coinbase, font: roboto/Roboto-Bold.ttf, size: 18, fill: "#ffffff"}
+  - {id: subtitle, type: text, at: {x: 300, y: 34, anchor: right}, text: spot price, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#b9d0ff"}
+
+  - {id: coin, type: text, at: {x: 20, y: 70}, bind: /coinbase1/coin, format: '{value}', font: roboto/Roboto-Black.ttf, size: 56, width: 200, max_lines: 1, fill: "#ffffff"}
+  - {id: currency-pill, type: rect, at: {x: 300, y: 104, anchor: right}, size: {w: 84, h: 36}, radius: 18, fill: "#ffffff"}
+  - {id: currency, type: text, at: {x: 220, y: 94}, bind: /coinbase1/currency, format: 'in {value}', font: roboto/Roboto-Bold.ttf, size: 15, width: 76, max_lines: 1, align: center, fill: "#0052ff"}
+
+  - {id: price-card, type: rect, at: {x: 16, y: 170}, size: {w: 288, h: 290}, radius: 18, fill: "#ffffff", stroke: {width: 1, fill: "#dfe6f5"}}
+  - {id: price-label, type: text, at: {x: 160, y: 192, anchor: top}, text: PRICE OF ONE COIN, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#7a8599"}
+  - {id: price, type: text, at: {x: 160, y: 244, anchor: center}, bind: /coinbase1/price, format: '{value:,.2f}', font: roboto/Roboto-Medium.ttf, size: 52, fill: "#0a0b0d"}
+  - {id: rule, type: rect, at: {x: 36, y: 288}, size: {w: 248, h: 1}, fill: "#e6ebf5"}
+
+  - id: price-graph
+    type: linegraph
+    bind: /coinbase1/price
+    autoscale: true
+    at: {x: 32, y: 304}
+    size: {w: 256, h: 112}
+    history: 120
+    stroke: {width: 2.5, fill: "#0052ff", cap: round, join: round}
+    under:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#0052ff33"}
+        - {at: 1.0, color: "#0052ff00"}
+
+  - {id: foot, type: text, at: {x: 160, y: 430, anchor: top}, text: how it has moved, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#7a8599"}

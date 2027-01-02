@@ -1,0 +1,39 @@
+meta:
+  name: Bluesky account
+  category: Social
+  description: >
+    One Bluesky account by name: its followers in large figures,
+    and how many accounts it follows and posts it has made.
+    Add the "Bluesky account" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#0a7aff"}
+      - {at: 0.55, color: "#3a9bff"}
+      - {at: 1.0, color: "#a9d5ff"}
+
+layers:
+  - {id: cloud-1, type: rect, at: {x: 196, y: 40}, size: {w: 150, h: 44}, radius: 22, fill: "#ffffff22"}
+  - {id: cloud-2, type: rect, at: {x: 236, y: 20}, size: {w: 70, h: 44}, radius: 22, fill: "#ffffff22"}
+  - {id: cloud-3, type: rect, at: {x: -30, y: 270}, size: {w: 120, h: 36}, radius: 18, fill: "#ffffff1c"}
+
+  - {id: brand, type: text, at: {x: 20, y: 22}, text: BLUESKY, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#d6ebff"}
+  - {id: name, type: text, at: {x: 20, y: 42}, bind: /bluesky1/name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 30, width: 280, max_lines: 1, fill: "#ffffff"}
+
+  - {id: followers, type: text, at: {x: 160, y: 176, anchor: center}, bind: /bluesky1/followers, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 92, fill: "#ffffff"}
+  - {id: followers-label, type: text, at: {x: 160, y: 234, anchor: top}, text: FOLLOWERS, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#e6f3ff"}
+
+  - {id: following-card, type: rect, at: {x: 16, y: 344}, size: {w: 138, h: 116}, radius: 16, fill: "#ffffff"}
+  - {id: following-label, type: text, at: {x: 32, y: 362}, text: FOLLOWING, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6b8db5"}
+  - {id: following, type: text, at: {x: 32, y: 382}, bind: /bluesky1/following, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 42, fill: "#0a63d6"}
+  - {id: following-note, type: text, at: {x: 32, y: 434}, text: accounts, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#8aa6c6"}
+
+  - {id: posts-card, type: rect, at: {x: 166, y: 344}, size: {w: 138, h: 116}, radius: 16, fill: "#ffffff"}
+  - {id: posts-label, type: text, at: {x: 182, y: 362}, text: POSTS, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6b8db5"}
+  - {id: posts, type: text, at: {x: 182, y: 382}, bind: /bluesky1/posts, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 42, fill: "#0a63d6"}
+  - {id: posts-note, type: text, at: {x: 182, y: 434}, text: so far, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#8aa6c6"}

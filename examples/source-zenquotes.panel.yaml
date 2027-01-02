@@ -1,0 +1,108 @@
+meta:
+  name: Quote of the day
+  category: Clock and calendar
+  description: >
+    One quotation a day set large on a warm page, with who said it underneath
+    and the time and date at the foot.
+    Add the "Quote of the day" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#1d1712"}
+      - {at: 1.0, color: "#0f0c09"}
+
+layers:
+  - id: kicker
+    type: text
+    at: {x: 24, y: 22}
+    text: QUOTE OF THE DAY
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#c9a15c"
+
+  - id: day
+    type: text
+    at: {x: 296, y: 22, anchor: top-right}
+    bind: date.day
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#7d6a4f"
+
+  - id: top-rule
+    type: rect
+    at: {x: 24, y: 44}
+    size: {w: 272, h: 1}
+    fill: "#3a2f22"
+
+  - id: mark
+    type: text
+    at: {x: 20, y: 52}
+    text: '"'
+    font: roboto/Roboto-Black.ttf
+    size: 110
+    fill: "#c9a15c"
+
+  - id: edge
+    type: rect
+    at: {x: 24, y: 136}
+    size: {w: 3, h: 214}
+    radius: 2
+    fill: "#c9a15c55"
+
+  - id: quote
+    type: text
+    at: {x: 42, y: 132}
+    bind: /quote1/text
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 27
+    fill: "#f6ecdc"
+    width: 254
+    max_lines: 6
+    line_height: 1.3
+
+  - id: author-rule
+    type: rect
+    at: {x: 42, y: 372}
+    size: {w: 36, h: 2}
+    fill: "#c9a15c"
+
+  - id: author
+    type: text
+    at: {x: 42, y: 384}
+    bind: /quote1/author
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 18
+    fill: "#e2c48e"
+    width: 254
+    max_lines: 1
+
+  - id: foot-rule
+    type: rect
+    at: {x: 24, y: 430}
+    size: {w: 272, h: 1}
+    fill: "#3a2f22"
+
+  - id: clock
+    type: text
+    at: {x: 296, y: 440, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 20
+    fill: "#7d6a4f"
+
+  - id: credit
+    type: text
+    at: {x: 24, y: 446}
+    text: from ZenQuotes
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#5c4d3a"

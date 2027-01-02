@@ -1,0 +1,18 @@
+spec: turingsmart-source/1
+id: hacker-news-user
+name: Hacker News account
+prefix: hn
+category: Social
+brand: Hacker News
+aliases: [hn, karma, ycombinator]
+hint: The karma of a Hacker News account. No sign-in. The username is case sensitive.
+settings:
+  - {key: username, label: Username, required: true}
+poll: {every: 1800, at_least: 300}
+requests:
+  user: {url: "https://hacker-news.firebaseio.com/v0/user/{username}.json"}
+readings:
+  - {id: karma, path: karma, name: Karma, sample: 4812}
+  - {id: name, path: id, kind: word, name: Account, sample: sam}
+recorded:
+  user: {"id": "sam", "created": 1400000000, "karma": 4812}

@@ -1,0 +1,234 @@
+meta:
+  name: Space station tracker
+  category: Space
+  description: >
+    Where the International Space Station is right now: how high it is, how
+    fast it is going, its latitude and longitude as it moves, and whether it
+    is in sunlight or the Earth's shadow.
+    Add the "Space station tracker" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#020a14"}
+      - {at: 1.0, color: "#08233a"}
+
+layers:
+  - id: kicker
+    type: text
+    at: {x: 16, y: 16}
+    text: ISS TRACKER
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#5cc8ff"
+
+  - id: light-pill
+    type: rect
+    at: {x: 206, y: 10}
+    size: {w: 100, h: 24}
+    radius: 12
+    fill: "#ffd16626"
+    rules:
+      - {bind: /iss1/light, equals: eclipsed, fill: "#5cc8ff1f"}
+
+  - id: light
+    type: text
+    at: {x: 256, y: 22, anchor: center}
+    bind: /iss1/light
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 12
+    fill: "#ffd166"
+    rules:
+      - {equals: eclipsed, fill: "#8fb8d6"}
+
+  - id: speed
+    type: text
+    at: {x: 160, y: 60, anchor: top}
+    bind: /iss1/speed
+    format: '{value:,.0f}'
+    font: racespace/RACESPACEREGULAR-Extended.otf
+    size: 54
+    fill: "#ffffff"
+    shadow: {blur: 20, color: "#5cc8ff80"}
+
+  - id: speed-label
+    type: text
+    at: {x: 160, y: 130, anchor: top}
+    text: kilometres an hour
+    font: roboto/Roboto-Light.ttf
+    size: 16
+    fill: "#b7dcf5"
+
+  - id: alt-card
+    type: rect
+    at: {x: 14, y: 172}
+    size: {w: 292, h: 86}
+    radius: 12
+    fill: "#ffffff0d"
+    stroke: {width: 1, fill: "#ffffff1a"}
+
+  - id: alt-label
+    type: text
+    at: {x: 28, y: 186}
+    text: HEIGHT ABOVE THE EARTH
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6d9dbd"
+
+  - id: alt
+    type: text
+    at: {x: 292, y: 180, anchor: top-right}
+    bind: /iss1/altitude
+    format: '{value:.1f} km'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 20
+    fill: "#ffffff"
+
+  - id: alt-bar
+    type: bar
+    at: {x: 28, y: 218}
+    size: {w: 264, h: 10}
+    radius: 5
+    bind: /iss1/altitude
+    min: 400
+    max: 440
+    track: "#ffffff14"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#2a7fd0"}
+        - {at: 1.0, color: "#5cc8ff"}
+
+  - id: alt-lo
+    type: text
+    at: {x: 28, y: 234}
+    text: 400 km
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#4a7391"
+
+  - id: alt-hi
+    type: text
+    at: {x: 292, y: 234, anchor: top-right}
+    text: 440 km
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#4a7391"
+
+  - id: pos-title
+    type: text
+    at: {x: 16, y: 282}
+    text: THE STATION IS OVER
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6d9dbd"
+
+  - id: lat-label
+    type: text
+    at: {x: 16, y: 310}
+    text: LATITUDE
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#b7dcf5"
+
+  - id: lat
+    type: text
+    at: {x: 304, y: 304, anchor: top-right}
+    bind: /iss1/latitude
+    format: '{value:+.2f}°'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 20
+    fill: "#ffffff"
+
+  - id: lat-bar
+    type: bar
+    at: {x: 16, y: 336}
+    size: {w: 288, h: 6}
+    radius: 3
+    bind: /iss1/latitude
+    min: -90
+    max: 90
+    track: "#ffffff14"
+    fill: "#5cc8ff"
+
+  - id: lat-a
+    type: text
+    at: {x: 16, y: 346}
+    text: south
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#4a7391"
+
+  - id: lat-m
+    type: text
+    at: {x: 160, y: 346, anchor: top}
+    text: equator
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#4a7391"
+
+  - id: lat-z
+    type: text
+    at: {x: 304, y: 346, anchor: top-right}
+    text: north
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#4a7391"
+
+  - id: lon-label
+    type: text
+    at: {x: 16, y: 384}
+    text: LONGITUDE
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#b7dcf5"
+
+  - id: lon
+    type: text
+    at: {x: 304, y: 378, anchor: top-right}
+    bind: /iss1/longitude
+    format: '{value:+.2f}°'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 20
+    fill: "#ffffff"
+
+  - id: lon-bar
+    type: bar
+    at: {x: 16, y: 410}
+    size: {w: 288, h: 6}
+    radius: 3
+    bind: /iss1/longitude
+    min: -180
+    max: 180
+    track: "#ffffff14"
+    fill: "#ffd166"
+
+  - id: lon-a
+    type: text
+    at: {x: 16, y: 420}
+    text: west
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#4a7391"
+
+  - id: lon-m
+    type: text
+    at: {x: 160, y: 420, anchor: top}
+    text: Greenwich
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#4a7391"
+
+  - id: lon-z
+    type: text
+    at: {x: 304, y: 420, anchor: top-right}
+    text: east
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#4a7391"

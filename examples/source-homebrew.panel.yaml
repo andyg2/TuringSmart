@@ -1,0 +1,36 @@
+meta:
+  name: Homebrew formula installs
+  category: Developer
+  description: >
+    How many times one Homebrew formula was installed in the last 30 days,
+    set beside its 90 day and one year figures, with its current version.
+    Add the "Homebrew formula installs" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#2b2620"
+
+layers:
+  - {id: mug, type: rect, at: {x: 20, y: 26}, size: {w: 24, h: 30}, radius: 4, fill: "#fbb040"}
+  - {id: foam, type: rect, at: {x: 17, y: 20}, size: {w: 30, h: 10}, radius: 5, fill: "#fff4dc"}
+  - {id: handle, type: rect, at: {x: 44, y: 33}, size: {w: 8, h: 16}, radius: 4, fill: "#c98a2a"}
+  - {id: title, type: text, at: {x: 64, y: 22}, text: Homebrew, font: roboto/Roboto-Bold.ttf, size: 18, fill: "#fff4dc"}
+  - {id: subtitle, type: text, at: {x: 64, y: 44}, text: formula installs, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#9a8c78"}
+
+  - {id: version-pill, type: rect, at: {x: 302, y: 38, anchor: right}, size: {w: 84, h: 28}, radius: 14, fill: "#3b342b"}
+  - {id: version, type: text, at: {x: 226, y: 31}, bind: /brew1/version, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 12, width: 68, max_lines: 1, align: center, fill: "#fbb040"}
+
+  - {id: month-label, type: text, at: {x: 20, y: 88}, text: INSTALLS IN 30 DAYS, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#fbb040"}
+  - {id: month, type: text, at: {x: 18, y: 104}, bind: /brew1/month, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 82, fill: "#ffffff"}
+  - {id: month-bar, type: bar, bind: /brew1/month, min: 0, max: 60000, at: {x: 20, y: 204}, size: {w: 280, h: 8}, radius: 4, track: "#3b342b", fill: "#fbb040"}
+
+  - {id: quarter-card, type: rect, at: {x: 16, y: 240}, size: {w: 288, h: 100}, radius: 12, fill: "#352f27"}
+  - {id: quarter-label, type: text, at: {x: 32, y: 256}, text: 90 DAYS, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#9a8c78"}
+  - {id: quarter, type: text, at: {x: 32, y: 272}, bind: /brew1/quarter, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 36, fill: "#fff4dc"}
+  - {id: quarter-bar, type: bar, bind: /brew1/quarter, min: 0, max: 180000, at: {x: 32, y: 322}, size: {w: 256, h: 5}, radius: 2.5, track: "#4a4136", fill: "#e0952a"}
+
+  - {id: year-card, type: rect, at: {x: 16, y: 352}, size: {w: 288, h: 100}, radius: 12, fill: "#352f27"}
+  - {id: year-label, type: text, at: {x: 32, y: 368}, text: ONE YEAR, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#9a8c78"}
+  - {id: year, type: text, at: {x: 32, y: 384}, bind: /brew1/year, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 36, fill: "#fff4dc"}
+  - {id: year-bar, type: bar, bind: /brew1/year, min: 0, max: 720000, at: {x: 32, y: 434}, size: {w: 256, h: 5}, radius: 2.5, track: "#4a4136", fill: "#c98a2a"}

@@ -1,0 +1,17 @@
+spec: turingsmart-source/1
+id: steam-players
+name: Steam players in a game
+prefix: steamplayers
+category: Games
+brand: Steam
+aliases: [steam, player count, concurrent, game]
+hint: How many people are playing a game on Steam right now. No account and no key. The app number is in the game's store address, 730 for Counter-Strike 2.
+settings:
+  - {key: appid, label: App number, default: "730", required: true}
+poll: {every: 300, at_least: 60}
+requests:
+  players: {url: "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/", query: {appid: "{appid}"}}
+readings:
+  - {id: players, path: response.player_count, name: Playing now, sample: 842610, moves: true}
+recorded:
+  players: {"response": {"player_count": 842610, "result": 1}}

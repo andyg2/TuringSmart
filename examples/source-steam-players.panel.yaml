@@ -1,0 +1,142 @@
+meta:
+  name: Steam players in a game
+  category: Games
+  description: >
+    How many people are playing one game on Steam right now, as a large
+    number, with a graph of how the count has moved and a bar measuring it
+    against a million players.
+    Add the "Steam players in a game" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#1b2838"}
+      - {at: 1.0, color: "#0e141b"}
+
+layers:
+  - id: kicker
+    type: text
+    at: {x: 16, y: 16}
+    text: STEAM
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#66c0f4"
+
+  - id: live-dot
+    type: rect
+    at: {x: 252, y: 19}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#a4d007"
+
+  - id: live
+    type: text
+    at: {x: 304, y: 17, anchor: top-right}
+    text: LIVE
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#a4d007"
+
+  - id: label
+    type: text
+    at: {x: 160, y: 66, anchor: top}
+    text: PLAYING RIGHT NOW
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#8f98a0"
+
+  - id: players
+    type: text
+    at: {x: 160, y: 86, anchor: top}
+    bind: /steamplayers1/players
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 68
+    fill: "#ffffff"
+    shadow: {blur: 22, color: "#66c0f466"}
+
+  - id: sub
+    type: text
+    at: {x: 160, y: 168, anchor: top}
+    text: players in the game
+    font: roboto/Roboto-Light.ttf
+    size: 18
+    fill: "#c7d5e0"
+
+  - id: graph-card
+    type: rect
+    at: {x: 12, y: 214}
+    size: {w: 296, h: 150}
+    radius: 12
+    fill: "#ffffff0d"
+    stroke: {width: 1, fill: "#ffffff14"}
+
+  - id: graph-label
+    type: text
+    at: {x: 28, y: 228}
+    text: HOW THE COUNT HAS MOVED
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8f98a0"
+
+  - id: graph
+    type: linegraph
+    bind: /steamplayers1/players
+    autoscale: true
+    at: {x: 28, y: 252}
+    size: {w: 264, h: 98}
+    history: 90
+    stroke: {width: 2, fill: "#66c0f4", cap: round, join: round}
+    under: "#66c0f422"
+
+  - id: bar-label
+    type: text
+    at: {x: 16, y: 392}
+    text: AGAINST A MILLION
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8f98a0"
+
+  - id: bar
+    type: bar
+    at: {x: 16, y: 414}
+    size: {w: 288, h: 14}
+    radius: 7
+    bind: /steamplayers1/players
+    min: 0
+    max: 1000000
+    track: "#ffffff12"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#1a9fff"}
+        - {at: 1.0, color: "#a4d007"}
+
+  - id: bar-lo
+    type: text
+    at: {x: 16, y: 436}
+    text: "0"
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#5c6b78"
+
+  - id: bar-mid
+    type: text
+    at: {x: 160, y: 436, anchor: top}
+    text: 500,000
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#5c6b78"
+
+  - id: bar-hi
+    type: text
+    at: {x: 304, y: 436, anchor: top-right}
+    text: 1,000,000
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#5c6b78"

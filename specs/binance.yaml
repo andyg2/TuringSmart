@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: binance
+name: Binance price
+category: Money
+brand: Binance
+aliases: [crypto, bitcoin, btc, eth, ticker, exchange]
+hint: The last price of a trading pair on Binance, with its move, high and low over 24 hours. No account. A pair is written like BTCUSDT.
+settings:
+  - {key: symbol, label: Pair, default: BTCUSDT, required: true}
+poll: {every: 30, at_least: 5}
+requests:
+  ticker: {url: "https://api.binance.com/api/v3/ticker/24hr", query: {symbol: "{symbol}"}}
+readings:
+  - {id: price, path: lastPrice, name: Last price, round: 2, sample: 64878.12, moves: true}
+  - {id: change, path: priceChangePercent, name: Change in 24 hours, round: 2, unit: "%", sample: 1.87, moves: true}
+  - {id: high, path: highPrice, name: High in 24 hours, round: 2, sample: 65920.5}
+  - {id: low, path: lowPrice, name: Low in 24 hours, round: 2, sample: 63104.75}
+  - {id: volume, path: volume, name: Traded in 24 hours, round: 0, sample: 18420}
+recorded:
+  ticker: {"symbol": "BTCUSDT", "priceChangePercent": "1.870", "lastPrice": "64878.12000000", "highPrice": "65920.50000000", "lowPrice": "63104.75000000", "volume": "18420.11800000"}
