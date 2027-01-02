@@ -228,9 +228,10 @@ class Panel(Base):
 
         def walk(node) -> None:
             if isinstance(node, dict):
-                bind = node.get("bind")
-                if isinstance(bind, str) and bind:
-                    found.add(bind)
+                for key in ("bind", "than"):
+                    bind = node.get(key)
+                    if isinstance(bind, str) and bind:
+                        found.add(bind)
                 for value in node.values():
                     walk(value)
             elif isinstance(node, list):

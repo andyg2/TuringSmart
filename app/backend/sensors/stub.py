@@ -154,9 +154,9 @@ def fill_missing(snap: Snapshot, layers, phase: float, live: dict | None = None,
         # Readings a rule, a condition or the page chooser watches count too:
         # a status tile has no binding of its own, only a rule on /check1/nas/up,
         # and left unfilled every tile previewed red.
-        watched = [c.bind for c in [getattr(layer, "show_when", None),
-                                    *(getattr(layer, "rules", None) or [])]
-                   if c is not None and c.bind]
+        watched = [p for c in [getattr(layer, "show_when", None),
+                               *(getattr(layer, "rules", None) or [])]
+                   if c is not None for p in c.paths()]
         for p in watched + list(extra):
             if p not in snap.readings and p not in wanted:
                 wanted.append(p)

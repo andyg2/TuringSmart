@@ -1079,3 +1079,6 @@ dialog .dlg-actions, dialog > menu {
   margin: 18px -24px -22px; padding: 12px 24px 16px;
   background: var(--bg2); border-top: 1px solid var(--line);
 }
+/* A further test joined to a condition: set in from the first, so the
+   chain reads top to bottom. */
+.also-box { margin-left: 8px; border-style: dashed; }

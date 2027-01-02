@@ -549,7 +549,14 @@ function alignRow(L) {
  *  with no reading of its own watches the layer's own, which is the usual
  *  case: this bar goes red when its own value is high.
  */
-function conditionFields(obj, path, put = commit) {
+const COMPARISONS = [
+  { value: "above", label: "is above" }, { value: "below", label: "is below" },
+  { value: "equal", label: "is the same as" }, { value: "not_equal", label: "differs from" },
+  { value: "at_least", label: "is at least" }, { value: "at_most", label: "is at most" },
+];
+
+/** The fields of one test: a reading, then what it is tested against. */
+function testFields(obj, path, put = commit) {
   const rows = [];
   const cur = get(obj, path) || {};
   rows.push(field("reading",
@@ -558,6 +565,41 @@ function conditionFields(obj, path, put = commit) {
   rows.push(field("above / below", num(obj, `${path}.above`, { step: 1, placeholder: "any" }),
                                    num(obj, `${path}.below`, { step: 1, placeholder: "any" })));
   rows.push(field("or is exactly", text(obj, `${path}.equals`, "a word, e.g. down")));
+  rows.push(field("or it", select(obj, `${path}.compare`, COMPARISONS, { allowEmpty: true })));
+  if (cur.compare) {
+    rows.push(field("this reading",
+      sensorField(cur.than ?? "", (v) => put(`${path}.than`, v || undefined))));
+  }
+  return rows;
+}
+
+/** A test, and any further tests joined to it by and, or by or. */
+function conditionFields(obj, path, put = commit) {
+  const rows = testFields(obj, path, put);
+  const also = (get(obj, path) || {}).also || [];
+  also.forEach((_, i) => {
+    const box = document.createElement("div");
+    box.className = "rule-box also-box";
+    box.appendChild(field("", select(obj, `${path}.also.${i}.join`,
+      [{ value: "and", label: "and also" }, { value: "or", label: "or else" }])));
+    for (const el of testFields(obj, `${path}.also.${i}`, put)) box.appendChild(el);
+    const rm = document.createElement("button");
+    rm.className = "danger"; rm.textContent = "remove this test";
+    rm.addEventListener("click", () => {
+      const next = also.filter((_, j) => j !== i);
+      put(`${path}.also`, next.length ? next : undefined);
+    });
+    box.appendChild(rm);
+    rows.push(box);
+  });
+  if (also.length < 8) {
+    const add = document.createElement("button");
+    add.textContent = "+ and / or another test";
+    add.title = "Tests are taken in order: a and b, or c holds when a and b both do, or c does.";
+    add.addEventListener("click", () =>
+      put(`${path}.also`, [...also, { join: "and", above: 80 }]));
+    rows.push(add);
+  }
   return rows;
 }
 

@@ -327,8 +327,17 @@ function baseOf(entry) {
 /** Which of this source's readings the open panel is using. */
 function usedPaths() {
   const out = new Set();
+  // A condition or a rule reads a reading as much as a binding does.
+  const from = (test) => {
+    if (!test) return;
+    if (test.bind) out.add(test.bind);
+    if (test.compare && test.than) out.add(test.than);
+    (test.also || []).forEach(from);
+  };
   for (const layer of (state.panel && state.panel.layers) || []) {
     if (layer.bind) out.add(layer.bind);
+    from(layer.show_when);
+    (layer.rules || []).forEach(from);
   }
   return out;
 }

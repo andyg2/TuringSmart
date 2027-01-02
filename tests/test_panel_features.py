@@ -334,3 +334,72 @@ def test_a_fixed_label_stays_on_top_of_a_tile_that_changes():
     for value in (50, 90):
         assert pixel(c.frame(snap(cpu__percent=value)), 5, 5) == (0, 0, 255)
     assert pixel(c.frame(snap(cpu__percent=90)), 50, 10) == (255, 0, 0)
+
+
+# ------------------------------------------- comparing readings, and / or
+
+def _banner(when):
+    return {"type": "rect", "id": "r", "at": {"x": 0, "y": 0}, "size": {"w": 50, "h": 50},
+            "fill": "#ffffff", "show_when": when}
+
+
+def _shows(when, **readings):
+    s = snap()
+    for key, value in readings.items():
+        path = key.replace("__", ".")
+        s.readings[path] = value if isinstance(value, Reading) else Reading(value=value)
+    return pixel(Compositor(panel([_banner(when)])).frame(s), 5, 5) == (255, 255, 255)
+
+
+@pytest.mark.parametrize("how, a, b, shown", [
+    ("above", 5, 3, True), ("above", 3, 3, False), ("below", 2, 3, True),
+    ("at_least", 3, 3, True), ("at_least", 2, 3, False), ("at_most", 3, 3, True),
+    ("at_most", 4, 3, False), ("equal", 3, 3, True), ("equal", 4, 3, False),
+    ("not_equal", 4, 3, True), ("not_equal", 3, 3, False),
+])
+def test_a_reading_can_be_compared_with_another(how, a, b, shown):
+    when = {"bind": "cpu.percent", "compare": how, "than": "gpu.percent"}
+    assert _shows(when, cpu__percent=a, gpu__percent=b) is shown
+
+
+def test_words_are_compared_as_words():
+    when = {"bind": "/a1/state", "compare": "equal", "than": "/b1/state"}
+    up, also_up, down = Reading(value=1, text="Up"), Reading(value=7, text=" up "), Reading(value=1, text="down")
+    assert _shows(when, **{"/a1/state": up, "/b1/state": also_up})
+    assert not _shows(when, **{"/a1/state": up, "/b1/state": down})
+
+
+def test_a_comparison_with_nothing_to_compare_with_never_holds():
+    assert not _shows({"bind": "cpu.percent", "compare": "above"}, cpu__percent=99)
+
+
+def test_tests_join_with_and_and_or_in_the_order_written():
+    hot_and_busy = {"bind": "cpu.percent", "above": 80,
+                    "also": [{"bind": "gpu.percent", "above": 80}]}
+    assert _shows(hot_and_busy, cpu__percent=90, gpu__percent=90)
+    assert not _shows(hot_and_busy, cpu__percent=90, gpu__percent=10)
+    either = {"bind": "cpu.percent", "above": 80,
+              "also": [{"join": "or", "bind": "gpu.percent", "above": 80}]}
+    assert _shows(either, cpu__percent=10, gpu__percent=90)
+    assert not _shows(either, cpu__percent=10, gpu__percent=10)
+    # a and b, or c: taken left to right.
+    three = {"bind": "cpu.percent", "above": 80,
+             "also": [{"bind": "gpu.percent", "above": 80},
+                      {"join": "or", "bind": "memory.virtual.percent", "above": 95}]}
+    assert _shows(three, cpu__percent=10, gpu__percent=10, memory__virtual__percent=99)
+    assert not _shows(three, cpu__percent=90, gpu__percent=10, memory__virtual__percent=50)
+
+
+def test_a_further_test_with_no_reading_watches_the_layers_own():
+    bar = {**BAR, "rules": [{"above": 20, "also": [{"below": 40}], "fill": "#ff0000"}]}
+    c = Compositor(panel([bar]))
+    assert pixel(c.frame(snap(cpu__percent=30)), 10, 10) == (255, 0, 0)
+    assert pixel(c.frame(snap(cpu__percent=100)), 10, 10) != (255, 0, 0)
+
+
+def test_every_reading_a_condition_names_is_one_the_built_app_reads():
+    p = panel([_banner({"bind": "/a1/x", "compare": "above", "than": "/b1/y",
+                        "also": [{"join": "or", "bind": "/c1/z", "compare": "equal",
+                                  "than": "/d1/w"}]})])
+    assert {"/a1/x", "/b1/y", "/c1/z", "/d1/w"} <= p.bound_paths()
+    assert set(p.layers[0].show_when.paths()) == {"/a1/x", "/b1/y", "/c1/z", "/d1/w"}
