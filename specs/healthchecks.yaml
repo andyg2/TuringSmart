@@ -1,16 +1,17 @@
 spec: turingsmart-source/1
 id: healthchecks
-name: Healthchecks.io
+name: Healthchecks
 category: Network / Monitoring
 brand: Healthchecks
-aliases: [cron monitoring, backups, dead man switch]
-hint: Whether each scheduled job reporting to Healthchecks.io is up, late or down, one reading for each. Use a read-only API key from the project's settings.
+aliases: [healthchecks.io, cron monitoring, backups, dead man switch]
+hint: Whether each scheduled job reporting to Healthchecks is up, late or down, one reading for each. Use a read-only API key from the project's settings. Change the address only if you run your own Healthchecks server.
 settings:
+  - {key: url, label: Address, default: "https://healthchecks.io", required: true}
   - {key: api_key, label: Read-only API key, secret: true, required: true}
 auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 120, at_least: 30}
 requests:
-  checks: {url: "https://healthchecks.io/api/v3/checks/"}
+  checks: {url: "{url}/api/v3/checks/"}
 readings:
   - {id: checks, path: "checks.#", name: Checks, sample: 5}
   - {id: "{item.name}", name: "{item.name}", each: checks, path: status, kind: word, map: {up: Up, down: Down, grace: Late, paused: Paused, new: Not started}}

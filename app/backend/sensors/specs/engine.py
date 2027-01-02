@@ -44,11 +44,23 @@ class SpecError(ValueError):
 # ------------------------------------------------------------------ hosts
 
 _HOST_HOLE = re.compile(r"^[a-z]+://([^/?#]*)", re.I)
+# A request that starts with a setting, "{url}/api/...": the person types the
+# whole address, https:// and all, so a service with a public home can default
+# to it and still be pointed at a server of their own.
+_WHOLE_ADDRESS = re.compile(r"^\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
 def _url_host_part(url: str) -> str:
-    m = _HOST_HOLE.match(url or "")
-    return m.group(1) if m else ""
+    m = _HOST_HOLE.match(url or "") or _WHOLE_ADDRESS.match(url or "")
+    return m.group(1) if m and m.re is _HOST_HOLE else (m.group(0) if m else "")
+
+
+def whole_address(typed: str) -> str:
+    """A typed address as the start of a URL: https:// unless it says otherwise."""
+    typed = str(typed or "").strip().rstrip("/")
+    if typed and "://" not in typed:
+        typed = "https://" + typed
+    return typed
 
 
 def _host_of(value: str) -> str | None:
@@ -378,7 +390,11 @@ class SpecSource:
         def r(t, raw=False):
             return render(t, look, raw=raw)
 
-        url = r(req.url)
+        whole = _WHOLE_ADDRESS.match(req.url)
+        if whole:
+            url = whole_address(look(whole.group(1))) + r(req.url[whole.end():])
+        else:
+            url = r(req.url)
         query = {k: r(v) for k, v in req.query.items()}
         headers = {k: r(v) for k, v in req.headers.items()}
         body: bytes | None = None

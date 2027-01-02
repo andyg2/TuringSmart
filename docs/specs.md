@@ -74,6 +74,11 @@ token, and an exported app asks for it once when it cannot be unlocked.
 
 **Requests** are named. Each has a `method`, a `url`, `query`, `headers`, and a body
 given as `json`, `form`, or text in `body` with a `content_type` (for XML and SOAP).
+A `url` is usually `http://{host}/...` for a device, or a fixed address for a service.
+For a service that also comes as a server of your own, start it with a setting
+instead, `"{url}/api/v3/checks/"`, and give that setting the public address as its
+default: the person sees it filled in and can change it. `https://` is assumed when
+they leave it off.
 `parse` is `auto`, `json`, `xml` or `text`. `verify: false` accepts a certificate a
 device made for itself, and only for an address the person types in. Requests run in
 the order written, and a later one can use an earlier one's answer as
