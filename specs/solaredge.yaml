@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: solaredge
+name: SolarEdge monitoring
+category: Energy / Solar
+brand: SolarEdge
+aliases: [solar, inverter, pv, photovoltaic]
+hint: Solar power now and energy today, this month and in total, from SolarEdge's monitoring service. The site number and API key are in the monitoring portal under Admin, Site Access. The service allows 300 requests a day.
+settings:
+  - {key: site, label: Site number, placeholder: "1234567", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {query: api_key}}
+poll: {every: 600, at_least: 300}
+requests:
+  overview: {url: "https://monitoringapi.solaredge.com/site/{site}/overview"}
+readings:
+  - {id: power, path: overview.currentPower.power, name: Power now, scale: 0.001, round: 2, unit: " kW", sample: 3.42, moves: true}
+  - {id: today, path: overview.lastDayData.energy, name: Today, scale: 0.001, round: 1, unit: " kWh", sample: 18.6}
+  - {id: month, path: overview.lastMonthData.energy, name: This month, scale: 0.001, round: 0, unit: " kWh", sample: 212}
+  - {id: total, path: overview.lifeTimeData.energy, name: In total, scale: 0.000001, round: 2, unit: " MWh", sample: 24.81}
+recorded:
+  overview: {"overview": {"lastUpdateTime": "2027-01-02 11:00:00", "lifeTimeData": {"energy": 24810000}, "lastYearData": {"energy": 212000}, "lastMonthData": {"energy": 212000}, "lastDayData": {"energy": 18600}, "currentPower": {"power": 3420}}}

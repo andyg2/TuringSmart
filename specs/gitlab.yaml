@@ -1,0 +1,22 @@
+spec: turingsmart-source/1
+id: gitlab
+name: GitLab project
+category: Developer
+brand: GitLab
+aliases: [git, stars, issues, merge requests]
+hint: Stars, forks and open issues of one GitLab project, on gitlab.com or your own server. Give the project's number (shown under its name) and a personal access token with read_api.
+settings:
+  - {key: host, label: Server, default: gitlab.com, required: true}
+  - {key: project, label: Project number, placeholder: "278964", required: true}
+  - {key: token, label: Personal access token, secret: true, required: true}
+auth: {type: key, value: "{token}", send: {header: PRIVATE-TOKEN}}
+poll: {every: 600, at_least: 60}
+requests:
+  project: {url: "https://{host}/api/v4/projects/{project}"}
+readings:
+  - {id: stars, path: star_count, name: Stars, sample: 5120}
+  - {id: forks, path: forks_count, name: Forks, sample: 890}
+  - {id: issues, path: open_issues_count, name: Open issues, sample: 64}
+  - {id: name, path: name, kind: word, name: Project, sample: GitLab}
+recorded:
+  project: {"id": 278964, "name": "GitLab", "star_count": 5120, "forks_count": 890, "open_issues_count": 64}

@@ -1,0 +1,18 @@
+spec: turingsmart-source/1
+id: tailscale
+name: Tailscale network
+category: Network
+brand: Tailscale
+aliases: [vpn, tailnet, wireguard]
+hint: How many devices are in your Tailscale network. Make an API access token in the admin console under Settings, Keys. Tokens expire after at most 90 days.
+settings:
+  - {key: token, label: API access token, secret: true, required: true}
+auth: {type: bearer, value: "{token}"}
+poll: {every: 600, at_least: 60}
+requests:
+  devices: {url: "https://api.tailscale.com/api/v2/tailnet/-/devices"}
+readings:
+  - {id: devices, path: "devices.#", name: Devices, sample: 9}
+  - {id: newest, path: "devices[-1].hostname", kind: word, name: Last in the list, sample: nas}
+recorded:
+  devices: {"devices": [{"hostname": "laptop", "os": "windows", "lastSeen": "2027-01-02T10:00:00Z"}, {"hostname": "nas", "os": "linux", "lastSeen": "2027-01-02T11:00:00Z"}]}

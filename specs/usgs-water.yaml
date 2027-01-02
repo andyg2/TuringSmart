@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: usgs-water
+name: USGS river gauge (United States)
+prefix: river
+category: Weather / Water
+brand: USGS
+aliases: [river level, streamflow, gauge height, flood]
+hint: The height of one river gauge in the United States, from the US Geological Survey. Find the site number at waterdata.usgs.gov. No account and no key.
+settings:
+  - {key: site, label: Site number, default: "01646500", required: true}
+poll: {every: 900, at_least: 300}
+requests:
+  height:
+    url: "https://waterservices.usgs.gov/nwis/iv/"
+    query: {format: json, sites: "{site}", parameterCd: "00065"}
+readings:
+  - {id: height, path: "value.timeSeries[0].values[0].value[0].value", name: Gauge height, round: 2, unit: " ft", sample: 3.42, moves: true}
+  - {id: measured, path: "value.timeSeries[0].values[0].value[0].dateTime", kind: word, name: Measured at, sample: "2027-01-02T06:00:00.000-05:00"}
+  - {id: site, path: "value.timeSeries[0].sourceInfo.siteName", kind: word, name: Site, sample: POTOMAC RIVER NEAR WASH DC}
+recorded:
+  height: {"name": "ns1:timeSeriesResponseType", "value": {"timeSeries": [{"sourceInfo": {"siteName": "POTOMAC RIVER NEAR WASH DC"}, "variable": {"variableName": "Gage height, ft"}, "values": [{"value": [{"value": "3.42", "qualifiers": ["P"], "dateTime": "2027-01-02T06:00:00.000-05:00"}]}]}]}}

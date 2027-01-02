@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: youtube-channel
+name: YouTube channel
+prefix: youtube
+category: Social
+brand: YouTube
+aliases: [subscribers, views, channel]
+hint: Subscribers, views and videos of one YouTube channel. Needs a free API key from the Google Cloud console with the YouTube Data API switched on, and the channel's ID (it starts with UC).
+settings:
+  - {key: channel, label: Channel ID, placeholder: UC..., required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {query: key}}
+poll: {every: 1800, at_least: 300}
+requests:
+  channel: {url: "https://www.googleapis.com/youtube/v3/channels", query: {part: statistics, id: "{channel}"}}
+readings:
+  - {id: subscribers, path: "items[0].statistics.subscriberCount", name: Subscribers, sample: 12400}
+  - {id: views, path: "items[0].statistics.viewCount", name: Views, sample: 1840200}
+  - {id: videos, path: "items[0].statistics.videoCount", name: Videos, sample: 214}
+recorded:
+  channel: {"kind": "youtube#channelListResponse", "items": [{"id": "UCabc", "statistics": {"viewCount": "1840200", "subscriberCount": "12400", "hiddenSubscriberCount": false, "videoCount": "214"}}]}

@@ -1,0 +1,24 @@
+spec: turingsmart-source/1
+id: weatherapi
+name: WeatherAPI.com
+category: Weather
+brand: WeatherAPI
+aliases: [weather, forecast, temperature, uv]
+hint: Current weather for a town, postcode or position, from WeatherAPI.com. Needs a free API key from the site.
+settings:
+  - {key: place, label: Place, placeholder: London, required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {query: key}}
+poll: {every: 900, at_least: 300}
+requests:
+  current: {url: "https://api.weatherapi.com/v1/current.json", query: {q: "{place}", aqi: "no"}}
+readings:
+  - {id: temperature, path: current.temp_c, name: Temperature, unit: " C", sample: 7.2, moves: true}
+  - {id: feels_like, path: current.feelslike_c, name: Feels like, unit: " C", sample: 4.8, moves: true}
+  - {id: condition, path: current.condition.text, kind: word, name: Conditions, sample: Partly cloudy}
+  - {id: wind, path: current.wind_kph, name: Wind, unit: " km/h", sample: 18.4, moves: true}
+  - {id: humidity, path: current.humidity, name: Humidity, unit: "%", sample: 78}
+  - {id: uv, path: current.uv, name: UV index, sample: 1}
+  - {id: place, path: location.name, kind: word, name: Place, sample: London}
+recorded:
+  current: {"location": {"name": "London", "country": "United Kingdom"}, "current": {"temp_c": 7.2, "feelslike_c": 4.8, "condition": {"text": "Partly cloudy", "code": 1003}, "wind_kph": 18.4, "humidity": 78, "uv": 1.0}}

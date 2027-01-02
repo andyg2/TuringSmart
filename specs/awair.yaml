@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: awair
+name: Awair air monitor (local)
+category: Smart home / Air quality
+brand: Awair
+aliases: [co2, air quality, awair element, indoor air]
+hint: The Awair score, CO2, fine dust, temperature and humidity, from an Awair with "Local API" switched on in the app (Awair+, Awair APIs Beta). No sign-in.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.140, required: true}
+poll: {every: 30, at_least: 10}
+requests:
+  latest: {url: "http://{host}/air-data/latest"}
+readings:
+  - {id: score, path: score, name: Awair score, sample: 88}
+  - {id: co2, path: co2, name: CO2, unit: " ppm", sample: 640, moves: true}
+  - {id: pm25, path: pm25, name: PM2.5, unit: " ug/m3", sample: 5, moves: true}
+  - {id: voc, path: voc, name: VOC, unit: " ppb", sample: 210}
+  - {id: temperature, path: temp, name: Temperature, round: 1, unit: " C", sample: 21.8, moves: true}
+  - {id: humidity, path: humid, name: Humidity, round: 0, unit: "%", sample: 47, moves: true}
+recorded:
+  latest: {"timestamp": "2027-01-02T10:40:00.000Z", "score": 88, "dew_point": 10.1, "temp": 21.8, "humid": 47.2, "co2": 640, "voc": 210, "pm25": 5}

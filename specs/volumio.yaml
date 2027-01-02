@@ -1,0 +1,22 @@
+spec: turingsmart-source/1
+id: volumio
+name: Volumio music player
+category: Media / Music
+brand: Volumio
+aliases: [now playing, raspberry pi audio, streamer]
+hint: What is playing, the volume and whether it is playing or paused, from a Volumio player. No sign-in.
+settings:
+  - {key: host, label: Address, default: volumio.local, required: true}
+poll: {every: 5, at_least: 1}
+requests:
+  state: {url: "http://{host}/api/v1/getState"}
+readings:
+  - {id: title, path: title, kind: word, name: Title, sample: Pyramid Song}
+  - {id: artist, path: artist, kind: word, name: Artist, sample: Radiohead}
+  - {id: album, path: album, kind: word, name: Album, sample: Amnesiac}
+  - {id: state, path: status, kind: word, name: State, map: {play: Playing, pause: Paused, stop: Stopped}, sample: Playing}
+  - {id: volume, path: volume, name: Volume, unit: "%", sample: 45}
+  - {id: position, path: seek, name: Seconds in, scale: 0.001, round: 0, sample: 73, moves: true}
+  - {id: length, path: duration, name: Length in seconds, sample: 288}
+recorded:
+  state: {"status": "play", "title": "Pyramid Song", "artist": "Radiohead", "album": "Amnesiac", "seek": 73210, "duration": 288, "volume": 45, "mute": false, "service": "mpd"}

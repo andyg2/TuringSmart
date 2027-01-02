@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: nightscout
+name: Nightscout glucose
+category: Health
+brand: Nightscout
+aliases: [cgm, blood sugar, diabetes, libre, dexcom]
+hint: The latest glucose value and its trend from your own Nightscout site. Give an access token with the "readable" role (Admin Tools, Subjects) if the site is not open.
+settings:
+  - {key: host, label: Site address, placeholder: mysite.example.com, required: true}
+  - {key: token, label: Access token, secret: true}
+poll: {every: 60, at_least: 30}
+requests:
+  current: {url: "https://{host}/api/v1/entries/current.json", query: {token: "{token}"}}
+readings:
+  - {id: glucose, path: "[0].sgv", name: Glucose, unit: " mg/dL", sample: 112, moves: true}
+  - {id: trend, path: "[0].direction", kind: word, name: Trend, map: {Flat: Steady, FortyFiveUp: Rising slowly, SingleUp: Rising, DoubleUp: Rising fast, FortyFiveDown: Falling slowly, SingleDown: Falling, DoubleDown: Falling fast}, sample: Steady}
+  - {id: measured, path: "[0].dateString", kind: word, name: Measured at, sample: "2027-01-02T10:40:00.000Z"}
+recorded:
+  current: [{"_id": "abc", "sgv": 112, "direction": "Flat", "dateString": "2027-01-02T10:40:00.000Z", "type": "sgv"}]

@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: lichess
+name: Lichess player
+category: Games
+brand: Lichess
+aliases: [chess, rating, elo]
+hint: A Lichess player's ratings and how many games they have played. No account needed.
+settings:
+  - {key: username, label: Username, required: true}
+poll: {every: 600, at_least: 60}
+requests:
+  user: {url: "https://lichess.org/api/user/{username}"}
+readings:
+  - {id: bullet, path: perfs.bullet.rating, name: Bullet rating, sample: 1710}
+  - {id: blitz, path: perfs.blitz.rating, name: Blitz rating, sample: 1842}
+  - {id: rapid, path: perfs.rapid.rating, name: Rapid rating, sample: 1915}
+  - {id: games, path: count.all, name: Games played, sample: 6240}
+  - {id: wins, path: count.win, name: Wins, sample: 3105}
+recorded:
+  user: {"id": "sam", "username": "sam", "perfs": {"bullet": {"games": 1200, "rating": 1710}, "blitz": {"games": 4100, "rating": 1842}, "rapid": {"games": 900, "rating": 1915}}, "count": {"all": 6240, "win": 3105, "loss": 2890, "draw": 245}}

@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: nextdns
+name: NextDNS
+category: Network / DNS
+brand: NextDNS
+aliases: [dns, ad blocking, privacy]
+hint: How many DNS queries NextDNS allowed and blocked for one profile in the last day. The API key is at the bottom of your account page, and the profile ID is the six characters in the setup address.
+settings:
+  - {key: profile, label: Profile ID, placeholder: abc123, required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: X-Api-Key}}
+poll: {every: 600, at_least: 120}
+requests:
+  status: {url: "https://api.nextdns.io/profiles/{profile}/analytics/status", query: {from: "-1d"}}
+readings:
+  - {id: allowed, path: "data[status=default].queries", name: Allowed in a day, sample: 48210}
+  - {id: blocked, path: "data[status=blocked].queries", name: Blocked in a day, sample: 6140}
+recorded:
+  status: {"data": [{"status": "default", "queries": 48210}, {"status": "blocked", "queries": 6140}, {"status": "allowed", "queries": 210}]}

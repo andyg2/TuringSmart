@@ -1,0 +1,23 @@
+spec: turingsmart-source/1
+id: rabbitmq
+name: RabbitMQ
+category: Computers / Servers
+brand: RabbitMQ
+aliases: [message queue, broker, amqp]
+hint: Messages waiting, queues and connections on a RabbitMQ broker with the management plugin switched on. Use an account with the monitoring tag.
+settings:
+  - {key: host, label: Address, default: "localhost:15672", required: true}
+  - {key: username, label: Username, default: guest, required: true}
+  - {key: password, label: Password, secret: true}
+auth: {type: basic}
+poll: {every: 10, at_least: 2}
+requests:
+  overview: {url: "http://{host}/api/overview"}
+readings:
+  - {id: waiting, path: queue_totals.messages_ready, name: Messages waiting, sample: 42, moves: true}
+  - {id: unacked, path: queue_totals.messages_unacknowledged, name: Being handled, sample: 6, moves: true}
+  - {id: queues, path: object_totals.queues, name: Queues, sample: 14}
+  - {id: connections, path: object_totals.connections, name: Connections, sample: 9}
+  - {id: version, path: rabbitmq_version, kind: word, name: Version, sample: 4.0.5}
+recorded:
+  overview: {"rabbitmq_version": "4.0.5", "queue_totals": {"messages": 48, "messages_ready": 42, "messages_unacknowledged": 6}, "object_totals": {"queues": 14, "connections": 9, "channels": 12, "consumers": 11}}

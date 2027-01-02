@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: frigate
+name: Frigate NVR
+category: Smart home / Cameras
+brand: Frigate
+aliases: [cameras, nvr, cctv, object detection]
+hint: Each camera's frame rate and the detector's speed, from Frigate on its unauthenticated port (5000 by default, inside your network).
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.20:5000", required: true}
+poll: {every: 15, at_least: 5}
+requests:
+  stats: {url: "http://{host}/api/stats"}
+readings:
+  - {id: uptime_hours, path: service.uptime, name: Uptime, scale: 0.000277778, round: 1, unit: " h", sample: 212.4}
+  - {id: version, path: service.version, kind: word, name: Version, sample: 0.15.0}
+  - {id: cameras, path: "cameras.#", name: Cameras, sample: 4}
+  - {id: "{key}_fps", name: "{key} frames a second", each: cameras, path: camera_fps, round: 1, moves: true}
+  - {id: "{key}_detect_fps", name: "{key} detections a second", each: cameras, path: detection_fps, round: 1, moves: true}
+recorded:
+  stats: {"cameras": {"front_door": {"camera_fps": 5.1, "process_fps": 5.0, "detection_fps": 1.2}, "garden": {"camera_fps": 5.0, "process_fps": 5.0, "detection_fps": 0.0}}, "detectors": {"coral": {"inference_speed": 9.8}}, "service": {"uptime": 764640, "version": "0.15.0"}}

@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: jenkins
+name: Jenkins jobs
+category: Developer
+brand: Jenkins
+aliases: [ci, build status, pipeline]
+hint: Whether each Jenkins job last passed or failed, one reading for each. Give your username and an API token (your name, Security, API Token).
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.20:8080", required: true}
+  - {key: username, label: Username, required: true}
+  - {key: password, label: API token, secret: true, required: true}
+auth: {type: basic}
+poll: {every: 60, at_least: 10}
+requests:
+  jobs: {url: "http://{host}/api/json", query: {tree: "jobs[name,color]"}}
+readings:
+  - {id: jobs, path: "jobs.#", name: Jobs, sample: 6}
+  - {id: "{item.name}", name: "{item.name}", each: jobs, path: color, kind: word, map: {blue: passing, red: failing, yellow: unstable, aborted: stopped, disabled: "off", notbuilt: not built, blue_anime: building, red_anime: building, yellow_anime: building, aborted_anime: building, notbuilt_anime: building}}
+recorded:
+  jobs: {"_class": "hudson.model.Hudson", "jobs": [{"name": "site-deploy", "color": "blue"}, {"name": "nightly-tests", "color": "red_anime"}]}

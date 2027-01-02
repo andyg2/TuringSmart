@@ -1,0 +1,22 @@
+spec: turingsmart-source/1
+id: overseerr
+name: Overseerr or Jellyseerr
+category: Media / Servers
+brand: Overseerr
+aliases: [jellyseerr, requests, plex requests]
+hint: How many media requests are waiting for approval, approved and available, from Overseerr or Jellyseerr. The API key is in Settings, General.
+settings:
+  - {key: host, label: Address, default: "localhost:5055", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: X-Api-Key}}
+poll: {every: 60, at_least: 10}
+requests:
+  count: {url: "http://{host}/api/v1/request/count"}
+readings:
+  - {id: pending, path: pending, name: Waiting for approval, sample: 2}
+  - {id: approved, path: approved, name: Approved, sample: 14}
+  - {id: processing, path: processing, name: Being fetched, sample: 3}
+  - {id: available, path: available, name: Available, sample: 182}
+  - {id: total, path: total, name: Requests in total, sample: 201}
+recorded:
+  count: {"total": 201, "movie": 120, "tv": 81, "pending": 2, "approved": 14, "declined": 3, "processing": 3, "available": 182}

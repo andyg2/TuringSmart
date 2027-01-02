@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: tautulli
+name: Tautulli (Plex activity)
+category: Media / Servers
+brand: Tautulli
+aliases: [plex, streams, bandwidth]
+hint: How many Plex streams are playing, how many are transcoding and the bandwidth they use, from Tautulli. The API key is in Settings, Web Interface.
+settings:
+  - {key: host, label: Address, default: "localhost:8181", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {query: apikey}}
+poll: {every: 15, at_least: 5}
+requests:
+  activity: {url: "http://{host}/api/v2", query: {cmd: get_activity}}
+readings:
+  - {id: streams, path: response.data.stream_count, name: Streams, sample: 2}
+  - {id: transcodes, path: response.data.stream_count_transcode, name: Transcoding, sample: 1}
+  - {id: bandwidth, path: response.data.total_bandwidth, name: Bandwidth, scale: 0.001, round: 1, unit: " Mbit/s", sample: 14.2, moves: true}
+  - {id: title, path: "response.data.sessions[0].full_title", kind: word, name: First stream, sample: Breaking Bad - Ozymandias}
+recorded:
+  activity: {"response": {"result": "success", "data": {"stream_count": "2", "stream_count_transcode": 1, "total_bandwidth": 14200, "sessions": [{"full_title": "Breaking Bad - Ozymandias", "user": "sam", "state": "playing"}]}}}

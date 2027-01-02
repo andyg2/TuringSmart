@@ -1,0 +1,26 @@
+spec: turingsmart-source/1
+id: enphase-envoy
+name: Enphase Envoy (local)
+prefix: envoy
+category: Energy / Solar
+brand: Enphase
+aliases: [solar, microinverter, iq gateway, pv]
+hint: Solar power now and energy today and in total, from an Enphase Envoy or IQ Gateway on the local network. Newer firmware (7 and later) needs a token from entrez.enphaseenergy.com; older firmware needs nothing.
+settings:
+  - {key: host, label: Address, default: envoy.local, required: true}
+  - {key: token, label: Token, secret: true}
+auth:
+  choose: ask
+  methods:
+    - {id: open, label: Older firmware with no sign-in, type: none}
+    - {id: token, label: Firmware 7 or later with a token, type: bearer, value: "{token}", settings: [token]}
+poll: {every: 30, at_least: 5}
+requests:
+  production: {url: "https://{host}/api/v1/production", verify: false}
+readings:
+  - {id: power, path: wattsNow, name: Power now, unit: " W", sample: 2840, moves: true}
+  - {id: today, path: wattHoursToday, name: Today, scale: 0.001, round: 1, unit: " kWh", sample: 14.2}
+  - {id: week, path: wattHoursSevenDays, name: Last seven days, scale: 0.001, round: 0, unit: " kWh", sample: 96}
+  - {id: total, path: wattHoursLifetime, name: In total, scale: 0.000001, round: 2, unit: " MWh", sample: 18.44}
+recorded:
+  production: {"wattHoursToday": 14200, "wattHoursSevenDays": 96000, "wattHoursLifetime": 18440000, "wattsNow": 2840}

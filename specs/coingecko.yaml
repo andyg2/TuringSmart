@@ -1,0 +1,22 @@
+spec: turingsmart-source/1
+id: coingecko
+name: Crypto price (CoinGecko)
+prefix: coin
+category: Money
+brand: CoinGecko
+aliases: [bitcoin, ethereum, crypto, btc, eth, price]
+hint: The price of one coin and how it has moved in a day, from CoinGecko's free service. No account and no key. Use the coin's CoinGecko name, such as bitcoin or ethereum. Add the source again for another coin.
+settings:
+  - {key: coin, label: Coin, default: bitcoin, required: true}
+  - {key: currency, label: Currency, default: usd, required: true}
+poll: {every: 300, at_least: 60}
+requests:
+  price:
+    url: "https://api.coingecko.com/api/v3/simple/price"
+    query: {ids: "{coin}", vs_currencies: "{currency}", include_24hr_change: "true", include_market_cap: "true"}
+readings:
+  - {id: price, path: "{coin}.{currency}", name: Price, sample: 64210, moves: true}
+  - {id: change_24h, path: "{coin}.{currency}_24h_change", name: Change in a day, round: 2, unit: "%", sample: 1.84, moves: true}
+  - {id: market_cap_bn, path: "{coin}.{currency}_market_cap", name: Market value, scale: 0.000000001, round: 1, unit: " bn", sample: 1264.5}
+recorded:
+  price: {"bitcoin": {"usd": 64210, "usd_market_cap": 1264500000000, "usd_24h_change": 1.8412}}

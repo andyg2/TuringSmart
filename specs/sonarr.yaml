@@ -1,0 +1,25 @@
+spec: turingsmart-source/1
+id: sonarr
+name: Sonarr
+category: Media / Servers
+brand: Sonarr
+aliases: [tv shows, downloads, arr]
+hint: How many episodes are downloading and how many are missing, from Sonarr. The API key is in Settings, General.
+settings:
+  - {key: host, label: Address, default: "localhost:8989", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: X-Api-Key}}
+poll: {every: 60, at_least: 10}
+requests:
+  queue: {url: "http://{host}/api/v3/queue", query: {pageSize: "1"}}
+  missing: {url: "http://{host}/api/v3/wanted/missing", query: {pageSize: "1"}}
+  status: {url: "http://{host}/api/v3/system/status"}
+probe: status
+readings:
+  - {id: queue, from: queue, path: totalRecords, name: In the queue, sample: 3}
+  - {id: missing, from: missing, path: totalRecords, name: Missing episodes, sample: 12}
+  - {id: version, from: status, path: version, kind: word, name: Version, sample: 4.0.9.2244}
+recorded:
+  queue: {"page": 1, "pageSize": 1, "totalRecords": 3, "records": []}
+  missing: {"page": 1, "pageSize": 1, "totalRecords": 12, "records": []}
+  status: {"appName": "Sonarr", "version": "4.0.9.2244", "osName": "debian"}

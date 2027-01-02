@@ -1,0 +1,23 @@
+spec: turingsmart-source/1
+id: daikin
+name: Daikin air conditioner (local adapter)
+category: Smart home / Climate
+brand: Daikin
+aliases: [air conditioning, heat pump, brp069]
+hint: Room and outside temperature and whether the unit is on, from a Daikin with an older Wi-Fi adapter (BRP069A or B) that answers on the local network. No sign-in. Newer cloud-only adapters do not answer this way.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.160, required: true}
+poll: {every: 30, at_least: 10}
+requests:
+  sensors: {url: "http://{host}/aircon/get_sensor_info", parse: text}
+  control: {url: "http://{host}/aircon/get_control_info", parse: text}
+probe: sensors
+readings:
+  - {id: room, from: sensors, match: "htemp=(-?[\\d.]+)", name: Room temperature, unit: " C", sample: 22.5, moves: true}
+  - {id: outside, from: sensors, match: "otemp=(-?[\\d.]+)", name: Outside temperature, unit: " C", sample: 9.0, moves: true}
+  - {id: switched, from: control, match: "pow=(\\d)", kind: word, name: Switched, map: {"1": "on", "0": "off"}, sample: "on"}
+  - {id: target, from: control, match: "stemp=(-?[\\d.]+)", name: Set to, unit: " C", sample: 21.0}
+  - {id: mode, from: control, match: "mode=(\\d)", kind: word, name: Mode, map: {"0": Auto, "1": Auto, "2": Dry, "3": Cool, "4": Heat, "6": Fan, "7": Auto}, sample: Heat}
+recorded:
+  sensors: "ret=OK,htemp=22.5,hhum=-,otemp=9.0,err=0,cmpfreq=24"
+  control: "ret=OK,pow=1,mode=4,adv=,stemp=21.0,shum=0,f_rate=A,f_dir=0"

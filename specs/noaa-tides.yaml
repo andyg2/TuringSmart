@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: noaa-tides
+name: NOAA tide gauge (United States)
+prefix: tide
+category: Weather / Water
+brand: NOAA
+aliases: [tide, water level, sea level, harbour]
+hint: The latest water level at one NOAA tide station in the United States, in metres above the low-water mark. Find the station number at tidesandcurrents.noaa.gov. No account and no key.
+settings:
+  - {key: station, label: Station number, default: "8518750", required: true}
+poll: {every: 600, at_least: 360}
+requests:
+  level:
+    url: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
+    query: {date: latest, station: "{station}", product: water_level, datum: MLLW, units: metric, time_zone: gmt, format: json, application: TuringSmart}
+readings:
+  - {id: level, path: "data[0].v", name: Water level, round: 2, unit: " m", sample: 1.24, moves: true}
+  - {id: measured, path: "data[0].t", kind: word, name: Measured at (UTC), sample: "2027-01-02 11:06"}
+  - {id: station, path: metadata.name, kind: word, name: Station, sample: The Battery}
+recorded:
+  level: {"metadata": {"id": "8518750", "name": "The Battery", "lat": "40.7006", "lon": "-74.0142"}, "data": [{"t": "2027-01-02 11:06", "v": "1.240", "s": "0.021", "f": "0,0,0,0", "q": "p"}]}

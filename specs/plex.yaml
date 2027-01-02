@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: plex
+name: Plex media server
+category: Media / Servers
+brand: Plex
+aliases: [media server, now playing, streams]
+hint: How many streams are playing and what the first one is, from a Plex Media Server. Needs your X-Plex-Token (open any item's "View XML" in Plex Web and copy the token from the address).
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.20:32400", required: true}
+  - {key: token, label: X-Plex-Token, secret: true, required: true}
+auth: {type: key, value: "{token}", send: {header: X-Plex-Token}}
+poll: {every: 15, at_least: 5}
+requests:
+  sessions: {url: "http://{host}/status/sessions", headers: {Accept: application/json}}
+readings:
+  - {id: streams, path: MediaContainer.size, name: Streams playing, sample: 2}
+  - {id: title, path: "MediaContainer.Metadata[0].title", kind: word, name: First stream, sample: Ozymandias}
+  - {id: show, path: "MediaContainer.Metadata[0].grandparentTitle", kind: word, name: Its series, sample: Breaking Bad}
+  - {id: user, path: "MediaContainer.Metadata[0].User.title", kind: word, name: Watched by, sample: sam}
+recorded:
+  sessions: {"MediaContainer": {"size": 2, "Metadata": [{"title": "Ozymandias", "grandparentTitle": "Breaking Bad", "type": "episode", "User": {"title": "sam"}, "Player": {"state": "playing"}}, {"title": "Arrival", "type": "movie", "User": {"title": "alex"}}]}}

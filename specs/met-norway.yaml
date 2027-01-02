@@ -1,0 +1,28 @@
+spec: turingsmart-source/1
+id: met-norway
+name: Weather from MET Norway
+prefix: metno
+category: Weather
+brand: MET Norway
+aliases: [yr, yr.no, forecast, weather, wind]
+hint: Temperature, wind, humidity, pressure and cloud cover for any place on Earth, from the Norwegian Meteorological Institute (the source behind Yr). No account and no key. Use at most four decimals for the position.
+settings:
+  - {key: latitude, label: Latitude, placeholder: "51.5", required: true}
+  - {key: longitude, label: Longitude, placeholder: "-0.12", required: true}
+poll: {every: 1800, at_least: 600}
+requests:
+  forecast:
+    url: "https://api.met.no/weatherapi/locationforecast/2.0/compact"
+    query: {lat: "{latitude}", lon: "{longitude}"}
+    headers: {User-Agent: "TuringSmart/0.3 panel-editor"}
+readings:
+  - {id: temperature, path: "properties.timeseries[0].data.instant.details.air_temperature", name: Temperature, unit: " C", sample: 6.4, moves: true}
+  - {id: wind, path: "properties.timeseries[0].data.instant.details.wind_speed", name: Wind, unit: " m/s", sample: 4.1, moves: true}
+  - {id: wind_from, path: "properties.timeseries[0].data.instant.details.wind_from_direction", name: Wind from, round: 0, unit: " deg", sample: 225}
+  - {id: humidity, path: "properties.timeseries[0].data.instant.details.relative_humidity", name: Humidity, round: 0, unit: "%", sample: 81}
+  - {id: pressure, path: "properties.timeseries[0].data.instant.details.air_pressure_at_sea_level", name: Pressure, round: 0, unit: " hPa", sample: 1012}
+  - {id: cloud, path: "properties.timeseries[0].data.instant.details.cloud_area_fraction", name: Cloud cover, round: 0, unit: "%", sample: 64}
+  - {id: next_hour, path: "properties.timeseries[0].data.next_1_hours.summary.symbol_code", kind: word, name: Next hour, sample: partlycloudy_day}
+  - {id: rain_next_hour, path: "properties.timeseries[0].data.next_1_hours.details.precipitation_amount", name: Rain in the next hour, unit: " mm", sample: 0.2}
+recorded:
+  forecast: {"type": "Feature", "properties": {"meta": {"updated_at": "2027-01-02T10:30:00Z"}, "timeseries": [{"time": "2027-01-02T11:00:00Z", "data": {"instant": {"details": {"air_pressure_at_sea_level": 1012.3, "air_temperature": 6.4, "cloud_area_fraction": 64.1, "relative_humidity": 81.2, "wind_from_direction": 225.4, "wind_speed": 4.1}}, "next_1_hours": {"summary": {"symbol_code": "partlycloudy_day"}, "details": {"precipitation_amount": 0.2}}}}]}}

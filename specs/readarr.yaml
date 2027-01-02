@@ -1,0 +1,25 @@
+spec: turingsmart-source/1
+id: readarr
+name: Readarr
+category: Media / Servers
+brand: Readarr
+aliases: [books, ebooks, downloads, arr]
+hint: How many books are downloading and how many are missing, from Readarr. The API key is in Settings, General.
+settings:
+  - {key: host, label: Address, default: "localhost:8787", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: X-Api-Key}}
+poll: {every: 60, at_least: 10}
+requests:
+  queue: {url: "http://{host}/api/v1/queue", query: {pageSize: "1"}}
+  missing: {url: "http://{host}/api/v1/wanted/missing", query: {pageSize: "1"}}
+  status: {url: "http://{host}/api/v1/system/status"}
+probe: status
+readings:
+  - {id: queue, from: queue, path: totalRecords, name: In the queue, sample: 2}
+  - {id: missing, from: missing, path: totalRecords, name: Missing books, sample: 9}
+  - {id: version, from: status, path: version, kind: word, name: Version, sample: 2.5.3.4341}
+recorded:
+  queue: {"page": 1, "pageSize": 1, "totalRecords": 2, "records": []}
+  missing: {"page": 1, "pageSize": 1, "totalRecords": 9, "records": []}
+  status: {"appName": "Readarr", "version": "2.5.3.4341"}

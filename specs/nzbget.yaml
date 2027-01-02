@@ -1,0 +1,22 @@
+spec: turingsmart-source/1
+id: nzbget
+name: NZBGet
+category: Computers / Downloads
+brand: NZBGet
+aliases: [usenet, downloads, nzb]
+hint: Download speed and what is left in the queue, from NZBGet. Give the control username and password from Settings, Security.
+settings:
+  - {key: host, label: Address, default: "localhost:6789", required: true}
+  - {key: username, label: Username, default: nzbget}
+  - {key: password, label: Password, secret: true}
+auth: {type: basic}
+poll: {every: 5, at_least: 1}
+requests:
+  status: {url: "http://{host}/jsonrpc/status"}
+readings:
+  - {id: speed, path: result.DownloadRate, name: Speed, scale: 0.000001, round: 2, unit: " MB/s", sample: 9.4, moves: true}
+  - {id: left_mb, path: result.RemainingSizeMB, name: Left to download, unit: " MB", sample: 1820}
+  - {id: paused, path: result.DownloadPaused, kind: word, name: Paused, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: free_mb, path: result.FreeDiskSpaceMB, name: Free disk space, scale: 0.001, round: 1, unit: " GB", sample: 412.5}
+recorded:
+  status: {"version": "1.1", "result": {"RemainingSizeMB": 1820, "DownloadRate": 9400000, "DownloadPaused": false, "FreeDiskSpaceMB": 412500, "ThreadCount": 8}}

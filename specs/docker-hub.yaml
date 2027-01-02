@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: docker-hub
+name: Docker Hub image
+prefix: dockerhub
+category: Developer
+brand: Docker
+aliases: [docker, pulls, image, container registry]
+hint: How many times a public Docker Hub image has been pulled, and its stars. No account. Official images live under "library".
+settings:
+  - {key: namespace, label: Namespace, default: library, required: true}
+  - {key: image, label: Image, placeholder: nginx, required: true}
+poll: {every: 3600, at_least: 600}
+requests:
+  repo: {url: "https://hub.docker.com/v2/repositories/{namespace}/{image}/"}
+readings:
+  - {id: pulls_m, path: pull_count, name: Pulls, scale: 0.000001, round: 1, unit: " M", sample: 84.2}
+  - {id: stars, path: star_count, name: Stars, sample: 1204}
+  - {id: updated, path: last_updated, kind: word, name: Last updated, sample: "2027-01-01T08:12:44.000Z"}
+recorded:
+  repo: {"user": "library", "name": "nginx", "star_count": 1204, "pull_count": 84200000, "last_updated": "2027-01-01T08:12:44.000Z"}

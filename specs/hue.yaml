@@ -1,0 +1,22 @@
+spec: turingsmart-source/1
+id: hue
+name: Philips Hue bridge
+category: Smart home / Lighting
+brand: Philips Hue
+aliases: [hue, lights, motion sensor temperature]
+hint: How many lights are on and the temperature at each Hue motion sensor. Needs an application key from the bridge (developers.meethue.com, Get Started, shows how to make one by pressing the bridge's button).
+settings:
+  - {key: host, label: Bridge address, placeholder: 192.168.1.170, required: true}
+  - {key: app_key, label: Application key, secret: true, required: true}
+poll: {every: 10, at_least: 2}
+requests:
+  lights: {url: "http://{host}/api/{app_key}/lights"}
+  sensors: {url: "http://{host}/api/{app_key}/sensors"}
+probe: lights
+readings:
+  - {id: lights, from: lights, path: "#", name: Lights, sample: 14}
+  - {id: "{item.name}", name: "{item.name}", each: ".", from: lights, path: state.on, kind: word, map: {"true": "on", "false": "off"}}
+  - {id: "{item.name}_temperature", name: "{item.name}", each: ".", from: sensors, path: state.temperature, scale: 0.01, round: 1, unit: " C"}
+recorded:
+  lights: {"1": {"name": "Desk lamp", "state": {"on": true, "bri": 200}}, "2": {"name": "Hall", "state": {"on": false, "bri": 0}}}
+  sensors: {"5": {"name": "Hall sensor", "type": "ZLLTemperature", "state": {"temperature": 2104}}, "6": {"name": "Daylight", "type": "Daylight", "state": {"daylight": true}}}
