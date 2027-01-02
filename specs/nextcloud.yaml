@@ -1,0 +1,23 @@
+spec: turingsmart-source/1
+id: nextcloud
+name: Nextcloud server
+category: Computers / Servers
+brand: Nextcloud
+aliases: [cloud storage, owncloud, homelab]
+hint: Free space, how many people are active and the server's load, from Nextcloud's server information app. Set a token with "occ config:app:set serverinfo token --value yourtoken" and give it here.
+settings:
+  - {key: host, label: Address, placeholder: cloud.example.com, required: true}
+  - {key: token, label: Monitoring token, secret: true, required: true}
+auth: {type: key, value: "{token}", send: {header: NC-Token}}
+poll: {every: 60, at_least: 30}
+requests:
+  info: {url: "https://{host}/ocs/v2.php/apps/serverinfo/api/v1/info", query: {format: json}}
+readings:
+  - {id: free_gb, path: ocs.data.nextcloud.system.freespace, name: Free space, scale: 0.000000001, round: 1, unit: " GB", sample: 412.6}
+  - {id: files, path: ocs.data.nextcloud.storage.num_files, name: Files, sample: 184220}
+  - {id: users, path: ocs.data.nextcloud.storage.num_users, name: Users, sample: 6}
+  - {id: active_5min, path: ocs.data.activeUsers.last5minutes, name: Active in the last 5 minutes, sample: 2}
+  - {id: load, path: "ocs.data.nextcloud.system.cpuload[0]", name: Load average, round: 2, sample: 0.42, moves: true}
+  - {id: version, path: ocs.data.nextcloud.system.version, kind: word, name: Version, sample: 29.0.4.1}
+recorded:
+  info: {"ocs": {"meta": {"status": "ok", "statuscode": 200}, "data": {"nextcloud": {"system": {"version": "29.0.4.1", "freespace": 412600000000, "cpuload": [0.42, 0.38, 0.35], "mem_total": 16384000, "mem_free": 8120000}, "storage": {"num_users": 6, "num_files": 184220}}, "activeUsers": {"last5minutes": 2, "last1hour": 3, "last24hours": 5}}}}

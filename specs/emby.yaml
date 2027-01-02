@@ -1,0 +1,27 @@
+spec: turingsmart-source/1
+id: emby
+name: Emby media server
+category: Media / Servers
+brand: Emby
+aliases: [media server, jellyfin, plex alternative]
+hint: How many are watching, how many films and episodes the library holds, and the server's version. Make an API key in the server's settings, Advanced, API Keys.
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.20:8096", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: X-Emby-Token}}
+poll: {every: 30, at_least: 5}
+requests:
+  sessions: {url: "http://{host}/emby/Sessions", query: {ActiveWithinSeconds: "60"}}
+  counts: {url: "http://{host}/emby/Items/Counts"}
+  info: {url: "http://{host}/emby/System/Info"}
+probe: info
+readings:
+  - {id: active, from: sessions, path: "#", name: Active sessions, sample: 2}
+  - {id: playing, from: sessions, path: "[0].NowPlayingItem.Name", kind: word, name: Now playing, sample: Arrival}
+  - {id: movies, from: counts, path: MovieCount, name: Films, sample: 388}
+  - {id: episodes, from: counts, path: EpisodeCount, name: Episodes, sample: 4410}
+  - {id: version, from: info, path: Version, kind: word, name: Version, sample: 4.8.10.0}
+recorded:
+  sessions: [{"UserName": "sam", "Client": "Emby Theater", "NowPlayingItem": {"Name": "Arrival", "Type": "Movie"}}, {"UserName": "alex", "Client": "Web"}]
+  counts: {"MovieCount": 388, "SeriesCount": 52, "EpisodeCount": 4410}
+  info: {"ServerName": "media", "Version": "4.8.10.0", "OperatingSystem": "Linux"}
