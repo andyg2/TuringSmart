@@ -403,3 +403,9 @@ def test_every_reading_a_condition_names_is_one_the_built_app_reads():
                                   "than": "/d1/w"}]})])
     assert {"/a1/x", "/b1/y", "/c1/z", "/d1/w"} <= p.bound_paths()
     assert set(p.layers[0].show_when.paths()) == {"/a1/x", "/b1/y", "/c1/z", "/d1/w"}
+
+
+def test_a_condition_can_hold_while_a_reading_says_anything_else():
+    when = {"bind": "/a1/state", "not_equals": "up"}
+    assert _shows(when, **{"/a1/state": Reading(value=0, text="Down")})
+    assert not _shows(when, **{"/a1/state": Reading(value=1, text=" UP ")})

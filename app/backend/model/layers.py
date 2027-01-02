@@ -73,6 +73,10 @@ class Test(Base):
     below: Optional[float] = None
     equals: Optional[str] = Field(default=None, max_length=200,
                                   description="matches the reading's text, ignoring case")
+    not_equals: Optional[str] = Field(
+        default=None, max_length=200,
+        description="holds while the reading's text is anything else; an empty "
+                    "word here means the reading says something")
     compare: Optional[Literal["above", "below", "equal", "not_equal",
                               "at_least", "at_most"]] = Field(
         default=None, description="how the reading must stand against the one in `than`")
@@ -86,6 +90,9 @@ class Test(Base):
         if self.equals is not None:
             if _shown(reading) != self.equals.strip().lower():
                 return False
+        if self.not_equals is not None:
+            if _shown(reading) == self.not_equals.strip().lower():
+                return False
         if self.above is not None and not reading.value > self.above:
             return False
         if self.below is not None and not reading.value < self.below:
@@ -94,7 +101,7 @@ class Test(Base):
         if against and not _stands(reading, self.compare, snap.reading(self.than)):
             return False
         return (self.above is not None or self.below is not None
-                or self.equals is not None or against)
+                or self.equals is not None or self.not_equals is not None or against)
 
     def own_paths(self) -> list[str]:
         return [p for p in (self.bind, self.than if self.compare else None) if p]

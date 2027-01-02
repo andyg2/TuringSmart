@@ -565,6 +565,7 @@ function testFields(obj, path, put = commit) {
   rows.push(field("above / below", num(obj, `${path}.above`, { step: 1, placeholder: "any" }),
                                    num(obj, `${path}.below`, { step: 1, placeholder: "any" })));
   rows.push(field("or is exactly", text(obj, `${path}.equals`, "a word, e.g. down")));
+  rows.push(field("or is not", text(obj, `${path}.not_equals`, "a word, e.g. up")));
   rows.push(field("or it", select(obj, `${path}.compare`, COMPARISONS, { allowEmpty: true })));
   if (cur.compare) {
     rows.push(field("this reading",
