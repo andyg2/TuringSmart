@@ -1,4 +1,4 @@
-"""Telegram, news feeds, GitHub and pictures fetched from an address.
+"""Telegram, news feeds and pictures fetched from an address.
 
 Each is served by a stand-in, so the tests say what the code does with a given
 answer rather than whether a service is up today. The feed and the GitHub
@@ -20,7 +20,6 @@ from pathlib import Path
 
 import pytest
 
-from app.backend.sensors.connectors.github import GitHubConnector
 from app.backend.sensors.connectors.picture import PictureConnector
 from app.backend.sensors.connectors.rss import RssConnector
 from app.backend.sensors.connectors.telegram import TelegramConnector
@@ -375,126 +374,6 @@ def test_a_real_feed_is_read():
     if not probe.ok:
         pytest.skip(f"feed unreachable: {probe.detail}")
     assert _by_id(probe)["/rss/item1_title"].text
-
-
-# ------------------------------------------------------------------- github
-
-REPO = {"full_name": "octo/widgets", "stargazers_count": 120, "forks_count": 7,
-        "subscribers_count": 9, "watchers_count": 120, "open_issues_count": 15,
-        "default_branch": "trunk"}
-
-
-def _runs(status: str, conclusion: str | None):
-    return {"total_count": 1, "workflow_runs": [{
-        "name": "Tests", "status": status, "conclusion": conclusion,
-        "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 600))}]}
-
-
-def _gh_routes(runs=None, prs=(200, {"total_count": 4})):
-    return {"/repos/octo/widgets/actions/runs": runs or (200, _runs("completed", "success")),
-            "/repos/octo/widgets": (200, REPO),
-            "/search/issues": prs}
-
-
-def test_github_reads_a_repository(stand):
-    s = stand(_gh_routes())
-    probe = GitHubConnector(base="octo/widgets", endpoint=s.url).probe()
-    assert probe.ok, probe.detail
-    r = _by_id(probe)
-    assert r["/github/repo"].text == "octo/widgets"
-    assert r["/github/stars"].value == 120
-    assert r["/github/forks"].value == 7
-    assert r["/github/watchers"].value == 9
-    assert r["/github/open_prs"].value == 4
-    assert r["/github/open_issues"].value == 11
-    assert r["/github/ci"].text == "passing" and r["/github/ci"].value == 1
-    assert r["/github/ci_name"].text == "Tests"
-    assert 9 < r["/github/ci_age_minutes"].value < 11
-
-
-def test_github_asks_the_right_questions_without_a_token(stand):
-    s = stand(_gh_routes())
-    GitHubConnector(base="https://github.com/octo/widgets/tree/trunk/src",
-                    endpoint=s.url).probe()
-    paths = [p for p, _ in s.seen]
-    runs = next(p for p in paths if "/actions/runs" in p)
-    q = urllib.parse.parse_qs(urllib.parse.urlsplit(runs).query)
-    assert q == {"per_page": ["1"], "branch": ["trunk"]}
-    search = next(p for p in paths if p.startswith("/search/issues"))
-    q = urllib.parse.parse_qs(urllib.parse.urlsplit(search).query)
-    assert q["q"] == ["repo:octo/widgets is:pr is:open"]
-    for _, headers in s.seen:
-        assert "Authorization" not in headers
-        assert headers["User-Agent"] == "TuringSmart"
-        assert headers["Accept"] == "application/vnd.github+json"
-
-
-def test_github_sends_a_token_when_given(stand):
-    s = stand(_gh_routes())
-    GitHubConnector(base="octo/widgets", token="placeholder", endpoint=s.url).probe()
-    assert all(h.get("Authorization") == "Bearer placeholder" for _, h in s.seen)
-
-
-@pytest.mark.parametrize("status, conclusion, text, value", [
-    ("completed", "failure", "failing", 0.0),
-    ("in_progress", None, "running", 0.5),
-    ("queued", None, "running", 0.5),
-    ("completed", "skipped", "passing", 1.0),
-])
-def test_github_ci_states(stand, status, conclusion, text, value):
-    s = stand(_gh_routes(runs=(200, _runs(status, conclusion))))
-    r = _by_id(GitHubConnector(base="octo/widgets", endpoint=s.url).probe())
-    assert (r["/github/ci"].text, r["/github/ci"].value) == (text, value)
-
-
-def test_github_with_no_runs_is_none(stand):
-    s = stand(_gh_routes(runs=(200, {"total_count": 0, "workflow_runs": []})))
-    r = _by_id(GitHubConnector(base="octo/widgets", endpoint=s.url).probe())
-    assert r["/github/ci"].text == "none"
-
-
-def test_github_a_failing_side_request_keeps_the_rest(stand):
-    s = stand(_gh_routes(runs=(403, {"message": "Forbidden"}),
-                         prs=(500, {"message": "oops"})))
-    probe = GitHubConnector(base="octo/widgets", endpoint=s.url).probe()
-    assert probe.ok
-    r = _by_id(probe)
-    assert r["/github/stars"].value == 120
-    assert "/github/ci" not in r
-    # Without the pull request count the issue count would include them.
-    assert "/github/open_issues" not in r
-    assert "CI" in probe.detail
-
-
-def test_github_no_such_repository(stand):
-    s = stand({"/repos/": (404, {"message": "Not Found"})})
-    probe = GitHubConnector(base="octo/missing", endpoint=s.url).probe()
-    assert not probe.ok
-    assert "private" in probe.detail and "token" in probe.detail
-
-
-def test_github_rate_limit(stand):
-    s = stand({"/repos/": (403, {"message": "API rate limit exceeded"},
-                           {"X-RateLimit-Remaining": "0"})})
-    probe = GitHubConnector(base="octo/widgets", endpoint=s.url).probe()
-    assert not probe.ok
-    assert "60" in probe.detail
-    assert "token" in probe.detail and "cache" in probe.detail
-
-
-@pytest.mark.parametrize("base", ["", "octo", "not a repo/x y"])
-def test_github_needs_an_owner_and_a_repo(base):
-    probe = GitHubConnector(base=base).probe()
-    assert not probe.ok
-    assert "owner/repo" in probe.detail
-
-
-@NETWORK
-def test_a_real_repository_is_read():
-    probe = GitHubConnector(base="python/cpython").probe()
-    if not probe.ok:
-        pytest.skip(f"GitHub unreachable: {probe.detail}")
-    assert _by_id(probe)["/github/stars"].value > 1000
 
 
 # ------------------------------------------------------------------ picture

@@ -1045,3 +1045,129 @@ def test_a_filter_can_ask_whether_something_is_there():
     assert pick(data, "sessions[?item.name!=][0].user") == "b"
     assert pick(data, "sessions[?item.name=].#") == 2
     assert pick(data, "sessions[?item!=].#") == 3
+
+
+def test_a_path_can_fall_back_to_a_second_place():
+    from app.backend.sensors.specs.engine import pick
+    assert pick({"run": {"conclusion": None, "status": "queued"}}, "run.conclusion || run.status") == "queued"
+    assert pick({"run": {"conclusion": "success", "status": "completed"}}, "run.conclusion || run.status") == "success"
+    assert pick({"run": {"conclusion": "", "status": ""}}, "run.conclusion || run.status") is None
+    assert pick({"a": 0}, "a || b") == 0
+
+
+def test_a_path_can_add_a_field_across_a_list():
+    from app.backend.sensors.specs.engine import pick
+    data = {"assets": [{"n": 3, "w": "4.5 W"}, {"n": 5}, {"n": None}, {"other": 1}],
+            "plain": [1, 2, "3"], "keyed": {"a": {"n": 1}, "b": {"n": 2}}, "none": []}
+    assert pick(data, "assets.sum(n)") == 8 and pick(data, "assets.max(n)") == 5
+    assert pick(data, "assets.min(n)") == 3 and pick(data, "assets.avg(n)") == 4
+    assert pick(data, "assets.sum(w)") == 4.5
+    assert pick(data, "plain.sum()") == 6 and pick(data, "keyed.sum(n)") == 3
+    assert pick(data, "assets[?n>=5].sum(n)") == 5
+    assert pick(data, "none.sum(n)") is None and pick(data, "assets.sum(missing)") is None
+
+
+# ------------------------------------------------ GitHub, which was built in
+
+def _github(runs=None, pulls=None, release=None, info_status=200, seen=None):
+    """The GitHub spec answered from here instead of from GitHub."""
+    import time as _t
+    stamp = _t.strftime("%Y-%m-%dT%H:%M:%SZ", _t.gmtime(_t.time() - 600))
+    info = {"full_name": "octo/widgets", "stargazers_count": 120, "forks_count": 7,
+            "subscribers_count": 9, "open_issues_count": 15, "default_branch": "trunk",
+            "private": False, "archived": False, "pushed_at": stamp,
+            "license": {"spdx_id": "NOASSERTION"}}
+    if runs is None:
+        runs = {"total_count": 1, "workflow_runs": [{
+            "name": "Tests", "status": "completed", "conclusion": "success",
+            "updated_at": stamp, "head_commit": {"message": "First line\n\nThe rest"}}]}
+
+    def transport(url, method, headers, body):
+        if seen is not None:
+            seen.append((url, dict(headers)))
+        if "/actions/runs" in url:
+            return _answer(runs) if not isinstance(runs, int) else _answer({}, status=runs)
+        if "/search/issues" in url:
+            return _answer(pulls if pulls is not None else {"total_count": 4, "items": []})
+        if "/releases/latest" in url:
+            return _answer(release, status=200) if release else _answer({}, status=404)
+        return _answer(info, status=info_status)
+
+    return SpecSource(spec=specs.get("github"), values={"owner": "octo", "repo": "widgets"},
+                      transport=transport)
+
+
+def test_github_is_a_spec_and_reads_what_the_built_in_one_did():
+    from app.backend.sensors import connectors
+    assert "github" not in connectors.BUILT_IN and "github" in connectors.KINDS
+    assert connectors.source_name("github") == "github"
+    seen = []
+    got = {s.id: s for s in _github(seen=seen).probe().sensors}
+    assert got["/github/repo"].text == "octo/widgets"
+    assert got["/github/stars"].value == 120 and got["/github/forks"].value == 7
+    assert got["/github/watchers"].value == 9 and got["/github/open_prs"].value == 4
+    assert got["/github/open_issues"].value == 11
+    assert got["/github/ci"].text == "passing" and got["/github/ci_name"].text == "Tests"
+    assert got["/github/ci_commit"].text == "First line"
+    assert 9 < got["/github/ci_age_minutes"].value < 11
+    assert got["/github/state"].text == "public" and got["/github/pushed"].text == "10 min ago"
+    # An unknown licence is not a licence; no release is not a fault.
+    assert "/github/licence" not in got and "/github/release" not in got
+    runs = next(u for u, _ in seen if "/actions/runs" in u)
+    assert "branch=trunk" in runs and "per_page=1" in runs
+    assert all("Authorization" not in h for _, h in seen)
+
+
+@pytest.mark.parametrize("status, conclusion, text", [
+    ("completed", "success", "passing"), ("completed", "skipped", "passing"),
+    ("completed", "failure", "failing"), ("completed", "cancelled", "failing"),
+    ("in_progress", None, "running"), ("queued", None, "running"),
+])
+def test_github_ci_states(status, conclusion, text):
+    runs = {"workflow_runs": [{"name": "Tests", "status": status, "conclusion": conclusion}]}
+    got = {s.id: s for s in _github(runs=runs).probe().sensors}
+    assert got["/github/ci"].text == text
+
+
+def test_github_with_no_runs_or_a_refused_side_request_keeps_the_rest():
+    got = {s.id for s in _github(runs={"total_count": 0, "workflow_runs": []}).probe().sensors}
+    assert "/github/ci" not in got and "/github/stars" in got
+    got = {s.id for s in _github(runs=500).probe().sensors}
+    assert "/github/ci" not in got and "/github/stars" in got and "/github/open_prs" in got
+
+
+def test_github_adds_up_a_releases_downloads():
+    release = {"tag_name": "v1.2", "name": "Spring", "published_at": "2026-12-21T10:00:00Z",
+               "assets": [{"download_count": 10}, {"download_count": 32}]}
+    got = {s.id: s for s in _github(release=release).probe().sensors}
+    assert got["/github/release"].text == "v1.2"
+    assert got["/github/release_downloads"].value == 42 and got["/github/release_files"].value == 2
+    assert got["/github/release_age_days"].value > 0
+
+
+def test_github_sends_its_token_only_to_github():
+    seen = []
+    src = _github(seen=seen)
+    src.secrets = {"token": "placeholder"}
+    src.method_id = "token"
+    src.probe()
+    assert seen and all(h.get("Authorization") == "Bearer placeholder" for _, h in seen)
+    assert all(u.startswith("https://api.github.com/") for u, _ in seen)
+
+
+def test_a_github_source_saved_by_an_older_version_is_carried_over(tmp_path, monkeypatch):
+    from app.backend import settings
+    file = tmp_path / "settings.json"
+    file.write_text(json.dumps({"connectors": [
+        {"kind": "github", "url": "https://github.com/octo/widgets.git", "token": "placeholder",
+         "instance": 2, "enabled": True, "mapping": {"/github2/stars": "/github/stars"}},
+        {"kind": "github", "url": "octo/plain", "instance": 3}]}), encoding="utf-8")
+    monkeypatch.setenv("TURINGSMART_SETTINGS", str(file))
+    first, second = settings.load()["connectors"]
+    assert first["values"] == {"owner": "octo", "repo": "widgets"}
+    assert first["secrets"] == {"token": "placeholder"} and first["method"] == "token"
+    assert first["instance"] == 2 and first["mapping"] == {"/github2/stars": "/github/stars"}
+    assert not first["token"] and not first["url"]
+    assert second["values"] == {"owner": "octo", "repo": "plain"} and second["method"] == "open"
+    # Carried over once: a source already in the new shape is left alone.
+    assert settings._moved(first) == first
