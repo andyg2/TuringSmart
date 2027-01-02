@@ -204,6 +204,25 @@ _SEG = re.compile(r"([^.\[\]]+)|\[(-?\d+)\]|\[\?([^\]=!<>]+)(!=|>=|<=|=|>|<)([^\
                   r"|\[([^\]=]+)=([^\]]*)\]|(\[\])")
 
 
+_TALLY = re.compile(r"(sum|min|max|avg)\(([A-Za-z0-9_-]*)\)")
+
+
+def _tally(items: list | None, how: str, field: str) -> float | None:
+    """The total, least, most or average of one field across a list, or of the
+    list's own numbers when no field is named. None when there is nothing to add."""
+    if items is None:
+        return None
+    found = [parse_number(x.get(field) if field and isinstance(x, dict) else x)
+             for x in items
+             if not isinstance(x.get(field) if field and isinstance(x, dict) else x, bool)]
+    numbers = [n for n in found if n is not None]
+    if not numbers:
+        return None
+    if how == "avg":
+        return sum(numbers) / len(numbers)
+    return {"sum": sum, "min": min, "max": max}[how](numbers)
+
+
 def _meets(found: Any, op: str, wanted: str) -> bool:
     """Whether a value passes a filter: the same, different, or a size."""
     if op == "=":
@@ -224,6 +243,10 @@ def _items(cur: Any) -> list | None:
     if isinstance(cur, dict) and cur and all(isinstance(v, dict) for v in cur.values()):
         return list(cur.values())
     return None
+
+
+def _numbers_or_items(cur: Any) -> list | None:
+    return cur if isinstance(cur, list) else _items(cur)
 
 
 def _is(found: Any, wanted: str) -> bool:
@@ -275,6 +298,8 @@ def pick(data: Any, path: str) -> Any:
             cur = cur if isinstance(cur, list) else [cur]
         elif key == "#":
             cur = len(cur) if isinstance(cur, (list, dict)) else None
+        elif key is not None and (tally := _TALLY.fullmatch(key)):
+            cur = _tally(_numbers_or_items(cur), *tally.groups())
         elif key is not None:
             if isinstance(cur, dict):
                 cur = cur.get(key)

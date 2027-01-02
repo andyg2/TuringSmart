@@ -1053,3 +1053,15 @@ def test_a_path_can_fall_back_to_a_second_place():
     assert pick({"run": {"conclusion": "success", "status": "completed"}}, "run.conclusion || run.status") == "success"
     assert pick({"run": {"conclusion": "", "status": ""}}, "run.conclusion || run.status") is None
     assert pick({"a": 0}, "a || b") == 0
+
+
+def test_a_path_can_add_a_field_across_a_list():
+    from app.backend.sensors.specs.engine import pick
+    data = {"assets": [{"n": 3, "w": "4.5 W"}, {"n": 5}, {"n": None}, {"other": 1}],
+            "plain": [1, 2, "3"], "keyed": {"a": {"n": 1}, "b": {"n": 2}}, "none": []}
+    assert pick(data, "assets.sum(n)") == 8 and pick(data, "assets.max(n)") == 5
+    assert pick(data, "assets.min(n)") == 3 and pick(data, "assets.avg(n)") == 4
+    assert pick(data, "assets.sum(w)") == 4.5
+    assert pick(data, "plain.sum()") == 6 and pick(data, "keyed.sum(n)") == 3
+    assert pick(data, "assets[?n>=5].sum(n)") == 5
+    assert pick(data, "none.sum(n)") is None and pick(data, "assets.sum(missing)") is None
