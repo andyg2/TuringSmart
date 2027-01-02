@@ -1035,3 +1035,13 @@ def test_a_sum_can_count_down_to_a_moment():
         {"id": "minutes_left", "calc": "(due - now) / 60", "round": 0}])
     got = {s.id: s for s in extract(spec, spec.readings, {"status": {"due": _t.time() + 1800}})}
     assert got["/thing/minutes_left"].value in (29.0, 30.0)
+
+
+def test_a_filter_can_ask_whether_something_is_there():
+    from app.backend.sensors.specs.engine import pick
+    data = {"sessions": [{"user": "a"}, {"user": "b", "item": {"name": "Film"}},
+                         {"user": "c", "item": {"name": ""}}, {"user": "d", "item": {"name": "Song"}}]}
+    assert pick(data, "sessions[?item.name!=].#") == 2
+    assert pick(data, "sessions[?item.name!=][0].user") == "b"
+    assert pick(data, "sessions[?item.name=].#") == 2
+    assert pick(data, "sessions[?item!=].#") == 3

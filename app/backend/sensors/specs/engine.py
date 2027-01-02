@@ -230,6 +230,10 @@ def _is(found: Any, wanted: str) -> bool:
     """Whether a value is the one a filter names. True may be written true."""
     if isinstance(found, bool):
         return str(found).lower() == wanted.lower()
+    if found is None or isinstance(found, (dict, list)):
+        # Nothing there is the empty word, so `[?playing.title!=]` keeps the
+        # items that have one. A whole object or list is something.
+        return wanted == "" and found is None
     return str(found) == wanted
 
 

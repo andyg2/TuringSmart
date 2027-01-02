@@ -103,7 +103,7 @@ in the list is one that answered.
 |---|---|
 | `id`, `name` | The reading's own name, which a panel binds, and its label. |
 | `from` | Which request's answer. Defaults to the first. |
-| `path` | `a.b`, `list[0]`, `list[-1]`, `items[name=CPU].value` (the first match), `list.#` (how many), `device[]` (a list, even of one, for XML). `checks[?status=down]` keeps every match and `[?status!=up]` every one that is not, so `checks[?status=down].#` counts them and `checks[?status=down][0].name` names the first; `[?level>=5]`, `>`, `<` and `<=` compare numbers. A filter also looks through an object whose values are all objects, such as lights keyed by number. A path may use a setting: `switch:{channel}.apower`. |
+| `path` | `a.b`, `list[0]`, `list[-1]`, `items[name=CPU].value` (the first match), `list.#` (how many), `device[]` (a list, even of one, for XML). `checks[?status=down]` keeps every match and `[?status!=up]` every one that is not, so `checks[?status=down].#` counts them and `checks[?status=down][0].name` names the first; `[?level>=5]`, `>`, `<` and `<=` compare numbers. A filter also looks through an object whose values are all objects, such as lights keyed by number. Nothing after the sign means "not there": `sessions[?playing.title!=]` keeps the sessions that have one. A path may use a setting: `switch:{channel}.apower`. |
 | `kind` | `number`, `word` or `picture`. |
 | `unit`, `scale`, `offset`, `round` | A number is `value * scale + offset`, rounded. |
 | `map` | A code to a word: `{0: "off", 1: "on"}`. |
