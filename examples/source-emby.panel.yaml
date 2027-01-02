@@ -1,0 +1,165 @@
+meta:
+  name: "Emby media server"
+  category: "Media"
+  description: >
+    What the Emby server is doing: the title playing now, how many streams are
+    running, and the size of the library in films and episodes. Add the "Emby
+    media server" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#101010"
+
+layers:
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "emby"
+    font: "roboto/Roboto-Black.ttf"
+    size: 22
+    fill: "#52b54b"
+
+  - id: "version"
+    type: "text"
+    at: {x: 304, y: 20, anchor: "top-right"}
+    bind: "/emby1/version"
+    format: 'v{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6b6b6b"
+
+  - id: "now-card"
+    type: "rect"
+    at: {x: 12, y: 52}
+    size: {w: 296, h: 168}
+    radius: 14
+    fill: {type: "linear", angle: 90, stops: [{at: 0, color: "#1d4a1a"}, {at: 1, color: "#12240f"}]}
+
+  - id: "now-label"
+    type: "text"
+    at: {x: 28, y: 68}
+    text: "NOW PLAYING"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#a7dba3"
+
+  - id: "now-title"
+    type: "text"
+    at: {x: 28, y: 90}
+    bind: "/emby1/playing"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 32
+    fill: "#ffffff"
+    width: 264
+    max_lines: 2
+    line_height: 1.1
+
+  - id: "now-dot"
+    type: "rect"
+    at: {x: 28, y: 188}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#7dff74"
+
+  - id: "now-active"
+    type: "text"
+    at: {x: 46, y: 193, anchor: "left"}
+    bind: "/emby1/active"
+    format: '{value:.0f} streams running'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#d5f2d2"
+
+  - id: "lib-label"
+    type: "text"
+    at: {x: 16, y: 240}
+    text: "LIBRARY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#6b6b6b"
+
+  - id: "films-tile"
+    type: "rect"
+    at: {x: 12, y: 260}
+    size: {w: 143, h: 110}
+    radius: 12
+    fill: "#1a1a1a"
+
+  - id: "films-value"
+    type: "text"
+    at: {x: 28, y: 278}
+    bind: "/emby1/movies"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 40
+    fill: "#ffffff"
+
+  - id: "films-label"
+    type: "text"
+    at: {x: 28, y: 334}
+    text: "FILMS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#52b54b"
+
+  - id: "eps-tile"
+    type: "rect"
+    at: {x: 165, y: 260}
+    size: {w: 143, h: 110}
+    radius: 12
+    fill: "#1a1a1a"
+
+  - id: "eps-value"
+    type: "text"
+    at: {x: 181, y: 278}
+    bind: "/emby1/episodes"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 40
+    fill: "#ffffff"
+
+  - id: "eps-label"
+    type: "text"
+    at: {x: 181, y: 334}
+    text: "EPISODES"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#52b54b"
+
+  - id: "streams-label"
+    type: "text"
+    at: {x: 16, y: 394}
+    text: "STREAMS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#6b6b6b"
+
+  - id: "streams-value"
+    type: "text"
+    at: {x: 304, y: 392, anchor: "top-right"}
+    bind: "/emby1/active"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 13
+    fill: "#ffffff"
+
+  - id: "streams-bar"
+    type: "bar"
+    at: {x: 16, y: 414}
+    size: {w: 288, h: 12}
+    bind: "/emby1/active"
+    min: 0
+    max: 6
+    radius: 6
+    track: "#1a1a1a"
+    fill: {type: "linear", angle: 0, stops: [{at: 0, color: "#2f7d2a"}, {at: 1, color: "#7dff74"}]}
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 448, anchor: "top"}
+    text: "media server"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#4a4a4a"

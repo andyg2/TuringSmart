@@ -1,0 +1,182 @@
+meta:
+  name: PyPI package downloads
+  category: Developer
+  description: >
+    How often a Python package is being installed: yesterday, the last week and
+    the last month, as three steps that widen with the period they cover.
+
+    Needs the PyPI package downloads source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b1220"
+
+layers:
+  - id: stripe-blue
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 160, h: 5}
+    fill: "#3776ab"
+
+  - id: stripe-yellow
+    type: rect
+    at: {x: 160, y: 0}
+    size: {w: 160, h: 5}
+    fill: "#ffd43b"
+
+  - id: prompt
+    type: text
+    at: {x: 16, y: 22}
+    text: $ pip install
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 17
+    fill: "#ffd43b"
+
+  - id: subtitle
+    type: text
+    at: {x: 16, y: 48}
+    text: downloads from PyPI
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 11
+    fill: "#6f86a8"
+
+  - id: clock
+    type: text
+    at: {x: 304, y: 24, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 12
+    fill: "#3d5070"
+
+  # --- yesterday: the narrow step
+  - id: day-card
+    type: rect
+    at: {x: 12, y: 80}
+    size: {w: 176, h: 110}
+    radius: 10
+    fill: "#13203a"
+
+  - id: day-edge
+    type: rect
+    at: {x: 12, y: 80}
+    size: {w: 4, h: 110}
+    fill: "#5a9fd4"
+
+  - id: day-label
+    type: text
+    at: {x: 30, y: 94}
+    text: YESTERDAY
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#6f86a8"
+
+  - id: day
+    type: text
+    at: {x: 30, y: 112}
+    bind: /pypi1/last_day
+    format: '{value:,.0f}'
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 36
+    fill: "#eaf2ff"
+
+  - id: day-bar
+    type: bar
+    bind: /pypi1/last_day
+    min: 0
+    max: 3000
+    at: {x: 30, y: 168}
+    size: {w: 144, h: 6}
+    radius: 3
+    track: "#0b1220"
+    fill: "#5a9fd4"
+
+  # --- last week: wider
+  - id: week-card
+    type: rect
+    at: {x: 12, y: 200}
+    size: {w: 236, h: 110}
+    radius: 10
+    fill: "#13203a"
+
+  - id: week-edge
+    type: rect
+    at: {x: 12, y: 200}
+    size: {w: 4, h: 110}
+    fill: "#3776ab"
+
+  - id: week-label
+    type: text
+    at: {x: 30, y: 214}
+    text: LAST 7 DAYS
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#6f86a8"
+
+  - id: week
+    type: text
+    at: {x: 30, y: 232}
+    bind: /pypi1/last_week
+    format: '{value:,.0f}'
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 36
+    fill: "#eaf2ff"
+
+  - id: week-bar
+    type: bar
+    bind: /pypi1/last_week
+    min: 0
+    max: 20000
+    at: {x: 30, y: 288}
+    size: {w: 204, h: 6}
+    radius: 3
+    track: "#0b1220"
+    fill: "#3776ab"
+
+  # --- last month: the full width, and the number to remember
+  - id: month-card
+    type: rect
+    at: {x: 12, y: 320}
+    size: {w: 296, h: 148}
+    radius: 10
+    fill: "#1a2a10"
+
+  - id: month-edge
+    type: rect
+    at: {x: 12, y: 320}
+    size: {w: 4, h: 148}
+    fill: "#ffd43b"
+
+  - id: month-label
+    type: text
+    at: {x: 30, y: 334}
+    text: LAST 30 DAYS
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#a39a5c"
+
+  - id: month
+    type: text
+    at: {x: 30, y: 354}
+    bind: /pypi1/last_month
+    format: '{value:,.0f}'
+    font: jetbrains-mono/JetBrainsMono-Medium.ttf
+    size: 58
+    fill: "#ffd43b"
+
+  - id: month-bar
+    type: bar
+    bind: /pypi1/last_month
+    min: 0
+    max: 80000
+    at: {x: 30, y: 442}
+    size: {w: 264, h: 8}
+    radius: 4
+    track: "#0b1220"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#3776ab"}
+        - {at: 1.0, color: "#ffd43b"}

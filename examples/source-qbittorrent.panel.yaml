@@ -1,0 +1,166 @@
+meta:
+  name: qBittorrent
+  category: Computers
+  description: >
+    Download and upload speed, each with its own trace, how many torrents are
+    coming down and whether the client is connected.
+
+    Needs the qBittorrent source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#080d16"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: qBittorrent
+    font: roboto/Roboto-Bold.ttf
+    size: 17
+    fill: "#e6efff"
+
+  - id: status-dot
+    type: rect
+    at: {x: 214, y: 21}
+    size: {w: 9, h: 9}
+    radius: 4.5
+    fill: "#ff6b7d"
+    rules:
+      - {bind: /qbittorrent1/status, equals: connected, fill: "#4ade80"}
+
+  - id: status
+    type: text
+    at: {x: 304, y: 18, anchor: top-right}
+    bind: /qbittorrent1/status
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#8fa3c2"
+
+  # --- download, the hero
+  - id: down-card
+    type: rect
+    at: {x: 12, y: 50}
+    size: {w: 296, h: 206}
+    radius: 14
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#10284d"}
+        - {at: 1.0, color: "#0c172b"}
+
+  - id: down-label
+    type: text
+    at: {x: 28, y: 66}
+    text: DOWNLOAD
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#6fa8ff"
+
+  - id: down
+    type: text
+    at: {x: 26, y: 82}
+    bind: /qbittorrent1/download
+    format: '{value:.2f}'
+    font: roboto/Roboto-Light.ttf
+    size: 66
+    fill: "#ffffff"
+
+  - id: down-unit
+    type: text
+    at: {x: 292, y: 126, anchor: top-right}
+    text: MB/s
+    font: roboto/Roboto-Regular.ttf
+    size: 18
+    fill: "#6fa8ff"
+
+  - id: down-graph
+    type: linegraph
+    bind: /qbittorrent1/download
+    min: 3.5
+    max: 6
+    at: {x: 26, y: 166}
+    size: {w: 268, h: 76}
+    history: 90
+    stroke: {width: 2.5, fill: "#3b8bff", cap: round, join: round}
+    under: "#3b8bff30"
+
+  # --- upload
+  - id: up-card
+    type: rect
+    at: {x: 12, y: 266}
+    size: {w: 296, h: 112}
+    radius: 14
+    fill: "#0d1a22"
+
+  - id: up-label
+    type: text
+    at: {x: 28, y: 280}
+    text: UPLOAD
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#46d6a8"
+
+  - id: up
+    type: text
+    at: {x: 28, y: 298}
+    bind: /qbittorrent1/upload
+    format: '{value:.2f}'
+    font: roboto/Roboto-Light.ttf
+    size: 36
+    fill: "#e6fff6"
+
+  - id: up-unit
+    type: text
+    at: {x: 28, y: 344}
+    text: MB/s
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#46d6a8"
+
+  - id: up-graph
+    type: linegraph
+    bind: /qbittorrent1/upload
+    min: 0.3
+    max: 0.52
+    at: {x: 130, y: 284}
+    size: {w: 164, h: 78}
+    history: 60
+    stroke: {width: 2, fill: "#46d6a8", cap: round, join: round}
+    under: "#46d6a822"
+
+  # --- how many
+  - id: active-card
+    type: rect
+    at: {x: 12, y: 388}
+    size: {w: 296, h: 80}
+    radius: 14
+    fill: "#101826"
+
+  - id: active
+    type: text
+    at: {x: 30, y: 428, anchor: left}
+    bind: /qbittorrent1/downloading
+    format: '{value:.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 44
+    fill: "#3b8bff"
+
+  - id: active-label
+    type: text
+    at: {x: 76, y: 416, anchor: left}
+    text: torrents
+    font: roboto/Roboto-Medium.ttf
+    size: 17
+    fill: "#e6efff"
+
+  - id: active-note
+    type: text
+    at: {x: 76, y: 440, anchor: left}
+    text: downloading now
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#8fa3c2"

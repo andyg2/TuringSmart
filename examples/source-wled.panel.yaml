@@ -1,0 +1,204 @@
+meta:
+  name: WLED light strip
+  category: Smart home
+  description: >
+    A light strip's controller at a glance: whether it is on, how bright, what
+    it is drawing, how many LEDs it drives and how fast it refreshes them,
+    with its Wi-Fi signal along the bottom.
+
+    Add the WLED light strip source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b0b12"
+
+layers:
+  # --- the strip itself
+  - id: strip-glow
+    type: rect
+    at: {x: 18, y: 18}
+    size: {w: 284, h: 14}
+    radius: 7
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#ff3d6e"}
+        - {at: 0.25, color: "#ffb83d"}
+        - {at: 0.5, color: "#3dff8b"}
+        - {at: 0.75, color: "#3dc8ff"}
+        - {at: 1.0, color: "#a63dff"}
+    shadow: {blur: 24, color: "#a06bffaa", dy: 6}
+
+  - id: title
+    type: text
+    at: {x: 18, y: 56}
+    text: WLED
+    font: roboto/Roboto-Black.ttf
+    size: 24
+    fill: "#ffffff"
+
+  - id: subtitle
+    type: text
+    at: {x: 18, y: 88}
+    text: light strip
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#6a6a85"
+
+  - id: switch-pill
+    type: rect
+    at: {x: 302, y: 58, anchor: top-right}
+    size: {w: 70, h: 32}
+    radius: 16
+    fill: "#2b2350"
+    rules:
+      - {bind: /wled1/switched, equals: "off", fill: "#1c1c26"}
+
+  - id: switched
+    type: text
+    at: {x: 267, y: 74, anchor: center}
+    bind: /wled1/switched
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#c9b8ff"
+    rules:
+      - {equals: "off", fill: "#6a6a85"}
+
+  # --- brightness, the big ring
+  - id: bright-ring
+    type: radial
+    bind: /wled1/brightness
+    at: {x: 160, y: 212}
+    radius: 84
+    thickness: 14
+    start: 90
+    sweep: 360
+    cap: round
+    track: "#181826"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#a63dff"}
+        - {at: 0.35, color: "#3dc8ff"}
+        - {at: 0.7, color: "#3dff8b"}
+        - {at: 1.0, color: "#ffb83d"}
+
+  - id: brightness
+    type: text
+    at: {x: 160, y: 204, anchor: center}
+    bind: /wled1/brightness
+    format: '{value:.0f}%'
+    font: roboto/Roboto-Light.ttf
+    size: 52
+    fill: "#ffffff"
+
+  - id: bright-label
+    type: text
+    at: {x: 160, y: 242, anchor: top}
+    text: BRIGHTNESS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6a6a85"
+
+  # --- three figures
+  - id: power-label
+    type: text
+    at: {x: 59, y: 328, anchor: top}
+    text: POWER
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6a6a85"
+
+  - id: power
+    type: text
+    at: {x: 59, y: 346, anchor: top}
+    bind: /wled1/power
+    format: '{value:.1f} W'
+    font: roboto/Roboto-Regular.ttf
+    size: 22
+    fill: "#ffb83d"
+
+  - id: sep-a
+    type: rect
+    at: {x: 109, y: 330}
+    size: {w: 1, h: 44}
+    fill: "#1f1f30"
+
+  - id: leds-label
+    type: text
+    at: {x: 160, y: 328, anchor: top}
+    text: LEDS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6a6a85"
+
+  - id: leds
+    type: text
+    at: {x: 160, y: 346, anchor: top}
+    bind: /wled1/leds
+    format: '{value:.0f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 22
+    fill: "#ffffff"
+
+  - id: sep-b
+    type: rect
+    at: {x: 210, y: 330}
+    size: {w: 1, h: 44}
+    fill: "#1f1f30"
+
+  - id: fps-label
+    type: text
+    at: {x: 261, y: 328, anchor: top}
+    text: FRAMES / S
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6a6a85"
+
+  - id: fps
+    type: text
+    at: {x: 261, y: 346, anchor: top}
+    bind: /wled1/fps
+    format: '{value:.0f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 22
+    fill: "#3dff8b"
+
+  # --- Wi-Fi
+  - id: wifi-card
+    type: rect
+    at: {x: 12, y: 400}
+    size: {w: 296, h: 64}
+    radius: 12
+    fill: "#12121c"
+
+  - id: wifi-label
+    type: text
+    at: {x: 28, y: 414}
+    text: WI-FI SIGNAL
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6a6a85"
+
+  - id: wifi-value
+    type: text
+    at: {x: 292, y: 410, anchor: top-right}
+    bind: /wled1/wifi_signal
+    format: '{value:.0f}%'
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#3dc8ff"
+
+  - id: wifi-bar
+    type: bar
+    bind: /wled1/wifi_signal
+    at: {x: 28, y: 440}
+    size: {w: 264, h: 10}
+    radius: 5
+    track: "#1c1c2b"
+    fill: "#3dc8ff"
+    rules:
+      - {below: 30, fill: "#ff3d6e"}

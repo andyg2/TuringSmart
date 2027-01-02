@@ -1,0 +1,117 @@
+meta:
+  name: Plex media server
+  category: Media
+  description: >
+    What the Plex server is playing: the first stream's title and series, who
+    is watching it, and how many streams are running in all.
+    Add the "Plex media server" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b0b0d"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: PLEX
+    font: roboto/Roboto-Black.ttf
+    size: 20
+    fill: "#e5a00d"
+
+  - id: subtitle
+    type: text
+    at: {x: 302, y: 23, anchor: top-right}
+    text: now streaming
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#77777f"
+
+  - id: screen
+    type: rect
+    at: {x: 12, y: 56}
+    size: {w: 296, h: 228}
+    radius: 14
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#d8940a"}
+        - {at: 0.55, color: "#6b4607"}
+        - {at: 1.0, color: "#1c1303"}
+
+  - id: show
+    type: text
+    at: {x: 28, y: 74}
+    bind: /plex1/show
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    width: 264
+    max_lines: 1
+    fill: "#2b1d05"
+
+  - id: stream-title
+    type: text
+    at: {x: 28, y: 268, anchor: bottom-left}
+    bind: /plex1/title
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 34
+    width: 264
+    max_lines: 2
+    line_height: 1.1
+    fill: "#ffffff"
+    shadow: {blur: 8, color: "#000000aa", dy: 2}
+
+  - id: user-card
+    type: rect
+    at: {x: 12, y: 298}
+    size: {w: 296, h: 56}
+    radius: 12
+    fill: "#17171b"
+
+  - id: user-label
+    type: text
+    at: {x: 28, y: 326, anchor: left}
+    text: WATCHED BY
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#77777f"
+
+  - id: user
+    type: text
+    at: {x: 292, y: 326, anchor: right}
+    bind: /plex1/user
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#f4f4f6"
+
+  - id: streams
+    type: text
+    at: {x: 24, y: 364}
+    bind: /plex1/streams
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 84
+    fill: "#e5a00d"
+    rules:
+      - {below: 1, fill: "#4a4a52"}
+
+  - id: streams-label-1
+    type: text
+    at: {x: 302, y: 396, anchor: top-right}
+    text: streams
+    font: roboto/Roboto-Light.ttf
+    size: 26
+    fill: "#f4f4f6"
+
+  - id: streams-label-2
+    type: text
+    at: {x: 302, y: 428, anchor: top-right}
+    text: playing right now
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#77777f"

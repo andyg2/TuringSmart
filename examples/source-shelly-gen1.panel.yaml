@@ -1,0 +1,172 @@
+meta:
+  name: Shelly plug or relay (first generation)
+  category: Smart home
+  description: >
+    A first generation Shelly as one big power button: lit green while it is
+    switched on, with the watts it is drawing in the middle. Underneath, the
+    power trace, the energy metered in total, the device temperature and the
+    Wi-Fi signal.
+
+    Needs the Shelly plug or relay (first generation) source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b0e0c"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 160, y: 14, anchor: top}
+    text: SHELLY PLUG
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#7f9488"
+
+  # --- the button
+  - id: button-glow
+    type: rect
+    at: {x: 160, y: 142, anchor: center}
+    size: {w: 196, h: 196}
+    radius: 98
+    fill: "#171c19"
+    shadow: {blur: 26, color: "#22c55e55"}
+    rules:
+      - {bind: /shellyone1/switched_on, equals: "off", hide: true}
+
+  - id: button
+    type: rect
+    at: {x: 160, y: 142, anchor: center}
+    size: {w: 196, h: 196}
+    radius: 98
+    fill: "#141815"
+    stroke: {width: 6, fill: "#3a443e"}
+    rules:
+      - {bind: /shellyone1/switched_on, equals: "on", fill: "#0f2417"}
+
+  - id: button-ring
+    type: radial
+    bind: /shellyone1/power
+    min: 0
+    max: 100
+    at: {x: 160, y: 142}
+    radius: 95
+    thickness: 6
+    start: 270
+    sweep: 360
+    cap: round
+    track: "#24302a"
+    fill: "#22c55e"
+
+  - id: switched
+    type: text
+    at: {x: 160, y: 88, anchor: center}
+    bind: /shellyone1/switched_on
+    format: '{value}'
+    font: roboto/Roboto-Black.ttf
+    size: 18
+    fill: "#7f9488"
+    rules:
+      - {equals: "on", fill: "#4ade80"}
+
+  - id: power
+    type: text
+    at: {x: 160, y: 140, anchor: center}
+    bind: /shellyone1/power
+    format: '{value:.1f}'
+    font: roboto/Roboto-Light.ttf
+    size: 60
+    fill: "#f2fff6"
+
+  - id: power-unit
+    type: text
+    at: {x: 160, y: 190, anchor: center}
+    text: watts
+    font: roboto/Roboto-Regular.ttf
+    size: 15
+    fill: "#7f9488"
+
+  - id: power-graph
+    type: linegraph
+    bind: /shellyone1/power
+    min: 30
+    max: 46
+    at: {x: 16, y: 258}
+    size: {w: 288, h: 58}
+    history: 90
+    stroke: {width: 2, fill: "#22c55e", cap: round, join: round}
+    under: "#22c55e1f"
+
+  # --- three rows
+  - id: row1-rule
+    type: rect
+    at: {x: 16, y: 332}
+    size: {w: 288, h: 1}
+    fill: "#1f2823"
+
+  - id: energy-label
+    type: text
+    at: {x: 16, y: 356, anchor: left}
+    text: Energy in total
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#9fb3a7"
+
+  - id: energy
+    type: text
+    at: {x: 304, y: 356, anchor: right}
+    bind: /shellyone1/energy
+    format: '{value:.1f} kWh'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#f2fff6"
+
+  - id: row2-rule
+    type: rect
+    at: {x: 16, y: 380}
+    size: {w: 288, h: 1}
+    fill: "#1f2823"
+
+  - id: temp-label
+    type: text
+    at: {x: 16, y: 404, anchor: left}
+    text: Device temperature
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#9fb3a7"
+
+  - id: temperature
+    type: text
+    at: {x: 304, y: 404, anchor: right}
+    bind: /shellyone1/temperature
+    format: '{value:.1f}°C'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#ffb36b"
+    rules:
+      - {above: 75, fill: "#ff5a6a"}
+
+  - id: row3-rule
+    type: rect
+    at: {x: 16, y: 428}
+    size: {w: 288, h: 1}
+    fill: "#1f2823"
+
+  - id: wifi-label
+    type: text
+    at: {x: 16, y: 452, anchor: left}
+    text: Wi-Fi signal
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#9fb3a7"
+
+  - id: wifi
+    type: text
+    at: {x: 304, y: 452, anchor: right}
+    bind: /shellyone1/wifi_rssi
+    format: '{value:.0f} dBm'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#7dd3fc"
+    rules:
+      - {below: -75, fill: "#ff5a6a"}

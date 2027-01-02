@@ -1,0 +1,63 @@
+meta:
+  name: Next rocket launch
+  category: Space
+  description: >
+    The next launch anywhere in the world: what is flying, whether it is go,
+    when it lifts off, who is launching it and from where.
+    Add the "Next rocket launch" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#05070f"
+
+layers:
+  - id: exhaust
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 480}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#05070f"}
+        - {at: 0.78, color: "#05070f"}
+        - {at: 1.0, color: "#6b2a12"}
+
+  - {id: star-1, type: rect, at: {x: 262, y: 64}, size: {w: 2, h: 2}, fill: "#ffffff"}
+  - {id: star-2, type: rect, at: {x: 288, y: 112}, size: {w: 2, h: 2}, fill: "#8fa3c7"}
+  - {id: star-3, type: rect, at: {x: 214, y: 42}, size: {w: 1, h: 1}, fill: "#ffffff"}
+  - {id: star-4, type: rect, at: {x: 300, y: 214}, size: {w: 2, h: 2}, fill: "#8fa3c7"}
+  - {id: star-5, type: rect, at: {x: 240, y: 300}, size: {w: 1, h: 1}, fill: "#ffffff"}
+  - {id: star-6, type: rect, at: {x: 196, y: 84}, size: {w: 1, h: 1}, fill: "#8fa3c7"}
+
+  - {id: title, type: text, at: {x: 20, y: 20}, text: NEXT LAUNCH, font: racespace/RACESPACEREGULAR-Extended.otf, size: 17, fill: "#8fa3c7"}
+
+  - {id: status-pill, type: rect, at: {x: 20, y: 52}, size: {w: 150, h: 26}, radius: 13, fill: "#123d2a"}
+  - {id: status, type: text, at: {x: 95, y: 65, anchor: center}, bind: /launch1/status, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 12, fill: "#4ade80"}
+
+  - id: name
+    type: text
+    at: {x: 20, y: 96}
+    bind: /launch1/name
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 24
+    width: 280
+    max_lines: 3
+    line_height: 1.15
+    fill: "#ffffff"
+
+  - {id: rule, type: rect, at: {x: 20, y: 194}, size: {w: 280, h: 1}, fill: "#1b2238"}
+
+  - {id: when-label, type: text, at: {x: 20, y: 208}, text: LIFT-OFF (UTC), size: 9, fill: "#5f6f92"}
+  - {id: when, type: text, at: {x: 20, y: 224}, bind: /launch1/when, format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 20, fill: "#ffd166"}
+
+  - {id: provider-label, type: text, at: {x: 20, y: 268}, text: LAUNCHED BY, size: 9, fill: "#5f6f92"}
+  - {id: provider, type: text, at: {x: 20, y: 284}, bind: /launch1/provider, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 22, width: 280, max_lines: 1, fill: "#e6ecfa"}
+
+  - {id: site-label, type: text, at: {x: 20, y: 330}, text: FROM, size: 9, fill: "#5f6f92"}
+  - {id: site, type: text, at: {x: 20, y: 346}, bind: /launch1/site, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 16, width: 280, max_lines: 2, line_height: 1.2, fill: "#e6ecfa"}
+
+  - {id: clock-label, type: text, at: {x: 20, y: 442}, text: LOCAL TIME, size: 9, fill: "#c9a08d"}
+  - {id: clock, type: text, at: {x: 300, y: 432, anchor: top-right}, bind: date.hour, format: '{value}', font: jetbrains-mono/JetBrainsMono-Light.ttf, size: 24, fill: "#ffffff"}

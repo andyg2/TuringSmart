@@ -1,0 +1,177 @@
+meta:
+  name: "go-e Charger"
+  category: "Energy"
+  description: >
+    Is the car charging, and how fast? The dial shows the power going in, with
+    the energy added this charge, the current limit and the total the charger
+    has ever delivered. Add the "go-e Charger" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#071218"
+
+layers:
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 16}
+    text: "go-e Charger"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 16
+    fill: "#eaf6f1"
+
+  - id: "car-pill"
+    type: "rect"
+    at: {x: 196, y: 12}
+    size: {w: 112, h: 28}
+    radius: 14
+    fill: "#0f3a2b"
+    rules: [{bind: "/goe1/car", equals: "Charging", fill: "#0f3a2b"}, {bind: "/goe1/car", equals: "Complete", fill: "#13314a"}, {bind: "/goe1/car", above: -1000000000, fill: "#232a31"}]
+
+  - id: "car"
+    type: "text"
+    at: {x: 252, y: 26, anchor: "center"}
+    bind: "/goe1/car"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 12
+    fill: "#34d399"
+    rules: [{equals: "Charging", fill: "#34d399"}, {equals: "Complete", fill: "#7cc4ff"}, {above: -1000000000, fill: "#a9b4bf"}]
+
+  - id: "power-ring"
+    type: "radial"
+    at: {x: 160, y: 158}
+    radius: 96
+    thickness: 16
+    bind: "/goe1/power"
+    min: 0
+    max: 11
+    track: "#10202a"
+    fill: {type: "linear", angle: 0, stops: [{at: 0, color: "#0ea5e9"}, {at: 1, color: "#34d399"}]}
+    start: 150
+    sweep: 240
+    cap: "round"
+
+  - id: "power"
+    type: "text"
+    at: {x: 160, y: 146, anchor: "center"}
+    bind: "/goe1/power"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 60
+    fill: "#ffffff"
+
+  - id: "power-unit"
+    type: "text"
+    at: {x: 160, y: 186, anchor: "top"}
+    text: "kW"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 14
+    fill: "#7fa596"
+
+  - id: "power-label"
+    type: "text"
+    at: {x: 160, y: 232, anchor: "top"}
+    text: "CHARGING POWER"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#4f6b7a"
+
+  - id: "session-card"
+    type: "rect"
+    at: {x: 12, y: 268}
+    size: {w: 296, h: 76}
+    radius: 12
+    fill: "#0d1c24"
+
+  - id: "session-label"
+    type: "text"
+    at: {x: 28, y: 282}
+    text: "THIS CHARGE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#4f6b7a"
+
+  - id: "session-value"
+    type: "text"
+    at: {x: 28, y: 298}
+    bind: "/goe1/session_kwh"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 32
+    fill: "#34d399"
+
+  - id: "session-unit"
+    type: "text"
+    at: {x: 292, y: 312, anchor: "top-right"}
+    text: "kWh"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 14
+    fill: "#7fa596"
+
+  - id: "amps-label"
+    type: "text"
+    at: {x: 16, y: 364}
+    text: "CURRENT LIMIT"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#4f6b7a"
+
+  - id: "amps-value"
+    type: "text"
+    at: {x: 304, y: 362, anchor: "top-right"}
+    bind: "/goe1/amps"
+    format: '{value:.0f} A'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 13
+    fill: "#eaf6f1"
+
+  - id: "amps-bar"
+    type: "bar"
+    at: {x: 16, y: 384}
+    size: {w: 288, h: 10}
+    bind: "/goe1/amps"
+    min: 0
+    max: 32
+    radius: 5
+    track: "#10202a"
+    fill: "#0ea5e9"
+
+  - id: "amps-lo"
+    type: "text"
+    at: {x: 16, y: 400}
+    text: "0"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 9
+    fill: "#3f5563"
+
+  - id: "amps-hi"
+    type: "text"
+    at: {x: 304, y: 400, anchor: "top-right"}
+    text: "32 A"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 9
+    fill: "#3f5563"
+
+  - id: "rule"
+    type: "rect"
+    at: {x: 16, y: 426}
+    size: {w: 288, h: 1}
+    fill: "#13232d"
+
+  - id: "total-label"
+    type: "text"
+    at: {x: 16, y: 446, anchor: "left"}
+    text: "ALL TIME"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#4f6b7a"
+
+  - id: "total-value"
+    type: "text"
+    at: {x: 304, y: 446, anchor: "right"}
+    bind: "/goe1/total_kwh"
+    format: '{value:,.0f} kWh'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#c6d8e2"

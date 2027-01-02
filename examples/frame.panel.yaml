@@ -1,5 +1,6 @@
 meta:
   name: Picture frame
+  category: Pictures
   description: >
     A slideshow with the time and a little system state along the bottom. Point
     source at a folder and it advances on its own. focus decides what survives

@@ -1,0 +1,173 @@
+meta:
+  name: AdGuard Home
+  category: Network
+  description: >
+    How much the blocker is stopping: the number of lookups refused by the
+    filters in large type, with all lookups, how quickly they are answered and
+    whether protection is switched on.
+
+    Add the AdGuard Home source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#08110d"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 18}
+    text: ADGUARD HOME
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#9fd8b8"
+
+  - id: protection-pill
+    type: rect
+    at: {x: 196, y: 12}
+    size: {w: 110, h: 26}
+    radius: 13
+    fill: "#14532d"
+    rules:
+      - {bind: /adguard1/protection, equals: "off", fill: "#6b1a24"}
+
+  - id: protection
+    type: text
+    at: {x: 251, y: 25, anchor: center}
+    bind: /adguard1/protection
+    format: 'protection {value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 12
+    fill: "#86efac"
+    rules:
+      - {equals: "off", fill: "#ffb4bd"}
+
+  # --- the number this panel is for
+  - id: hero-card
+    type: rect
+    at: {x: 12, y: 52}
+    size: {w: 296, h: 150}
+    radius: 14
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#10392a"}
+        - {at: 1.0, color: "#0c2219"}
+
+  - id: blocked-label
+    type: text
+    at: {x: 160, y: 70, anchor: top}
+    text: BLOCKED BY FILTERS
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#6fae8c"
+
+  - id: blocked
+    type: text
+    at: {x: 160, y: 124, anchor: center}
+    bind: /adguard1/blocked
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 66
+    fill: "#4ade80"
+
+  - id: blocked-note
+    type: text
+    at: {x: 160, y: 170, anchor: top}
+    text: ads and trackers stopped
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#6fae8c"
+
+  # --- two supporting figures
+  - id: queries-card
+    type: rect
+    at: {x: 12, y: 214}
+    size: {w: 142, h: 84}
+    radius: 12
+    fill: "#0f1b16"
+
+  - id: queries-label
+    type: text
+    at: {x: 26, y: 228}
+    text: QUERIES
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5f7d6e"
+
+  - id: queries
+    type: text
+    at: {x: 26, y: 248}
+    bind: /adguard1/queries
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 28
+    fill: "#e6f4ec"
+
+  - id: response-card
+    type: rect
+    at: {x: 166, y: 214}
+    size: {w: 142, h: 84}
+    radius: 12
+    fill: "#0f1b16"
+
+  - id: response-label
+    type: text
+    at: {x: 180, y: 228}
+    text: AVERAGE ANSWER
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5f7d6e"
+
+  - id: response
+    type: text
+    at: {x: 180, y: 248}
+    bind: /adguard1/response_ms
+    format: '{value:.1f} ms'
+    font: roboto/Roboto-Regular.ttf
+    size: 28
+    fill: "#e6f4ec"
+
+  # --- how the answer time has moved
+  - id: graph-card
+    type: rect
+    at: {x: 12, y: 310}
+    size: {w: 296, h: 118}
+    radius: 12
+    fill: "#0f1b16"
+
+  - id: graph-label
+    type: text
+    at: {x: 26, y: 324}
+    text: RESPONSE TIME
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5f7d6e"
+
+  - id: response-graph
+    type: linegraph
+    bind: /adguard1/response_ms
+    autoscale: true
+    at: {x: 26, y: 344}
+    size: {w: 268, h: 72}
+    history: 90
+    stroke: {width: 2, fill: "#4ade80", cap: round, join: round}
+    under: "#4ade8022"
+
+  - id: version-label
+    type: text
+    at: {x: 16, y: 446}
+    text: version
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#5f7d6e"
+
+  - id: version
+    type: text
+    at: {x: 304, y: 446, anchor: top-right}
+    bind: /adguard1/version
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 12
+    fill: "#9fd8b8"

@@ -1,0 +1,36 @@
+meta:
+  name: Netdata
+  category: Computers
+  description: >
+    The server's alarms sorted by how much they matter: critical and warning
+    tiles that light up only when there is something in them, above the count
+    of alarms at rest and the processor cores being watched.
+    Add the "Netdata" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b1210"
+
+layers:
+  - {id: title, type: text, at: {x: 20, y: 18}, text: NETDATA, font: roboto/Roboto-Bold.ttf, size: 15, fill: "#00ab44"}
+  - {id: version, type: text, at: {x: 300, y: 20, anchor: top-right}, bind: /netdata1/version, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#5a6b64"}
+  - {id: heading, type: text, at: {x: 20, y: 50}, text: Alarms, font: roboto/Roboto-Light.ttf, size: 30, fill: "#ffffff"}
+
+  - {id: critical-card, type: rect, at: {x: 16, y: 100}, size: {w: 138, h: 150}, radius: 14, fill: "#141d1a", rules: [{bind: /netdata1/critical, above: 0, fill: "#7a1622"}]}
+  - {id: critical, type: text, at: {x: 85, y: 160, anchor: center}, bind: /netdata1/critical, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 72, fill: "#4a5a54", rules: [{above: 0, fill: "#ffffff"}]}
+  - {id: critical-label, type: text, at: {x: 85, y: 222, anchor: center}, text: CRITICAL, size: 11, fill: "#ff6b7d"}
+
+  - {id: warning-card, type: rect, at: {x: 166, y: 100}, size: {w: 138, h: 150}, radius: 14, fill: "#141d1a", rules: [{bind: /netdata1/warning, above: 0, fill: "#5c4410"}]}
+  - {id: warning, type: text, at: {x: 235, y: 160, anchor: center}, bind: /netdata1/warning, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 72, fill: "#4a5a54", rules: [{above: 0, fill: "#ffffff"}]}
+  - {id: warning-label, type: text, at: {x: 235, y: 222, anchor: center}, text: WARNING, size: 11, fill: "#fbbf24"}
+
+  - {id: normal-card, type: rect, at: {x: 16, y: 262}, size: {w: 288, h: 96}, radius: 14, fill: "#0f2a1c"}
+  - {id: normal-label, type: text, at: {x: 34, y: 296}, text: AT REST, font: roboto/Roboto-Bold.ttf, size: 13, fill: "#d8efe2"}
+  - {id: normal-note, type: text, at: {x: 34, y: 316}, text: nothing to report, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#6f9a83"}
+  - {id: normal, type: text, at: {x: 286, y: 310, anchor: right}, bind: /netdata1/normal, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 56, fill: "#00d455"}
+
+  - {id: cores, type: text, at: {x: 20, y: 386}, bind: /netdata1/cores, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 44, fill: "#ffffff"}
+  - {id: cores-label, type: text, at: {x: 20, y: 440}, text: PROCESSOR CORES, size: 10, fill: "#5a6b64"}
+  - {id: clock, type: text, at: {x: 300, y: 386, anchor: top-right}, bind: date.hour, format: '{value}', font: roboto/Roboto-Light.ttf, size: 44, fill: "#4a5a54"}
+  - {id: day, type: text, at: {x: 300, y: 440, anchor: top-right}, bind: date.day, format: '{value}', size: 10, fill: "#5a6b64"}

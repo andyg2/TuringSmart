@@ -1,6 +1,7 @@
 turingsmart: 1
 meta:
   name: Demo
+  category: This PC
   author: andyg2
   description: Exercises every layer type on a 3.5 inch portrait panel.
 

@@ -1,0 +1,190 @@
+meta:
+  name: Bazarr
+  category: Media
+  description: >
+    What is still waiting for subtitles: episodes and films as two large
+    counts, and a line along the bottom that turns amber when a subtitle
+    provider has been throttled.
+
+    Add the Bazarr source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#12101a"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: SUBTITLES
+    font: roboto/Roboto-Black.ttf
+    size: 16
+    fill: "#f1ecff"
+
+  - id: subtitle
+    type: text
+    at: {x: 302, y: 21, anchor: top-right}
+    text: Bazarr
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#7d7499"
+
+  - id: lead
+    type: text
+    at: {x: 18, y: 44}
+    text: still missing
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#7d7499"
+
+  # --- episodes
+  - id: ep-card
+    type: rect
+    at: {x: 12, y: 72}
+    size: {w: 296, h: 150}
+    radius: 16
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#3b2a7a"}
+        - {at: 1.0, color: "#241a4d"}
+
+  - id: ep-count
+    type: text
+    at: {x: 32, y: 147, anchor: left}
+    bind: /bazarr1/episodes
+    format: '{value:.0f}'
+    font: roboto/Roboto-Thin.ttf
+    size: 110
+    fill: "#ffffff"
+
+  - id: ep-label
+    type: text
+    at: {x: 290, y: 126, anchor: top-right}
+    text: EPISODES
+    font: roboto/Roboto-Bold.ttf
+    size: 14
+    fill: "#c9b8ff"
+
+  - id: ep-note
+    type: text
+    at: {x: 290, y: 148, anchor: top-right}
+    text: of your series
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#9384c9"
+
+  # --- a strip of caption, the one decoration
+  - id: ep-caption
+    type: rect
+    at: {x: 236, y: 186}
+    size: {w: 54, h: 6}
+    radius: 3
+    fill: "#ffffff55"
+
+  - id: ep-caption-2
+    type: rect
+    at: {x: 204, y: 198}
+    size: {w: 86, h: 6}
+    radius: 3
+    fill: "#ffffff2e"
+
+  # --- films
+  - id: film-card
+    type: rect
+    at: {x: 12, y: 234}
+    size: {w: 296, h: 150}
+    radius: 16
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#7a2a5b"}
+        - {at: 1.0, color: "#4d1a3a"}
+
+  - id: film-count
+    type: text
+    at: {x: 32, y: 309, anchor: left}
+    bind: /bazarr1/movies
+    format: '{value:.0f}'
+    font: roboto/Roboto-Thin.ttf
+    size: 110
+    fill: "#ffffff"
+
+  - id: film-label
+    type: text
+    at: {x: 290, y: 288, anchor: top-right}
+    text: FILMS
+    font: roboto/Roboto-Bold.ttf
+    size: 14
+    fill: "#ffb8e0"
+
+  - id: film-note
+    type: text
+    at: {x: 290, y: 310, anchor: top-right}
+    text: in your library
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#c984aa"
+
+  - id: film-caption
+    type: rect
+    at: {x: 236, y: 348}
+    size: {w: 54, h: 6}
+    radius: 3
+    fill: "#ffffff55"
+
+  - id: film-caption-2
+    type: rect
+    at: {x: 204, y: 360}
+    size: {w: 86, h: 6}
+    radius: 3
+    fill: "#ffffff2e"
+
+  # --- providers
+  - id: prov-card
+    type: rect
+    at: {x: 12, y: 396}
+    size: {w: 296, h: 70}
+    radius: 16
+    fill: "#1b1827"
+    rules:
+      - {bind: /bazarr1/providers, above: 0, fill: "#4a3410"}
+
+  - id: prov-dot
+    type: rect
+    at: {x: 30, y: 424}
+    size: {w: 14, h: 14}
+    radius: 7
+    fill: "#4ade80"
+    rules:
+      - {bind: /bazarr1/providers, above: 0, fill: "#fbbf24"}
+
+  - id: prov-label
+    type: text
+    at: {x: 58, y: 422, anchor: left}
+    text: Providers throttled
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#d8d2ee"
+
+  - id: prov-note
+    type: text
+    at: {x: 58, y: 442, anchor: left}
+    text: 0 means all are answering
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#7d7499"
+
+  - id: prov
+    type: text
+    at: {x: 290, y: 431, anchor: right}
+    bind: /bazarr1/providers
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 34
+    fill: "#4ade80"
+    rules:
+      - {above: 0, fill: "#fbbf24"}

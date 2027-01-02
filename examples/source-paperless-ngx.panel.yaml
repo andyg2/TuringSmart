@@ -1,0 +1,152 @@
+meta:
+  name: Paperless-ngx
+  category: Computers
+  description: >
+    The paper archive on a sheet of paper: how many documents are filed, how
+    many still sit in the inbox waiting to be sorted, and how much text has
+    been read out of them. Add the "Paperless-ngx" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#23372a"
+
+layers:
+  - id: sheet-back
+    type: rect
+    at: {x: 26, y: 30}
+    size: {w: 276, h: 426}
+    radius: 6
+    fill: "#d9d3c3"
+
+  - id: sheet
+    type: rect
+    at: {x: 18, y: 22}
+    size: {w: 276, h: 426}
+    radius: 6
+    fill: "#f6f2e8"
+    shadow: {blur: 10, color: "#00000055", dy: 3}
+
+  - id: title
+    type: text
+    at: {x: 36, y: 40}
+    text: Paperless
+    font: roboto/Roboto-Black.ttf
+    size: 22
+    fill: "#17541f"
+
+  - id: inbox-badge
+    type: rect
+    at: {x: 214, y: 36}
+    size: {w: 64, h: 32}
+    radius: 16
+    fill: "#17541f"
+    rules:
+      - {bind: /paperless1/inbox, above: 20, fill: "#b4411f"}
+
+  - id: inbox
+    type: text
+    at: {x: 246, y: 52, anchor: center}
+    bind: /paperless1/inbox
+    format: '{value:.0f} new'
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#ffffff"
+
+  - id: rule-top
+    type: rect
+    at: {x: 36, y: 82}
+    size: {w: 240, h: 2}
+    fill: "#17541f"
+
+  - id: docs-label
+    type: text
+    at: {x: 36, y: 104}
+    text: DOCUMENTS FILED
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#7c8a78"
+
+  - id: documents
+    type: text
+    at: {x: 36, y: 120}
+    bind: /paperless1/documents
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 84
+    fill: "#1d2a1f"
+
+  - id: rule-mid
+    type: rect
+    at: {x: 36, y: 232}
+    size: {w: 240, h: 1}
+    fill: "#d5cfbf"
+
+  - id: inbox-label
+    type: text
+    at: {x: 36, y: 250}
+    text: IN THE INBOX
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#7c8a78"
+
+  - id: inbox-big
+    type: text
+    at: {x: 276, y: 242, anchor: top-right}
+    bind: /paperless1/inbox
+    format: '{value:.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 26
+    fill: "#17541f"
+
+  - id: inbox-bar
+    type: bar
+    at: {x: 36, y: 282}
+    size: {w: 240, h: 10}
+    radius: 5
+    bind: /paperless1/inbox
+    min: 0
+    max: 20
+    track: "#e4dece"
+    fill: "#2f9e44"
+    rules:
+      - {above: 14, fill: "#d9622b"}
+
+  - id: inbox-note
+    type: text
+    at: {x: 36, y: 300}
+    text: twenty waiting fills the bar
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#9aa596"
+
+  - id: rule-low
+    type: rect
+    at: {x: 36, y: 332}
+    size: {w: 240, h: 1}
+    fill: "#d5cfbf"
+
+  - id: chars-label
+    type: text
+    at: {x: 36, y: 350}
+    text: CHARACTERS READ
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#7c8a78"
+
+  - id: characters
+    type: text
+    at: {x: 36, y: 368}
+    bind: /paperless1/characters
+    format: '{value:,.0f}'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 34
+    fill: "#1d2a1f"
+
+  - id: chars-note
+    type: text
+    at: {x: 36, y: 416}
+    text: every one of them searchable
+    font: roboto/Roboto-Italic.ttf
+    size: 11
+    fill: "#9aa596"

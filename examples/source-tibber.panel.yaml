@@ -1,0 +1,147 @@
+meta:
+  name: Tibber electricity price
+  category: Energy
+  description: >
+    What a kilowatt hour costs this hour, whether Tibber calls that cheap,
+    normal or expensive, and how the price has moved while the panel has been
+    on. The price turns green when it is cheap and red when it is not.
+
+    Add the Tibber electricity price source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0f1a"
+
+layers:
+  - id: bolt-bar
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 5}
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#23b8cc"}
+        - {at: 1.0, color: "#7c5cff"}
+
+  - id: home
+    type: text
+    at: {x: 20, y: 24}
+    bind: /tibber1/home_name
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 20
+    width: 190
+    max_lines: 1
+    fill: "#f1f5ff"
+
+  - id: subtitle
+    type: text
+    at: {x: 20, y: 52}
+    text: ELECTRICITY PRICE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5a6a8a"
+
+  - id: clock
+    type: text
+    at: {x: 300, y: 28, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    size: 14
+    fill: "#3a4763"
+
+  # --- the price
+  - id: price-label
+    type: text
+    at: {x: 160, y: 104, anchor: top}
+    text: THIS HOUR
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5a6a8a"
+
+  - id: price
+    type: text
+    at: {x: 160, y: 164, anchor: center}
+    bind: /tibber1/price
+    format: '{value:.3f}'
+    font: roboto/Roboto-Light.ttf
+    size: 76
+    fill: "#f1f5ff"
+    rules:
+      - {bind: /tibber1/level, equals: Very cheap, fill: "#4ade80"}
+      - {bind: /tibber1/level, equals: Cheap, fill: "#4ade80"}
+      - {bind: /tibber1/level, equals: Expensive, fill: "#ff7a6b"}
+      - {bind: /tibber1/level, equals: Very expensive, fill: "#ff7a6b"}
+
+  - id: currency
+    type: text
+    at: {x: 157, y: 214, anchor: top-right}
+    bind: /tibber1/currency
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 14
+    fill: "#9fb0d0"
+
+  - id: per
+    type: text
+    at: {x: 163, y: 214}
+    text: per kWh
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#5a6a8a"
+
+  # --- the level, as a pill
+  - id: level-pill
+    type: rect
+    at: {x: 160, y: 270, anchor: center}
+    size: {w: 180, h: 38}
+    radius: 19
+    fill: "#182338"
+    rules:
+      - {bind: /tibber1/level, equals: Very cheap, fill: "#123d2a"}
+      - {bind: /tibber1/level, equals: Cheap, fill: "#123d2a"}
+      - {bind: /tibber1/level, equals: Expensive, fill: "#4d1c1c"}
+      - {bind: /tibber1/level, equals: Very expensive, fill: "#4d1c1c"}
+
+  - id: level
+    type: text
+    at: {x: 160, y: 270, anchor: center}
+    bind: /tibber1/level
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 16
+    fill: "#23b8cc"
+    rules:
+      - {equals: Very cheap, fill: "#4ade80"}
+      - {equals: Cheap, fill: "#4ade80"}
+      - {equals: Expensive, fill: "#ff7a6b"}
+      - {equals: Very expensive, fill: "#ff7a6b"}
+
+  # --- how it has moved
+  - id: graph-card
+    type: rect
+    at: {x: 12, y: 316}
+    size: {w: 296, h: 150}
+    radius: 14
+    fill: "#101727"
+
+  - id: graph-label
+    type: text
+    at: {x: 28, y: 330}
+    text: PRICE SINCE THE PANEL STARTED
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#5a6a8a"
+
+  - id: graph
+    type: linegraph
+    bind: /tibber1/price
+    min: 0
+    max: 0.6
+    at: {x: 12, y: 354}
+    size: {w: 296, h: 112}
+    history: 120
+    stroke: {width: 2, fill: "#23b8cc", cap: round, join: round}
+    under: "#23b8cc22"

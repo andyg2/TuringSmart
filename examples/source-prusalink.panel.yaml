@@ -1,0 +1,178 @@
+meta:
+  name: Prusa printer
+  category: 3D printing
+  description: >
+    How far the print has got, as a ring with the minutes left underneath, and
+    the nozzle and bed temperatures each with a short trace so a heater that
+    is drifting shows up.
+
+    Needs the Prusa printer (PrusaLink) source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0e0d0c"
+
+layers:
+  - id: glow
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 270}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#3a1c08"}
+        - {at: 1.0, color: "#0e0d0c"}
+
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: PRUSA
+    font: roboto/Roboto-Black.ttf
+    size: 16
+    fill: "#fa6831"
+
+  - id: state-pill
+    type: rect
+    at: {x: 214, y: 12}
+    size: {w: 92, h: 24}
+    radius: 12
+    fill: "#fa683133"
+
+  - id: state
+    type: text
+    at: {x: 260, y: 24, anchor: center}
+    bind: /prusalink1/state
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#ffb089"
+
+  - id: progress-ring
+    type: radial
+    bind: /prusalink1/progress
+    at: {x: 160, y: 142}
+    radius: 82
+    thickness: 14
+    start: 135
+    sweep: 270
+    cap: round
+    track: "#2a211b"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#fa6831"}
+        - {at: 1.0, color: "#ffc857"}
+
+  - id: progress
+    type: text
+    at: {x: 160, y: 134, anchor: center}
+    bind: /prusalink1/progress
+    format: '{value:.0f}%'
+    font: roboto/Roboto-Light.ttf
+    size: 54
+    fill: "#fff4ea"
+
+  - id: progress-label
+    type: text
+    at: {x: 160, y: 172, anchor: center}
+    text: PRINTED
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8c7a6d"
+
+  - id: time-left
+    type: text
+    at: {x: 160, y: 236, anchor: center}
+    bind: /prusalink1/time_left
+    format: '{value:.0f} min left'
+    font: roboto/Roboto-Medium.ttf
+    size: 17
+    fill: "#ffc857"
+
+  - id: nozzle-card
+    type: rect
+    at: {x: 12, y: 270}
+    size: {w: 144, h: 198}
+    radius: 12
+    fill: "#1a1613"
+
+  - id: nozzle-label
+    type: text
+    at: {x: 26, y: 284}
+    text: NOZZLE
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#8c7a6d"
+
+  - id: nozzle
+    type: text
+    at: {x: 26, y: 304}
+    bind: /prusalink1/nozzle
+    format: '{value:.0f}°'
+    font: roboto/Roboto-Light.ttf
+    size: 40
+    fill: "#ff7a45"
+
+  - id: nozzle-unit
+    type: text
+    at: {x: 26, y: 352}
+    text: degrees C
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6b5d53"
+
+  - id: nozzle-graph
+    type: linegraph
+    bind: /prusalink1/nozzle
+    min: 195
+    max: 235
+    at: {x: 22, y: 380}
+    size: {w: 124, h: 74}
+    history: 60
+    stroke: {width: 2, fill: "#ff7a45", cap: round, join: round}
+    under: "#ff7a4522"
+
+  - id: bed-card
+    type: rect
+    at: {x: 164, y: 270}
+    size: {w: 144, h: 198}
+    radius: 12
+    fill: "#1a1613"
+
+  - id: bed-label
+    type: text
+    at: {x: 178, y: 284}
+    text: BED
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#8c7a6d"
+
+  - id: bed
+    type: text
+    at: {x: 178, y: 304}
+    bind: /prusalink1/bed
+    format: '{value:.0f}°'
+    font: roboto/Roboto-Light.ttf
+    size: 40
+    fill: "#ffc857"
+
+  - id: bed-unit
+    type: text
+    at: {x: 178, y: 352}
+    text: degrees C
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6b5d53"
+
+  - id: bed-graph
+    type: linegraph
+    bind: /prusalink1/bed
+    min: 50
+    max: 70
+    at: {x: 174, y: 380}
+    size: {w: 124, h: 74}
+    history: 60
+    stroke: {width: 2, fill: "#ffc857", cap: round, join: round}
+    under: "#ffc85722"

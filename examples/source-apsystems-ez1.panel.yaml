@@ -1,0 +1,201 @@
+meta:
+  name: APsystems EZ1 micro inverter
+  category: Energy
+  description: >
+    A balcony solar kit, one column per panel: what each is making right now as
+    a rising bar, then what it has made today and since it was installed.
+
+    Add the APsystems EZ1 micro inverter source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#140d06"
+
+layers:
+  - id: glow
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 480}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#4a2a08"}
+        - {at: 1.0, color: "#140d06"}
+
+  - id: sun
+    type: rect
+    at: {x: 262, y: 12}
+    size: {w: 40, h: 40}
+    radius: 20
+    fill: "#ffc83d"
+    shadow: {blur: 24, color: "#ffb020cc"}
+
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: BALCONY SOLAR
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#ffe2a8"
+
+  - id: subtitle
+    type: text
+    at: {x: 18, y: 40}
+    text: APsystems EZ1
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#b38a55"
+
+  # ---------------------------------------------------------------- panel 1
+  - id: p1-card
+    type: rect
+    at: {x: 12, y: 72}
+    size: {w: 142, h: 396}
+    radius: 14
+    fill: "#1f150b"
+
+  - id: p1-name
+    type: text
+    at: {x: 83, y: 86, anchor: top}
+    text: PANEL 1
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#b38a55"
+
+  - id: p1-power
+    type: text
+    at: {x: 83, y: 104, anchor: top}
+    bind: /apsystems1/power_1
+    format: '{value:.0f} W'
+    font: roboto/Roboto-Light.ttf
+    size: 36
+    fill: "#ffc83d"
+
+  - id: p1-bar
+    type: bar
+    bind: /apsystems1/power_1
+    min: 0
+    max: 400
+    direction: up
+    at: {x: 48, y: 156}
+    size: {w: 70, h: 170}
+    radius: 8
+    track: "#2c1e0f"
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#ffe08a"}
+        - {at: 1.0, color: "#f08a1c"}
+
+  - id: p1-today-label
+    type: text
+    at: {x: 28, y: 344}
+    text: TODAY
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a6a42"
+
+  - id: p1-today
+    type: text
+    at: {x: 28, y: 358}
+    bind: /apsystems1/energy_today_1
+    format: '{value:.2f} kWh'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#fff1d6"
+
+  - id: p1-total-label
+    type: text
+    at: {x: 28, y: 400}
+    text: IN TOTAL
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a6a42"
+
+  - id: p1-total
+    type: text
+    at: {x: 28, y: 414}
+    bind: /apsystems1/energy_total_1
+    format: '{value:.1f} kWh'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#e0b878"
+
+  # ---------------------------------------------------------------- panel 2
+  - id: p2-card
+    type: rect
+    at: {x: 166, y: 72}
+    size: {w: 142, h: 396}
+    radius: 14
+    fill: "#1f150b"
+
+  - id: p2-name
+    type: text
+    at: {x: 237, y: 86, anchor: top}
+    text: PANEL 2
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#b38a55"
+
+  - id: p2-power
+    type: text
+    at: {x: 237, y: 104, anchor: top}
+    bind: /apsystems1/power_2
+    format: '{value:.0f} W'
+    font: roboto/Roboto-Light.ttf
+    size: 36
+    fill: "#ffc83d"
+
+  - id: p2-bar
+    type: bar
+    bind: /apsystems1/power_2
+    min: 0
+    max: 400
+    direction: up
+    at: {x: 202, y: 156}
+    size: {w: 70, h: 170}
+    radius: 8
+    track: "#2c1e0f"
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#ffe08a"}
+        - {at: 1.0, color: "#f08a1c"}
+
+  - id: p2-today-label
+    type: text
+    at: {x: 182, y: 344}
+    text: TODAY
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a6a42"
+
+  - id: p2-today
+    type: text
+    at: {x: 182, y: 358}
+    bind: /apsystems1/energy_today_2
+    format: '{value:.2f} kWh'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#fff1d6"
+
+  - id: p2-total-label
+    type: text
+    at: {x: 182, y: 400}
+    text: IN TOTAL
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a6a42"
+
+  - id: p2-total
+    type: text
+    at: {x: 182, y: 414}
+    bind: /apsystems1/energy_total_2
+    format: '{value:.1f} kWh'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#e0b878"

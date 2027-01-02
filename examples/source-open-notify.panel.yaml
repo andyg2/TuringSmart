@@ -1,0 +1,192 @@
+meta:
+  name: People in space
+  category: Science
+  description: >
+    How many people are off the planet right now, who is first on the list and
+    which craft they are aboard, with where the space station is over the Earth.
+    Add the "People in space (Open Notify)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#05040f"}
+      - {at: 1.0, color: "#161037"}
+
+layers:
+  - id: kicker
+    type: text
+    at: {x: 160, y: 24, anchor: top}
+    text: RIGHT NOW THERE ARE
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#8f86c9"
+
+  - id: people
+    type: text
+    at: {x: 160, y: 40, anchor: top}
+    bind: /space1/people
+    format: '{value:.0f}'
+    font: racespace/RACESPACEREGULAR-Extended.otf
+    size: 110
+    fill: "#ffffff"
+    shadow: {blur: 24, color: "#7c5cff99"}
+
+  - id: caption
+    type: text
+    at: {x: 160, y: 168, anchor: top}
+    text: people in space
+    font: roboto/Roboto-Light.ttf
+    size: 22
+    fill: "#d9d4ff"
+
+  - id: crew-card
+    type: rect
+    at: {x: 14, y: 216}
+    size: {w: 292, h: 80}
+    radius: 12
+    fill: "#ffffff10"
+    stroke: {width: 1, fill: "#ffffff1c"}
+
+  - id: crew-label
+    type: text
+    at: {x: 28, y: 230}
+    text: FIRST ON THE LIST
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8f86c9"
+
+  - id: craft
+    type: text
+    at: {x: 292, y: 229, anchor: top-right}
+    bind: /space1/on_iss
+    format: 'aboard {value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 11
+    fill: "#ffc857"
+
+  - id: first-name
+    type: text
+    at: {x: 28, y: 252}
+    bind: /space1/first_name
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 24
+    width: 264
+    max_lines: 1
+    fill: "#ffffff"
+
+  - id: iss-title
+    type: text
+    at: {x: 16, y: 320}
+    text: THE STATION IS OVER
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8f86c9"
+
+  - id: lat-label
+    type: text
+    at: {x: 16, y: 346}
+    text: LATITUDE
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#b5aee6"
+
+  - id: lat
+    type: text
+    at: {x: 304, y: 340, anchor: top-right}
+    bind: /space1/iss_latitude
+    format: '{value:+.2f}°'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 20
+    fill: "#ffffff"
+
+  - id: lat-bar
+    type: bar
+    at: {x: 16, y: 372}
+    size: {w: 288, h: 6}
+    radius: 3
+    bind: /space1/iss_latitude
+    min: -90
+    max: 90
+    track: "#ffffff14"
+    fill: "#7c5cff"
+
+  - id: lat-a
+    type: text
+    at: {x: 16, y: 382, anchor: top-left}
+    text: south
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#5d5690"
+
+  - id: lat-m
+    type: text
+    at: {x: 160, y: 382, anchor: top}
+    text: equator
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#5d5690"
+
+  - id: lat-z
+    type: text
+    at: {x: 304, y: 382, anchor: top-right}
+    text: north
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#5d5690"
+
+  - id: lon-label
+    type: text
+    at: {x: 16, y: 414}
+    text: LONGITUDE
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#b5aee6"
+
+  - id: lon
+    type: text
+    at: {x: 304, y: 408, anchor: top-right}
+    bind: /space1/iss_longitude
+    format: '{value:+.2f}°'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 20
+    fill: "#ffffff"
+
+  - id: lon-bar
+    type: bar
+    at: {x: 16, y: 440}
+    size: {w: 288, h: 6}
+    radius: 3
+    bind: /space1/iss_longitude
+    min: -180
+    max: 180
+    track: "#ffffff14"
+    fill: "#ffc857"
+
+  - id: lon-a
+    type: text
+    at: {x: 16, y: 450, anchor: top-left}
+    text: west
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#5d5690"
+
+  - id: lon-m
+    type: text
+    at: {x: 160, y: 450, anchor: top}
+    text: Greenwich
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#5d5690"
+
+  - id: lon-z
+    type: text
+    at: {x: 304, y: 450, anchor: top-right}
+    text: east
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#5d5690"

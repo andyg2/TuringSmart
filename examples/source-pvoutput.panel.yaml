@@ -1,0 +1,149 @@
+meta:
+  name: PVOutput
+  category: Energy
+  description: >
+    What the solar panels are making right now, large, with its trace through
+    the day, and the energy made so far today underneath with the time of the
+    last report.
+
+    Needs the PVOutput source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#100b06"
+
+layers:
+  - id: sky
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 300}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#6b3a06"}
+        - {at: 0.55, color: "#2b1706"}
+        - {at: 1.0, color: "#100b06"}
+
+  - id: sun
+    type: radial
+    bind: /pvoutput1/power
+    min: 0
+    max: 5000
+    at: {x: 264, y: 58}
+    radius: 30
+    thickness: 6
+    start: 270
+    sweep: 360
+    cap: round
+    track: "#ffffff1a"
+    fill: "#ffd166"
+
+  - id: sun-core
+    type: rect
+    at: {x: 264, y: 58, anchor: center}
+    size: {w: 30, h: 30}
+    radius: 15
+    fill: "#ffd166"
+
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: SOLAR
+    font: roboto/Roboto-Black.ttf
+    size: 16
+    fill: "#ffd166"
+
+  - id: subtitle
+    type: text
+    at: {x: 18, y: 40}
+    text: PVOutput
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#c79a5a"
+
+  - id: power-label
+    type: text
+    at: {x: 18, y: 104}
+    text: GENERATING NOW
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#c79a5a"
+
+  - id: power
+    type: text
+    at: {x: 16, y: 120}
+    bind: /pvoutput1/power
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 76
+    fill: "#fff6e0"
+
+  - id: power-unit
+    type: text
+    at: {x: 302, y: 176, anchor: top-right}
+    text: watts
+    font: roboto/Roboto-Regular.ttf
+    size: 18
+    fill: "#ffd166"
+
+  - id: power-graph
+    type: linegraph
+    bind: /pvoutput1/power
+    min: 2000
+    max: 3600
+    at: {x: 0, y: 222}
+    size: {w: 320, h: 92}
+    history: 90
+    stroke: {width: 2.5, fill: "#ffb000", cap: round, join: round}
+    under: "#ffb0002e"
+
+  - id: today-card
+    type: rect
+    at: {x: 12, y: 330}
+    size: {w: 296, h: 92}
+    radius: 14
+    fill: "#1e150a"
+
+  - id: today-label
+    type: text
+    at: {x: 28, y: 346}
+    text: MADE TODAY
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#a9834c"
+
+  - id: today
+    type: text
+    at: {x: 28, y: 364}
+    bind: /pvoutput1/today
+    format: '{value:.1f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 40
+    fill: "#ffb000"
+
+  - id: today-unit
+    type: text
+    at: {x: 292, y: 384, anchor: top-right}
+    text: kWh
+    font: roboto/Roboto-Regular.ttf
+    size: 18
+    fill: "#a9834c"
+
+  - id: reported-label
+    type: text
+    at: {x: 18, y: 444}
+    text: Last report
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#8a6c42"
+
+  - id: reported
+    type: text
+    at: {x: 302, y: 442, anchor: top-right}
+    bind: /pvoutput1/time
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 16
+    fill: "#fff6e0"

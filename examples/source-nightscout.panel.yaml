@@ -1,0 +1,124 @@
+meta:
+  name: Nightscout glucose
+  category: Health
+  description: >
+    The latest glucose reading from a Nightscout site, large enough to read
+    from across the room, with which way it is heading and when it was taken.
+    The ring turns amber when high and red when low.
+    Add the "Nightscout glucose" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0f1a"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 160, y: 22, anchor: top}
+    text: GLUCOSE
+    font: roboto/Roboto-Bold.ttf
+    size: 14
+    fill: "#7d8fb0"
+
+  - id: ring
+    type: radial
+    at: {x: 160, y: 190}
+    radius: 118
+    thickness: 14
+    start: 135
+    sweep: 270
+    cap: round
+    bind: /nightscout1/glucose
+    min: 40
+    max: 300
+    track: "#161f33"
+    fill: "#34d399"
+    rules:
+      - {below: 70, fill: "#ff5a6a"}
+      - {above: 180, fill: "#fbbf24"}
+
+  - id: value
+    type: text
+    at: {x: 160, y: 178, anchor: center}
+    bind: /nightscout1/glucose
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 96
+    fill: "#f2f6ff"
+
+  - id: unit
+    type: text
+    at: {x: 160, y: 236, anchor: top}
+    text: mg/dL
+    font: roboto/Roboto-Regular.ttf
+    size: 15
+    fill: "#7d8fb0"
+
+  - id: low-mark
+    type: text
+    at: {x: 62, y: 292, anchor: top}
+    text: "40"
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#46557a"
+
+  - id: high-mark
+    type: text
+    at: {x: 258, y: 292, anchor: top}
+    text: "300"
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#46557a"
+
+  - id: trend-card
+    type: rect
+    at: {x: 12, y: 322}
+    size: {w: 296, h: 62}
+    radius: 12
+    fill: "#121a2b"
+
+  - id: trend-label
+    type: text
+    at: {x: 26, y: 353, anchor: left}
+    text: TREND
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#7d8fb0"
+
+  - id: trend
+    type: text
+    at: {x: 294, y: 353, anchor: right}
+    bind: /nightscout1/trend
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 24
+    fill: "#34d399"
+
+  - id: graph
+    type: linegraph
+    at: {x: 12, y: 396}
+    size: {w: 296, h: 44}
+    bind: /nightscout1/glucose
+    min: 40
+    max: 300
+    history: 120
+    stroke: {width: 2, fill: "#34d399", cap: round, join: round}
+    under: "#34d39918"
+
+  - id: measured-label
+    type: text
+    at: {x: 14, y: 454}
+    text: MEASURED
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#46557a"
+
+  - id: measured
+    type: text
+    at: {x: 306, y: 453, anchor: top-right}
+    bind: /nightscout1/measured
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 10
+    fill: "#7d8fb0"

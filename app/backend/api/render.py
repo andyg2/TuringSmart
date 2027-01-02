@@ -398,12 +398,13 @@ def list_examples() -> dict:
     out = []
     for path in sorted(EXAMPLES.glob("*.panel.yaml")):
         entry = {"file": path.name, "name": path.stem.replace(".panel", ""),
-                 "description": "", "layers": 0, "size": None}
+                 "description": "", "layers": 0, "size": None, "category": ""}
         try:
             panel = Panel.from_yaml(path.read_text(encoding="utf-8"))
             entry.update(
                 name=(panel.meta.name if panel.meta else None) or entry["name"],
                 description=(panel.meta.description if panel.meta else "") or "",
+                category=(panel.meta.category if panel.meta else "") or "",
                 layers=len(panel.layers),
                 size=panel.canvas.size,
             )

@@ -1,0 +1,186 @@
+meta:
+  name: NZBGet
+  category: Computers
+  description: >
+    The download queue at a glance: how fast it is going, how much is left,
+    whether it is paused and how much room the disk still has.
+    Add the "NZBGet" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0d1110"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: NZBGET
+    font: jetbrains-mono/JetBrainsMono-ExtraBold.ttf
+    size: 18
+    fill: "#7ddc4a"
+
+  - id: paused-pill
+    type: rect
+    at: {x: 204, y: 12}
+    size: {w: 100, h: 28}
+    radius: 14
+    fill: "#17301a"
+    rules:
+      - {bind: /nzbget1/paused, equals: "yes", fill: "#3d2f10"}
+
+  - id: paused-label
+    type: text
+    at: {x: 218, y: 26, anchor: left}
+    text: PAUSED
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a9a8c"
+
+  - id: paused
+    type: text
+    at: {x: 292, y: 26, anchor: right}
+    bind: /nzbget1/paused
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#7ddc4a"
+    rules:
+      - {equals: "yes", fill: "#fbbf24"}
+
+  - id: dial
+    type: radial
+    at: {x: 160, y: 190}
+    radius: 112
+    thickness: 18
+    start: 180
+    sweep: 180
+    cap: round
+    bind: /nzbget1/speed
+    min: 0
+    max: 20
+    track: "#1a211d"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#2f8f2f"}
+        - {at: 0.5, color: "#2f8f2f"}
+        - {at: 1.0, color: "#b6f36a"}
+
+  - id: speed
+    type: text
+    at: {x: 160, y: 158, anchor: center}
+    bind: /nzbget1/speed
+    format: '{value:.1f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 64
+    fill: "#f1fbe9"
+
+  - id: speed-unit
+    type: text
+    at: {x: 160, y: 196, anchor: top}
+    text: MB/s
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 14
+    fill: "#8a9a8c"
+
+  - id: dial-min
+    type: text
+    at: {x: 48, y: 210, anchor: top}
+    text: "0"
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 10
+    fill: "#55635a"
+
+  - id: dial-max
+    type: text
+    at: {x: 272, y: 210, anchor: top}
+    text: "20"
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 10
+    fill: "#55635a"
+
+  - id: graph
+    type: linegraph
+    at: {x: 16, y: 238}
+    size: {w: 288, h: 58}
+    bind: /nzbget1/speed
+    min: 0
+    max: 20
+    history: 90
+    stroke: {width: 2, fill: "#7ddc4a", cap: round, join: round}
+    under: "#7ddc4a1c"
+
+  - id: left-card
+    type: rect
+    at: {x: 12, y: 312}
+    size: {w: 144, h: 110}
+    radius: 10
+    fill: "#151b18"
+
+  - id: left-label
+    type: text
+    at: {x: 24, y: 326}
+    text: LEFT TO GET
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a9a8c"
+
+  - id: left
+    type: text
+    at: {x: 24, y: 348}
+    bind: /nzbget1/left_mb
+    format: '{value:,.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 32
+    fill: "#f1fbe9"
+
+  - id: left-unit
+    type: text
+    at: {x: 24, y: 392}
+    text: megabytes
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#55635a"
+
+  - id: free-card
+    type: rect
+    at: {x: 164, y: 312}
+    size: {w: 144, h: 110}
+    radius: 10
+    fill: "#151b18"
+
+  - id: free-label
+    type: text
+    at: {x: 176, y: 326}
+    text: DISK FREE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a9a8c"
+
+  - id: free
+    type: text
+    at: {x: 176, y: 348}
+    bind: /nzbget1/free_gb
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 32
+    fill: "#7ddc4a"
+    rules:
+      - {below: 20, fill: "#ff6b6b"}
+
+  - id: free-unit
+    type: text
+    at: {x: 176, y: 392}
+    text: gigabytes
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#55635a"
+
+  - id: foot
+    type: text
+    at: {x: 160, y: 446, anchor: top}
+    text: usenet downloader
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 10
+    fill: "#3d4a42"

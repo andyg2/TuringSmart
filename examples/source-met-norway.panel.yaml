@@ -1,0 +1,79 @@
+meta:
+  name: MET Norway weather
+  category: Weather
+  description: >
+    The weather at one place from the Norwegian Meteorological Institute:
+    temperature largest, the wind on a compass ring, then humidity, cloud,
+    pressure and the rain expected in the next hour.
+    Add the "Weather from MET Norway" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b1420"
+
+layers:
+  - id: sky
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 480}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#1d4a6e"}
+        - {at: 0.55, color: "#0b1420"}
+        - {at: 1.0, color: "#0b1420"}
+
+  - {id: title, type: text, at: {x: 20, y: 18}, text: MET NORWAY, font: roboto/Roboto-Bold.ttf, size: 13, fill: "#a9cbe6"}
+  - {id: clock, type: text, at: {x: 300, y: 18, anchor: top-right}, bind: date.hour, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 13, fill: "#a9cbe6"}
+
+  - {id: temperature, type: text, at: {x: 20, y: 52}, bind: /metno1/temperature, format: '{value:.1f}°', font: roboto/Roboto-Light.ttf, size: 68, fill: "#ffffff"}
+  - {id: next-hour-label, type: text, at: {x: 22, y: 138}, text: NEXT HOUR, size: 9, fill: "#6f93b3"}
+  - {id: next-hour, type: text, at: {x: 22, y: 152}, bind: /metno1/next_hour, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 15, width: 170, max_lines: 1, fill: "#ffd166"}
+
+  - id: wind-ring
+    type: radial
+    bind: /metno1/wind_from
+    min: 0
+    max: 360
+    at: {x: 246, y: 104}
+    radius: 44
+    thickness: 6
+    start: -90
+    sweep: 360
+    cap: round
+    track: "#ffffff1c"
+    fill: "#7fd4ff"
+  - {id: wind, type: text, at: {x: 246, y: 98, anchor: center}, bind: /metno1/wind, format: '{value:.1f}', font: roboto/Roboto-Regular.ttf, size: 26, fill: "#ffffff"}
+  - {id: wind-unit, type: text, at: {x: 246, y: 122, anchor: center}, text: m/s, size: 10, fill: "#a9cbe6"}
+  - {id: wind-from, type: text, at: {x: 246, y: 158, anchor: top}, bind: /metno1/wind_from, format: 'wind from {value:.0f}°', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#a9cbe6"}
+
+  - id: temperature-graph
+    type: linegraph
+    bind: /metno1/temperature
+    min: -5
+    max: 20
+    at: {x: 20, y: 190}
+    size: {w: 280, h: 50}
+    history: 90
+    stroke: {width: 2, fill: "#ffd166", cap: round, join: round}
+    under: "#ffd16618"
+
+  - {id: humidity-label, type: text, at: {x: 20, y: 262}, text: HUMIDITY, size: 10, fill: "#6f93b3"}
+  - {id: humidity, type: text, at: {x: 300, y: 260, anchor: top-right}, bind: /metno1/humidity, format: '{value:.0f}%', size: 13, fill: "#4fc3f7"}
+  - {id: humidity-bar, type: bar, bind: /metno1/humidity, at: {x: 20, y: 280}, size: {w: 280, h: 10}, radius: 5, track: "#162536", fill: "#4fc3f7"}
+
+  - {id: cloud-label, type: text, at: {x: 20, y: 308}, text: CLOUD COVER, size: 10, fill: "#6f93b3"}
+  - {id: cloud, type: text, at: {x: 300, y: 306, anchor: top-right}, bind: /metno1/cloud, format: '{value:.0f}%', size: 13, fill: "#c3d3e3"}
+  - {id: cloud-bar, type: bar, bind: /metno1/cloud, at: {x: 20, y: 326}, size: {w: 280, h: 10}, radius: 5, track: "#162536", fill: "#c3d3e3"}
+
+  - {id: pressure-card, type: rect, at: {x: 16, y: 360}, size: {w: 138, h: 100}, radius: 12, fill: "#121f30"}
+  - {id: pressure-label, type: text, at: {x: 30, y: 374}, text: PRESSURE, size: 10, fill: "#6f93b3"}
+  - {id: pressure, type: text, at: {x: 30, y: 394}, bind: /metno1/pressure, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 34, fill: "#ffffff"}
+  - {id: pressure-unit, type: text, at: {x: 30, y: 436}, text: hPa, size: 10, fill: "#6f93b3"}
+
+  - {id: rain-card, type: rect, at: {x: 166, y: 360}, size: {w: 138, h: 100}, radius: 12, fill: "#121f30"}
+  - {id: rain-label, type: text, at: {x: 180, y: 374}, text: RAIN, size: 10, fill: "#6f93b3"}
+  - {id: rain, type: text, at: {x: 180, y: 394}, bind: /metno1/rain_next_hour, format: '{value:.1f}', font: roboto/Roboto-Light.ttf, size: 34, fill: "#7fd4ff"}
+  - {id: rain-unit, type: text, at: {x: 180, y: 436}, text: mm next hour, size: 10, fill: "#6f93b3"}

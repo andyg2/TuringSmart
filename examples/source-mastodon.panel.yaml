@@ -1,0 +1,38 @@
+meta:
+  name: Mastodon
+  category: Social
+  description: >
+    One account at a glance: the display name, how many people follow it,
+    how many it follows and how much it has posted.
+    Add the "Mastodon account" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#17171f"
+
+layers:
+  - id: banner
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 132}
+    fill:
+      type: linear
+      angle: 45
+      stops:
+        - {at: 0.0, color: "#6364ff"}
+        - {at: 1.0, color: "#563acc"}
+
+  - {id: service, type: text, at: {x: 20, y: 18}, text: MASTODON, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#d7d7ff"}
+  - {id: name, type: text, at: {x: 20, y: 50}, bind: /mastodon1/name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 40, width: 280, max_lines: 1, fill: "#ffffff"}
+
+  - {id: followers, type: text, at: {x: 160, y: 160, anchor: top}, bind: /mastodon1/followers, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 72, fill: "#ffffff"}
+  - {id: followers-label, type: text, at: {x: 160, y: 246, anchor: top}, text: FOLLOWERS, size: 12, fill: "#8c8dff"}
+
+  - {id: following-card, type: rect, at: {x: 16, y: 296}, size: {w: 138, h: 150}, radius: 16, fill: "#22222e"}
+  - {id: following, type: text, at: {x: 85, y: 356, anchor: center}, bind: /mastodon1/following, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 38, fill: "#ffffff"}
+  - {id: following-label, type: text, at: {x: 85, y: 400, anchor: center}, text: FOLLOWING, size: 10, fill: "#9090a8"}
+
+  - {id: posts-card, type: rect, at: {x: 166, y: 296}, size: {w: 138, h: 150}, radius: 16, fill: "#22222e"}
+  - {id: posts, type: text, at: {x: 235, y: 356, anchor: center}, bind: /mastodon1/posts, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 38, fill: "#ffffff"}
+  - {id: posts-label, type: text, at: {x: 235, y: 400, anchor: center}, text: POSTS, size: 10, fill: "#9090a8"}

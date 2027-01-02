@@ -1,5 +1,6 @@
 meta:
   name: Exchange rates
+  category: Money
   description: >
     Twelve currencies against one base, with a sparkline each. The rates are
     central bank reference rates, published once a day on working days, so the

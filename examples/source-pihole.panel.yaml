@@ -1,0 +1,201 @@
+meta:
+  name: Pi-hole
+  category: Network
+  description: >
+    How much of the network's traffic the Pi-hole turned away today: the share
+    blocked, the queries behind it, how many devices are asking and how long
+    the blocklist is. The banner goes red if blocking is switched off.
+    Add the "Pi-hole" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c0f0d"
+
+layers:
+  - id: banner
+    type: rect
+    at: {x: 12, y: 12}
+    size: {w: 296, h: 40}
+    radius: 10
+    fill: "#14532d"
+    rules:
+      - {bind: /pihole1/blocking, equals: "off", fill: "#7f1d1d"}
+
+  - id: title
+    type: text
+    at: {x: 26, y: 32, anchor: left}
+    text: Pi-hole
+    font: roboto/Roboto-Bold.ttf
+    size: 18
+    fill: "#ffffff"
+
+  - id: blocking-label
+    type: text
+    at: {x: 262, y: 32, anchor: right}
+    text: BLOCKING
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#ffffffa0"
+
+  - id: blocking
+    type: text
+    at: {x: 294, y: 32, anchor: right}
+    bind: /pihole1/blocking
+    format: '{value}'
+    font: roboto/Roboto-Black.ttf
+    size: 15
+    fill: "#86efac"
+    rules:
+      - {equals: "off", fill: "#fecaca"}
+
+  - id: hero
+    type: text
+    at: {x: 16, y: 66}
+    bind: /pihole1/blocked_percent
+    format: '{value:.1f}%'
+    font: roboto/Roboto-Light.ttf
+    size: 84
+    fill: "#f87171"
+
+  - id: hero-label
+    type: text
+    at: {x: 18, y: 158}
+    text: of today's queries blocked
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#8a968e"
+
+  - id: split
+    type: bar
+    at: {x: 16, y: 190}
+    size: {w: 288, h: 18}
+    radius: 9
+    bind: /pihole1/blocked_percent
+    min: 0
+    max: 100
+    track: "#1f7a43"
+    fill: "#ef4444"
+
+  - id: split-blocked
+    type: text
+    at: {x: 16, y: 214}
+    text: blocked
+    font: roboto/Roboto-Medium.ttf
+    size: 10
+    fill: "#f87171"
+
+  - id: split-allowed
+    type: text
+    at: {x: 304, y: 214, anchor: top-right}
+    text: allowed
+    font: roboto/Roboto-Medium.ttf
+    size: 10
+    fill: "#4ade80"
+
+  - id: graph
+    type: linegraph
+    at: {x: 16, y: 238}
+    size: {w: 288, h: 46}
+    bind: /pihole1/blocked_percent
+    min: 0
+    max: 30
+    history: 120
+    stroke: {width: 2, fill: "#f87171", cap: round, join: round}
+    under: "#f8717118"
+
+  - id: q-card
+    type: rect
+    at: {x: 12, y: 300}
+    size: {w: 144, h: 80}
+    radius: 10
+    fill: "#141a16"
+
+  - id: q-label
+    type: text
+    at: {x: 24, y: 312}
+    text: QUERIES TODAY
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#8a968e"
+
+  - id: queries
+    type: text
+    at: {x: 24, y: 332}
+    bind: /pihole1/queries_today
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 28
+    fill: "#4ade80"
+
+  - id: b-card
+    type: rect
+    at: {x: 164, y: 300}
+    size: {w: 144, h: 80}
+    radius: 10
+    fill: "#141a16"
+
+  - id: b-label
+    type: text
+    at: {x: 176, y: 312}
+    text: BLOCKED TODAY
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#8a968e"
+
+  - id: blocked
+    type: text
+    at: {x: 176, y: 332}
+    bind: /pihole1/blocked_today
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 28
+    fill: "#f87171"
+
+  - id: c-card
+    type: rect
+    at: {x: 12, y: 388}
+    size: {w: 144, h: 80}
+    radius: 10
+    fill: "#141a16"
+
+  - id: c-label
+    type: text
+    at: {x: 24, y: 400}
+    text: ACTIVE CLIENTS
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#8a968e"
+
+  - id: clients
+    type: text
+    at: {x: 24, y: 420}
+    bind: /pihole1/clients
+    format: '{value:.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 28
+    fill: "#e7efe9"
+
+  - id: l-card
+    type: rect
+    at: {x: 164, y: 388}
+    size: {w: 144, h: 80}
+    radius: 10
+    fill: "#141a16"
+
+  - id: l-label
+    type: text
+    at: {x: 176, y: 400}
+    text: ON THE BLOCKLIST
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#8a968e"
+
+  - id: blocklist
+    type: text
+    at: {x: 176, y: 420}
+    bind: /pihole1/blocklist
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 28
+    fill: "#e7efe9"

@@ -1,0 +1,152 @@
+meta:
+  name: RabbitMQ
+  category: Computers
+  description: >
+    Is the broker keeping up? Messages waiting to be taken, large and with a
+    trace, the ones being handled beside it, and how many queues and
+    connections there are.
+
+    Needs the RabbitMQ source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#120c08"
+
+layers:
+  - id: header
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 46}
+    fill: "#ff6600"
+
+  - id: title
+    type: text
+    at: {x: 16, y: 23, anchor: left}
+    text: RabbitMQ
+    font: roboto/Roboto-Black.ttf
+    size: 19
+    fill: "#ffffff"
+
+  - id: version
+    type: text
+    at: {x: 304, y: 23, anchor: right}
+    bind: /rabbitmq1/version
+    format: 'v{value}'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 13
+    fill: "#ffe2cc"
+
+  - id: waiting-label
+    type: text
+    at: {x: 16, y: 62}
+    text: MESSAGES WAITING
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#b98a66"
+
+  - id: waiting
+    type: text
+    at: {x: 14, y: 76}
+    bind: /rabbitmq1/waiting
+    format: '{value:.0f}'
+    font: roboto/Roboto-Thin.ttf
+    size: 96
+    fill: "#fff1e6"
+    rules:
+      - {above: 1000, fill: "#ff5a5a"}
+
+  - id: waiting-graph
+    type: linegraph
+    bind: /rabbitmq1/waiting
+    min: 30
+    max: 54
+    at: {x: 16, y: 190}
+    size: {w: 288, h: 70}
+    history: 90
+    stroke: {width: 2.5, fill: "#ff8a3d", cap: round, join: round}
+    under: "#ff8a3d26"
+    baseline: "#3a2a1e"
+
+  - id: unacked-card
+    type: rect
+    at: {x: 12, y: 276}
+    size: {w: 296, h: 84}
+    radius: 12
+    fill: "#1e150f"
+
+  - id: unacked-label
+    type: text
+    at: {x: 28, y: 290}
+    text: BEING HANDLED
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#b98a66"
+
+  - id: unacked
+    type: text
+    at: {x: 28, y: 306}
+    bind: /rabbitmq1/unacked
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 40
+    fill: "#ffc08a"
+
+  - id: unacked-graph
+    type: linegraph
+    bind: /rabbitmq1/unacked
+    min: 3
+    max: 9
+    at: {x: 130, y: 292}
+    size: {w: 162, h: 54}
+    history: 60
+    stroke: {width: 2, fill: "#ffc08a", cap: round, join: round}
+    under: "#ffc08a1c"
+
+  - id: queues-card
+    type: rect
+    at: {x: 12, y: 370}
+    size: {w: 144, h: 98}
+    radius: 12
+    fill: "#1e150f"
+
+  - id: queues
+    type: text
+    at: {x: 84, y: 408, anchor: center}
+    bind: /rabbitmq1/queues
+    format: '{value:.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 40
+    fill: "#ff6600"
+
+  - id: queues-label
+    type: text
+    at: {x: 84, y: 446, anchor: center}
+    text: QUEUES
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#b98a66"
+
+  - id: conn-card
+    type: rect
+    at: {x: 164, y: 370}
+    size: {w: 144, h: 98}
+    radius: 12
+    fill: "#1e150f"
+
+  - id: connections
+    type: text
+    at: {x: 236, y: 408, anchor: center}
+    bind: /rabbitmq1/connections
+    format: '{value:.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 40
+    fill: "#ff6600"
+
+  - id: conn-label
+    type: text
+    at: {x: 236, y: 446, anchor: center}
+    text: CONNECTIONS
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#b98a66"

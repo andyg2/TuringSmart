@@ -1,0 +1,190 @@
+meta:
+  name: "Enphase Envoy (local)"
+  category: "Energy"
+  description: >
+    What the panels are making right now, on a dial and as a trace, with the
+    energy so far today, over the last seven days and since the system was
+    installed. Add the "Enphase Envoy (local)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#140d06"
+
+layers:
+  - id: "glow"
+    type: "rect"
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 250}
+    fill: {type: "linear", angle: 90, stops: [{at: 0, color: "#3a2208"}, {at: 1, color: "#140d06"}]}
+
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "ENPHASE ENVOY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 13
+    fill: "#d9b68a"
+
+  - id: "sub"
+    type: "text"
+    at: {x: 304, y: 15, anchor: "top-right"}
+    text: "SOLAR"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#8a6a44"
+
+  - id: "power-ring"
+    type: "radial"
+    at: {x: 160, y: 142}
+    radius: 88
+    thickness: 14
+    bind: "/envoy1/power"
+    min: 0
+    max: 6000
+    track: "#2b1c0c"
+    fill: {type: "sweep", stops: [{at: 0, color: "#ff8c42"}, {at: 0.33, color: "#ffd166"}, {at: 0.67, color: "#fff1b8"}, {at: 1, color: "#ff8c42"}]}
+    start: 135
+    sweep: 270
+    cap: "round"
+
+  - id: "power"
+    type: "text"
+    at: {x: 160, y: 132, anchor: "center"}
+    bind: "/envoy1/power"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 46
+    fill: "#fff4dc"
+
+  - id: "power-unit"
+    type: "text"
+    at: {x: 160, y: 162, anchor: "top"}
+    text: "WATTS NOW"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#d9b68a"
+
+  - id: "graph-label"
+    type: "text"
+    at: {x: 16, y: 250}
+    text: "OUTPUT"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#8a6a44"
+
+  - id: "power-graph"
+    type: "linegraph"
+    at: {x: 16, y: 266}
+    size: {w: 288, h: 56}
+    bind: "/envoy1/power"
+    min: 0
+    max: 6000
+    history: 90
+    stroke: {width: 2, fill: "#ffd166", cap: "round", join: "round"}
+    under: "#ffd16622"
+    autoscale: true
+
+  - id: "today-tile"
+    type: "rect"
+    at: {x: 12, y: 340}
+    size: {w: 92, h: 96}
+    radius: 10
+    fill: "#1e150b"
+
+  - id: "today-label"
+    type: "text"
+    at: {x: 58, y: 352, anchor: "top"}
+    text: "TODAY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#8a6a44"
+
+  - id: "today-value"
+    type: "text"
+    at: {x: 58, y: 390, anchor: "center"}
+    bind: "/envoy1/today"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 28
+    fill: "#ffd166"
+
+  - id: "today-unit"
+    type: "text"
+    at: {x: 58, y: 412, anchor: "top"}
+    text: "kWh"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#a88a64"
+
+  - id: "week-tile"
+    type: "rect"
+    at: {x: 114, y: 340}
+    size: {w: 92, h: 96}
+    radius: 10
+    fill: "#1e150b"
+
+  - id: "week-label"
+    type: "text"
+    at: {x: 160, y: 352, anchor: "top"}
+    text: "7 DAYS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#8a6a44"
+
+  - id: "week-value"
+    type: "text"
+    at: {x: 160, y: 390, anchor: "center"}
+    bind: "/envoy1/week"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 28
+    fill: "#ff8c42"
+
+  - id: "week-unit"
+    type: "text"
+    at: {x: 160, y: 412, anchor: "top"}
+    text: "kWh"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#a88a64"
+
+  - id: "total-tile"
+    type: "rect"
+    at: {x: 216, y: 340}
+    size: {w: 92, h: 96}
+    radius: 10
+    fill: "#1e150b"
+
+  - id: "total-label"
+    type: "text"
+    at: {x: 262, y: 352, anchor: "top"}
+    text: "LIFETIME"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#8a6a44"
+
+  - id: "total-value"
+    type: "text"
+    at: {x: 262, y: 390, anchor: "center"}
+    bind: "/envoy1/total"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 28
+    fill: "#e8d3b5"
+
+  - id: "total-unit"
+    type: "text"
+    at: {x: 262, y: 412, anchor: "top"}
+    text: "MWh"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#a88a64"
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 452, anchor: "top"}
+    text: "read from the Envoy on your own network"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#6b5236"

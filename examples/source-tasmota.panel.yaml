@@ -1,0 +1,214 @@
+meta:
+  name: Tasmota device
+  category: Smart home
+  description: >
+    One smart plug at a glance: what it is drawing right now with a trace of
+    the last few minutes, the mains voltage, the energy used today and in
+    total, and how well it hears the Wi-Fi.
+
+    Add the Tasmota device source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0e1210"
+
+layers:
+  - id: name
+    type: text
+    at: {x: 18, y: 18}
+    bind: /tasmota1/name
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 22
+    width: 200
+    max_lines: 1
+    fill: "#f2f5ef"
+
+  - id: kind
+    type: text
+    at: {x: 18, y: 48}
+    text: TASMOTA PLUG
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#66735f"
+
+  - id: switch-pill
+    type: rect
+    at: {x: 302, y: 18, anchor: top-right}
+    size: {w: 62, h: 28}
+    radius: 14
+    fill: "#1f4d2c"
+    rules:
+      - {bind: /tasmota1/switched, equals: "off", fill: "#2a2f2a"}
+
+  - id: switched
+    type: text
+    at: {x: 271, y: 32, anchor: center}
+    bind: /tasmota1/switched
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#7dfc9a"
+    rules:
+      - {equals: "off", fill: "#8a948a"}
+
+  # --- power, the hero
+  - id: power-card
+    type: rect
+    at: {x: 12, y: 78}
+    size: {w: 296, h: 190}
+    radius: 14
+    fill: "#161c18"
+
+  - id: power-label
+    type: text
+    at: {x: 28, y: 92}
+    text: POWER NOW
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#66735f"
+
+  - id: power
+    type: text
+    at: {x: 28, y: 108}
+    bind: /tasmota1/power
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 68
+    fill: "#ffc857"
+
+  - id: power-unit
+    type: text
+    at: {x: 292, y: 150, anchor: top-right}
+    text: watts
+    font: roboto/Roboto-Regular.ttf
+    size: 16
+    fill: "#8a7a4c"
+
+  - id: power-graph
+    type: linegraph
+    bind: /tasmota1/power
+    min: 0
+    max: 120
+    at: {x: 12, y: 196}
+    size: {w: 296, h: 72}
+    history: 90
+    stroke: {width: 2, fill: "#ffc857", cap: round, join: round}
+    under: "#ffc8571f"
+
+  # --- three small figures
+  - id: volt-label
+    type: text
+    at: {x: 18, y: 286}
+    text: VOLTAGE
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#66735f"
+
+  - id: voltage
+    type: text
+    at: {x: 18, y: 302}
+    bind: /tasmota1/voltage
+    format: '{value:.0f} V'
+    font: roboto/Roboto-Regular.ttf
+    size: 22
+    fill: "#f2f5ef"
+
+  - id: today-label
+    type: text
+    at: {x: 118, y: 286}
+    text: TODAY
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#66735f"
+
+  - id: today
+    type: text
+    at: {x: 118, y: 302}
+    bind: /tasmota1/energy_today
+    format: '{value:.2f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 22
+    fill: "#7dfc9a"
+
+  - id: today-unit
+    type: text
+    at: {x: 118, y: 330}
+    text: kWh
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#66735f"
+
+  - id: total-label
+    type: text
+    at: {x: 302, y: 286, anchor: top-right}
+    text: IN TOTAL
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#66735f"
+
+  - id: total
+    type: text
+    at: {x: 302, y: 302, anchor: top-right}
+    bind: /tasmota1/energy_total
+    format: '{value:.1f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 22
+    fill: "#f2f5ef"
+
+  - id: total-unit
+    type: text
+    at: {x: 302, y: 330, anchor: top-right}
+    text: kWh
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#66735f"
+
+  - id: rule
+    type: rect
+    at: {x: 18, y: 362}
+    size: {w: 284, h: 1}
+    fill: "#222a24"
+
+  # --- Wi-Fi
+  - id: wifi-label
+    type: text
+    at: {x: 18, y: 382}
+    text: WI-FI SIGNAL
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#66735f"
+
+  - id: wifi-value
+    type: text
+    at: {x: 302, y: 378, anchor: top-right}
+    bind: /tasmota1/wifi_signal
+    format: '{value:.0f}%'
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#6cc5ff"
+
+  - id: wifi-bar
+    type: bar
+    bind: /tasmota1/wifi_signal
+    at: {x: 18, y: 406}
+    size: {w: 284, h: 12}
+    radius: 6
+    track: "#1b221d"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#2d6fa8"}
+        - {at: 1.0, color: "#6cc5ff"}
+    rules:
+      - {below: 30, fill: "#ff6b6b"}
+
+  - id: clock
+    type: text
+    at: {x: 160, y: 446, anchor: top}
+    bind: date.hour
+    format: '{value}'
+    size: 12
+    fill: "#3d463f"

@@ -1,5 +1,6 @@
 meta:
   name: Artefact diagnostic
+  category: This PC
   description: >
     Eight labelled cells, each isolating one rendering feature, all animated by
     the same binding so every cell changes on every tick. Solid shapes are the

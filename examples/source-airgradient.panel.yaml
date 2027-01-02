@@ -1,0 +1,223 @@
+meta:
+  name: AirGradient monitor
+  category: Smart home
+  description: >
+    The air in the room. Carbon dioxide leads, with its recent history, because
+    it is the reading that says when to open a window; fine dust, the VOC
+    index, temperature and humidity sit underneath.
+
+    Add the AirGradient monitor source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#071216"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: INDOOR AIR
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#d9f3f5"
+
+  - id: brand
+    type: text
+    at: {x: 304, y: 17, anchor: top-right}
+    text: AirGradient
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 11
+    fill: "#4b7580"
+
+  # --- carbon dioxide, the hero
+  - id: co2-label
+    type: text
+    at: {x: 16, y: 52}
+    text: CARBON DIOXIDE
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 10
+    fill: "#4b7580"
+
+  - id: co2
+    type: text
+    at: {x: 16, y: 68}
+    bind: /airgradient1/co2
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 70
+    fill: "#5eead4"
+    rules:
+      - {above: 1400, fill: "#ff6b7d"}
+      - {above: 1000, fill: "#fbbf24"}
+
+  - id: co2-unit
+    type: text
+    at: {x: 304, y: 122, anchor: top-right}
+    text: ppm
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 16
+    fill: "#4b7580"
+
+  - id: co2-graph
+    type: linegraph
+    bind: /airgradient1/co2
+    autoscale: true
+    at: {x: 16, y: 156}
+    size: {w: 288, h: 68}
+    history: 90
+    stroke: {width: 2, fill: "#5eead4", cap: round, join: round}
+    under: "#5eead41c"
+
+  - id: rule
+    type: rect
+    at: {x: 16, y: 236}
+    size: {w: 288, h: 1}
+    fill: "#143038"
+
+  # --- four tiles
+  - id: pm-tile
+    type: rect
+    at: {x: 12, y: 250}
+    size: {w: 144, h: 100}
+    radius: 10
+    fill: "#0c1f25"
+
+  - id: pm-label
+    type: text
+    at: {x: 24, y: 262}
+    text: PM2.5
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#4b7580"
+
+  - id: pm
+    type: text
+    at: {x: 24, y: 280}
+    bind: /airgradient1/pm25
+    format: '{value:.0f}'
+    size: 30
+    fill: "#e8fbfc"
+
+  - id: pm-unit
+    type: text
+    at: {x: 144, y: 296, anchor: top-right}
+    text: ug/m3
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 10
+    fill: "#4b7580"
+
+  - id: pm-bar
+    type: bar
+    bind: /airgradient1/pm25
+    min: 0
+    max: 50
+    at: {x: 24, y: 328}
+    size: {w: 120, h: 6}
+    radius: 3
+    track: "#143038"
+    fill: "#5eead4"
+    rules:
+      - {above: 35, fill: "#ff6b7d"}
+      - {above: 12, fill: "#fbbf24"}
+
+  - id: voc-tile
+    type: rect
+    at: {x: 164, y: 250}
+    size: {w: 144, h: 100}
+    radius: 10
+    fill: "#0c1f25"
+
+  - id: voc-label
+    type: text
+    at: {x: 176, y: 262}
+    text: VOC INDEX
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#4b7580"
+
+  - id: voc
+    type: text
+    at: {x: 176, y: 280}
+    bind: /airgradient1/voc
+    format: '{value:.0f}'
+    size: 30
+    fill: "#e8fbfc"
+
+  - id: voc-bar
+    type: bar
+    bind: /airgradient1/voc
+    min: 0
+    max: 500
+    at: {x: 176, y: 328}
+    size: {w: 120, h: 6}
+    radius: 3
+    track: "#143038"
+    fill: "#a78bfa"
+
+  - id: temp-tile
+    type: rect
+    at: {x: 12, y: 358}
+    size: {w: 144, h: 100}
+    radius: 10
+    fill: "#0c1f25"
+
+  - id: temp-label
+    type: text
+    at: {x: 24, y: 370}
+    text: TEMPERATURE
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#4b7580"
+
+  - id: temp
+    type: text
+    at: {x: 24, y: 388}
+    bind: /airgradient1/temperature
+    format: '{value:.1f}°'
+    size: 30
+    fill: "#ffd166"
+
+  - id: temp-graph
+    type: linegraph
+    bind: /airgradient1/temperature
+    min: 15
+    max: 30
+    at: {x: 24, y: 426}
+    size: {w: 120, h: 22}
+    history: 60
+    stroke: {width: 1.5, fill: "#ffd166", cap: round, join: round}
+
+  - id: hum-tile
+    type: rect
+    at: {x: 164, y: 358}
+    size: {w: 144, h: 100}
+    radius: 10
+    fill: "#0c1f25"
+
+  - id: hum-label
+    type: text
+    at: {x: 176, y: 370}
+    text: HUMIDITY
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 10
+    fill: "#4b7580"
+
+  - id: hum
+    type: text
+    at: {x: 176, y: 388}
+    bind: /airgradient1/humidity
+    format: '{value:.0f}%'
+    size: 30
+    fill: "#60a5fa"
+
+  - id: hum-bar
+    type: bar
+    bind: /airgradient1/humidity
+    min: 0
+    max: 100
+    at: {x: 176, y: 436}
+    size: {w: 120, h: 6}
+    radius: 3
+    track: "#143038"
+    fill: "#60a5fa"

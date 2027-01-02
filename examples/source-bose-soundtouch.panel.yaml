@@ -1,0 +1,132 @@
+meta:
+  name: Bose SoundTouch speaker
+  category: Media
+  description: >
+    What the speaker in the other room is playing and where it is coming from,
+    in large type, above a volume dial with the playing state written inside.
+
+    Add the Bose SoundTouch speaker source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#f4f1ec"
+
+layers:
+  - id: top-band
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 214}
+    fill: "#17181a"
+
+  - id: brand
+    type: text
+    at: {x: 22, y: 20}
+    text: SOUNDTOUCH
+    font: roboto/Roboto-Black.ttf
+    size: 13
+    fill: "#f4f1ec"
+
+  - id: source-pill
+    type: rect
+    at: {x: 298, y: 26, anchor: right}
+    size: {w: 86, h: 24}
+    radius: 12
+    fill: "#2c2e32"
+
+  - id: source
+    type: text
+    at: {x: 255, y: 26, anchor: center}
+    bind: /soundtouch1/source
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 12
+    fill: "#e8c98a"
+
+  - id: now-label
+    type: text
+    at: {x: 22, y: 70}
+    text: NOW PLAYING
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7d8088"
+
+  - id: track
+    type: text
+    at: {x: 22, y: 114}
+    bind: /soundtouch1/track
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 34
+    width: 276
+    max_lines: 2
+    line_height: 1.1
+    fill: "#ffffff"
+
+  - id: artist
+    type: text
+    at: {x: 22, y: 88}
+    bind: /soundtouch1/artist
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 16
+    width: 276
+    max_lines: 1
+    fill: "#e8c98a"
+
+  # --- volume, on the light half
+  - id: vol-dial
+    type: radial
+    bind: /soundtouch1/volume
+    min: 0
+    max: 100
+    at: {x: 160, y: 346}
+    radius: 92
+    thickness: 14
+    start: 135
+    sweep: 270
+    cap: round
+    track: "#dfd9ce"
+    fill: "#17181a"
+
+  - id: vol
+    type: text
+    at: {x: 160, y: 334, anchor: center}
+    bind: /soundtouch1/volume
+    format: '{value:.0f}'
+    font: roboto/Roboto-Thin.ttf
+    size: 78
+    fill: "#17181a"
+
+  - id: vol-label
+    type: text
+    at: {x: 160, y: 378, anchor: top}
+    text: VOLUME
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8c867a"
+
+  - id: state
+    type: text
+    at: {x: 160, y: 430, anchor: center}
+    bind: /soundtouch1/state
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 15
+    fill: "#b5651d"
+
+  - id: vol-min
+    type: text
+    at: {x: 84, y: 430, anchor: center}
+    text: "0"
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#8c867a"
+
+  - id: vol-max
+    type: text
+    at: {x: 236, y: 430, anchor: center}
+    text: "100"
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#8c867a"

@@ -1,5 +1,6 @@
 meta:
   name: Network
+  category: Network
   description: >
     Both interfaces, both directions, with the running totals underneath. Two
     charts facing away from each other is the clearest way to show a link that

@@ -160,3 +160,31 @@ def test_every_picture_an_example_names_is_shipped(path: Path):
         source = getattr(layer, "source", "")
         if layer.type == "image" and source and not getattr(layer, "slideshow", None):
             assert (path.parent / source).exists(), f"{path.name}: {layer.id} needs {source}"
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.stem)
+def test_every_example_has_a_category(path: Path):
+    """The gallery filters by category, and an example with none can only be
+    found by scrolling past a hundred others."""
+    assert load(path).meta.category, f"{path.name} has no meta.category"
+
+
+def test_the_gallery_is_told_each_examples_category():
+    from app.backend.api.render import list_examples
+
+    listed = {e["file"]: e for e in list_examples()["examples"]}
+    assert listed["welcome.panel.yaml"]["category"] == "Network"
+    assert all(e["category"] for e in listed.values() if "error" not in e)
+
+
+def test_every_spec_source_has_an_example():
+    """Each source's own example is the quickest way to see what it offers."""
+    from app.backend.sensors import specs
+
+    have = {p.name for p in EXAMPLES}
+    covered_elsewhere = {"guest-wifi": "welcome.panel.yaml"}
+    missing = sorted(i for i in specs.all_specs()
+                     if f"source-{i}.panel.yaml" not in have
+                     and covered_elsewhere.get(i) not in have)
+    assert not missing, f"no example panel for: {missing}"
+

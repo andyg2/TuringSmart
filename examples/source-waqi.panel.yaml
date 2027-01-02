@@ -1,0 +1,183 @@
+meta:
+  name: World Air Quality Index
+  category: Weather
+  description: >
+    The air outside, from the nearest monitoring station: the air quality
+    index on a dial that goes green, yellow, orange and red as it worsens,
+    with the fine and coarse particle indexes and the main pollutant below.
+
+    Add the World Air Quality Index source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c1210"
+
+layers:
+  - id: kicker
+    type: text
+    at: {x: 160, y: 18, anchor: top}
+    text: AIR QUALITY
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5c7568"
+
+  - id: station
+    type: text
+    at: {x: 160, y: 36, anchor: top}
+    bind: /waqi1/station
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 22
+    fill: "#effaf3"
+
+  # --- the index, on a dial
+  - id: aqi-dial
+    type: radial
+    bind: /waqi1/aqi
+    min: 0
+    max: 300
+    at: {x: 160, y: 178}
+    radius: 88
+    thickness: 16
+    start: 140
+    sweep: 260
+    cap: round
+    track: "#17211c"
+    fill: "#4ade80"
+    rules:
+      - {above: 150, fill: "#ff5d5d"}
+      - {above: 100, fill: "#ff9f43"}
+      - {above: 50, fill: "#ffd84d"}
+
+  - id: aqi
+    type: text
+    at: {x: 160, y: 166, anchor: center}
+    bind: /waqi1/aqi
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 74
+    fill: "#4ade80"
+    rules:
+      - {above: 150, fill: "#ff5d5d"}
+      - {above: 100, fill: "#ff9f43"}
+      - {above: 50, fill: "#ffd84d"}
+
+  - id: aqi-label
+    type: text
+    at: {x: 160, y: 214, anchor: top}
+    text: INDEX
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5c7568"
+
+  - id: scale-low
+    type: text
+    at: {x: 82, y: 254, anchor: top}
+    text: good
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#5c7568"
+
+  - id: scale-high
+    type: text
+    at: {x: 238, y: 254, anchor: top}
+    text: hazardous
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#5c7568"
+
+  # --- particles
+  - id: pm-card
+    type: rect
+    at: {x: 12, y: 286}
+    size: {w: 296, h: 112}
+    radius: 14
+    fill: "#121a16"
+
+  - id: pm25-label
+    type: text
+    at: {x: 28, y: 302}
+    text: PM2.5  fine particles
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8fa89a"
+
+  - id: pm25
+    type: text
+    at: {x: 292, y: 298, anchor: top-right}
+    bind: /waqi1/pm25
+    format: '{value:.0f}'
+    font: roboto/Roboto-Bold.ttf
+    size: 16
+    fill: "#effaf3"
+
+  - id: pm25-bar
+    type: bar
+    bind: /waqi1/pm25
+    min: 0
+    max: 150
+    at: {x: 28, y: 322}
+    size: {w: 264, h: 10}
+    radius: 5
+    track: "#1c2822"
+    fill: "#4ade80"
+    rules:
+      - {above: 100, fill: "#ff9f43"}
+      - {above: 50, fill: "#ffd84d"}
+
+  - id: pm10-label
+    type: text
+    at: {x: 28, y: 352}
+    text: PM10  coarse particles
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8fa89a"
+
+  - id: pm10
+    type: text
+    at: {x: 292, y: 348, anchor: top-right}
+    bind: /waqi1/pm10
+    format: '{value:.0f}'
+    font: roboto/Roboto-Bold.ttf
+    size: 16
+    fill: "#effaf3"
+
+  - id: pm10-bar
+    type: bar
+    bind: /waqi1/pm10
+    min: 0
+    max: 150
+    at: {x: 28, y: 372}
+    size: {w: 264, h: 10}
+    radius: 5
+    track: "#1c2822"
+    fill: "#4ade80"
+    rules:
+      - {above: 100, fill: "#ff9f43"}
+      - {above: 50, fill: "#ffd84d"}
+
+  # --- the main pollutant
+  - id: main-label
+    type: text
+    at: {x: 20, y: 432, anchor: left}
+    text: MAIN POLLUTANT
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5c7568"
+
+  - id: main-pill
+    type: rect
+    at: {x: 300, y: 432, anchor: right}
+    size: {w: 92, h: 32}
+    radius: 16
+    fill: "#1a2a22"
+
+  - id: main
+    type: text
+    at: {x: 254, y: 432, anchor: center}
+    bind: /waqi1/main
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 15
+    fill: "#7ce0a4"

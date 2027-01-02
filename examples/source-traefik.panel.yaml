@@ -1,0 +1,183 @@
+meta:
+  name: Traefik proxy
+  category: Computers
+  description: >
+    Is the reverse proxy healthy? Routers on the left, services on the right,
+    each with how many are configured and how many have errors. A column turns
+    red the moment it has an error, and stays calm while there are none.
+
+    Add the Traefik proxy source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c1117"
+
+layers:
+  - id: header
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 60}
+    fill: "#111a24"
+
+  - id: header-line
+    type: rect
+    at: {x: 0, y: 60}
+    size: {w: 320, h: 2}
+    fill: "#24a1c1"
+
+  - id: title
+    type: text
+    at: {x: 18, y: 30, anchor: left}
+    text: TRAEFIK
+    font: roboto/Roboto-Bold.ttf
+    size: 19
+    fill: "#eaf6fa"
+
+  - id: subtitle
+    type: text
+    at: {x: 302, y: 30, anchor: right}
+    text: reverse proxy
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#5d8090"
+
+  # ------------------------------------------------------------ routers
+  - id: routers-col
+    type: rect
+    at: {x: 12, y: 78}
+    size: {w: 144, h: 340}
+    radius: 14
+    fill: "#121b25"
+
+  - id: routers-label
+    type: text
+    at: {x: 84, y: 98, anchor: top}
+    text: ROUTERS
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#7fb9cc"
+
+  - id: routers
+    type: text
+    at: {x: 84, y: 170, anchor: center}
+    bind: /traefik1/routers
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 72
+    fill: "#ffffff"
+
+  - id: routers-note
+    type: text
+    at: {x: 84, y: 222, anchor: top}
+    text: configured
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#546775"
+
+  - id: routers-badge
+    type: rect
+    at: {x: 28, y: 270}
+    size: {w: 112, h: 124}
+    radius: 12
+    fill: "#123d2a"
+    rules:
+      - {bind: /traefik1/router_errors, above: 0, fill: "#5a1620"}
+
+  - id: router-errors
+    type: text
+    at: {x: 84, y: 318, anchor: center}
+    bind: /traefik1/router_errors
+    format: '{value:.0f}'
+    font: roboto/Roboto-Bold.ttf
+    size: 46
+    fill: "#4ade80"
+    rules:
+      - {above: 0, fill: "#ff6b7d"}
+
+  - id: router-errors-label
+    type: text
+    at: {x: 84, y: 362, anchor: top}
+    text: WITH ERRORS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#d6e2ef"
+
+  # ----------------------------------------------------------- services
+  - id: services-col
+    type: rect
+    at: {x: 164, y: 78}
+    size: {w: 144, h: 340}
+    radius: 14
+    fill: "#121b25"
+
+  - id: services-label
+    type: text
+    at: {x: 236, y: 98, anchor: top}
+    text: SERVICES
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#7fb9cc"
+
+  - id: services
+    type: text
+    at: {x: 236, y: 170, anchor: center}
+    bind: /traefik1/services
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 72
+    fill: "#ffffff"
+
+  - id: services-note
+    type: text
+    at: {x: 236, y: 222, anchor: top}
+    text: configured
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#546775"
+
+  - id: services-badge
+    type: rect
+    at: {x: 180, y: 270}
+    size: {w: 112, h: 124}
+    radius: 12
+    fill: "#123d2a"
+    rules:
+      - {bind: /traefik1/service_errors, above: 0, fill: "#5a1620"}
+
+  - id: service-errors
+    type: text
+    at: {x: 236, y: 318, anchor: center}
+    bind: /traefik1/service_errors
+    format: '{value:.0f}'
+    font: roboto/Roboto-Bold.ttf
+    size: 46
+    fill: "#4ade80"
+    rules:
+      - {above: 0, fill: "#ff6b7d"}
+
+  - id: service-errors-label
+    type: text
+    at: {x: 236, y: 362, anchor: top}
+    text: WITH ERRORS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#d6e2ef"
+
+  # --- footer
+  - id: day
+    type: text
+    at: {x: 18, y: 448, anchor: left}
+    bind: date.day
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#546775"
+
+  - id: clock
+    type: text
+    at: {x: 302, y: 448, anchor: right}
+    bind: date.hour
+    format: '{value}'
+    size: 14
+    fill: "#7fb9cc"

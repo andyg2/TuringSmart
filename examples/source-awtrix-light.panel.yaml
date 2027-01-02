@@ -1,0 +1,227 @@
+meta:
+  name: AWTRIX 3 clock (Ulanzi TC001)
+  category: Smart home
+  description: >
+    The pixel clock on the shelf, from the desk: which app it is showing, how
+    much battery it has left, and what its own sensors say about the room -
+    temperature, humidity and light - with its Wi-Fi signal.
+
+    Add the AWTRIX 3 clock (Ulanzi TC001) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0e0e10"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: AWTRIX
+    font: racespace/RACESPACEREGULAR-Extended.otf
+    size: 14
+    fill: "#ff7a1a"
+
+  - id: signal
+    type: text
+    at: {x: 304, y: 17, anchor: top-right}
+    bind: /awtrix1/wifi_signal
+    format: 'wifi {value:.0f} dBm'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 11
+    fill: "#7a7a85"
+    rules:
+      - {below: -80, fill: "#ff6b7d"}
+
+  # --- the clock's own face
+  - id: bezel
+    type: rect
+    at: {x: 12, y: 46}
+    size: {w: 296, h: 118}
+    radius: 12
+    fill: "#1b1b1f"
+    stroke: {width: 2, fill: "#2c2c33"}
+
+  - id: matrix
+    type: rect
+    at: {x: 24, y: 58}
+    size: {w: 272, h: 94}
+    radius: 4
+    fill: "#050505"
+
+  - id: app
+    type: text
+    at: {x: 160, y: 106, anchor: center}
+    bind: /awtrix1/app
+    format: '{value}'
+    font: digital/DIGITAL-7.TTF
+    size: 64
+    fill: "#ff7a1a"
+    shadow: {blur: 10, color: "#ff7a1aaa"}
+
+  - id: app-label
+    type: text
+    at: {x: 160, y: 172, anchor: top}
+    text: showing now
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#7a7a85"
+
+  # --- battery
+  - id: batt-label
+    type: text
+    at: {x: 16, y: 206}
+    text: BATTERY
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#7a7a85"
+
+  - id: batt
+    type: text
+    at: {x: 304, y: 200, anchor: top-right}
+    bind: /awtrix1/battery
+    format: '{value:.0f}%'
+    font: roboto/Roboto-Medium.ttf
+    size: 18
+    fill: "#f4f4f6"
+
+  - id: batt-bar
+    type: bar
+    bind: /awtrix1/battery
+    min: 0
+    max: 100
+    at: {x: 16, y: 228}
+    size: {w: 288, h: 14}
+    radius: 7
+    track: "#1f1f24"
+    fill: "#4ade80"
+    rules:
+      - {below: 20, fill: "#ff6b7d"}
+      - {below: 50, fill: "#fbbf24"}
+
+  # --- the room, three columns
+  - id: temp-tile
+    type: rect
+    at: {x: 12, y: 264}
+    size: {w: 92, h: 200}
+    radius: 12
+    fill: "#17171b"
+
+  - id: temp-label
+    type: text
+    at: {x: 58, y: 278, anchor: top}
+    text: TEMP
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7a7a85"
+
+  - id: temp
+    type: text
+    at: {x: 58, y: 298, anchor: top}
+    bind: /awtrix1/temperature
+    format: '{value:.1f}'
+    font: roboto/Roboto-Light.ttf
+    size: 30
+    fill: "#ffb36b"
+
+  - id: temp-unit
+    type: text
+    at: {x: 58, y: 336, anchor: top}
+    text: °C
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#7a7a85"
+
+  - id: temp-graph
+    type: linegraph
+    bind: /awtrix1/temperature
+    autoscale: true
+    at: {x: 22, y: 372}
+    size: {w: 72, h: 76}
+    history: 50
+    stroke: {width: 1.5, fill: "#ffb36b", cap: round, join: round}
+    under: "#ffb36b1c"
+
+  - id: hum-tile
+    type: rect
+    at: {x: 114, y: 264}
+    size: {w: 92, h: 200}
+    radius: 12
+    fill: "#17171b"
+
+  - id: hum-label
+    type: text
+    at: {x: 160, y: 278, anchor: top}
+    text: HUMIDITY
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7a7a85"
+
+  - id: hum
+    type: text
+    at: {x: 160, y: 298, anchor: top}
+    bind: /awtrix1/humidity
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 30
+    fill: "#6bb8ff"
+
+  - id: hum-unit
+    type: text
+    at: {x: 160, y: 336, anchor: top}
+    text: "%"
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#7a7a85"
+
+  - id: hum-graph
+    type: linegraph
+    bind: /awtrix1/humidity
+    autoscale: true
+    at: {x: 124, y: 372}
+    size: {w: 72, h: 76}
+    history: 50
+    stroke: {width: 1.5, fill: "#6bb8ff", cap: round, join: round}
+    under: "#6bb8ff1c"
+
+  - id: light-tile
+    type: rect
+    at: {x: 216, y: 264}
+    size: {w: 92, h: 200}
+    radius: 12
+    fill: "#17171b"
+
+  - id: light-label
+    type: text
+    at: {x: 262, y: 278, anchor: top}
+    text: LIGHT
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7a7a85"
+
+  - id: light
+    type: text
+    at: {x: 262, y: 298, anchor: top}
+    bind: /awtrix1/light
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 30
+    fill: "#ffe27a"
+
+  - id: light-unit
+    type: text
+    at: {x: 262, y: 336, anchor: top}
+    text: lux
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#7a7a85"
+
+  - id: light-graph
+    type: linegraph
+    bind: /awtrix1/light
+    autoscale: true
+    at: {x: 226, y: 372}
+    size: {w: 72, h: 76}
+    history: 50
+    stroke: {width: 1.5, fill: "#ffe27a", cap: round, join: round}
+    under: "#ffe27a1c"

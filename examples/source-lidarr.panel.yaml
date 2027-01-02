@@ -1,0 +1,33 @@
+meta:
+  name: Lidarr
+  category: Media
+  description: >
+    The music collection's to-do list: how many albums are still missing, on
+    a record, and how many downloads are waiting in the queue.
+    Add the "Lidarr" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0f1412"
+
+layers:
+  - {id: title, type: text, at: {x: 20, y: 18}, text: LIDARR, font: roboto/Roboto-Bold.ttf, size: 15, fill: "#00a65b"}
+  - {id: version, type: text, at: {x: 300, y: 20, anchor: top-right}, bind: /lidarr1/version, format: 'v{value}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#5b6b63"}
+
+  - {id: record, type: rect, at: {x: 160, y: 168, anchor: center}, size: {w: 220, h: 220}, radius: 110, fill: "#161d1a", stroke: {width: 2, fill: "#24302b"}}
+  - {id: record-groove-1, type: rect, at: {x: 160, y: 168, anchor: center}, size: {w: 184, h: 184}, radius: 92, stroke: {width: 1, fill: "#24302b"}}
+  - {id: record-groove-2, type: rect, at: {x: 160, y: 168, anchor: center}, size: {w: 150, h: 150}, radius: 75, stroke: {width: 1, fill: "#24302b"}}
+  - {id: record-label, type: rect, at: {x: 160, y: 168, anchor: center}, size: {w: 120, h: 120}, radius: 60, fill: "#00a65b"}
+
+  - {id: missing, type: text, at: {x: 160, y: 160, anchor: center}, bind: /lidarr1/missing, format: '{value:.0f}', font: roboto/Roboto-Black.ttf, size: 64, fill: "#08130e"}
+  - {id: missing-label, type: text, at: {x: 160, y: 198, anchor: center}, text: MISSING, size: 10, fill: "#08130e"}
+
+  - {id: missing-note, type: text, at: {x: 160, y: 292, anchor: top}, text: albums still to find, font: roboto/Roboto-Regular.ttf, size: 13, fill: "#7d8f86"}
+
+  - {id: queue-card, type: rect, at: {x: 16, y: 332}, size: {w: 288, h: 84}, radius: 14, fill: "#18201c"}
+  - {id: queue-label, type: text, at: {x: 34, y: 352}, text: IN THE QUEUE, font: roboto/Roboto-Bold.ttf, size: 13, fill: "#dfe9e4"}
+  - {id: queue-note, type: text, at: {x: 34, y: 374}, text: downloading now, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#7d8f86"}
+  - {id: queue, type: text, at: {x: 284, y: 374, anchor: right}, bind: /lidarr1/queue, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 50, fill: "#00a65b"}
+
+  - {id: clock, type: text, at: {x: 160, y: 438, anchor: top}, bind: date.hour, format: '{value}', font: roboto/Roboto-Light.ttf, size: 20, fill: "#5b6b63"}

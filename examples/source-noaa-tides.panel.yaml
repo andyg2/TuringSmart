@@ -1,0 +1,139 @@
+meta:
+  name: NOAA tide gauge
+  category: Weather
+  description: >
+    The water level at one United States tide station: the height now, a
+    column that fills as the tide comes in, and the trace of recent readings.
+    Add the "NOAA tide gauge (United States)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#0b2a44"}
+      - {at: 1.0, color: "#041019"}
+
+layers:
+  - id: kicker
+    type: text
+    at: {x: 18, y: 18}
+    text: TIDE GAUGE
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#6fb7d9"
+
+  - id: station
+    type: text
+    at: {x: 18, y: 36}
+    bind: /tide1/station
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 26
+    width: 284
+    max_lines: 1
+    fill: "#eef9ff"
+
+  - id: column
+    type: bar
+    at: {x: 18, y: 88}
+    size: {w: 58, h: 250}
+    radius: 12
+    direction: up
+    bind: /tide1/level
+    min: 0
+    max: 2.5
+    track: "#0a2035"
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#5fd4f4"}
+        - {at: 1.0, color: "#1672b8"}
+
+  - id: mark-top
+    type: text
+    at: {x: 84, y: 88}
+    text: 2.5 m
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 10
+    fill: "#4f7f9c"
+
+  - id: mark-mid
+    type: text
+    at: {x: 84, y: 213, anchor: left}
+    text: "1.25"
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 10
+    fill: "#4f7f9c"
+
+  - id: mark-low
+    type: text
+    at: {x: 84, y: 338, anchor: bottom-left}
+    text: "0"
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 10
+    fill: "#4f7f9c"
+
+  - id: level-label
+    type: text
+    at: {x: 302, y: 130, anchor: top-right}
+    text: WATER LEVEL
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#6fb7d9"
+
+  - id: level
+    type: text
+    at: {x: 302, y: 148, anchor: top-right}
+    bind: /tide1/level
+    format: '{value:.2f}'
+    font: roboto/Roboto-Light.ttf
+    size: 72
+    fill: "#eef9ff"
+
+  - id: level-unit
+    type: text
+    at: {x: 302, y: 238, anchor: top-right}
+    text: metres above datum
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#6fb7d9"
+
+  - id: graph-label
+    type: text
+    at: {x: 18, y: 358}
+    text: RECENT
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#4f7f9c"
+
+  - id: graph
+    type: linegraph
+    at: {x: 18, y: 374}
+    size: {w: 284, h: 60}
+    bind: /tide1/level
+    min: 0
+    max: 2.5
+    history: 120
+    stroke: {width: 2, fill: "#5fd4f4", cap: round, join: round}
+    under: "#5fd4f420"
+
+  - id: measured-label
+    type: text
+    at: {x: 18, y: 452}
+    text: MEASURED (UTC)
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#4f7f9c"
+
+  - id: measured
+    type: text
+    at: {x: 302, y: 451, anchor: top-right}
+    bind: /tide1/measured
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 12
+    fill: "#bfe6f7"

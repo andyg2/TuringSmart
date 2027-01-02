@@ -1,0 +1,47 @@
+meta:
+  name: Music Player Daemon
+  category: Media
+  description: >
+    What the music player is on: the song in large type with its artist and
+    album, how far in it is, the volume and the size of the library.
+    Add the "Music Player Daemon (MPD)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c0d12"
+
+layers:
+  - {id: side-stripe, type: rect, at: {x: 0, y: 0}, size: {w: 6, h: 480}, fill: {type: linear, angle: 90, stops: [{at: 0.0, color: "#3d7dff"}, {at: 1.0, color: "#9b5cff"}]}}
+
+  - {id: state-dot, type: rect, at: {x: 24, y: 24}, size: {w: 10, h: 10}, radius: 5, fill: "#3ddc84", rules: [{bind: /mpd1/state, equals: Paused, fill: "#f5a524"}, {bind: /mpd1/state, equals: Stopped, fill: "#5b6070"}]}
+  - {id: state, type: text, at: {x: 42, y: 29, anchor: left}, bind: /mpd1/state, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 13, fill: "#c7cbd8"}
+  - {id: brand, type: text, at: {x: 300, y: 29, anchor: right}, text: MPD, size: 12, fill: "#4a4f60"}
+
+  - id: title
+    type: text
+    at: {x: 24, y: 168, anchor: bottom-left}
+    bind: /mpd1/title
+    format: '{value}'
+    font: roboto/Roboto-Black.ttf
+    size: 46
+    width: 276
+    max_lines: 2
+    line_height: 1.1
+    fill: "#ffffff"
+  - {id: artist, type: text, at: {x: 24, y: 176}, bind: /mpd1/artist, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 22, width: 276, max_lines: 1, fill: "#8fb4ff"}
+  - {id: album, type: text, at: {x: 24, y: 208}, bind: /mpd1/album, format: '{value}', font: roboto/Roboto-Italic.ttf, size: 15, width: 276, max_lines: 1, fill: "#7a8094"}
+
+  - {id: rule, type: rect, at: {x: 24, y: 250}, size: {w: 276, h: 1}, fill: "#1c1f2a"}
+
+  - {id: elapsed-label, type: text, at: {x: 24, y: 268}, text: SECONDS IN, size: 10, fill: "#5b6070"}
+  - {id: elapsed, type: text, at: {x: 24, y: 284}, bind: /mpd1/elapsed, format: '{value:.0f}', font: roboto-mono/RobotoMono-Light.ttf, size: 38, fill: "#ffffff"}
+  - {id: length-label, type: text, at: {x: 300, y: 268, anchor: top-right}, text: OF, size: 10, fill: "#5b6070"}
+  - {id: length, type: text, at: {x: 300, y: 284, anchor: top-right}, bind: /mpd1/length, format: '{value:.0f}', font: roboto-mono/RobotoMono-Light.ttf, size: 38, fill: "#7a8094"}
+
+  - {id: volume-label, type: text, at: {x: 24, y: 356}, text: VOLUME, size: 10, fill: "#5b6070"}
+  - {id: volume, type: text, at: {x: 300, y: 354, anchor: top-right}, bind: /mpd1/volume, format: '{value:.0f}%', size: 13, fill: "#8fb4ff"}
+  - {id: volume-bar, type: bar, bind: /mpd1/volume, at: {x: 24, y: 376}, size: {w: 276, h: 8}, radius: 4, track: "#1c1f2a", fill: {type: linear, angle: 0, stops: [{at: 0.0, color: "#3d7dff"}, {at: 1.0, color: "#9b5cff"}]}}
+
+  - {id: songs, type: text, at: {x: 24, y: 424}, bind: /mpd1/songs, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 26, fill: "#c7cbd8"}
+  - {id: songs-label, type: text, at: {x: 300, y: 434, anchor: top-right}, text: songs in the library, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#5b6070"}

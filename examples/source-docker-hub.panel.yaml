@@ -1,0 +1,170 @@
+meta:
+  name: Docker Hub image
+  category: Developer
+  description: >
+    How an image is doing on Docker Hub: how many millions of times it has
+    been pulled, how many stars it has, and when it was last pushed, under a
+    stack of containers.
+
+    Add the Docker Hub image source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#071a2e"
+
+layers:
+  - id: sea
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 480}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#0b3a66"}
+        - {at: 0.5, color: "#071a2e"}
+        - {at: 1.0, color: "#050f1c"}
+
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: DOCKER HUB
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 14
+    fill: "#d6ecff"
+
+  - id: subtitle
+    type: text
+    at: {x: 302, y: 20, anchor: top-right}
+    text: image
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 12
+    fill: "#5a8fc0"
+
+  # --- a stack of containers
+  - id: box-1
+    type: rect
+    at: {x: 88, y: 110}
+    size: {w: 32, h: 26}
+    radius: 3
+    fill: "#2496ed"
+
+  - id: box-2
+    type: rect
+    at: {x: 124, y: 110}
+    size: {w: 32, h: 26}
+    radius: 3
+    fill: "#2496ed"
+
+  - id: box-3
+    type: rect
+    at: {x: 160, y: 110}
+    size: {w: 32, h: 26}
+    radius: 3
+    fill: "#2496ed"
+
+  - id: box-4
+    type: rect
+    at: {x: 196, y: 110}
+    size: {w: 32, h: 26}
+    radius: 3
+    fill: "#2496ed"
+
+  - id: box-5
+    type: rect
+    at: {x: 124, y: 80}
+    size: {w: 32, h: 26}
+    radius: 3
+    fill: "#4fb0ff"
+
+  - id: box-6
+    type: rect
+    at: {x: 160, y: 80}
+    size: {w: 32, h: 26}
+    radius: 3
+    fill: "#4fb0ff"
+
+  - id: box-7
+    type: rect
+    at: {x: 160, y: 50}
+    size: {w: 32, h: 26}
+    radius: 3
+    fill: "#8fd0ff"
+
+  - id: hull
+    type: rect
+    at: {x: 70, y: 142}
+    size: {w: 180, h: 12}
+    radius: 6
+    fill: "#d6ecff"
+
+  # --- pulls
+  - id: pulls
+    type: text
+    at: {x: 160, y: 222, anchor: center}
+    bind: /dockerhub1/pulls_m
+    format: '{value:.1f}'
+    font: jetbrains-mono/JetBrainsMono-ExtraLight.ttf
+    size: 84
+    fill: "#ffffff"
+
+  - id: pulls-label
+    type: text
+    at: {x: 160, y: 276, anchor: top}
+    text: MILLION PULLS
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#4fb0ff"
+
+  # --- stars
+  - id: stars-card
+    type: rect
+    at: {x: 12, y: 316}
+    size: {w: 296, h: 70}
+    radius: 12
+    fill: "#0c2744"
+
+  - id: stars-label
+    type: text
+    at: {x: 28, y: 351, anchor: left}
+    text: STARS
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#5a8fc0"
+
+  - id: stars
+    type: text
+    at: {x: 292, y: 351, anchor: right}
+    bind: /dockerhub1/stars
+    format: '{value:,.0f}'
+    font: jetbrains-mono/JetBrainsMono-Medium.ttf
+    size: 32
+    fill: "#ffd166"
+
+  # --- last pushed
+  - id: updated-card
+    type: rect
+    at: {x: 12, y: 396}
+    size: {w: 296, h: 70}
+    radius: 12
+    fill: "#0c2744"
+
+  - id: updated-label
+    type: text
+    at: {x: 28, y: 410}
+    text: LAST UPDATED
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 12
+    fill: "#5a8fc0"
+
+  - id: updated
+    type: text
+    at: {x: 28, y: 434}
+    bind: /dockerhub1/updated
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 14
+    width: 264
+    max_lines: 1
+    fill: "#d6ecff"

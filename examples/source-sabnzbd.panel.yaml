@@ -1,0 +1,157 @@
+meta:
+  name: SABnzbd
+  category: Computers
+  description: >
+    The download queue as a countdown: the time left is the big number, with
+    the speed and its trace, how much is still to come and how many jobs are
+    waiting.
+
+    Needs the SABnzbd source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c0c0c"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: SABnzbd
+    font: roboto/Roboto-Black.ttf
+    size: 18
+    fill: "#f5c518"
+
+  - id: status
+    type: text
+    at: {x: 304, y: 18, anchor: top-right}
+    bind: /sabnzbd1/status
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#9be37a"
+    rules:
+      - {equals: Paused, fill: "#f5c518"}
+      - {equals: Idle, fill: "#7a7a7a"}
+
+  - id: rule-top
+    type: rect
+    at: {x: 16, y: 46}
+    size: {w: 288, h: 2}
+    fill: "#f5c518"
+
+  - id: left-label
+    type: text
+    at: {x: 160, y: 66, anchor: top}
+    text: TIME LEFT
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#8a8a8a"
+
+  - id: time-left
+    type: text
+    at: {x: 160, y: 126, anchor: center}
+    bind: /sabnzbd1/time_left
+    format: '{value}'
+    font: digital/DIGITAL-7.TTF
+    size: 84
+    fill: "#f5c518"
+
+  - id: speed-card
+    type: rect
+    at: {x: 12, y: 182}
+    size: {w: 296, h: 166}
+    radius: 12
+    fill: "#171714"
+
+  - id: speed-label
+    type: text
+    at: {x: 28, y: 196}
+    text: SPEED
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#8a8a8a"
+
+  - id: speed
+    type: text
+    at: {x: 28, y: 212}
+    bind: /sabnzbd1/speed
+    format: '{value:.1f}'
+    font: roboto/Roboto-Light.ttf
+    size: 46
+    fill: "#ffffff"
+
+  - id: speed-unit
+    type: text
+    at: {x: 292, y: 238, anchor: top-right}
+    text: MB/s
+    font: roboto/Roboto-Regular.ttf
+    size: 17
+    fill: "#f5c518"
+
+  - id: speed-graph
+    type: linegraph
+    bind: /sabnzbd1/speed
+    min: 9
+    max: 14
+    at: {x: 26, y: 272}
+    size: {w: 268, h: 64}
+    history: 90
+    stroke: {width: 2.5, fill: "#f5c518", cap: round, join: round}
+    under: "#f5c51822"
+
+  - id: left-card
+    type: rect
+    at: {x: 12, y: 358}
+    size: {w: 186, h: 110}
+    radius: 12
+    fill: "#171714"
+
+  - id: left-mb-label
+    type: text
+    at: {x: 28, y: 372}
+    text: STILL TO COME
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#8a8a8a"
+
+  - id: left-mb
+    type: text
+    at: {x: 28, y: 392}
+    bind: /sabnzbd1/left_mb
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 40
+    fill: "#ffffff"
+
+  - id: left-mb-unit
+    type: text
+    at: {x: 28, y: 440}
+    text: megabytes
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#8a8a8a"
+
+  - id: jobs-card
+    type: rect
+    at: {x: 206, y: 358}
+    size: {w: 102, h: 110}
+    radius: 12
+    fill: "#f5c518"
+
+  - id: jobs
+    type: text
+    at: {x: 257, y: 402, anchor: center}
+    bind: /sabnzbd1/jobs
+    format: '{value:.0f}'
+    font: roboto/Roboto-Black.ttf
+    size: 50
+    fill: "#0c0c0c"
+
+  - id: jobs-label
+    type: text
+    at: {x: 257, y: 446, anchor: center}
+    text: JOBS
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#3d3106"

@@ -1,0 +1,150 @@
+meta:
+  name: OctoPrint 3D printer
+  category: 3D printing
+  description: >
+    A print in progress: how far through, how long is left, which file, and
+    whether the nozzle and bed are holding their temperatures.
+    Add the "OctoPrint 3D printer" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#14100c"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: OCTOPRINT
+    font: roboto/Roboto-Black.ttf
+    size: 16
+    fill: "#ff8a1f"
+
+  - id: state
+    type: text
+    at: {x: 304, y: 16, anchor: top-right}
+    bind: /octoprint1/state
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 15
+    fill: "#ffd9a8"
+
+  - id: ring
+    type: radial
+    at: {x: 160, y: 156}
+    radius: 92
+    thickness: 20
+    start: -90
+    sweep: 360
+    cap: round
+    bind: /octoprint1/progress
+    min: 0
+    max: 100
+    track: "#261c12"
+    fill: "#ff8a1f"
+
+  - id: percent
+    type: text
+    at: {x: 160, y: 146, anchor: center}
+    bind: /octoprint1/progress
+    format: '{value:.0f}%'
+    font: roboto/Roboto-Light.ttf
+    size: 58
+    fill: "#fff4e6"
+
+  - id: left
+    type: text
+    at: {x: 160, y: 184, anchor: top}
+    bind: /octoprint1/time_left
+    format: '{value:.0f} min left'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#b89372"
+
+  - id: file
+    type: text
+    at: {x: 160, y: 270, anchor: top}
+    bind: /octoprint1/file
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 14
+    width: 288
+    max_lines: 1
+    align: center
+    fill: "#ffd9a8"
+
+  - id: rule
+    type: rect
+    at: {x: 16, y: 302}
+    size: {w: 288, h: 1}
+    fill: "#2e2217"
+
+  - id: nozzle-label
+    type: text
+    at: {x: 16, y: 318}
+    text: NOZZLE
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#b89372"
+
+  - id: nozzle
+    type: text
+    at: {x: 16, y: 334}
+    bind: /octoprint1/nozzle
+    format: '{value:.1f}°'
+    font: roboto/Roboto-Light.ttf
+    size: 40
+    fill: "#ff8a1f"
+
+  - id: nozzle-target
+    type: text
+    at: {x: 304, y: 356, anchor: top-right}
+    bind: /octoprint1/nozzle_target
+    format: 'target {value:.0f}°'
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#b89372"
+
+  - id: nozzle-bar
+    type: bar
+    at: {x: 16, y: 384}
+    size: {w: 288, h: 8}
+    radius: 4
+    bind: /octoprint1/nozzle
+    min: 0
+    max: 260
+    track: "#261c12"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#ffb347"}
+        - {at: 1.0, color: "#ff4d1a"}
+
+  - id: bed-label
+    type: text
+    at: {x: 16, y: 408}
+    text: BED
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#b89372"
+
+  - id: bed
+    type: text
+    at: {x: 304, y: 402, anchor: top-right}
+    bind: /octoprint1/bed
+    format: '{value:.1f}°'
+    font: roboto/Roboto-Light.ttf
+    size: 26
+    fill: "#ffd9a8"
+
+  - id: bed-bar
+    type: bar
+    at: {x: 16, y: 440}
+    size: {w: 288, h: 8}
+    radius: 4
+    bind: /octoprint1/bed
+    min: 0
+    max: 110
+    track: "#261c12"
+    fill: "#e0a055"

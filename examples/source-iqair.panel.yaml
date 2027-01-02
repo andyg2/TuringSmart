@@ -1,0 +1,198 @@
+meta:
+  name: "IQAir (AirVisual)"
+  category: "Weather"
+  description: >
+    The air outside, as one number on a dial that turns from green through
+    yellow and orange to red, with a plain word for it, the main pollutant and
+    the temperature. Add the "IQAir (AirVisual)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#08131a"
+
+layers:
+  - id: "sky"
+    type: "rect"
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 260}
+    fill: {type: "linear", angle: 90, stops: [{at: 0, color: "#12324a"}, {at: 1, color: "#08131a"}]}
+
+  - id: "city"
+    type: "text"
+    at: {x: 16, y: 12}
+    bind: "/iqair1/city"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 24
+    fill: "#ffffff"
+    width: 220
+    max_lines: 1
+
+  - id: "sub"
+    type: "text"
+    at: {x: 304, y: 20, anchor: "top-right"}
+    text: "AIR QUALITY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#7ea2bd"
+
+  - id: "aqi-ring"
+    type: "radial"
+    at: {x: 160, y: 170}
+    radius: 100
+    thickness: 16
+    bind: "/iqair1/aqi"
+    min: 0
+    max: 300
+    track: "#1b3a52"
+    fill: "#4ade80"
+    start: 180
+    sweep: 180
+    cap: "round"
+    rules: [{above: 150, fill: "#ef4444"}, {above: 100, fill: "#fb923c"}, {above: 50, fill: "#facc15"}]
+
+  - id: "aqi"
+    type: "text"
+    at: {x: 160, y: 138, anchor: "center"}
+    bind: "/iqair1/aqi"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 72
+    fill: "#ffffff"
+
+  - id: "aqi-unit"
+    type: "text"
+    at: {x: 160, y: 178, anchor: "top"}
+    text: "US AQI"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#7ea2bd"
+
+  - id: "scale-lo"
+    type: "text"
+    at: {x: 56, y: 184, anchor: "top"}
+    text: "0"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#4f6d84"
+
+  - id: "scale-hi"
+    type: "text"
+    at: {x: 264, y: 184, anchor: "top"}
+    text: "300"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#4f6d84"
+
+  - id: "verdict-good"
+    type: "text"
+    at: {x: 160, y: 212, anchor: "top"}
+    text: "Good"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 22
+    fill: "#4ade80"
+    show_when: {bind: "/iqair1/aqi", below: 51}
+
+  - id: "verdict-moderate"
+    type: "text"
+    at: {x: 160, y: 212, anchor: "top"}
+    text: "Moderate"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 22
+    fill: "#facc15"
+    show_when: {bind: "/iqair1/aqi", above: 50, below: 101}
+
+  - id: "verdict-sensitive"
+    type: "text"
+    at: {x: 160, y: 212, anchor: "top"}
+    text: "Unhealthy for some"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 22
+    fill: "#fb923c"
+    show_when: {bind: "/iqair1/aqi", above: 100, below: 151}
+
+  - id: "verdict-bad"
+    type: "text"
+    at: {x: 160, y: 212, anchor: "top"}
+    text: "Unhealthy"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 22
+    fill: "#ef4444"
+    show_when: {bind: "/iqair1/aqi", above: 150}
+
+  - id: "main-tile"
+    type: "rect"
+    at: {x: 12, y: 262}
+    size: {w: 143, h: 92}
+    radius: 12
+    fill: "#0e1d29"
+
+  - id: "main-label"
+    type: "text"
+    at: {x: 26, y: 274}
+    text: "MAIN POLLUTANT"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#5f7f96"
+
+  - id: "main"
+    type: "text"
+    at: {x: 26, y: 294}
+    bind: "/iqair1/main"
+    format: '{value}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 36
+    fill: "#eaf4fb"
+
+  - id: "temp-tile"
+    type: "rect"
+    at: {x: 165, y: 262}
+    size: {w: 143, h: 92}
+    radius: 12
+    fill: "#0e1d29"
+
+  - id: "temp-label"
+    type: "text"
+    at: {x: 179, y: 274}
+    text: "OUTSIDE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#5f7f96"
+
+  - id: "temp"
+    type: "text"
+    at: {x: 179, y: 294}
+    bind: "/iqair1/temperature"
+    format: '{value:.0f}°C'
+    font: "roboto/Roboto-Light.ttf"
+    size: 36
+    fill: "#eaf4fb"
+
+  - id: "trend-label"
+    type: "text"
+    at: {x: 16, y: 372}
+    text: "TREND"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#5f7f96"
+
+  - id: "trend"
+    type: "linegraph"
+    at: {x: 16, y: 388}
+    size: {w: 288, h: 58}
+    bind: "/iqair1/aqi"
+    min: 0
+    max: 300
+    history: 90
+    stroke: {width: 2, fill: "#4ade80", cap: "round", join: "round"}
+    under: "#4ade8022"
+    autoscale: true
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 458, anchor: "top"}
+    text: "p2 is fine particles, p1 coarse, o3 ozone"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#3f5a6e"

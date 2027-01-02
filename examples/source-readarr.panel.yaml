@@ -1,0 +1,156 @@
+meta:
+  name: Readarr
+  category: Media
+  description: >
+    The book library, as books on a shelf: how many are in the download queue
+    and how many are still missing, with a bar for each.
+
+    Needs the Readarr source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#17110d"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: Readarr
+    font: roboto/Roboto-Light.ttf
+    size: 28
+    fill: "#f4e9d8"
+
+  - id: subtitle
+    type: text
+    at: {x: 18, y: 54}
+    text: the bookshelf
+    font: roboto/Roboto-Italic.ttf
+    size: 13
+    fill: "#9a8670"
+
+  # --- a row of spines standing on a shelf
+  - {id: spine-1, type: rect, at: {x: 20, y: 96}, size: {w: 26, h: 84}, radius: 3, fill: "#8e2f2f"}
+  - {id: spine-2, type: rect, at: {x: 49, y: 108}, size: {w: 18, h: 72}, radius: 3, fill: "#c98b3a"}
+  - {id: spine-3, type: rect, at: {x: 70, y: 90}, size: {w: 30, h: 90}, radius: 3, fill: "#3f5d4c"}
+  - {id: spine-4, type: rect, at: {x: 103, y: 102}, size: {w: 20, h: 78}, radius: 3, fill: "#e0cfae"}
+  - {id: spine-5, type: rect, at: {x: 126, y: 112}, size: {w: 24, h: 68}, radius: 3, fill: "#5b3a5e"}
+  - {id: spine-6, type: rect, at: {x: 153, y: 94}, size: {w: 22, h: 86}, radius: 3, fill: "#b5533c"}
+  - {id: spine-7, type: rect, at: {x: 178, y: 104}, size: {w: 28, h: 76}, radius: 3, fill: "#34506b"}
+  - {id: spine-8, type: rect, at: {x: 209, y: 98}, size: {w: 18, h: 82}, radius: 3, fill: "#c98b3a"}
+  - {id: spine-9, type: rect, at: {x: 230, y: 110}, size: {w: 26, h: 70}, radius: 3, fill: "#8e2f2f"}
+  - {id: spine-10, type: rect, at: {x: 259, y: 92}, size: {w: 20, h: 88}, radius: 3, fill: "#3f5d4c"}
+  - {id: spine-11, type: rect, at: {x: 282, y: 106}, size: {w: 18, h: 74}, radius: 3, fill: "#e0cfae"}
+  - {id: band-1, type: rect, at: {x: 20, y: 112}, size: {w: 26, h: 4}, fill: "#e0cfae"}
+  - {id: band-3, type: rect, at: {x: 70, y: 108}, size: {w: 30, h: 4}, fill: "#c98b3a"}
+  - {id: band-7, type: rect, at: {x: 178, y: 120}, size: {w: 28, h: 4}, fill: "#e0cfae"}
+
+  - id: shelf
+    type: rect
+    at: {x: 12, y: 180}
+    size: {w: 296, h: 8}
+    radius: 2
+    fill: "#6b4a2e"
+
+  # --- the queue, left column
+  - id: queue-label
+    type: text
+    at: {x: 20, y: 214}
+    text: IN THE QUEUE
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#9a8670"
+
+  - id: queue
+    type: text
+    at: {x: 18, y: 230}
+    bind: /readarr1/queue
+    format: '{value:.0f}'
+    font: roboto/Roboto-Thin.ttf
+    size: 110
+    fill: "#e9a23b"
+
+  - id: queue-note
+    type: text
+    at: {x: 20, y: 352}
+    text: on their way
+    font: roboto/Roboto-Italic.ttf
+    size: 13
+    fill: "#9a8670"
+
+  - id: divider
+    type: rect
+    at: {x: 160, y: 214}
+    size: {w: 1, h: 156}
+    fill: "#33271e"
+
+  # --- missing, right column
+  - id: missing-label
+    type: text
+    at: {x: 178, y: 214}
+    text: MISSING BOOKS
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#9a8670"
+
+  - id: missing
+    type: text
+    at: {x: 176, y: 230}
+    bind: /readarr1/missing
+    format: '{value:.0f}'
+    font: roboto/Roboto-Thin.ttf
+    size: 110
+    fill: "#f4e9d8"
+
+  - id: missing-note
+    type: text
+    at: {x: 178, y: 352}
+    text: still wanted
+    font: roboto/Roboto-Italic.ttf
+    size: 13
+    fill: "#9a8670"
+
+  - id: queue-bar
+    type: bar
+    bind: /readarr1/queue
+    min: 0
+    max: 10
+    at: {x: 20, y: 392}
+    size: {w: 124, h: 6}
+    radius: 3
+    track: "#2a2019"
+    fill: "#e9a23b"
+
+  - id: missing-bar
+    type: bar
+    bind: /readarr1/missing
+    min: 0
+    max: 25
+    at: {x: 178, y: 392}
+    size: {w: 124, h: 6}
+    radius: 3
+    track: "#2a2019"
+    fill: "#f4e9d8"
+
+  - id: foot-rule
+    type: rect
+    at: {x: 12, y: 428}
+    size: {w: 296, h: 1}
+    fill: "#33271e"
+
+  - id: version-label
+    type: text
+    at: {x: 20, y: 444}
+    text: Readarr version
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#7d6c5a"
+
+  - id: version
+    type: text
+    at: {x: 300, y: 444, anchor: top-right}
+    bind: /readarr1/version
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 12
+    fill: "#c9b79c"

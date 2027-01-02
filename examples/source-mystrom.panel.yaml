@@ -1,0 +1,43 @@
+meta:
+  name: myStrom switch
+  category: Smart home
+  description: >
+    One smart plug: what it is drawing right now and over the last while,
+    whether it is switched on, and the temperature it measures.
+    Add the "myStrom Wi-Fi Switch" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0f1512"
+
+layers:
+  - {id: title, type: text, at: {x: 20, y: 20}, text: MYSTROM, font: roboto/Roboto-Bold.ttf, size: 15, fill: "#b9c9c0"}
+
+  - {id: switch-pill, type: rect, at: {x: 236, y: 14}, size: {w: 64, h: 28}, radius: 14, fill: "#1d4a2d", rules: [{bind: /mystrom1/switched, equals: "off", fill: "#2a2f2c"}]}
+  - {id: switched, type: text, at: {x: 268, y: 28, anchor: center}, bind: /mystrom1/switched, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 14, fill: "#5be38c", rules: [{equals: "off", fill: "#8a948e"}]}
+
+  - {id: power-label, type: text, at: {x: 20, y: 72}, text: POWER NOW, size: 10, fill: "#62756a"}
+  - {id: power, type: text, at: {x: 20, y: 88}, bind: /mystrom1/power, format: '{value:.1f}', font: roboto/Roboto-Light.ttf, size: 84, fill: "#ffffff"}
+  - {id: power-unit, type: text, at: {x: 300, y: 150, anchor: top-right}, text: W, font: roboto/Roboto-Light.ttf, size: 30, fill: "#5be38c"}
+
+  - id: power-graph
+    type: linegraph
+    bind: /mystrom1/power
+    min: 0
+    max: 120
+    at: {x: 0, y: 206}
+    size: {w: 320, h: 120}
+    history: 120
+    stroke: {width: 2.5, fill: "#5be38c", cap: round, join: round}
+    under:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#5be38c55"}
+        - {at: 1.0, color: "#5be38c00"}
+
+  - {id: temp-card, type: rect, at: {x: 16, y: 350}, size: {w: 288, h: 110}, radius: 14, fill: "#161e1a"}
+  - {id: temp-label, type: text, at: {x: 34, y: 366}, text: TEMPERATURE, size: 10, fill: "#62756a"}
+  - {id: temperature, type: text, at: {x: 34, y: 386}, bind: /mystrom1/temperature, format: '{value:.1f}°', font: roboto/Roboto-Light.ttf, size: 44, fill: "#ffc857"}
+  - {id: temp-graph, type: linegraph, bind: /mystrom1/temperature, min: 20, max: 30, at: {x: 170, y: 374}, size: {w: 118, h: 64}, history: 60, stroke: {width: 2, fill: "#ffc857", cap: round, join: round}, under: "#ffc85718"}

@@ -68,6 +68,8 @@ Closing the editor's own console window stops it too. It serves on
   for one in Settings, or install another with "Install a source from a spec file". The format
   is in [docs/specs.md](docs/specs.md), and `python tools/check_specs.py` checks a spec without
   the device.
+- **Gallery** holds a ready-made panel for every one of those sources, beside the general
+  examples. Filter it by typing, or by category, and open one as a starting point.
 - **Build EXE** produces the standalone app, with the panel, its fonts, its pictures and its
   data sources embedded.
 

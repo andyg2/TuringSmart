@@ -1,0 +1,49 @@
+meta:
+  name: Klipper 3D printer
+  category: 3D printing
+  description: >
+    A print in progress: how far through on a ring, the file and how long it
+    has been running, and the nozzle and bed temperatures.
+    Add the "Klipper 3D printer (Moonraker)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#101216"
+
+layers:
+  - {id: title, type: text, at: {x: 20, y: 18}, text: KLIPPER, font: roboto/Roboto-Bold.ttf, size: 15, fill: "#c9d1dc"}
+  - {id: state, type: text, at: {x: 300, y: 18, anchor: top-right}, bind: /moonraker1/state, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 15, fill: "#ff8a3d", rules: [{equals: Complete, fill: "#4ade80"}, {equals: Error, fill: "#ff5a6a"}]}
+
+  - id: progress
+    type: radial
+    bind: /moonraker1/progress
+    at: {x: 160, y: 148}
+    radius: 88
+    thickness: 14
+    start: -90
+    sweep: 360
+    cap: round
+    track: "#1b1f27"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#ff8a3d"}
+        - {at: 1.0, color: "#ffd166"}
+    text: {font: roboto/Roboto-Light.ttf, size: 58, fill: "#ffffff", format: '{value:.0f}%', offset: [0, -6]}
+  - {id: progress-label, type: text, at: {x: 160, y: 184, anchor: top}, text: DONE, size: 10, fill: "#7b8696"}
+
+  - {id: file, type: text, at: {x: 20, y: 254}, bind: /moonraker1/file, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 17, width: 280, max_lines: 1, align: center, fill: "#ffffff"}
+  - {id: minutes, type: text, at: {x: 160, y: 282, anchor: top}, bind: /moonraker1/print_minutes, format: 'printing for {value:.0f} min', font: roboto/Roboto-Regular.ttf, size: 13, fill: "#7b8696"}
+
+  - {id: nozzle-card, type: rect, at: {x: 16, y: 320}, size: {w: 138, h: 140}, radius: 14, fill: "#181c23"}
+  - {id: nozzle-label, type: text, at: {x: 32, y: 336}, text: NOZZLE, size: 10, fill: "#7b8696"}
+  - {id: nozzle, type: text, at: {x: 32, y: 358}, bind: /moonraker1/nozzle, format: '{value:.0f}°', font: roboto/Roboto-Light.ttf, size: 40, fill: "#ff6b4a"}
+  - {id: nozzle-graph, type: linegraph, bind: /moonraker1/nozzle, min: 200, max: 270, at: {x: 32, y: 410}, size: {w: 106, h: 24}, history: 60, stroke: {width: 1.5, fill: "#ff6b4a", cap: round, join: round}}
+  - {id: nozzle-bar, type: bar, bind: /moonraker1/nozzle, min: 0, max: 300, at: {x: 32, y: 442}, size: {w: 106, h: 5}, radius: 2.5, track: "#262b35", fill: "#ff6b4a"}
+
+  - {id: bed-card, type: rect, at: {x: 166, y: 320}, size: {w: 138, h: 140}, radius: 14, fill: "#181c23"}
+  - {id: bed-label, type: text, at: {x: 182, y: 336}, text: BED, size: 10, fill: "#7b8696"}
+  - {id: bed, type: text, at: {x: 182, y: 358}, bind: /moonraker1/bed, format: '{value:.0f}°', font: roboto/Roboto-Light.ttf, size: 40, fill: "#ffb347"}
+  - {id: bed-graph, type: linegraph, bind: /moonraker1/bed, min: 80, max: 115, at: {x: 182, y: 410}, size: {w: 106, h: 24}, history: 60, stroke: {width: 1.5, fill: "#ffb347", cap: round, join: round}}
+  - {id: bed-bar, type: bar, bind: /moonraker1/bed, min: 0, max: 120, at: {x: 182, y: 442}, size: {w: 106, h: 5}, radius: 2.5, track: "#262b35", fill: "#ffb347"}

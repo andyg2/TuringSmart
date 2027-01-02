@@ -1,0 +1,162 @@
+meta:
+  name: Aurora forecast (NOAA space weather)
+  category: Science
+  description: >
+    Is tonight a night for the northern lights? The planetary K index as a
+    nine-step dial that turns from green to red as a storm builds, with the
+    speed of the solar wind and when the index was last measured.
+
+    Add the Aurora forecast (NOAA space weather) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#05070f"
+
+layers:
+  - id: curtain
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 300}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#0d3b3a"}
+        - {at: 0.5, color: "#1a1440"}
+        - {at: 1.0, color: "#05070f"}
+
+  - id: title
+    type: text
+    at: {x: 160, y: 16, anchor: top}
+    text: AURORA WATCH
+    font: geforce/GeForce-Bold.ttf
+    size: 15
+    fill: "#c9fff0"
+
+  - id: subtitle
+    type: text
+    at: {x: 160, y: 38, anchor: top}
+    text: planetary K index
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6fa89e"
+
+  - id: kp-dial
+    type: radial
+    bind: /aurora1/kp
+    min: 0
+    max: 9
+    at: {x: 160, y: 170}
+    radius: 96
+    thickness: 18
+    start: 135
+    sweep: 270
+    segments: 9
+    gap: 4
+    track: "#ffffff14"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#34f5b0"}
+        - {at: 0.45, color: "#b4f534"}
+        - {at: 0.7, color: "#ffb020"}
+        - {at: 1.0, color: "#ff3b5c"}
+    shadow: {blur: 14, color: "#34f5b066"}
+
+  - id: kp
+    type: text
+    at: {x: 160, y: 160, anchor: center}
+    bind: /aurora1/kp
+    format: '{value:.1f}'
+    font: roboto/Roboto-Thin.ttf
+    size: 76
+    fill: "#ffffff"
+
+  - id: kp-label
+    type: text
+    at: {x: 160, y: 212, anchor: center}
+    bind: /aurora1/kp_label
+    format: 'Kp {value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 16
+    fill: "#34f5b0"
+    rules:
+      - {bind: /aurora1/kp, above: 6.9, fill: "#ff6b7d"}
+      - {bind: /aurora1/kp, above: 4.9, fill: "#ffb020"}
+
+  - id: scale-low
+    type: text
+    at: {x: 84, y: 250, anchor: top}
+    text: quiet
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6fa89e"
+
+  - id: scale-high
+    type: text
+    at: {x: 236, y: 250, anchor: top}
+    text: storm
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#a86f7c"
+
+  # --- the solar wind that drives it
+  - id: wind-card
+    type: rect
+    at: {x: 12, y: 290}
+    size: {w: 296, h: 132}
+    radius: 14
+    fill: "#0d1222"
+
+  - id: wind-label
+    type: text
+    at: {x: 28, y: 304}
+    text: SOLAR WIND
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#7c86b0"
+
+  - id: wind
+    type: text
+    at: {x: 28, y: 322}
+    bind: /aurora1/wind_speed
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 38
+    fill: "#c4b5fd"
+
+  - id: wind-unit
+    type: text
+    at: {x: 28, y: 368}
+    text: km/s
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#7c86b0"
+
+  - id: wind-graph
+    type: linegraph
+    bind: /aurora1/wind_speed
+    autoscale: true
+    at: {x: 124, y: 312}
+    size: {w: 170, h: 92}
+    history: 80
+    stroke: {width: 2, fill: "#a78bfa", cap: round, join: round}
+    under: "#a78bfa20"
+
+  - id: time-label
+    type: text
+    at: {x: 16, y: 442}
+    text: measured (UTC)
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#56608a"
+
+  - id: time
+    type: text
+    at: {x: 304, y: 442, anchor: top-right}
+    bind: /aurora1/kp_time
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 11
+    fill: "#9aa5d4"

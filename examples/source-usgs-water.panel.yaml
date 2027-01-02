@@ -1,0 +1,177 @@
+meta:
+  name: USGS river gauge (United States)
+  category: Weather
+  description: >
+    How high a river is running at one USGS gauge, drawn as a staff gauge
+    filling from the bottom, with the height in feet, a trace of how it has
+    moved, and when the reading was taken.
+
+    Add the USGS river gauge (United States) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#0b1a26"}
+      - {at: 1.0, color: "#06101a"}
+
+layers:
+  - id: kicker
+    type: text
+    at: {x: 18, y: 18}
+    text: RIVER GAUGE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#3fb6d9"
+
+  - id: site
+    type: text
+    at: {x: 18, y: 36}
+    bind: /river1/site
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 17
+    width: 284
+    max_lines: 2
+    line_height: 1.2
+    fill: "#eef7fb"
+
+  # --- the staff gauge, filling from the bottom
+  - id: staff
+    type: bar
+    bind: /river1/height
+    min: 0
+    max: 8
+    direction: up
+    at: {x: 18, y: 100}
+    size: {w: 46, h: 300}
+    radius: 8
+    track: "#0f2433"
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#6fd8f2"}
+        - {at: 1.0, color: "#1672a6"}
+
+  - id: tick-8
+    type: text
+    at: {x: 72, y: 100}
+    text: 8 ft
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#47637a"
+
+  - id: tick-6
+    type: text
+    at: {x: 72, y: 175, anchor: left}
+    text: "6"
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#47637a"
+
+  - id: tick-4
+    type: text
+    at: {x: 72, y: 250, anchor: left}
+    text: "4"
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#47637a"
+
+  - id: tick-2
+    type: text
+    at: {x: 72, y: 325, anchor: left}
+    text: "2"
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#47637a"
+
+  - id: tick-0
+    type: text
+    at: {x: 72, y: 400, anchor: bottom-left}
+    text: "0"
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#47637a"
+
+  # --- the height
+  - id: height-label
+    type: text
+    at: {x: 302, y: 112, anchor: top-right}
+    text: GAUGE HEIGHT
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#47637a"
+
+  - id: height
+    type: text
+    at: {x: 302, y: 128, anchor: top-right}
+    bind: /river1/height
+    format: '{value:.2f}'
+    font: roboto/Roboto-Light.ttf
+    size: 74
+    fill: "#ffffff"
+
+  - id: height-unit
+    type: text
+    at: {x: 302, y: 216, anchor: top-right}
+    text: feet
+    font: roboto/Roboto-Regular.ttf
+    size: 16
+    fill: "#3fb6d9"
+
+  # --- how it has moved
+  - id: graph-label
+    type: text
+    at: {x: 108, y: 278}
+    text: RISING OR FALLING
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#47637a"
+
+  - id: graph-card
+    type: rect
+    at: {x: 108, y: 296}
+    size: {w: 194, h: 104}
+    radius: 10
+    fill: "#0c1d2b"
+
+  - id: graph
+    type: linegraph
+    bind: /river1/height
+    min: 2.5
+    max: 4.5
+    at: {x: 108, y: 296}
+    size: {w: 194, h: 104}
+    history: 90
+    stroke: {width: 2, fill: "#6fd8f2", cap: round, join: round}
+    under: "#6fd8f21c"
+
+  # --- when it was taken
+  - id: rule
+    type: rect
+    at: {x: 18, y: 422}
+    size: {w: 284, h: 1}
+    fill: "#12283a"
+
+  - id: measured-label
+    type: text
+    at: {x: 18, y: 436}
+    text: MEASURED AT
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#47637a"
+
+  - id: measured
+    type: text
+    at: {x: 18, y: 452}
+    bind: /river1/measured
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 11
+    width: 284
+    max_lines: 1
+    fill: "#8fb3c9"

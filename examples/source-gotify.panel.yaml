@@ -1,0 +1,137 @@
+meta:
+  name: "Gotify messages"
+  category: "Messages"
+  description: >
+    The newest message on your Gotify server: its title, what it says, when it
+    was sent and how urgent it is, with the card's edge turning amber or red as
+    the priority rises. Add the "Gotify messages" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c121b"
+
+layers:
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "GOTIFY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 14
+    fill: "#71cbf4"
+
+  - id: "sub"
+    type: "text"
+    at: {x: 304, y: 16, anchor: "top-right"}
+    text: "LATEST MESSAGE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#50647a"
+
+  - id: "card"
+    type: "rect"
+    at: {x: 12, y: 46}
+    size: {w: 296, h: 300}
+    radius: 16
+    fill: "#141d2b"
+
+  - id: "card-bar"
+    type: "rect"
+    at: {x: 12, y: 46}
+    size: {w: 296, h: 6}
+    radius: 3
+    fill: "#71cbf4"
+    rules: [{bind: "/gotify1/priority", above: 7, fill: "#ff6b7d"}, {bind: "/gotify1/priority", above: 3, fill: "#fbbf24"}]
+
+  - id: "msg-title"
+    type: "text"
+    at: {x: 30, y: 72}
+    bind: "/gotify1/title"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 24
+    fill: "#ffffff"
+    width: 260
+    max_lines: 2
+    line_height: 1.15
+
+  - id: "msg-body"
+    type: "text"
+    at: {x: 30, y: 140}
+    bind: "/gotify1/message"
+    format: '{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 20
+    fill: "#b9c6d6"
+    width: 260
+    max_lines: 5
+    line_height: 1.35
+
+  - id: "card-rule"
+    type: "rect"
+    at: {x: 30, y: 306}
+    size: {w: 260, h: 1}
+    fill: "#23304285"
+
+  - id: "sent"
+    type: "text"
+    at: {x: 30, y: 318}
+    bind: "/gotify1/sent"
+    format: 'sent {value}'
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    size: 11
+    fill: "#5f7389"
+
+  - id: "prio-label"
+    type: "text"
+    at: {x: 16, y: 370}
+    text: "PRIORITY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#50647a"
+
+  - id: "prio-value"
+    type: "text"
+    at: {x: 304, y: 362, anchor: "top-right"}
+    bind: "/gotify1/priority"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 22
+    fill: "#ffffff"
+    rules: [{above: 7, fill: "#ff6b7d"}, {above: 3, fill: "#fbbf24"}]
+
+  - id: "prio-bar"
+    type: "bar"
+    at: {x: 16, y: 396}
+    size: {w: 288, h: 12}
+    bind: "/gotify1/priority"
+    min: 0
+    max: 10
+    radius: 6
+    track: "#141d2b"
+    fill: "#71cbf4"
+    rules: [{above: 7, fill: "#ff6b7d"}, {above: 3, fill: "#fbbf24"}]
+
+  - id: "prio-lo"
+    type: "text"
+    at: {x: 16, y: 414}
+    text: "quiet"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#42546a"
+
+  - id: "prio-hi"
+    type: "text"
+    at: {x: 304, y: 414, anchor: "top-right"}
+    text: "urgent"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#42546a"
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 452, anchor: "top"}
+    text: "the newest message on your Gotify server"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#3b4b5f"

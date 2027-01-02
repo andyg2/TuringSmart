@@ -1,0 +1,181 @@
+meta:
+  name: Bluesound or NAD player (BluOS)
+  category: Media
+  description: >
+    What the hi-fi is playing, under a record drawn from plain circles: title,
+    artist and album, whether it is playing or paused, how many seconds in,
+    and the volume.
+
+    Add the Bluesound or NAD player (BluOS) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#101216"
+
+layers:
+  - id: backdrop
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 250}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#1d2a44"}
+        - {at: 1.0, color: "#101216"}
+
+  # --- a record, made of circles
+  - id: disc
+    type: rect
+    at: {x: 160, y: 124, anchor: center}
+    size: {w: 204, h: 204}
+    radius: 102
+    fill: "#08090b"
+    shadow: {blur: 20, color: "#000000aa", dy: 6}
+
+  - id: groove-1
+    type: rect
+    at: {x: 160, y: 124, anchor: center}
+    size: {w: 176, h: 176}
+    radius: 88
+    stroke: {width: 1, fill: "#ffffff14"}
+
+  - id: groove-2
+    type: rect
+    at: {x: 160, y: 124, anchor: center}
+    size: {w: 148, h: 148}
+    radius: 74
+    stroke: {width: 1, fill: "#ffffff10"}
+
+  - id: groove-3
+    type: rect
+    at: {x: 160, y: 124, anchor: center}
+    size: {w: 120, h: 120}
+    radius: 60
+    stroke: {width: 1, fill: "#ffffff14"}
+
+  - id: disc-label
+    type: rect
+    at: {x: 160, y: 124, anchor: center}
+    size: {w: 80, h: 80}
+    radius: 40
+    fill:
+      type: linear
+      angle: 45
+      stops:
+        - {at: 0.0, color: "#2f6fe0"}
+        - {at: 1.0, color: "#6fb0ff"}
+
+  - id: spindle
+    type: rect
+    at: {x: 160, y: 124, anchor: center}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#101216"
+
+  - id: state-pill
+    type: rect
+    at: {x: 160, y: 250, anchor: center}
+    size: {w: 92, h: 24}
+    radius: 12
+    fill: "#1f4fae"
+    rules:
+      - {bind: /bluesound1/state, equals: Playing, fill: "#1f4fae"}
+      - {bind: /bluesound1/state, above: -1, fill: "#33373f"}
+
+  - id: state
+    type: text
+    at: {x: 160, y: 250, anchor: center}
+    bind: /bluesound1/state
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 12
+    fill: "#ffffff"
+
+  # --- what it is
+  - id: title
+    type: text
+    at: {x: 24, y: 280}
+    bind: /bluesound1/title
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 24
+    width: 272
+    max_lines: 1
+    fill: "#ffffff"
+
+  - id: artist
+    type: text
+    at: {x: 24, y: 318}
+    bind: /bluesound1/artist
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 16
+    width: 272
+    max_lines: 1
+    fill: "#8fb8ff"
+
+  - id: album
+    type: text
+    at: {x: 24, y: 344}
+    bind: /bluesound1/album
+    format: '{value}'
+    font: roboto/Roboto-Italic.ttf
+    size: 14
+    width: 272
+    max_lines: 1
+    fill: "#8a909c"
+
+  - id: rule
+    type: rect
+    at: {x: 24, y: 382}
+    size: {w: 272, h: 1}
+    fill: "#242832"
+
+  # --- where in the track, and how loud
+  - id: position
+    type: text
+    at: {x: 24, y: 400}
+    bind: /bluesound1/position
+    format: '{value:.0f} s'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 13
+    fill: "#e6e9f0"
+
+  - id: length
+    type: text
+    at: {x: 296, y: 400, anchor: top-right}
+    bind: /bluesound1/length
+    format: 'of {value:.0f} s'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 13
+    fill: "#8a909c"
+
+  - id: vol-label
+    type: text
+    at: {x: 24, y: 440}
+    text: VOL
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a909c"
+
+  - id: vol-bar
+    type: bar
+    bind: /bluesound1/volume
+    min: 0
+    max: 100
+    at: {x: 58, y: 441}
+    size: {w: 196, h: 8}
+    radius: 4
+    track: "#242832"
+    fill: "#6fb0ff"
+
+  - id: vol
+    type: text
+    at: {x: 296, y: 438, anchor: top-right}
+    bind: /bluesound1/volume
+    format: '{value:.0f}%'
+    font: roboto/Roboto-Medium.ttf
+    size: 13
+    fill: "#e6e9f0"

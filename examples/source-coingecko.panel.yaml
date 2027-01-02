@@ -1,0 +1,171 @@
+meta:
+  name: Crypto price (CoinGecko)
+  category: Money
+  description: >
+    One coin, watched: its price in large figures with the line it has drawn,
+    how far it has moved in a day, green when up and red when down, and the
+    market value of all of it.
+
+    Add the Crypto price (CoinGecko) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c0c0e"
+
+layers:
+  - id: coin
+    type: rect
+    at: {x: 18, y: 16}
+    size: {w: 34, h: 34}
+    radius: 17
+    fill:
+      type: linear
+      angle: 45
+      stops:
+        - {at: 0.0, color: "#f7931a"}
+        - {at: 1.0, color: "#ffc46b"}
+
+  - id: coin-hole
+    type: rect
+    at: {x: 35, y: 33, anchor: center}
+    size: {w: 14, h: 14}
+    radius: 7
+    fill: "#0c0c0e"
+
+  - id: title
+    type: text
+    at: {x: 62, y: 18}
+    text: COIN PRICE
+    font: roboto/Roboto-Bold.ttf
+    size: 14
+    fill: "#f3f3f5"
+
+  - id: subtitle
+    type: text
+    at: {x: 62, y: 36}
+    text: from CoinGecko
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6d6d78"
+
+  - id: change-pill
+    type: rect
+    at: {x: 302, y: 33, anchor: right}
+    size: {w: 84, h: 28}
+    radius: 14
+    fill: "#12361f"
+    rules:
+      - {bind: /coin1/change_24h, below: 0, fill: "#4a1620"}
+
+  - id: change
+    type: text
+    at: {x: 260, y: 33, anchor: center}
+    bind: /coin1/change_24h
+    format: '{value:+.2f}%'
+    font: roboto/Roboto-Bold.ttf
+    size: 14
+    fill: "#4ade80"
+    rules:
+      - {below: 0, fill: "#ff6b7d"}
+
+  # --- the price
+  - id: price
+    type: text
+    at: {x: 160, y: 116, anchor: center}
+    bind: /coin1/price
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 78
+    fill: "#ffffff"
+
+  - id: price-label
+    type: text
+    at: {x: 160, y: 164, anchor: top}
+    text: price of one coin
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#6d6d78"
+
+  - id: price-graph
+    type: linegraph
+    bind: /coin1/price
+    autoscale: true
+    at: {x: 0, y: 196}
+    size: {w: 320, h: 130}
+    history: 120
+    stroke: {width: 2.5, fill: "#f7931a", cap: round, join: round}
+    under:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#f7931a55"}
+        - {at: 1.0, color: "#f7931a00"}
+
+  # --- two supporting figures
+  - id: day-card
+    type: rect
+    at: {x: 12, y: 346}
+    size: {w: 142, h: 120}
+    radius: 14
+    fill: "#16161a"
+
+  - id: day-label
+    type: text
+    at: {x: 28, y: 362}
+    text: IN A DAY
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6d6d78"
+
+  - id: day
+    type: text
+    at: {x: 28, y: 380}
+    bind: /coin1/change_24h
+    format: '{value:+.1f}%'
+    font: roboto/Roboto-Light.ttf
+    size: 34
+    fill: "#4ade80"
+    rules:
+      - {below: 0, fill: "#ff6b7d"}
+
+  - id: day-graph
+    type: linegraph
+    bind: /coin1/change_24h
+    autoscale: true
+    at: {x: 28, y: 426}
+    size: {w: 110, h: 26}
+    history: 60
+    stroke: {width: 1.5, fill: "#4ade80", cap: round, join: round}
+
+  - id: cap-card
+    type: rect
+    at: {x: 166, y: 346}
+    size: {w: 142, h: 120}
+    radius: 14
+    fill: "#16161a"
+
+  - id: cap-label
+    type: text
+    at: {x: 182, y: 362}
+    text: MARKET VALUE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6d6d78"
+
+  - id: cap
+    type: text
+    at: {x: 182, y: 380}
+    bind: /coin1/market_cap_bn
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 34
+    fill: "#ffc46b"
+
+  - id: cap-unit
+    type: text
+    at: {x: 182, y: 428}
+    text: billion
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#6d6d78"

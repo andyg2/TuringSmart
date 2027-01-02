@@ -1,0 +1,48 @@
+meta:
+  name: Bitcoin network
+  category: Money
+  description: >
+    The latest Bitcoin block and what a transaction costs right now: the
+    cheapest fee, the fee to confirm within an hour and the fee for the next
+    block, with the next-block fee drawn over time.
+    Add the "Bitcoin network (mempool.space)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#11131f"
+
+layers:
+  - {id: title, type: text, at: {x: 20, y: 18}, text: BITCOIN, font: jetbrains-mono/JetBrainsMono-ExtraBold.ttf, size: 15, fill: "#f7931a"}
+  - {id: subtitle, type: text, at: {x: 300, y: 20, anchor: top-right}, text: mempool, size: 12, fill: "#4c5373"}
+
+  - {id: block-card, type: rect, at: {x: 16, y: 50}, size: {w: 288, h: 96}, radius: 12, fill: {type: linear, angle: 0, stops: [{at: 0.0, color: "#2a3570"}, {at: 1.0, color: "#6a3fa8"}]}}
+  - {id: block-label, type: text, at: {x: 160, y: 64, anchor: top}, text: LATEST BLOCK, size: 10, fill: "#c6cbea"}
+  - {id: block, type: text, at: {x: 160, y: 82, anchor: top}, bind: /mempool1/block, format: '{value:,.0f}', size: 42, fill: "#ffffff"}
+
+  - {id: fees-label, type: text, at: {x: 20, y: 166}, text: FEES, size: 11, fill: "#c6cbea"}
+  - {id: fees-unit, type: text, at: {x: 300, y: 166, anchor: top-right}, text: sat/vB, size: 11, fill: "#4c5373"}
+
+  - {id: cheap-bar, type: bar, bind: /mempool1/cheap, min: 0, max: 20, direction: up, at: {x: 28, y: 192}, size: {w: 72, h: 110}, radius: 6, track: "#1a1d2e", fill: "#3fb68b"}
+  - {id: cheap, type: text, at: {x: 64, y: 310, anchor: top}, bind: /mempool1/cheap, format: '{value:.0f}', size: 26, fill: "#3fb68b"}
+  - {id: cheap-label, type: text, at: {x: 64, y: 344, anchor: top}, text: CHEAPEST, size: 9, fill: "#7a82a6"}
+
+  - {id: hour-bar, type: bar, bind: /mempool1/hour, min: 0, max: 20, direction: up, at: {x: 124, y: 192}, size: {w: 72, h: 110}, radius: 6, track: "#1a1d2e", fill: "#e6c229"}
+  - {id: hour, type: text, at: {x: 160, y: 310, anchor: top}, bind: /mempool1/hour, format: '{value:.0f}', size: 26, fill: "#e6c229"}
+  - {id: hour-label, type: text, at: {x: 160, y: 344, anchor: top}, text: IN AN HOUR, size: 9, fill: "#7a82a6"}
+
+  - {id: fast-bar, type: bar, bind: /mempool1/fast, min: 0, max: 20, direction: up, at: {x: 220, y: 192}, size: {w: 72, h: 110}, radius: 6, track: "#1a1d2e", fill: "#f7931a"}
+  - {id: fast, type: text, at: {x: 256, y: 310, anchor: top}, bind: /mempool1/fast, format: '{value:.0f}', size: 26, fill: "#f7931a"}
+  - {id: fast-label, type: text, at: {x: 256, y: 344, anchor: top}, text: NEXT BLOCK, size: 9, fill: "#7a82a6"}
+
+  - {id: graph-label, type: text, at: {x: 20, y: 376}, text: NEXT-BLOCK FEE, size: 9, fill: "#4c5373"}
+  - id: fast-graph
+    type: linegraph
+    bind: /mempool1/fast
+    min: 0
+    max: 20
+    at: {x: 20, y: 392}
+    size: {w: 280, h: 68}
+    history: 90
+    stroke: {width: 2, fill: "#f7931a", cap: round, join: round}
+    under: "#f7931a22"

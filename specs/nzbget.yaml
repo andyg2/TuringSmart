@@ -17,6 +17,6 @@ readings:
   - {id: speed, path: result.DownloadRate, name: Speed, scale: 0.000001, round: 2, unit: " MB/s", sample: 9.4, moves: true}
   - {id: left_mb, path: result.RemainingSizeMB, name: Left to download, unit: " MB", sample: 1820}
   - {id: paused, path: result.DownloadPaused, kind: word, name: Paused, map: {"true": "yes", "false": "no"}, sample: "no"}
-  - {id: free_mb, path: result.FreeDiskSpaceMB, name: Free disk space, scale: 0.001, round: 1, unit: " GB", sample: 412.5}
+  - {id: free_gb, path: result.FreeDiskSpaceMB, name: Free disk space, scale: 0.001, round: 1, unit: " GB", sample: 412.5}
 recorded:
   status: {"version": "1.1", "result": {"RemainingSizeMB": 1820, "DownloadRate": 9400000, "DownloadPaused": false, "FreeDiskSpaceMB": 412500, "ThreadCount": 8}}

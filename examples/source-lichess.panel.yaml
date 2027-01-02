@@ -1,0 +1,50 @@
+meta:
+  name: Lichess
+  category: Games
+  description: >
+    A chess player's ratings at three speeds, rapid largest, with how many
+    games they have played and won.
+    Add the "Lichess player" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#161512"
+
+layers:
+  - {id: board-top, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 10}, fill: "#b58863"}
+  - {id: board-top-1, type: rect, at: {x: 0, y: 0}, size: {w: 40, h: 10}, fill: "#f0d9b5"}
+  - {id: board-top-2, type: rect, at: {x: 80, y: 0}, size: {w: 40, h: 10}, fill: "#f0d9b5"}
+  - {id: board-top-3, type: rect, at: {x: 160, y: 0}, size: {w: 40, h: 10}, fill: "#f0d9b5"}
+  - {id: board-top-4, type: rect, at: {x: 240, y: 0}, size: {w: 40, h: 10}, fill: "#f0d9b5"}
+
+  - {id: title, type: text, at: {x: 20, y: 28}, text: LICHESS, font: roboto/Roboto-Bold.ttf, size: 15, fill: "#bababa"}
+  - {id: subtitle, type: text, at: {x: 300, y: 30, anchor: top-right}, text: ratings, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#6b6864"}
+
+  - {id: rapid, type: text, at: {x: 160, y: 58, anchor: top}, bind: /lichess1/rapid, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 76, fill: "#ffffff"}
+  - {id: rapid-label, type: text, at: {x: 160, y: 146, anchor: top}, text: RAPID, size: 12, fill: "#629924"}
+
+  - {id: bullet-card, type: rect, at: {x: 16, y: 182}, size: {w: 138, h: 96}, radius: 10, fill: "#262421"}
+  - {id: bullet-label, type: text, at: {x: 30, y: 196}, text: BULLET, size: 10, fill: "#8a8781"}
+  - {id: bullet, type: text, at: {x: 30, y: 214}, bind: /lichess1/bullet, format: '{value:.0f}', font: roboto/Roboto-Regular.ttf, size: 32, fill: "#e8e6e3"}
+  - {id: bullet-bar, type: bar, bind: /lichess1/bullet, min: 600, max: 2600, at: {x: 30, y: 258}, size: {w: 110, h: 5}, radius: 2.5, track: "#3a3733", fill: "#bf811d"}
+
+  - {id: blitz-card, type: rect, at: {x: 166, y: 182}, size: {w: 138, h: 96}, radius: 10, fill: "#262421"}
+  - {id: blitz-label, type: text, at: {x: 180, y: 196}, text: BLITZ, size: 10, fill: "#8a8781"}
+  - {id: blitz, type: text, at: {x: 180, y: 214}, bind: /lichess1/blitz, format: '{value:.0f}', font: roboto/Roboto-Regular.ttf, size: 32, fill: "#e8e6e3"}
+  - {id: blitz-bar, type: bar, bind: /lichess1/blitz, min: 600, max: 2600, at: {x: 180, y: 258}, size: {w: 110, h: 5}, radius: 2.5, track: "#3a3733", fill: "#bf811d"}
+
+  - {id: games-label, type: text, at: {x: 30, y: 302}, text: GAMES PLAYED, size: 10, fill: "#8a8781"}
+  - {id: games, type: text, at: {x: 30, y: 320}, bind: /lichess1/games, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 30, fill: "#e8e6e3"}
+  - {id: wins-label, type: text, at: {x: 180, y: 302}, text: WINS, size: 10, fill: "#8a8781"}
+  - {id: wins, type: text, at: {x: 180, y: 320}, bind: /lichess1/wins, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 30, fill: "#629924"}
+
+  - {id: board, type: rect, at: {x: 0, y: 400}, size: {w: 320, h: 80}, fill: "#3b2f25"}
+  - {id: board-1, type: rect, at: {x: 0, y: 400}, size: {w: 40, h: 40}, fill: "#57483a"}
+  - {id: board-2, type: rect, at: {x: 80, y: 400}, size: {w: 40, h: 40}, fill: "#57483a"}
+  - {id: board-3, type: rect, at: {x: 160, y: 400}, size: {w: 40, h: 40}, fill: "#57483a"}
+  - {id: board-4, type: rect, at: {x: 240, y: 400}, size: {w: 40, h: 40}, fill: "#57483a"}
+  - {id: board-5, type: rect, at: {x: 40, y: 440}, size: {w: 40, h: 40}, fill: "#57483a"}
+  - {id: board-6, type: rect, at: {x: 120, y: 440}, size: {w: 40, h: 40}, fill: "#57483a"}
+  - {id: board-7, type: rect, at: {x: 200, y: 440}, size: {w: 40, h: 40}, fill: "#57483a"}
+  - {id: board-8, type: rect, at: {x: 280, y: 440}, size: {w: 40, h: 40}, fill: "#57483a"}

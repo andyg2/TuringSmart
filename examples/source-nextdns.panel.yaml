@@ -1,0 +1,34 @@
+meta:
+  name: NextDNS
+  category: Network
+  description: >
+    A day of DNS lookups: how many were blocked, how many were let through,
+    and the two drawn to the same scale so the share is plain.
+    Add the "NextDNS" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0f1e"
+
+layers:
+  - {id: title, type: text, at: {x: 20, y: 18}, text: NEXTDNS, font: roboto/Roboto-Bold.ttf, size: 15, fill: "#3b8cff"}
+  - {id: period, type: text, at: {x: 300, y: 20, anchor: top-right}, text: last 24 hours, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#5a6788"}
+
+  - {id: blocked-card, type: rect, at: {x: 16, y: 54}, size: {w: 288, h: 168}, radius: 18, fill: {type: linear, angle: 60, stops: [{at: 0.0, color: "#3a1030"}, {at: 1.0, color: "#141a33"}]}}
+  - {id: blocked-label, type: text, at: {x: 160, y: 74, anchor: top}, text: BLOCKED, size: 12, fill: "#ff6b9a"}
+  - {id: blocked, type: text, at: {x: 160, y: 96, anchor: top}, bind: /nextdns1/blocked, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 78, fill: "#ffffff"}
+  - {id: blocked-note, type: text, at: {x: 160, y: 190, anchor: top}, text: lookups stopped, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#a58aa6"}
+
+  - {id: allowed-label, type: text, at: {x: 20, y: 250}, text: ALLOWED, size: 12, fill: "#3b8cff"}
+  - {id: allowed, type: text, at: {x: 20, y: 270}, bind: /nextdns1/allowed, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 52, fill: "#e6ecff"}
+
+  - {id: rule, type: rect, at: {x: 20, y: 346}, size: {w: 280, h: 1}, fill: "#182038"}
+
+  - {id: scale-label, type: text, at: {x: 20, y: 362}, text: TO THE SAME SCALE, size: 9, fill: "#5a6788"}
+  - {id: allowed-bar-label, type: text, at: {x: 20, y: 394, anchor: left}, text: allowed, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8d9abb"}
+  - {id: allowed-bar, type: bar, bind: /nextdns1/allowed, min: 0, max: 60000, at: {x: 84, y: 386}, size: {w: 216, h: 16}, radius: 8, track: "#141b30", fill: "#3b8cff"}
+  - {id: blocked-bar-label, type: text, at: {x: 20, y: 426, anchor: left}, text: blocked, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8d9abb"}
+  - {id: blocked-bar, type: bar, bind: /nextdns1/blocked, min: 0, max: 60000, at: {x: 84, y: 418}, size: {w: 216, h: 16}, radius: 8, track: "#141b30", fill: "#ff6b9a"}
+
+  - {id: clock, type: text, at: {x: 160, y: 452, anchor: top}, bind: date.hour, format: '{value}', size: 11, fill: "#5a6788"}

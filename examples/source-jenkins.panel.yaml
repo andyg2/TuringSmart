@@ -1,0 +1,51 @@
+meta:
+  name: Jenkins
+  category: Developer
+  description: >
+    How many jobs the build server is looking after, in one large dial.
+    Each job's last result is a reading of its own, named after the job, so
+    tick the ones you care about and add them underneath.
+    Add the "Jenkins jobs" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#10141a"
+
+layers:
+  - {id: top-bar, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 6}, fill: "#d33833"}
+  - {id: title, type: text, at: {x: 20, y: 24}, text: JENKINS, font: jetbrains-mono/JetBrainsMono-ExtraBold.ttf, size: 18, fill: "#f0f3f7"}
+  - {id: clock, type: text, at: {x: 300, y: 27, anchor: top-right}, bind: date.hour, format: '{value}', size: 14, fill: "#5d6b7e"}
+
+  - id: jobs-dial
+    type: radial
+    bind: /jenkins1/jobs
+    min: 0
+    max: 10
+    at: {x: 160, y: 190}
+    radius: 92
+    thickness: 12
+    start: 135
+    sweep: 270
+    segments: 10
+    gap: 5
+    track: "#1c232e"
+    fill: "#d33833"
+    text: {font: jetbrains-mono/JetBrainsMono-ExtraBold.ttf, size: 84, fill: "#ffffff", format: '{value:.0f}', offset: [0, -6]}
+
+  - {id: jobs-label, type: text, at: {x: 160, y: 262, anchor: top}, text: JOBS, size: 14, fill: "#d33833"}
+
+  - {id: note-card, type: rect, at: {x: 16, y: 318}, size: {w: 288, h: 104}, radius: 12, fill: "#171d26"}
+  - {id: note-prompt, type: text, at: {x: 32, y: 334}, text: "$ last results", size: 12, fill: "#6fbf73"}
+  - id: note
+    type: text
+    at: {x: 32, y: 358}
+    text: Tick a job in Settings and bind it here to see whether its last build passed.
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    width: 256
+    max_lines: 3
+    line_height: 1.3
+    fill: "#9aa7b8"
+
+  - {id: day, type: text, at: {x: 160, y: 444, anchor: top}, bind: date.day, format: '{value}', size: 11, fill: "#5d6b7e"}
