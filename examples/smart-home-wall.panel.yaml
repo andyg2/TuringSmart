@@ -1,0 +1,556 @@
+meta:
+  name: Smart home wall
+  category: Smart home
+  description: >
+    One screen by the door for the whole house. The air indoors, with a CO2
+    gauge that goes amber above 1000 ppm and red above 1500, and temperature,
+    humidity, dust and fumes beside it. Four status tiles that change colour
+    by what they report: lights on or off, ad blocking on or paused, the
+    internet line up or down with its speeds, and the 3D printer with its
+    camera behind the progress bar. At the bottom, the guest Wi-Fi as a code
+    a phone camera offers to join.
+
+    Add AirGradient, Philips Hue, AdGuard Home, FRITZ!Box internet line,
+    OctoPrint and Guest Wi-Fi sources in Settings. The Wi-Fi password is kept
+    there, locked, and never in the panel.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0d1117"
+
+layers:
+
+  # --- header
+
+  - id: "title"
+    type: "text"
+    at: {x: 14, y: 12}
+    size: 15
+    text: "HOME"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#eef2f6"
+
+  - id: "date"
+    type: "text"
+    at: {x: 62, y: 15}
+    size: 11
+    bind: "date.day"
+    format: "{value}"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "clock"
+    type: "text"
+    at: {x: 306, y: 8, anchor: "top-right"}
+    size: 20
+    bind: "date.hour"
+    format: "{value:.5}"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef2f6"
+
+  # --- indoor air: the CO2 gauge goes amber above 1000 and red above 1500
+
+  - id: "air-card"
+    type: "rect"
+    at: {x: 14, y: 42}
+    size: {w: 292, h: 126}
+    radius: 10
+    fill: "#161c26"
+
+  - id: "air-l"
+    type: "text"
+    at: {x: 26, y: 50}
+    size: 9
+    text: "INDOOR AIR"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5d6979"
+
+  - id: "co2-gauge"
+    type: "radial"
+    at: {x: 72, y: 112}
+    radius: 40
+    thickness: 8
+    start: 135
+    sweep: 270
+    cap: "round"
+    text: {font: "roboto/Roboto-Medium.ttf", size: 22, fill: "#eef2f6", format: "{value:.0f}", offset: [0, -5]}
+    bind: "/airgradient1/co2"
+    min: 400
+    max: 2000
+    track: "#0a0e14"
+    fill: "#4ade80"
+    rules:
+      - {bind: "/airgradient1/co2", above: 1500, fill: "#ff6b7d"}
+      - {bind: "/airgradient1/co2", above: 1000, fill: "#f5b942"}
+
+  - id: "co2-unit"
+    type: "text"
+    at: {x: 72, y: 123, anchor: "top"}
+    size: 9
+    text: "ppm CO2"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "co2-word"
+    type: "text"
+    at: {x: 72, y: 150, anchor: "center"}
+    size: 10
+    text: "fresh"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#4ade80"
+    show_when: {bind: "/airgradient1/co2", below: 1000}
+
+  - id: "co2-word-stuffy"
+    type: "text"
+    at: {x: 72, y: 150, anchor: "center"}
+    size: 10
+    text: "open a window"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#f5b942"
+    show_when: {bind: "/airgradient1/co2", above: 1000}
+    rules:
+      - {bind: "/airgradient1/co2", above: 1500, fill: "#ff6b7d"}
+
+  - id: "temp-l"
+    type: "text"
+    at: {x: 134, y: 52}
+    size: 8
+    text: "TEMPERATURE"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5d6979"
+
+  - id: "temp-v"
+    type: "text"
+    at: {x: 134, y: 63}
+    size: 20
+    bind: "/airgradient1/temperature"
+    format: "{value:.1f}°"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef2f6"
+
+  - id: "hum-l"
+    type: "text"
+    at: {x: 224, y: 52}
+    size: 8
+    text: "HUMIDITY"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5d6979"
+
+  - id: "hum-v"
+    type: "text"
+    at: {x: 224, y: 63}
+    size: 20
+    bind: "/airgradient1/humidity"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef2f6"
+
+  - id: "pm-l"
+    type: "text"
+    at: {x: 134, y: 92}
+    size: 8
+    text: "DUST PM2.5"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5d6979"
+
+  - id: "pm-v"
+    type: "text"
+    at: {x: 134, y: 103}
+    size: 20
+    bind: "/airgradient1/pm25"
+    format: "{value:.0f}"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef2f6"
+    rules:
+      - {above: 35, fill: "#ff6b7d"}
+      - {above: 12, fill: "#f5b942"}
+
+  - id: "voc-l"
+    type: "text"
+    at: {x: 224, y: 92}
+    size: 8
+    text: "FUMES VOC"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5d6979"
+
+  - id: "voc-v"
+    type: "text"
+    at: {x: 224, y: 103}
+    size: 20
+    bind: "/airgradient1/voc"
+    format: "{value:.0f}"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef2f6"
+    rules:
+      - {above: 250, fill: "#ff6b7d"}
+      - {above: 150, fill: "#f5b942"}
+
+  - id: "co2-line"
+    type: "linegraph"
+    at: {x: 134, y: 134}
+    size: {w: 160, h: 24}
+    bind: "/airgradient1/co2"
+    min: 400
+    max: 2000
+    history: 70
+    autoscale: true
+    stroke: {width: 1.5, fill: "#4ade80", cap: "round", join: "round"}
+    under: "#4ade8018"
+
+  # --- lights: the tile warms up while any are on
+
+  - id: "light-tile"
+    type: "rect"
+    at: {x: 14, y: 176}
+    size: {w: 142, h: 90}
+    radius: 10
+    fill: "#161c26"
+    rules:
+      - {bind: "/hue1/any_on", equals: "yes", fill: "#4a3a10"}
+
+  - id: "light-l"
+    type: "text"
+    at: {x: 26, y: 185}
+    size: 9
+    text: "LIGHTS"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#c5d2de"
+
+  - id: "light-lamp"
+    type: "rect"
+    at: {x: 124, y: 185}
+    size: {w: 20, h: 20}
+    radius: 10
+    fill: "#2a3340"
+    rules:
+      - {bind: "/hue1/any_on", equals: "yes", fill: "#ffd666"}
+
+  - id: "light-on"
+    type: "text"
+    at: {x: 26, y: 200}
+    size: 26
+    text: "On"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#ffd666"
+    show_when: {bind: "/hue1/any_on", equals: "yes"}
+
+  - id: "light-off"
+    type: "text"
+    at: {x: 26, y: 200}
+    size: 26
+    text: "Off"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#8b98a9"
+    show_when: {bind: "/hue1/any_on", equals: "no"}
+
+  - id: "light-count"
+    type: "text"
+    at: {x: 26, y: 236}
+    size: 10
+    bind: "/hue1/lights"
+    format: "{value:.0f} lights"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#eef2f6"
+
+  - id: "light-rooms"
+    type: "text"
+    at: {x: 26, y: 249}
+    size: 10
+    bind: "/hue1/groups"
+    format: "in {value:.0f} rooms"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  # --- ad blocking: green while protecting, red when paused
+
+  - id: "ads-tile"
+    type: "rect"
+    at: {x: 164, y: 176}
+    size: {w: 142, h: 90}
+    radius: 10
+    fill: "#4d1c22"
+    rules:
+      - {bind: "/adguard1/protection", equals: "on", fill: "#123d2a"}
+
+  - id: "ads-l"
+    type: "text"
+    at: {x: 176, y: 185}
+    size: 9
+    text: "AD BLOCKING"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#c5d2de"
+
+  - id: "ads-state"
+    type: "text"
+    at: {x: 294, y: 185, anchor: "top-right"}
+    size: 9
+    bind: "/adguard1/protection"
+    format: "{value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#ff6b7d"
+    rules:
+      - {equals: "on", fill: "#4ade80"}
+
+  - id: "ads-pct"
+    type: "text"
+    at: {x: 176, y: 200}
+    size: 26
+    bind: "/adguard1/blocked_percent"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef2f6"
+
+  - id: "ads-sub"
+    type: "text"
+    at: {x: 294, y: 216, anchor: "top-right"}
+    size: 10
+    text: "blocked"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#c5d2de"
+
+  - id: "ads-bar"
+    type: "bar"
+    at: {x: 176, y: 236}
+    size: {w: 118, h: 5}
+    radius: 2.5
+    bind: "/adguard1/blocked_percent"
+    min: 0
+    max: 40
+    track: "#00000066"
+    fill: "#4ade80"
+
+  - id: "ads-count"
+    type: "text"
+    at: {x: 176, y: 249}
+    size: 10
+    bind: "/adguard1/blocked"
+    format: "{value:.0f} stopped"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#c5d2de"
+
+  # --- internet line: green while connected, red the moment it is not
+
+  - id: "net-tile"
+    type: "rect"
+    at: {x: 14, y: 274}
+    size: {w: 142, h: 90}
+    radius: 10
+    fill: "#4d1c22"
+    rules:
+      - {bind: "/fritznet1/connection", equals: "Connected", fill: "#123d2a"}
+
+  - id: "net-l"
+    type: "text"
+    at: {x: 26, y: 283}
+    size: 9
+    text: "INTERNET"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#c5d2de"
+
+  - id: "net-state"
+    type: "text"
+    at: {x: 26, y: 297}
+    size: 15
+    bind: "/fritznet1/connection"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#ff6b7d"
+    rules:
+      - {equals: "Connected", fill: "#4ade80"}
+
+  - id: "net-down-l"
+    type: "text"
+    at: {x: 26, y: 322}
+    size: 8
+    text: "DOWN"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#c5d2de"
+
+  - id: "net-down"
+    type: "bar"
+    at: {x: 58, y: 324}
+    size: {w: 48, h: 5}
+    radius: 2.5
+    bind: "/fritznet1/download"
+    min: 0
+    max: 50
+    track: "#00000066"
+    fill: "#58b8ff"
+
+  - id: "net-down-v"
+    type: "text"
+    at: {x: 144, y: 320, anchor: "top-right"}
+    size: 10
+    bind: "/fritznet1/download"
+    format: "{value:.1f}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef2f6"
+
+  - id: "net-up-l"
+    type: "text"
+    at: {x: 26, y: 338}
+    size: 8
+    text: "UP"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#c5d2de"
+
+  - id: "net-up"
+    type: "bar"
+    at: {x: 58, y: 340}
+    size: {w: 48, h: 5}
+    radius: 2.5
+    bind: "/fritznet1/upload"
+    min: 0
+    max: 10
+    track: "#00000066"
+    fill: "#c389ff"
+
+  - id: "net-up-v"
+    type: "text"
+    at: {x: 144, y: 336, anchor: "top-right"}
+    size: 10
+    bind: "/fritznet1/upload"
+    format: "{value:.1f}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef2f6"
+
+  - id: "net-unit"
+    type: "text"
+    at: {x: 144, y: 350, anchor: "top-right"}
+    size: 8
+    text: "Mbit/s"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#c5d2de"
+
+  # --- 3D printer: its camera behind the state and the progress bar
+
+  - id: "print-tile"
+    type: "rect"
+    at: {x: 164, y: 274}
+    size: {w: 142, h: 90}
+    radius: 10
+    fill: "#161c26"
+
+  - id: "print-cam"
+    type: "image"
+    at: {x: 164, y: 274}
+    size: {w: 142, h: 90}
+    radius: 10
+    bind: "/octoprint1/webcam"
+    fit: "cover"
+    adjust: {tint: "#0d1117b0", saturation: 0.8}
+
+  - id: "print-l"
+    type: "text"
+    at: {x: 176, y: 283}
+    size: 9
+    text: "3D PRINTER"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#c5d2de"
+
+  - id: "print-state"
+    type: "text"
+    at: {x: 176, y: 297}
+    size: 15
+    bind: "/octoprint1/state"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef2f6"
+    rules:
+      - {bind: "/octoprint1/error", equals: "yes", fill: "#ff6b7d"}
+
+  - id: "print-file"
+    type: "text"
+    at: {x: 176, y: 320}
+    size: 10
+    bind: "/octoprint1/file"
+    format: "{value}"
+    font: "roboto/Roboto-Regular.ttf"
+    width: 118
+    max_lines: 1
+    fill: "#c5d2de"
+
+  - id: "print-bar"
+    type: "bar"
+    at: {x: 176, y: 338}
+    size: {w: 118, h: 6}
+    radius: 3
+    bind: "/octoprint1/progress"
+    min: 0
+    max: 100
+    track: "#00000088"
+    fill: "#f5b942"
+
+  - id: "print-pct"
+    type: "text"
+    at: {x: 176, y: 348}
+    size: 9
+    bind: "/octoprint1/progress"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef2f6"
+
+  - id: "print-left"
+    type: "text"
+    at: {x: 294, y: 348, anchor: "top-right"}
+    size: 9
+    bind: "/octoprint1/time_left"
+    format: "{value:.0f} min left"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#c5d2de"
+
+  # --- guest Wi-Fi: the password stays in Settings, only the code is drawn
+
+  - id: "wifi-card"
+    type: "rect"
+    at: {x: 14, y: 372}
+    size: {w: 292, h: 96}
+    radius: 10
+    fill: "#161c26"
+
+  - id: "wifi-plate"
+    type: "rect"
+    at: {x: 22, y: 380}
+    size: {w: 80, h: 80}
+    radius: 6
+    fill: "#f4f1ea"
+
+  - id: "wifi-qr"
+    type: "qr"
+    at: {x: 62, y: 420, anchor: "center"}
+    size: 74
+    bind: "/wifi1/qr"
+    fill: "#111111"
+    background: "#f4f1ea"
+    border: 1
+
+  - id: "wifi-l"
+    type: "text"
+    at: {x: 116, y: 384}
+    size: 9
+    text: "GUEST WI-FI"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5d6979"
+
+  - id: "wifi-name"
+    type: "text"
+    at: {x: 116, y: 398}
+    size: 20
+    bind: "/wifi1/name"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    width: 180
+    max_lines: 1
+    fill: "#eef2f6"
+
+  - id: "wifi-how"
+    type: "text"
+    at: {x: 116, y: 428}
+    size: 10
+    text: "Point a phone camera at the code and tap to join."
+    font: "roboto/Roboto-Regular.ttf"
+    width: 180
+    max_lines: 2
+    line_height: 1.3
+    fill: "#8b98a9"

@@ -1,0 +1,124 @@
+meta:
+  name: This PC and the desk around it
+  category: This PC
+  description: >
+    The computer and what it is doing, in two pages that take turns every ten
+    seconds. The first is the machine: processor, graphics and memory as three
+    gauges with their temperatures, the network as two rolling graphs, then
+    disk, graphics memory and swap as bars. The second is the desk: the song
+    that is playing with its album art, the 3D printer's camera, progress and
+    temperatures, shown only while it is printing, and a focus timer ring of
+    twenty-five minutes on and five off. The header keeps the clock and the
+    timer in view on both pages.
+
+    Connect in Settings: Core Temp for the processor temperature, Now playing
+    for the music and OctoPrint for the printer. The rest is read from this
+    computer, and the focus timer is made by the panel from the clock.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#090c13"
+
+pages:
+  seconds: 10
+
+timers:
+  - {id: focus, kind: cycle, work: 25, rest: 5, start: "09:00"}
+
+layers:
+  # --- header, on both pages: the clock and the focus timer
+  - {id: hdr, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 40}, fill: '#0e131e'}
+  - {id: clock, type: text, at: {x: 14, y: 6}, bind: date.hour, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 15, fill: '#e6ebf5'}
+  - {id: date, type: text, at: {x: 14, y: 26}, bind: date.day, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87'}
+  - {id: focus-chip, type: rect, at: {x: 196, y: 9}, size: {w: 110, h: 22}, radius: 11, fill: '#1a2132'}
+  - {id: focus-chip-dot, type: rect, at: {x: 205, y: 16}, size: {w: 8, h: 8}, radius: 4, fill: '#ff8c00', rules: [{bind: timer.focus.phase, equals: break, fill: '#2bd6a4'}]}
+  - {id: focus-chip-phase, type: text, at: {x: 219, y: 14}, bind: timer.focus.phase, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: '#97a3ba'}
+  - {id: focus-chip-left, type: text, at: {x: 297, y: 13, anchor: top-right}, bind: timer.focus.remaining, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 10, fill: '#e6ebf5'}
+  - {id: dot1, type: rect, at: {x: 152, y: 466}, size: {w: 6, h: 6}, radius: 3, fill: '#2a3448'}
+  - {id: dot2, type: rect, at: {x: 164, y: 466}, size: {w: 6, h: 6}, radius: 3, fill: '#2a3448'}
+
+  # --- page 1: the machine. Three gauges, each with its temperature
+  - {id: p1-dot, type: rect, at: {x: 152, y: 466}, size: {w: 6, h: 6}, radius: 3, fill: '#50c8ff', page: 1}
+  - {id: g-cpu, type: radial, at: {x: 58, y: 92}, radius: 36, thickness: 8, start: 135, sweep: 270, cap: round, bind: cpu.percent, max: 100, fill: '#ff8c00', track: '#1d2536', text: {size: 17, fill: '#e6ebf5', format: '{value:.0f}', offset: [0, -3]}, page: 1, rules: [{above: 90, fill: '#ff5d5d'}]}
+  - {id: g-cpu-l, type: text, at: {x: 58, y: 112, anchor: top}, text: CPU %, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87', page: 1}
+  - {id: g-cpu-sub, type: text, at: {x: 58, y: 136, anchor: top}, bind: /coretemp1/temperature/max, format: '{value:.0f}{unit}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#ff8c00', page: 1}
+  - {id: g-gpu, type: radial, at: {x: 160, y: 92}, radius: 36, thickness: 8, start: 135, sweep: 270, cap: round, bind: gpu.percent, max: 100, fill: '#c389ff', track: '#1d2536', text: {size: 17, fill: '#e6ebf5', format: '{value:.0f}', offset: [0, -3]}, page: 1, rules: [{above: 90, fill: '#ff5d5d'}]}
+  - {id: g-gpu-l, type: text, at: {x: 160, y: 112, anchor: top}, text: GPU %, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87', page: 1}
+  - {id: g-gpu-sub, type: text, at: {x: 160, y: 136, anchor: top}, bind: gpu.temperature, format: '{value:.0f}{unit}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#c389ff', page: 1}
+  - {id: g-ram, type: radial, at: {x: 262, y: 92}, radius: 36, thickness: 8, start: 135, sweep: 270, cap: round, bind: memory.virtual.percent, max: 100, fill: '#2bd6a4', track: '#1d2536', text: {size: 17, fill: '#e6ebf5', format: '{value:.0f}', offset: [0, -3]}, page: 1, rules: [{above: 90, fill: '#ff5d5d'}]}
+  - {id: g-ram-l, type: text, at: {x: 262, y: 112, anchor: top}, text: RAM %, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87', page: 1}
+  - {id: g-ram-sub, type: text, at: {x: 262, y: 136, anchor: top}, bind: memory.virtual.used, format: '{value:.1f}{unit}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#2bd6a4', page: 1}
+
+  # --- the network, down and up
+  - {id: net-down-bg, type: rect, at: {x: 10, y: 162}, size: {w: 300, h: 66}, radius: 10, fill: '#111723', page: 1}
+  - {id: net-down-l, type: text, at: {x: 22, y: 171}, text: NETWORK DOWN, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87', page: 1}
+  - {id: net-down-v, type: text, at: {x: 298, y: 169, anchor: top-right}, bind: net.eth.down, format: '{value:.1f}{unit}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#50c8ff', page: 1}
+  - {id: net-down, type: linegraph, at: {x: 18, y: 186}, size: {w: 284, h: 36}, bind: net.eth.down, max: 20, history: 72, autoscale: true, stroke: {width: 1.5, fill: '#50c8ff', cap: round, join: round}, under: '#50c8ff26', page: 1}
+  - {id: net-up-bg, type: rect, at: {x: 10, y: 234}, size: {w: 300, h: 66}, radius: 10, fill: '#111723', page: 1}
+  - {id: net-up-l, type: text, at: {x: 22, y: 243}, text: NETWORK UP, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87', page: 1}
+  - {id: net-up-v, type: text, at: {x: 298, y: 241, anchor: top-right}, bind: net.eth.up, format: '{value:.1f}{unit}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#ff7eb6', page: 1}
+  - {id: net-up, type: linegraph, at: {x: 18, y: 258}, size: {w: 284, h: 36}, bind: net.eth.up, max: 20, history: 72, autoscale: true, stroke: {width: 1.5, fill: '#ff7eb6', cap: round, join: round}, under: '#ff7eb626', page: 1}
+
+  # --- what is full
+  - {id: bars-bg, type: rect, at: {x: 10, y: 306}, size: {w: 300, h: 92}, radius: 10, fill: '#111723', page: 1}
+  - {id: b-disk-l, type: text, at: {x: 22, y: 320}, text: DISK, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87', page: 1}
+  - {id: b-disk, type: bar, at: {x: 64, y: 321}, size: {w: 192, h: 8}, radius: 4.0, bind: disk.percent, min: 0, max: 100, fill: '#50c8ff', track: '#1d2536', page: 1, rules: [{above: 90, fill: '#ff5d5d'}]}
+  - {id: b-disk-v, type: text, at: {x: 298, y: 319, anchor: top-right}, bind: disk.percent, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 10, fill: '#50c8ff', page: 1}
+  - {id: b-vram-l, type: text, at: {x: 22, y: 346}, text: VRAM, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87', page: 1}
+  - {id: b-vram, type: bar, at: {x: 64, y: 347}, size: {w: 192, h: 8}, radius: 4.0, bind: gpu.memory.percent, min: 0, max: 100, fill: '#c389ff', track: '#1d2536', page: 1, rules: [{above: 90, fill: '#ff5d5d'}]}
+  - {id: b-vram-v, type: text, at: {x: 298, y: 345, anchor: top-right}, bind: gpu.memory.percent, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 10, fill: '#c389ff', page: 1}
+  - {id: b-swap-l, type: text, at: {x: 22, y: 372}, text: SWAP, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87', page: 1}
+  - {id: b-swap, type: bar, at: {x: 64, y: 373}, size: {w: 192, h: 8}, radius: 4.0, bind: memory.swap.percent, min: 0, max: 100, fill: '#f5a524', track: '#1d2536', page: 1, rules: [{above: 90, fill: '#ff5d5d'}]}
+  - {id: b-swap-v, type: text, at: {x: 298, y: 371, anchor: top-right}, bind: memory.swap.percent, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 10, fill: '#f5a524', page: 1}
+
+  # --- the small numbers
+  - {id: nums-bg, type: rect, at: {x: 10, y: 406}, size: {w: 300, h: 50}, radius: 10, fill: '#111723', page: 1}
+  - {id: n-ping-l, type: text, at: {x: 22, y: 414}, text: PING, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#5f6c87', page: 1}
+  - {id: n-ping, type: text, at: {x: 22, y: 426}, bind: ping, format: '{value:.0f}{unit}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#50c8ff', page: 1}
+  - {id: n-fps-l, type: text, at: {x: 92, y: 414}, text: FPS, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#5f6c87', page: 1}
+  - {id: n-fps, type: text, at: {x: 92, y: 426}, bind: gpu.fps, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#2bd6a4', page: 1}
+  - {id: n-fan-l, type: text, at: {x: 146, y: 414}, text: GPU FAN, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#5f6c87', page: 1}
+  - {id: n-fan, type: text, at: {x: 146, y: 426}, bind: gpu.fan_speed, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#97a3ba', page: 1}
+  - {id: n-up-l, type: text, at: {x: 222, y: 414}, text: UPTIME, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#5f6c87', page: 1}
+  - {id: n-up, type: text, at: {x: 222, y: 426}, bind: uptime.formatted, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#97a3ba', page: 1}
+
+  # --- page 2: the desk. What is playing, with its album art
+  - {id: p2-dot, type: rect, at: {x: 164, y: 466}, size: {w: 6, h: 6}, radius: 3, fill: '#50c8ff', page: 2}
+  - {id: music-bg, type: rect, at: {x: 10, y: 48}, size: {w: 300, h: 116}, radius: 10, fill: '#111723', page: 2}
+  - {id: music-art, type: image, at: {x: 20, y: 58}, size: {w: 96, h: 96}, bind: /media1/art, fit: cover, radius: 8, page: 2}
+  - {id: music-app, type: text, at: {x: 126, y: 60}, bind: /media1/app, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#2bd6a4', page: 2}
+  - {id: music-status, type: text, at: {x: 298, y: 60, anchor: top-right}, bind: /media1/status, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8, fill: '#5f6c87', page: 2}
+  - {id: music-title, type: text, at: {x: 126, y: 74}, bind: /media1/title, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 13, fill: '#e6ebf5', page: 2, width: 172, max_lines: 2, line_height: 1.15}
+  - {id: music-artist, type: text, at: {x: 126, y: 108}, bind: /media1/artist, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#50c8ff', page: 2, width: 172, max_lines: 1}
+  - {id: music-bar, type: bar, at: {x: 126, y: 130}, size: {w: 172, h: 4}, radius: 2.0, bind: /media1/progress, min: 0, max: 100, fill: '#2bd6a4', track: '#1d2536', page: 2}
+  - {id: music-pos, type: text, at: {x: 126, y: 140}, bind: /media1/position, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#5f6c87', page: 2}
+  - {id: music-dur, type: text, at: {x: 298, y: 140, anchor: top-right}, bind: /media1/duration, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#5f6c87', page: 2}
+
+  # --- the 3D printer, drawn only while it is printing
+  - {id: print-bg, type: rect, at: {x: 10, y: 172}, size: {w: 300, h: 138}, radius: 10, fill: '#111723', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}}
+  - {id: print-cam, type: image, at: {x: 20, y: 182}, size: {w: 112, h: 84}, bind: /octoprint1/webcam, fit: cover, radius: 8, page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}}
+  - {id: print-l, type: text, at: {x: 142, y: 184}, text: 3D PRINTER, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#f5a524', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}}
+  - {id: print-state, type: text, at: {x: 298, y: 184, anchor: top-right}, bind: /octoprint1/state, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#2bd6a4', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}, rules: [{bind: /octoprint1/paused, equals: 'yes', fill: '#f5a524'}]}
+  - {id: print-pct, type: text, at: {x: 142, y: 198}, bind: /octoprint1/progress, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 28, fill: '#e6ebf5', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}}
+  - {id: print-left, type: text, at: {x: 298, y: 212, anchor: top-right}, bind: /octoprint1/time_left, format: '{value:.0f} min left', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#97a3ba', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}}
+  - {id: print-file, type: text, at: {x: 142, y: 238}, bind: /octoprint1/file, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#97a3ba', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}, width: 156, max_lines: 1}
+  - {id: print-filament, type: text, at: {x: 142, y: 253}, bind: /octoprint1/filament_m, format: '{value:.1f} m of filament', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#5f6c87', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}}
+  - {id: print-bar, type: bar, at: {x: 20, y: 276}, size: {w: 280, h: 6}, radius: 3.0, bind: /octoprint1/progress, min: 0, max: 100, fill: '#f5a524', track: '#1d2536', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}}
+  - {id: print-nozzle, type: text, at: {x: 20, y: 290}, bind: /octoprint1/nozzle, format: 'nozzle {value:.0f} C', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#ff8c00', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}}
+  - {id: print-bed, type: text, at: {x: 160, y: 290, anchor: top}, bind: /octoprint1/bed, format: 'bed {value:.0f} C', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#50c8ff', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}}
+  - {id: print-done, type: text, at: {x: 300, y: 290, anchor: top-right}, bind: /octoprint1/time_printed, format: '{value:.0f} min in', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#5f6c87', page: 2, show_when: {bind: /octoprint1/printing, equals: 'yes'}}
+  - {id: idle-bg, type: rect, at: {x: 10, y: 172}, size: {w: 300, h: 138}, radius: 10, fill: '#111723', page: 2, show_when: {bind: /octoprint1/printing, equals: 'no'}}
+  - {id: idle-l, type: text, at: {x: 22, y: 184}, text: 3D PRINTER, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87', page: 2, show_when: {bind: /octoprint1/printing, equals: 'no'}}
+  - {id: idle-state, type: text, at: {x: 160, y: 216, anchor: top}, bind: /octoprint1/state, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 20, fill: '#97a3ba', page: 2, show_when: {bind: /octoprint1/printing, equals: 'no'}}
+  - {id: idle-last, type: text, at: {x: 160, y: 246, anchor: top}, bind: /octoprint1/time_last_print, format: 'the last print took {value:.0f} min', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#5f6c87', page: 2, show_when: {bind: /octoprint1/printing, equals: 'no'}}
+  - {id: idle-nozzle, type: text, at: {x: 110, y: 274, anchor: top}, bind: /octoprint1/nozzle, format: 'nozzle {value:.0f} C', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#5f6c87', page: 2, show_when: {bind: /octoprint1/printing, equals: 'no'}}
+  - {id: idle-bed, type: text, at: {x: 210, y: 274, anchor: top}, bind: /octoprint1/bed, format: 'bed {value:.0f} C', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#5f6c87', page: 2, show_when: {bind: /octoprint1/printing, equals: 'no'}}
+
+  # --- the focus timer: the ring fills as the time goes, green for the break
+  - {id: focus-bg, type: rect, at: {x: 10, y: 318}, size: {w: 300, h: 138}, radius: 10, fill: '#111723', page: 2}
+  - {id: focus-ring, type: radial, at: {x: 80, y: 387}, radius: 52, thickness: 9, start: -90, sweep: 360, cap: round, bind: timer.focus.fraction, fill: '#ff8c00', track: '#1d2536', rules: [{bind: timer.focus.phase, equals: break, fill: '#2bd6a4'}], page: 2}
+  - {id: focus-left, type: text, at: {x: 80, y: 382, anchor: center}, bind: timer.focus.remaining, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 19, fill: '#e6ebf5', page: 2}
+  - {id: focus-round, type: text, at: {x: 80, y: 402, anchor: center}, bind: timer.focus.round, format: 'round {value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#5f6c87', page: 2}
+  - {id: focus-phase, type: text, at: {x: 156, y: 346}, bind: timer.focus.phase, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 24, fill: '#ff8c00', page: 2, rules: [{equals: break, fill: '#2bd6a4'}]}
+  - {id: focus-hint, type: text, at: {x: 156, y: 382}, text: 'Twenty-five minutes on, five off, from nine in the morning.', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#97a3ba', page: 2, width: 140, max_lines: 3, line_height: 1.3}

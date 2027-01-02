@@ -1,0 +1,1374 @@
+meta:
+  name: Home energy
+  category: Energy
+  description: >
+    Where the power is coming from and what it costs, on two pages that take
+    turns. Now: a gauge of what the roof is making, the house, the grid and
+    the battery in four tiles (the grid tile is green while selling and red
+    while buying), a chart of solar against the house, today's totals, one
+    smart plug and the UPS. Price and grid: the price this hour, green when
+    cheap and red when dear, all 24 hours of today as a bar chart with the
+    dear hours in red and the cheap ones in green, what today has cost, and
+    how clean the grid is with its mix of wind, solar, nuclear and gas.
+
+    Add a Fronius inverter, Tibber, Carbon Intensity (Great Britain) and a
+    Shelly source in Settings, plus a UPS source and a Weather source for the
+    header. Any one of them missing leaves only its own block empty.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b0f14"
+
+layers:
+
+  # --- on every page: title, clock, the weather outside, which page this is
+
+  - id: "title"
+    type: "text"
+    at: {x: 14, y: 12}
+    size: 13
+    text: "HOME ENERGY"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#eef3f0"
+
+  - id: "clock"
+    type: "text"
+    at: {x: 14, y: 30}
+    size: 11
+    bind: "date.hour"
+    format: "{value:.5}"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "out-temp"
+    type: "text"
+    at: {x: 306, y: 9, anchor: "top-right"}
+    size: 18
+    bind: "/weather1/temperature_2m"
+    format: "{value:.0f}°"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef3f0"
+
+  - id: "out-cond"
+    type: "text"
+    at: {x: 306, y: 31, anchor: "top-right"}
+    size: 10
+    bind: "/weather1/conditions"
+    format: "outside, {value}"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "tab1"
+    type: "rect"
+    at: {x: 14, y: 48}
+    size: {w: 144, h: 3}
+    radius: 1.5
+    fill: "#1f2935"
+
+  - id: "tab1-on"
+    type: "rect"
+    page: 1
+    at: {x: 14, y: 48}
+    size: {w: 144, h: 3}
+    radius: 1.5
+    fill: "#f5b942"
+
+  - id: "tab2"
+    type: "rect"
+    at: {x: 162, y: 48}
+    size: {w: 144, h: 3}
+    radius: 1.5
+    fill: "#1f2935"
+
+  - id: "tab2-on"
+    type: "rect"
+    page: 2
+    at: {x: 162, y: 48}
+    size: {w: 144, h: 3}
+    radius: 1.5
+    fill: "#f5b942"
+
+  # --- page 1, now: what the roof is making
+
+  - id: "solar-gauge"
+    type: "radial"
+    page: 1
+    at: {x: 82, y: 124}
+    radius: 56
+    thickness: 10
+    start: 135
+    sweep: 270
+    segments: 36
+    gap: 2.5
+    text: {font: "roboto/Roboto-Light.ttf", size: 30, fill: "#eef3f0", format: "{value:.0f}", offset: [0, -6]}
+    bind: "/fronius1/solar"
+    min: 0
+    max: 6400
+    track: "#1a222d"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0, color: "#f59e0b"}
+        - {at: 0.4, color: "#f59e0b"}
+        - {at: 1, color: "#fde68a"}
+
+  - id: "solar-unit"
+    type: "text"
+    page: 1
+    at: {x: 82, y: 140, anchor: "top"}
+    size: 10
+    text: "watts"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "solar-l"
+    type: "text"
+    page: 1
+    at: {x: 82, y: 170, anchor: "top"}
+    size: 10
+    text: "SOLAR"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#f5b942"
+
+  - id: "today-l"
+    type: "text"
+    page: 1
+    at: {x: 160, y: 66}
+    size: 9
+    text: "TODAY"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5a6676"
+
+  - id: "today"
+    type: "text"
+    page: 1
+    at: {x: 160, y: 79}
+    size: 26
+    bind: "/fronius1/energy_today"
+    format: "{value:.1f} kWh"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef3f0"
+
+  - id: "self-l"
+    type: "text"
+    page: 1
+    at: {x: 160, y: 118}
+    size: 9
+    text: "USED AT HOME"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5a6676"
+
+  - id: "self-bar"
+    type: "bar"
+    page: 1
+    at: {x: 160, y: 133}
+    size: {w: 110, h: 6}
+    radius: 3
+    bind: "/fronius1/self_use"
+    min: 0
+    max: 100
+    track: "#1a222d"
+    fill: "#f5b942"
+
+  - id: "self"
+    type: "text"
+    page: 1
+    at: {x: 306, y: 129, anchor: "top-right"}
+    size: 11
+    bind: "/fronius1/self_use"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef3f0"
+
+  - id: "auto-l"
+    type: "text"
+    page: 1
+    at: {x: 160, y: 150}
+    size: 9
+    text: "SELF-SUFFICIENT"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5a6676"
+
+  - id: "auto-bar"
+    type: "bar"
+    page: 1
+    at: {x: 160, y: 165}
+    size: {w: 110, h: 6}
+    radius: 3
+    bind: "/fronius1/autonomy"
+    min: 0
+    max: 100
+    track: "#1a222d"
+    fill: "#4ade80"
+
+  - id: "auto"
+    type: "text"
+    page: 1
+    at: {x: 306, y: 161, anchor: "top-right"}
+    size: 11
+    bind: "/fronius1/autonomy"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef3f0"
+
+  # --- page 1: house, grid and battery; the grid tile is green selling, red buying
+
+  - id: "house-tile"
+    type: "rect"
+    page: 1
+    at: {x: 14, y: 194}
+    size: {w: 92, h: 62}
+    radius: 8
+    fill: "#141b24"
+
+  - id: "house-l"
+    type: "text"
+    page: 1
+    at: {x: 24, y: 202}
+    size: 9
+    text: "HOUSE"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5a6676"
+
+  - id: "grid-tile"
+    type: "rect"
+    page: 1
+    at: {x: 114, y: 194}
+    size: {w: 92, h: 62}
+    radius: 8
+    fill: "#123d2a"
+    rules:
+      - {bind: "/fronius1/grid", above: 0, fill: "#4d1c22"}
+
+  - id: "grid-l"
+    type: "text"
+    page: 1
+    at: {x: 124, y: 202}
+    size: 9
+    text: "GRID"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#b9c6d3"
+
+  - id: "batt-tile"
+    type: "rect"
+    page: 1
+    at: {x: 214, y: 194}
+    size: {w: 92, h: 62}
+    radius: 8
+    fill: "#141b24"
+
+  - id: "batt-l"
+    type: "text"
+    page: 1
+    at: {x: 224, y: 202}
+    size: 9
+    text: "BATTERY"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5a6676"
+
+  - id: "house-v"
+    type: "text"
+    page: 1
+    at: {x: 24, y: 216}
+    size: 20
+    bind: "/fronius1/load"
+    format: "{value:.0f} W"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#58b8ff"
+
+  - id: "house-s"
+    type: "text"
+    page: 1
+    at: {x: 24, y: 240}
+    size: 9
+    text: "in use"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "grid-v"
+    type: "text"
+    page: 1
+    at: {x: 124, y: 217}
+    size: 18
+    bind: "/fronius1/grid"
+    format: "{value:.0f} W"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#4ade80"
+    rules:
+      - {above: 0, fill: "#ff6b7d"}
+
+  - id: "grid-sell"
+    type: "text"
+    page: 1
+    at: {x: 124, y: 240}
+    size: 9
+    text: "selling"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#b9c6d3"
+    show_when: {bind: "/fronius1/grid", below: 0}
+
+  - id: "grid-buy"
+    type: "text"
+    page: 1
+    at: {x: 124, y: 240}
+    size: 9
+    text: "buying"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#e8c1c6"
+    show_when: {bind: "/fronius1/grid", above: 0}
+
+  - id: "batt-v"
+    type: "text"
+    page: 1
+    at: {x: 224, y: 216}
+    size: 20
+    bind: "/fronius1/battery_percent"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#a78bfa"
+
+  - id: "batt-bar"
+    type: "bar"
+    page: 1
+    at: {x: 224, y: 243}
+    size: {w: 72, h: 5}
+    radius: 2.5
+    bind: "/fronius1/battery_percent"
+    min: 0
+    max: 100
+    track: "#0b1118"
+    fill: "#a78bfa"
+    rules:
+      - {below: 20, fill: "#ff6b7d"}
+
+  # --- page 1: solar against the house, the last few minutes
+
+  - id: "chart-card"
+    type: "rect"
+    page: 1
+    at: {x: 14, y: 264}
+    size: {w: 292, h: 92}
+    radius: 8
+    fill: "#141b24"
+
+  - id: "chart-l"
+    type: "text"
+    page: 1
+    at: {x: 24, y: 271}
+    size: 9
+    text: "SOLAR"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#f5b942"
+
+  - id: "chart-l2"
+    type: "text"
+    page: 1
+    at: {x: 66, y: 271}
+    size: 9
+    text: "HOUSE"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#58b8ff"
+
+  - id: "chart-top"
+    type: "text"
+    page: 1
+    at: {x: 296, y: 271, anchor: "top-right"}
+    size: 9
+    text: "6 kW"
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    fill: "#5a6676"
+
+  - id: "solar-line"
+    type: "linegraph"
+    page: 1
+    at: {x: 20, y: 286}
+    size: {w: 280, h: 64}
+    bind: "/fronius1/solar"
+    min: 0
+    max: 6400
+    history: 70
+    stroke: {width: 2, fill: "#f5b942", cap: "round", join: "round"}
+    under: "#f5b94222"
+
+  - id: "load-line"
+    type: "linegraph"
+    page: 1
+    at: {x: 20, y: 286}
+    size: {w: 280, h: 64}
+    bind: "/fronius1/load"
+    min: 0
+    max: 6400
+    history: 70
+    stroke: {width: 2, fill: "#58b8ff", cap: "round", join: "round"}
+
+  # --- page 1: one smart plug, and the UPS
+
+  - id: "plug-card"
+    type: "rect"
+    page: 1
+    at: {x: 14, y: 364}
+    size: {w: 142, h: 102}
+    radius: 8
+    fill: "#141b24"
+
+  - id: "plug-name"
+    type: "text"
+    page: 1
+    at: {x: 24, y: 372}
+    size: 9
+    bind: "/shelly1/name"
+    format: "PLUG  {value}"
+    font: "roboto/Roboto-Bold.ttf"
+    width: 90
+    max_lines: 1
+    fill: "#5a6676"
+
+  - id: "plug-pill"
+    type: "rect"
+    page: 1
+    at: {x: 112, y: 370}
+    size: {w: 36, h: 16}
+    radius: 8
+    fill: "#2a3340"
+    rules:
+      - {bind: "/shelly1/switched_on", equals: "on", fill: "#1f9d55"}
+
+  - id: "plug-state"
+    type: "text"
+    page: 1
+    at: {x: 130, y: 378, anchor: "center"}
+    size: 9
+    bind: "/shelly1/switched_on"
+    format: "{value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#eef3f0"
+
+  - id: "plug-w"
+    type: "text"
+    page: 1
+    at: {x: 24, y: 392}
+    size: 26
+    bind: "/shelly1/power"
+    format: "{value:.0f} W"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef3f0"
+
+  - id: "plug-line"
+    type: "linegraph"
+    page: 1
+    at: {x: 22, y: 428}
+    size: {w: 126, h: 18}
+    bind: "/shelly1/power"
+    min: 0
+    max: 100
+    history: 50
+    autoscale: true
+    stroke: {width: 1.5, fill: "#4ade80", cap: "round", join: "round"}
+
+  - id: "plug-kwh"
+    type: "text"
+    page: 1
+    at: {x: 24, y: 450}
+    size: 9
+    bind: "/shelly1/energy"
+    format: "{value:.0f} kWh so far"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "ups-card"
+    type: "rect"
+    page: 1
+    at: {x: 164, y: 364}
+    size: {w: 142, h: 102}
+    radius: 8
+    fill: "#141b24"
+    rules:
+      - {bind: "/ups1/status", equals: "on battery", fill: "#4d1c22"}
+
+  - id: "ups-l"
+    type: "text"
+    page: 1
+    at: {x: 174, y: 372}
+    size: 9
+    text: "UPS"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5a6676"
+
+  - id: "ups-status"
+    type: "text"
+    page: 1
+    at: {x: 296, y: 372, anchor: "top-right"}
+    size: 9
+    bind: "/ups1/status"
+    format: "{value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#4ade80"
+    rules:
+      - {equals: "on battery", fill: "#ff6b7d"}
+
+  - id: "ups-pct"
+    type: "text"
+    page: 1
+    at: {x: 174, y: 392}
+    size: 26
+    bind: "/ups1/battery_charge"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef3f0"
+
+  - id: "ups-bar"
+    type: "bar"
+    page: 1
+    at: {x: 174, y: 432}
+    size: {w: 122, h: 6}
+    radius: 3
+    bind: "/ups1/battery_charge"
+    min: 0
+    max: 100
+    track: "#0b1118"
+    fill: "#4ade80"
+    rules:
+      - {below: 25, fill: "#ff6b7d"}
+      - {below: 50, fill: "#f5b942"}
+
+  - id: "ups-run"
+    type: "text"
+    page: 1
+    at: {x: 174, y: 450}
+    size: 9
+    bind: "/ups1/runtime_minutes"
+    format: "{value:.0f} min of runtime"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  # --- page 2, price: this hour, green when cheap and red when dear
+
+  - id: "price-tile"
+    type: "rect"
+    page: 2
+    at: {x: 14, y: 62}
+    size: {w: 292, h: 74}
+    radius: 10
+    fill: "#141b24"
+    rules:
+      - {bind: "/tibber1/level", equals: "Very cheap", fill: "#123d2a"}
+      - {bind: "/tibber1/level", equals: "Cheap", fill: "#123d2a"}
+      - {bind: "/tibber1/level", equals: "Very expensive", fill: "#4d1c22"}
+      - {bind: "/tibber1/level", equals: "Expensive", fill: "#4d1c22"}
+
+  - id: "price-l"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 70}
+    size: 9
+    text: "PRICE THIS HOUR"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#b9c6d3"
+
+  - id: "price"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 84}
+    size: 38
+    bind: "/tibber1/price"
+    format: "{value:.3f}"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef3f0"
+    rules:
+      - {bind: "/tibber1/level", equals: "Very cheap", fill: "#4ade80"}
+      - {bind: "/tibber1/level", equals: "Cheap", fill: "#4ade80"}
+      - {bind: "/tibber1/level", equals: "Very expensive", fill: "#ff6b7d"}
+      - {bind: "/tibber1/level", equals: "Expensive", fill: "#ff6b7d"}
+
+  - id: "price-cur"
+    type: "text"
+    page: 2
+    at: {x: 134, y: 108}
+    size: 11
+    bind: "/tibber1/currency"
+    format: "{value} / kWh"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "level"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 72, anchor: "top-right"}
+    size: 14
+    bind: "/tibber1/level"
+    format: "{value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#f5b942"
+    rules:
+      - {bind: "/tibber1/level", equals: "Very cheap", fill: "#4ade80"}
+      - {bind: "/tibber1/level", equals: "Cheap", fill: "#4ade80"}
+      - {bind: "/tibber1/level", equals: "Very expensive", fill: "#ff6b7d"}
+      - {bind: "/tibber1/level", equals: "Expensive", fill: "#ff6b7d"}
+
+  - id: "cost-day"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 96, anchor: "top-right"}
+    size: 11
+    bind: "/tibber1/cost_day"
+    format: "{value:.2f} spent today"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef3f0"
+
+  - id: "used-day"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 113, anchor: "top-right"}
+    size: 10
+    bind: "/tibber1/used_day"
+    format: "{value:.1f} kWh used"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  # --- page 2: every hour of today, dear hours red, cheap hours green
+
+  - id: "hours-card"
+    type: "rect"
+    page: 2
+    at: {x: 14, y: 144}
+    size: {w: 292, h: 118}
+    radius: 10
+    fill: "#141b24"
+
+  - id: "hours-l"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 152}
+    size: 9
+    text: "TODAY, HOUR BY HOUR"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5a6676"
+
+  - id: "hours-month"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 152, anchor: "top-right"}
+    size: 9
+    bind: "/tibber1/cost_month"
+    format: "{value:.0f} this month"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "h00"
+    type: "bar"
+    page: 2
+    at: {x: 26, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_00"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h01"
+    type: "bar"
+    page: 2
+    at: {x: 37.25, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_01"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h02"
+    type: "bar"
+    page: 2
+    at: {x: 48.5, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_02"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h03"
+    type: "bar"
+    page: 2
+    at: {x: 59.75, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_03"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h04"
+    type: "bar"
+    page: 2
+    at: {x: 71, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_04"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h05"
+    type: "bar"
+    page: 2
+    at: {x: 82.25, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_05"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h06"
+    type: "bar"
+    page: 2
+    at: {x: 93.5, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_06"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h07"
+    type: "bar"
+    page: 2
+    at: {x: 104.75, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_07"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h08"
+    type: "bar"
+    page: 2
+    at: {x: 116, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_08"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h09"
+    type: "bar"
+    page: 2
+    at: {x: 127.25, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_09"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h10"
+    type: "bar"
+    page: 2
+    at: {x: 138.5, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_10"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h11"
+    type: "bar"
+    page: 2
+    at: {x: 149.75, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_11"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h12"
+    type: "bar"
+    page: 2
+    at: {x: 161, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_12"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h13"
+    type: "bar"
+    page: 2
+    at: {x: 172.25, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_13"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h14"
+    type: "bar"
+    page: 2
+    at: {x: 183.5, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_14"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h15"
+    type: "bar"
+    page: 2
+    at: {x: 194.75, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_15"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h16"
+    type: "bar"
+    page: 2
+    at: {x: 206, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_16"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h17"
+    type: "bar"
+    page: 2
+    at: {x: 217.25, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_17"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h18"
+    type: "bar"
+    page: 2
+    at: {x: 228.5, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_18"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h19"
+    type: "bar"
+    page: 2
+    at: {x: 239.75, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_19"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h20"
+    type: "bar"
+    page: 2
+    at: {x: 251, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_20"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h21"
+    type: "bar"
+    page: 2
+    at: {x: 262.25, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_21"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h22"
+    type: "bar"
+    page: 2
+    at: {x: 273.5, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_22"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h23"
+    type: "bar"
+    page: 2
+    at: {x: 284.75, y: 170}
+    size: {w: 8, h: 70}
+    radius: 2
+    direction: "up"
+    bind: "/tibber1/today_23"
+    min: 0.15
+    max: 0.36
+    track: "#0f151d"
+    fill: "#4f6a8a"
+    rules:
+      - {above: 0.3, fill: "#ff6b7d"}
+      - {below: 0.24, fill: "#4ade80"}
+
+  - id: "h00-l"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 245}
+    size: 8
+    text: "00"
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    fill: "#5a6676"
+
+  - id: "h06-l"
+    type: "text"
+    page: 2
+    at: {x: 93.5, y: 245}
+    size: 8
+    text: "06"
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    fill: "#5a6676"
+
+  - id: "h12-l"
+    type: "text"
+    page: 2
+    at: {x: 161, y: 245}
+    size: 8
+    text: "12"
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    fill: "#5a6676"
+
+  - id: "h18-l"
+    type: "text"
+    page: 2
+    at: {x: 228.5, y: 245}
+    size: 8
+    text: "18"
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    fill: "#5a6676"
+
+  - id: "h23-l"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 245, anchor: "top-right"}
+    size: 8
+    text: "23"
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    fill: "#5a6676"
+
+  # --- page 2: how clean the grid is, and what it is made of
+
+  - id: "carbon-card"
+    type: "rect"
+    page: 2
+    at: {x: 14, y: 270}
+    size: {w: 292, h: 196}
+    radius: 10
+    fill: "#141b24"
+
+  - id: "carbon-l"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 278}
+    size: 9
+    text: "GRID CARBON"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5a6676"
+
+  - id: "carbon-gauge"
+    type: "radial"
+    page: 2
+    at: {x: 74, y: 340}
+    radius: 40
+    thickness: 8
+    start: 135
+    sweep: 270
+    cap: "round"
+    text: {font: "roboto/Roboto-Medium.ttf", size: 22, fill: "#eef3f0", format: "{value:.0f}", offset: [0, -4]}
+    bind: "/carbon1/forecast"
+    min: 0
+    max: 400
+    track: "#0f151d"
+    fill: "#f5b942"
+    rules:
+      - {bind: "/carbon1/level", equals: "very low", fill: "#4ade80"}
+      - {bind: "/carbon1/level", equals: "low", fill: "#4ade80"}
+      - {bind: "/carbon1/level", equals: "high", fill: "#ff6b7d"}
+      - {bind: "/carbon1/level", equals: "very high", fill: "#ff6b7d"}
+
+  - id: "carbon-unit"
+    type: "text"
+    page: 2
+    at: {x: 74, y: 352, anchor: "top"}
+    size: 9
+    text: "g/kWh"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "carbon-level"
+    type: "text"
+    page: 2
+    at: {x: 74, y: 388, anchor: "top"}
+    size: 13
+    bind: "/carbon1/level"
+    format: "{value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#f5b942"
+    rules:
+      - {bind: "/carbon1/level", equals: "very low", fill: "#4ade80"}
+      - {bind: "/carbon1/level", equals: "low", fill: "#4ade80"}
+      - {bind: "/carbon1/level", equals: "high", fill: "#ff6b7d"}
+      - {bind: "/carbon1/level", equals: "very high", fill: "#ff6b7d"}
+
+  - id: "low-l"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 414}
+    size: 9
+    text: "NEXT LOW"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5a6676"
+
+  - id: "low-at"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 428}
+    size: 18
+    bind: "/carbon1/next_low_at"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#4ade80"
+
+  - id: "low-in"
+    type: "text"
+    page: 2
+    at: {x: 80, y: 434}
+    size: 10
+    bind: "/carbon1/next_low_in"
+    format: "{value}"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "mix-wind-l"
+    type: "text"
+    page: 2
+    at: {x: 136, y: 282}
+    size: 10
+    text: "Wind"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "mix-wind-v"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 282, anchor: "top-right"}
+    size: 10
+    bind: "/carbon1/wind"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef3f0"
+
+  - id: "mix-wind"
+    type: "bar"
+    page: 2
+    at: {x: 136, y: 296}
+    size: {w: 158, h: 5}
+    radius: 2.5
+    bind: "/carbon1/wind"
+    min: 0
+    max: 60
+    track: "#0f151d"
+    fill: "#5eead4"
+
+  - id: "mix-solar-l"
+    type: "text"
+    page: 2
+    at: {x: 136, y: 308}
+    size: 10
+    text: "Solar"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "mix-solar-v"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 308, anchor: "top-right"}
+    size: 10
+    bind: "/carbon1/solar"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef3f0"
+
+  - id: "mix-solar"
+    type: "bar"
+    page: 2
+    at: {x: 136, y: 322}
+    size: {w: 158, h: 5}
+    radius: 2.5
+    bind: "/carbon1/solar"
+    min: 0
+    max: 60
+    track: "#0f151d"
+    fill: "#f5b942"
+
+  - id: "mix-nuclear-l"
+    type: "text"
+    page: 2
+    at: {x: 136, y: 334}
+    size: 10
+    text: "Nuclear"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "mix-nuclear-v"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 334, anchor: "top-right"}
+    size: 10
+    bind: "/carbon1/nuclear"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef3f0"
+
+  - id: "mix-nuclear"
+    type: "bar"
+    page: 2
+    at: {x: 136, y: 348}
+    size: {w: 158, h: 5}
+    radius: 2.5
+    bind: "/carbon1/nuclear"
+    min: 0
+    max: 60
+    track: "#0f151d"
+    fill: "#a78bfa"
+
+  - id: "mix-gas-l"
+    type: "text"
+    page: 2
+    at: {x: 136, y: 360}
+    size: 10
+    text: "Gas"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "mix-gas-v"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 360, anchor: "top-right"}
+    size: 10
+    bind: "/carbon1/gas"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef3f0"
+
+  - id: "mix-gas"
+    type: "bar"
+    page: 2
+    at: {x: 136, y: 374}
+    size: {w: 158, h: 5}
+    radius: 2.5
+    bind: "/carbon1/gas"
+    min: 0
+    max: 60
+    track: "#0f151d"
+    fill: "#fb923c"
+
+  - id: "mix-imports-l"
+    type: "text"
+    page: 2
+    at: {x: 136, y: 386}
+    size: 10
+    text: "Imports"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8b98a9"
+
+  - id: "mix-imports-v"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 386, anchor: "top-right"}
+    size: 10
+    bind: "/carbon1/imports"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef3f0"
+
+  - id: "mix-imports"
+    type: "bar"
+    page: 2
+    at: {x: 136, y: 400}
+    size: {w: 158, h: 5}
+    radius: 2.5
+    bind: "/carbon1/imports"
+    min: 0
+    max: 60
+    track: "#0f151d"
+    fill: "#94a3b8"
+
+  - id: "mix-rule"
+    type: "rect"
+    page: 2
+    at: {x: 136, y: 412}
+    size: {w: 158, h: 1}
+    fill: "#1f2935"
+
+  - id: "clean-l"
+    type: "text"
+    page: 2
+    at: {x: 136, y: 420}
+    size: 9
+    text: "LOW CARBON"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5a6676"
+
+  - id: "clean"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 417, anchor: "top-right"}
+    size: 13
+    bind: "/carbon1/low_carbon"
+    format: "{value:.0f}%"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#4ade80"
+
+  - id: "carbon-line"
+    type: "linegraph"
+    page: 2
+    at: {x: 136, y: 438}
+    size: {w: 158, h: 20}
+    bind: "/carbon1/forecast"
+    min: 0
+    max: 400
+    history: 60
+    autoscale: true
+    stroke: {width: 1.5, fill: "#5eead4", cap: "round", join: "round"}
+
+pages:
+  seconds: 15
