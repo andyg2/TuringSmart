@@ -1,0 +1,61 @@
+spec: turingsmart-source/1
+id: intesis-local
+name: Intesis air conditioner Wi-Fi adapter (local)
+category: Smart home / Climate
+brand: Intesis
+aliases: [airconwithme, intesishome, intesisbox, anywair, fj-rc-wifi, mh-ac-wifi, mitsubishi heavy, fujitsu, hitachi, panasonic, air conditioning]
+hint: Room temperature, what the unit is set to, the outside temperature where the unit reports one, whether it is on, its mode, fan speed and vanes, quiet mode, running hours, the filter, faults and the adapter's Wi-Fi signal, from an air conditioner fitted with an Intesis Wi-Fi adapter (sold as airconwithme, IntesisHome and under air conditioner makers' own names) answering on the local network. Give the adapter's address, which the router lists, and the username and password of its own web page, which are admin and admin unless they were changed. Only adapters that have that web page answer this way.
+prefix: intesis
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.66, required: true}
+  - {key: username, label: Username, default: admin}
+  - {key: password, label: Password, secret: true, hint: "admin unless it was changed on the adapter's web page."}
+auth:
+  type: login
+  request: {method: POST, url: "http://{host}/api.cgi", json: {command: login, data: {username: "{username}", password: "{password}"}}}
+  token: data.id.sessionID
+  send: {header: X-Session-Id}
+  expires: 300
+poll: {every: 30, at_least: 10}
+requests:
+  hello: {method: POST, url: "http://{host}/api.cgi", json: {command: getinfo, data: {}}, optional: true}
+  values: {method: POST, url: "http://{host}/api.cgi", json: {command: getdatapointvalue, data: {sessionID: "{token}", uid: all}}}
+  info: {method: POST, url: "http://{host}/api.cgi", json: {command: getinfo, data: {sessionID: "{token}"}}, optional: true}
+probe: values
+readings:
+  - {id: room, from: values, path: "data.dpval[uid=10].value", name: Room temperature, scale: 0.1, round: 1, unit: " C", sample: 21.5, moves: true}
+  - {id: target, from: values, path: "data.dpval[uid=9].value", name: Set to, scale: 0.1, round: 1, unit: " C", sample: 22.0}
+  - {id: outside, from: values, path: "data.dpval[uid=37].value", name: Outside temperature, scale: 0.1, round: 1, unit: " C", sample: 8.0, moves: true}
+  - {id: switched, from: values, path: "data.dpval[uid=1].value", kind: word, name: Switched, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: mode, from: values, path: "data.dpval[uid=2].value", kind: word, name: Mode, map: {"0": Auto, "1": Heat, "2": Dry, "3": Fan, "4": Cool}, sample: Heat}
+  - {id: fan, from: values, path: "data.dpval[uid=4].value", kind: word, name: Fan speed, map: {"0": Auto}, sample: "2"}
+  - {id: vane_vertical, from: values, path: "data.dpval[uid=5].value", kind: word, name: Vane up and down, map: {"0": Auto, "10": Swing}, sample: Swing}
+  - {id: vane_horizontal, from: values, path: "data.dpval[uid=6].value", kind: word, name: Vane side to side, map: {"0": Auto, "10": Swing}, sample: Auto}
+  - {id: quiet, from: values, path: "data.dpval[uid=34].value", kind: word, name: Quiet mode, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: remote_lock, from: values, path: "data.dpval[uid=12].value", kind: word, name: Remote control lock, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: running_hours, from: values, path: "data.dpval[uid=13].value", name: Running hours, unit: " h", sample: 1846}
+  - {id: alarm, from: values, path: "data.dpval[uid=14].value", kind: word, name: Fault, map: {"0": None, "1": Fault}, sample: None}
+  - {id: fault_code, from: values, path: "data.dpval[uid=15].value", name: Fault code, sample: 0}
+  - {id: target_min, from: values, path: "data.dpval[uid=35].value", name: Lowest temperature that can be set, scale: 0.1, round: 1, unit: " C", sample: 18.0}
+  - {id: target_max, from: values, path: "data.dpval[uid=36].value", name: Highest temperature that can be set, scale: 0.1, round: 1, unit: " C", sample: 30.0}
+  - {id: power, from: values, path: "data.dpval[uid=68].value", name: Power now, unit: " W", sample: 640, moves: true}
+  - {id: energy, from: values, path: "data.dpval[uid=69].value", name: Energy used in total, scale: 0.001, round: 1, unit: " kWh", sample: 412.8}
+  - {id: filter, from: values, path: "data.dpval[uid=183].value", kind: word, name: Filter, map: {"0": Clean, "1": Needs cleaning}, sample: Clean}
+  - {id: filter_hours, from: values, path: "data.dpval[uid=184].value", name: Hours until the filter is due, unit: " h", sample: 152}
+  - {id: light, from: values, path: "data.dpval[uid=50001].value", kind: word, name: Adapter light, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: wifi, from: values, path: "data.dpval[uid=60002].value", name: Wi-Fi signal, unit: " dBm", sample: -57, moves: true}
+  - {id: datapoints, from: values, path: "data.dpval.#", name: Values the adapter reports, sample: 21}
+  - {id: above_target, calc: "room - target", name: Room against the temperature set, round: 1, unit: " C", sample: -0.5, moves: true}
+  - {id: above_outside, calc: "room - outside", name: Room against outside, round: 1, unit: " C", sample: 13.5, moves: true}
+  - {id: model, from: info, path: data.info.deviceModel, kind: word, name: Adapter model, sample: FJ-AC-WMP-1}
+  - {id: firmware, from: info, path: data.info.fwVersion, kind: word, name: Adapter firmware, sample: "1.4.3"}
+  - {id: serial, from: info, path: data.info.sn, kind: word, name: Serial number, sample: "000K7183 / 001DC9A2F0B7"}
+  - {id: network, from: info, path: data.info.ssid, kind: word, name: Wi-Fi network, sample: HomeNet}
+  - {id: unit_link, from: info, path: data.info.acStatus, kind: word, name: Link to the air conditioner, map: {"0": ok}, sample: ok}
+  - {id: cloud, from: info, path: data.info.tcpServerLNK, kind: word, name: Connected to the maker's service, map: {"0": "no", "1": "yes"}, sample: "yes"}
+  - {id: last_fault, from: info, path: data.info.lastError, name: Last fault code, sample: 0}
+  - {id: adapter_clock, from: info, path: data.info.localdatetime, kind: word, name: Adapter clock, sample: "Sat Jan 02 10:51:07 2027"}
+recorded:
+  hello: {"success": false, "error": {"code": 1, "message": "Not logged in"}}
+  values: {"success": true, "data": {"dpval": [{"uid": 1, "value": 1, "status": 0}, {"uid": 2, "value": 1, "status": 0}, {"uid": 4, "value": 2, "status": 0}, {"uid": 5, "value": 10, "status": 0}, {"uid": 6, "value": 0, "status": 0}, {"uid": 9, "value": 220, "status": 0}, {"uid": 10, "value": 215, "status": 0}, {"uid": 12, "value": 0, "status": 0}, {"uid": 13, "value": 1846, "status": 0}, {"uid": 14, "value": 0, "status": 0}, {"uid": 15, "value": 0, "status": 0}, {"uid": 34, "value": 0, "status": 0}, {"uid": 35, "value": 180, "status": 0}, {"uid": 36, "value": 300, "status": 0}, {"uid": 37, "value": 80, "status": 0}, {"uid": 68, "value": 640, "status": 0}, {"uid": 69, "value": 412800, "status": 0}, {"uid": 183, "value": 0, "status": 0}, {"uid": 184, "value": 152, "status": 0}, {"uid": 50001, "value": 1, "status": 0}, {"uid": 60002, "value": -57, "status": 0}]}}
+  info: {"success": true, "data": {"info": {"wlanSTAMAC": "00:1D:C9:A2:F0:B7", "wlanAPMAC": "00:1D:C9:A2:F0:B8", "ownSSID": "DEVICE_A2F0B7", "fwVersion": "1.4.3", "wlanFwVersion": "1.2.0", "acStatus": 0, "wlanLNK": 1, "ssid": "HomeNet", "rssi": -57, "tcpServerLNK": 1, "localdatetime": "Sat Jan 02 10:51:07 2027", "powerStatus": 76, "lastconfigdatetime": 1790000000, "deviceModel": "FJ-AC-WMP-1", "sn": "000K7183 / 001DC9A2F0B7", "lastError": 0}}}

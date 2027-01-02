@@ -1,0 +1,142 @@
+spec: turingsmart-source/1
+id: huawei-sun2000
+name: Huawei SUN2000 inverter and LUNA2000 battery
+category: Energy / Solar
+brand: Huawei
+prefix: huawei
+aliases: [huawei, sun2000, luna2000, fusionsolar, sdongle, inverter, solar, pv, photovoltaic, battery, modbus]
+hint: Solar power, today's and the lifetime yield, what the house is using, what goes to or comes from the grid and the LUNA2000 battery's charge, read straight from a Huawei SUN2000 inverter over Modbus TCP on your own network. Switch Modbus TCP on first, in the FusionSolar app under Device commissioning, Settings, Communication configuration, Dongle parameter settings, Modbus TCP, set to Enable (unrestricted). Give the address of the SDongle, or of the inverter itself followed by :6607 when you are joined to the inverter's own Wi-Fi. The inverter answers one program at a time and slowly, so close other Modbus readers and leave the interval long. The grid readings need a Huawei power meter and the battery readings a LUNA2000; without them they read 0.
+protocol: modbus-tcp
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.60, required: true, hint: "The SDongle's address. Port 502 is assumed; write 192.168.200.1:6607 for the inverter's own Wi-Fi"}
+  - {key: unit, label: Modbus unit number, type: number, default: "1", hint: "1 through an SDongle, often 0 direct to the inverter"}
+poll: {every: 60, at_least: 30}
+params:
+  port: 502
+  blocks:
+    - {name: strings, unit_id: "{unit}", function: holding, start: 32016, count: 4}
+    - {name: inverter, unit_id: "{unit}", function: holding, start: 32064, count: 27}
+    - {name: yield, unit_id: "{unit}", function: holding, start: 32106, count: 10}
+    - {name: meter, unit_id: "{unit}", function: holding, start: 37100, count: 38}
+    - {name: battery, unit_id: "{unit}", function: holding, start: 37758, count: 30}
+  decode:
+    input_power: {block: inverter, at: 0, type: s32}
+    peak_power: {block: inverter, at: 14, type: s32}
+    active_power: {block: inverter, at: 16, type: s32}
+    reactive_power: {block: inverter, at: 18, type: s32}
+    power_factor: {block: inverter, at: 20, type: s16}
+    temperature: {block: inverter, at: 23, type: s16}
+    phase_a_current: {block: inverter, at: 8, type: s32}
+    total_yield: {block: yield, at: 0, type: u32}
+    daily_yield: {block: yield, at: 8, type: u32}
+    meter_voltage: {block: meter, at: 1, type: s32}
+    meter_current: {block: meter, at: 7, type: s32}
+    meter_power: {block: meter, at: 13, type: s32}
+    meter_power_factor: {block: meter, at: 17, type: s16}
+    meter_frequency: {block: meter, at: 18, type: s16}
+    meter_exported: {block: meter, at: 19, type: s32}
+    meter_imported: {block: meter, at: 21, type: s32}
+    meter_power_a: {block: meter, at: 32, type: s32}
+    meter_power_b: {block: meter, at: 34, type: s32}
+    meter_power_c: {block: meter, at: 36, type: s32}
+    battery_capacity: {block: battery, at: 0, type: u32}
+    battery_current: {block: battery, at: 6, type: s16}
+    battery_power: {block: battery, at: 7, type: s32}
+    battery_total_charged: {block: battery, at: 22, type: u32}
+    battery_total_discharged: {block: battery, at: 24, type: u32}
+    battery_charged_today: {block: battery, at: 26, type: u32}
+    battery_discharged_today: {block: battery, at: 28, type: u32}
+readings:
+  - {id: solar_power, path: input_power, name: From the panels, unit: " W", sample: 3420, moves: true}
+  - {id: solar_kw, path: input_power, name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 3.42, moves: true}
+  - {id: output_power, path: active_power, name: Inverter output, unit: " W", sample: 3310, moves: true}
+  - {id: output_kw, path: active_power, name: Inverter output in kW, scale: 0.001, round: 2, unit: " kW", sample: 3.31, moves: true}
+  - {id: peak_today, path: peak_power, name: Highest output today, unit: " W", sample: 4870}
+  - {id: reactive_power, path: reactive_power, name: Reactive power, unit: " var", sample: 12}
+  - {id: power_factor, path: power_factor, name: Power factor, scale: 0.001, round: 3, sample: 0.998}
+  - {id: today, path: daily_yield, name: Made today, scale: 0.01, round: 2, unit: " kWh", sample: 18.64}
+  - {id: total, path: total_yield, name: Made in total, scale: 0.01, round: 0, unit: " kWh", sample: 24810}
+  - {id: total_mwh, path: total_yield, name: Made in total in MWh, scale: 0.00001, round: 2, unit: " MWh", sample: 24.81}
+  - id: status
+    path: "inverter[25]"
+    kind: word
+    name: Inverter state
+    sample: On-grid
+    map: {0: "Standby: starting up", 1: "Standby: checking insulation", 2: "Standby: checking sunlight", 3: "Standby: checking the grid", 256: Starting, 512: On-grid, 513: "On-grid: power limited", 514: "On-grid: derating itself", 515: Off-grid, 768: "Shut down: fault", 769: "Shut down: by command", 770: "Shut down: OVGR", 771: "Shut down: lost communication", 772: "Shut down: power limited", 773: "Shut down: start it by hand", 774: "Shut down: DC switches open", 775: "Shut down: rapid cutoff", 776: "Shut down: too little sun", 780: "Shut down: battery empty", 1025: Grid scheduling, 1026: Grid scheduling, 1027: Grid scheduling, 1028: Grid scheduling, 1029: Grid scheduling, 1280: Spot-check ready, 1281: Spot-checking, 1536: Inspecting, 1792: AFCI self check, 2048: I-V scanning, 2304: DC input detection, 2560: "Running: off-grid charging", 40960: "Standby: no sunlight"}
+  - {id: status_code, path: "inverter[25]", name: Inverter state as a number, sample: 512}
+  - {id: fault_code, path: "inverter[26]", name: Fault code, sample: 0}
+  - {id: efficiency, path: "inverter[22]", name: Efficiency, scale: 0.01, round: 1, unit: "%", sample: 97.8}
+  - {id: temperature, path: temperature, name: Inverter temperature, scale: 0.1, round: 1, unit: "°C", sample: 41.3, moves: true}
+  - {id: insulation, path: "inverter[24]", name: Insulation resistance, scale: 0.001, round: 2, unit: " MOhm", sample: 3.0}
+  - {id: grid_voltage, path: "inverter[5]", name: Grid voltage at the inverter, scale: 0.1, round: 1, unit: " V", sample: 236.4, moves: true}
+  - {id: grid_voltage_b, path: "inverter[6]", name: Grid voltage phase B, scale: 0.1, round: 1, unit: " V", sample: 235.9}
+  - {id: grid_voltage_c, path: "inverter[7]", name: Grid voltage phase C, scale: 0.1, round: 1, unit: " V", sample: 237.1}
+  - {id: grid_current, path: phase_a_current, name: Inverter output current, scale: 0.001, round: 2, unit: " A", sample: 14.02}
+  - {id: grid_frequency, path: "inverter[21]", name: Grid frequency, scale: 0.01, round: 2, unit: " Hz", sample: 50.01}
+  - {id: string1_voltage, path: "strings[0]", name: String 1 voltage, scale: 0.1, round: 1, unit: " V", sample: 358.2}
+  - {id: string1_current, path: "strings[1]", name: String 1 current, scale: 0.01, round: 2, unit: " A", sample: 5.12}
+  - {id: string2_voltage, path: "strings[2]", name: String 2 voltage, scale: 0.1, round: 1, unit: " V", sample: 341.7}
+  - {id: string2_current, path: "strings[3]", name: String 2 current, scale: 0.01, round: 2, unit: " A", sample: 4.64}
+  - {id: string1_power, calc: "string1_voltage * string1_current", round: 0, unit: " W", name: String 1 power, sample: 1834}
+  - {id: string2_power, calc: "string2_voltage * string2_current", round: 0, unit: " W", name: String 2 power, sample: 1585}
+  - {id: meter_state, path: "meter[0]", kind: word, map: {0: offline, 1: normal}, name: Power meter, sample: normal}
+  - {id: grid_power, path: meter_power, name: To the grid (negative is from the grid), unit: " W", sample: 1440, moves: true}
+  - {id: grid_export, calc: "max(grid_power, 0)", unit: " W", name: Sending to the grid, sample: 1440}
+  - {id: grid_import, calc: "max(0 - grid_power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: house_power, calc: "max(output_power - grid_power, 0)", unit: " W", name: House is using, sample: 1870}
+  - {id: house_kw, calc: "max(output_power - grid_power, 0) / 1000", round: 2, unit: " kW", name: House is using in kW, sample: 1.87}
+  - {id: solar_share, calc: "min(max(output_power, 0), house_power) / house_power * 100", round: 0, unit: "%", name: "Share of the house's use the inverter covers", sample: 100}
+  - {id: meter_voltage, path: meter_voltage, name: Grid voltage at the meter, scale: 0.1, round: 1, unit: " V", sample: 237.2}
+  - {id: meter_current, path: meter_current, name: Grid current at the meter, scale: 0.01, round: 2, unit: " A", sample: 6.11}
+  - {id: meter_frequency, path: meter_frequency, name: Grid frequency at the meter, scale: 0.01, round: 2, unit: " Hz", sample: 50.01}
+  - {id: meter_power_factor, path: meter_power_factor, name: Power factor at the meter, scale: 0.001, round: 3, sample: 0.991}
+  - {id: grid_power_a, path: meter_power_a, name: To the grid on phase A, unit: " W", sample: 520}
+  - {id: grid_power_b, path: meter_power_b, name: To the grid on phase B, unit: " W", sample: 470}
+  - {id: grid_power_c, path: meter_power_c, name: To the grid on phase C, unit: " W", sample: 450}
+  - {id: exported_total, path: meter_exported, name: Sent to the grid in total, scale: 0.01, round: 0, unit: " kWh", sample: 13920}
+  - {id: imported_total, path: meter_imported, name: Taken from the grid in total, scale: 0.01, round: 0, unit: " kWh", sample: 6310}
+  - {id: battery_level, path: "battery[2]", name: Battery charge, scale: 0.1, round: 0, unit: "%", sample: 74}
+  - {id: battery_power, path: battery_power, name: Into the battery (negative is out of it), unit: " W", sample: 800, moves: true}
+  - {id: battery_charging, calc: "max(battery_power, 0)", unit: " W", name: Charging the battery, sample: 800}
+  - {id: battery_discharging, calc: "max(0 - battery_power, 0)", unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: battery_state, path: "battery[4]", kind: word, map: {0: offline, 1: standby, 2: running, 3: fault, 4: sleeping}, name: Battery state, sample: running}
+  - {id: battery_voltage, path: "battery[5]", name: Battery voltage, scale: 0.1, round: 1, unit: " V", sample: 451.8}
+  - {id: battery_current, path: battery_current, name: Battery current, scale: 0.1, round: 1, unit: " A", sample: 1.8}
+  - {id: battery_capacity, path: battery_capacity, name: Battery size, scale: 0.001, round: 1, unit: " kWh", sample: 10.0}
+  - {id: battery_stored, calc: "battery_capacity * battery_level / 100", round: 1, unit: " kWh", name: Energy held in the battery, sample: 7.4}
+  - {id: battery_charged_today, path: battery_charged_today, name: Charged today, scale: 0.01, round: 2, unit: " kWh", sample: 6.42}
+  - {id: battery_discharged_today, path: battery_discharged_today, name: Discharged today, scale: 0.01, round: 2, unit: " kWh", sample: 3.18}
+  - {id: battery_charged_total, path: battery_total_charged, name: Charged in total, scale: 0.01, round: 0, unit: " kWh", sample: 2841}
+  - {id: battery_discharged_total, path: battery_total_discharged, name: Discharged in total, scale: 0.01, round: 0, unit: " kWh", sample: 2655}
+recorded:
+  strings: [3582, 512, 3417, 464]
+  inverter: [0, 3420, 4094, 4086, 4107, 2364, 2359, 2371, 0, 14020, 0, 13980, 0, 14050, 0, 4870, 0, 3310, 0, 12, 998, 5001, 9780, 413, 3000, 512, 0]
+  yield: [37, 56168, 39, 12200, 27484, 1216, 0, 212, 0, 1864]
+  meter: [1, 0, 2372, 0, 2368, 0, 2381, 0, 611, 0, 598, 0, 604, 0, 1440, 0, 35, 991, 5001, 21, 15744, 9, 41176, 0, 1204, 1, 0, 4108, 0, 4101, 0, 4115, 0, 520, 0, 470, 0, 450]
+  battery: [0, 10000, 740, 0, 2, 4518, 18, 0, 800, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 21956, 4, 3356, 0, 642, 0, 318]
+  input_power: 3420
+  peak_power: 4870
+  active_power: 3310
+  reactive_power: 12
+  power_factor: 998
+  temperature: 413
+  phase_a_current: 14020
+  total_yield: 2481000
+  daily_yield: 1864
+  meter_voltage: 2372
+  meter_current: 611
+  meter_power: 1440
+  meter_power_factor: 991
+  meter_frequency: 5001
+  meter_exported: 1392000
+  meter_imported: 631000
+  meter_power_a: 520
+  meter_power_b: 470
+  meter_power_c: 450
+  battery_capacity: 10000
+  battery_current: 18
+  battery_power: 800
+  battery_total_charged: 284100
+  battery_total_discharged: 265500
+  battery_charged_today: 642
+  battery_discharged_today: 318

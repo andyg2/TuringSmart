@@ -1,0 +1,165 @@
+spec: turingsmart-source/1
+id: stiebel-isg
+name: Stiebel Eltron heat pump (ISG, Modbus)
+category: Smart home / Climate
+brand: Stiebel Eltron
+aliases: [stiebel, tecalor, isg, isg web, internet service gateway, wpm, wpl, wpf, wpc, ttl, ttf, ttc, heat pump, modbus]
+hint: Outside, room, flow, return, buffer and hot water temperatures, the heating water pressure and flow, whether the compressor, the pumps and the electric booster are on, the operating mode, heat made and electricity used today and in total with the efficiency worked out, and faults, from a Stiebel Eltron or Tecalor heat pump with a WPM heat pump manager, read over Modbus TCP from its Internet Service Gateway (ISG). Give the ISG's address, which the router lists (the address its own web page opens at). Modbus is part of the ISG's software on current versions; on older ones it has to be activated by Stiebel Eltron service first. A sensor the system does not have reads as -3276.8. The integral units (LWZ, THZ) use different register numbers and are not read by this source.
+prefix: stiebel
+protocol: modbus-tcp
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.70, required: true, hint: "Add :port after the address if it is not 502."}
+  - {key: unit, label: Unit number, default: "1", type: number}
+poll: {every: 60, at_least: 15}
+params:
+  blocks:
+    - {"name": "sys", "unit_id": "{unit}", "function": "input", "start": 500, "count": 41}
+    - {"name": "set", "unit_id": "{unit}", "function": "holding", "start": 1500, "count": 12}
+    - {"name": "state", "unit_id": "{unit}", "function": "input", "start": 2500, "count": 8}
+    - {"name": "outputs", "unit_id": "{unit}", "function": "input", "start": 2508, "count": 39}
+    - {"name": "energy", "unit_id": "{unit}", "function": "input", "start": 3500, "count": 19}
+  decode:
+    room: {"block": "sys", "at": 0, "type": "s16"}
+    room_target: {"block": "sys", "at": 1, "type": "s16"}
+    room_fek: {"block": "sys", "at": 2, "type": "s16"}
+    room_fek_target: {"block": "sys", "at": 3, "type": "s16"}
+    humidity: {"block": "sys", "at": 4, "type": "s16"}
+    dew_point: {"block": "sys", "at": 5, "type": "s16"}
+    outside: {"block": "sys", "at": 6, "type": "s16"}
+    circuit1: {"block": "sys", "at": 7, "type": "s16"}
+    circuit1_target_wpm3i: {"block": "sys", "at": 8, "type": "s16"}
+    circuit1_target: {"block": "sys", "at": 9, "type": "s16"}
+    circuit2: {"block": "sys", "at": 10, "type": "s16"}
+    circuit2_target: {"block": "sys", "at": 11, "type": "s16"}
+    flow_heat_pump: {"block": "sys", "at": 12, "type": "s16"}
+    flow_booster: {"block": "sys", "at": 13, "type": "s16"}
+    flow: {"block": "sys", "at": 14, "type": "s16"}
+    return_temp: {"block": "sys", "at": 15, "type": "s16"}
+    buffer: {"block": "sys", "at": 17, "type": "s16"}
+    buffer_target: {"block": "sys", "at": 18, "type": "s16"}
+    pressure: {"block": "sys", "at": 19, "type": "s16"}
+    flow_rate: {"block": "sys", "at": 20, "type": "s16"}
+    hot_water: {"block": "sys", "at": 21, "type": "s16"}
+    hot_water_target: {"block": "sys", "at": 22, "type": "s16"}
+    solar_collector: {"block": "sys", "at": 27, "type": "s16"}
+    solar_cylinder: {"block": "sys", "at": 28, "type": "s16"}
+    source: {"block": "sys", "at": 35, "type": "s16"}
+    source_pressure: {"block": "sys", "at": 37, "type": "s16"}
+    hot_gas: {"block": "sys", "at": 38, "type": "s16"}
+    high_pressure: {"block": "sys", "at": 39, "type": "s16"}
+    low_pressure: {"block": "sys", "at": 40, "type": "s16"}
+readings:
+  - {id: room, path: "room", name: "Room temperature (FE7 remote control)", scale: 0.1, round: 1, unit: " C", sample: 21.3, moves: true}
+  - {id: room_target, path: "room_target", name: "Room set to (FE7 remote control)", scale: 0.1, round: 1, unit: " C", sample: 21.5}
+  - {id: room_fek, path: "room_fek", name: "Room temperature (FEK remote control)", scale: 0.1, round: 1, unit: " C", sample: 20.9, moves: true}
+  - {id: room_fek_target, path: "room_fek_target", name: "Room set to (FEK remote control)", scale: 0.1, round: 1, unit: " C", sample: 21.0}
+  - {id: humidity, path: "humidity", name: "Room humidity", scale: 0.1, round: 0, unit: "%", sample: 47, moves: true}
+  - {id: dew_point, path: "dew_point", name: "Dew point", scale: 0.1, round: 1, unit: " C", sample: 9.4, moves: true}
+  - {id: outside, path: "outside", name: "Outside temperature", scale: 0.1, round: 1, unit: " C", sample: -1.8, moves: true}
+  - {id: circuit1, path: "circuit1", name: "Heating circuit 1", scale: 0.1, round: 1, unit: " C", sample: 31.8, moves: true}
+  - {id: circuit1_target_wpm3i, path: "circuit1_target_wpm3i", name: "Heating circuit 1 wanted (WPM 3i)", scale: 0.1, round: 1, unit: " C", sample: 32.0}
+  - {id: circuit1_target, path: "circuit1_target", name: "Heating circuit 1 wanted", scale: 0.1, round: 1, unit: " C", sample: 32.0}
+  - {id: circuit2, path: "circuit2", name: "Heating circuit 2", scale: 0.1, round: 1, unit: " C", sample: 28.5, moves: true}
+  - {id: circuit2_target, path: "circuit2_target", name: "Heating circuit 2 wanted", scale: 0.1, round: 1, unit: " C", sample: 29.0}
+  - {id: flow_heat_pump, path: "flow_heat_pump", name: "Flow from the heat pump", scale: 0.1, round: 1, unit: " C", sample: 36.2, moves: true}
+  - {id: flow_booster, path: "flow_booster", name: "Flow from the electric booster", scale: 0.1, round: 1, unit: " C", sample: 36.1, moves: true}
+  - {id: flow, path: "flow", name: "Flow temperature", scale: 0.1, round: 1, unit: " C", sample: 35.8, moves: true}
+  - {id: return_temp, path: "return_temp", name: "Return temperature", scale: 0.1, round: 1, unit: " C", sample: 30.4, moves: true}
+  - {id: buffer, path: "buffer", name: "Buffer tank", scale: 0.1, round: 1, unit: " C", sample: 34.1, moves: true}
+  - {id: buffer_target, path: "buffer_target", name: "Buffer tank wanted", scale: 0.1, round: 1, unit: " C", sample: 34.5}
+  - {id: pressure, path: "pressure", name: "Heating water pressure", scale: 0.01, round: 2, unit: " bar", sample: 1.68, moves: true}
+  - {id: flow_rate, path: "flow_rate", name: "Water flow", scale: 0.01, round: 1, unit: " l/min", sample: 22.4, moves: true}
+  - {id: hot_water, path: "hot_water", name: "Hot water", scale: 0.1, round: 1, unit: " C", sample: 48.6, moves: true}
+  - {id: hot_water_target, path: "hot_water_target", name: "Hot water set to", scale: 0.1, round: 1, unit: " C", sample: 50.0}
+  - {id: solar_collector, path: "solar_collector", name: "Solar collector", scale: 0.1, round: 1, unit: " C", sample: 12.4, moves: true}
+  - {id: solar_cylinder, path: "solar_cylinder", name: "Solar cylinder", scale: 0.1, round: 1, unit: " C", sample: 41.2, moves: true}
+  - {id: source, path: "source", name: "Heat source (brine or air)", scale: 0.1, round: 1, unit: " C", sample: 4.3, moves: true}
+  - {id: source_pressure, path: "source_pressure", name: "Heat source pressure", scale: 0.01, round: 2, unit: " bar", sample: 1.52, moves: true}
+  - {id: hot_gas, path: "hot_gas", name: "Hot gas", scale: 0.1, round: 1, unit: " C", sample: 68.4, moves: true}
+  - {id: high_pressure, path: "high_pressure", name: "High pressure", scale: 0.1, round: 1, unit: " bar", sample: 18.2, moves: true}
+  - {id: low_pressure, path: "low_pressure", name: "Low pressure", scale: 0.1, round: 1, unit: " bar", sample: 6.1, moves: true}
+  - {id: mode, path: "set[0]", name: "Operating mode", kind: word, map: {"0": Emergency, "1": Standby, "2": Programme, "3": Comfort, "4": Eco, "5": Hot water only}, sample: "Programme"}
+  - {id: comfort_temperature, path: "set[1]", name: "Comfort temperature, circuit 1", scale: 0.1, round: 1, unit: " C", sample: 21.5}
+  - {id: eco_temperature, path: "set[2]", name: "Eco temperature, circuit 1", scale: 0.1, round: 1, unit: " C", sample: 19.0}
+  - {id: heating_curve, path: "set[3]", name: "Heating curve rise, circuit 1", scale: 0.01, round: 2, sample: 0.4}
+  - {id: hot_water_comfort, path: "set[9]", name: "Hot water comfort temperature", scale: 0.1, round: 1, unit: " C", sample: 50.0}
+  - {id: hot_water_eco, path: "set[10]", name: "Hot water eco temperature", scale: 0.1, round: 1, unit: " C", sample: 44.0}
+  - {id: utility_lock, path: "state[1]", name: "Power cut by the utility", kind: word, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: fault, path: "state[3]", name: "Fault", kind: word, map: {"0": None, "1": Fault}, sample: "None"}
+  - {id: defrost, path: "state[5]", name: "Defrost started", kind: word, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: fault_code, path: "state[6]", name: "Active fault number", sample: 0}
+  - {id: message, path: "state[7]", name: "Message number", sample: 0}
+  - {id: circuit1_pump, path: "outputs[0]", name: "Heating circuit 1 pump", kind: word, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: circuit2_pump, path: "outputs[1]", name: "Heating circuit 2 pump", kind: word, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: buffer_pump, path: "outputs[3]", name: "Buffer charging pump", kind: word, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: hot_water_pump, path: "outputs[5]", name: "Hot water charging pump", kind: word, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: source_pump, path: "outputs[6]", name: "Heat source pump", kind: word, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: circulation_pump, path: "outputs[8]", name: "Hot water circulation pump", kind: word, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: cooling, path: "outputs[11]", name: "Cooling", kind: word, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: booster_1, path: "outputs[16]", name: "Electric booster stage 1", kind: word, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: booster_2, path: "outputs[17]", name: "Electric booster stage 2", kind: word, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: compressor, path: "outputs[33]", name: "Compressor", kind: word, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: heating_made_today, path: "energy[0]", name: "Heat for heating today", unit: " kWh", sample: 31}
+  - {id: heating_made_kwh, path: "energy[1]", name: "Heat for heating in total, kWh part", sample: 412}
+  - {id: heating_made_mwh, path: "energy[2]", name: "Heat for heating in total, MWh part", sample: 18}
+  - {id: hot_water_made_today, path: "energy[3]", name: "Heat for hot water today", unit: " kWh", sample: 7}
+  - {id: hot_water_made_kwh, path: "energy[4]", name: "Heat for hot water in total, kWh part", sample: 655}
+  - {id: hot_water_made_mwh, path: "energy[5]", name: "Heat for hot water in total, MWh part", sample: 5}
+  - {id: booster_heating_kwh, path: "energy[6]", name: "Booster heat for heating in total, kWh part", sample: 84}
+  - {id: booster_heating_mwh, path: "energy[7]", name: "Booster heat for heating in total, MWh part", sample: 0}
+  - {id: heating_used_today, path: "energy[10]", name: "Electricity for heating today", unit: " kWh", sample: 8}
+  - {id: heating_used_kwh, path: "energy[11]", name: "Electricity for heating in total, kWh part", sample: 930}
+  - {id: heating_used_mwh, path: "energy[12]", name: "Electricity for heating in total, MWh part", sample: 4}
+  - {id: hot_water_used_today, path: "energy[13]", name: "Electricity for hot water today", unit: " kWh", sample: 3}
+  - {id: hot_water_used_kwh, path: "energy[14]", name: "Electricity for hot water in total, kWh part", sample: 118}
+  - {id: hot_water_used_mwh, path: "energy[15]", name: "Electricity for hot water in total, MWh part", sample: 2}
+  - {id: compressor_heating_hours, path: "energy[16]", name: "Compressor hours heating", unit: " h", sample: 6120}
+  - {id: compressor_hot_water_hours, path: "energy[17]", name: "Compressor hours on hot water", unit: " h", sample: 1480}
+  - {id: heating_made_total, calc: "heating_made_mwh + heating_made_kwh / 1000", name: Heat for heating in total, round: 2, unit: " MWh", sample: 18.41}
+  - {id: hot_water_made_total, calc: "hot_water_made_mwh + hot_water_made_kwh / 1000", name: Heat for hot water in total, round: 2, unit: " MWh", sample: 5.66}
+  - {id: heating_used_total, calc: "heating_used_mwh + heating_used_kwh / 1000", name: Electricity for heating in total, round: 2, unit: " MWh", sample: 4.93}
+  - {id: hot_water_used_total, calc: "hot_water_used_mwh + hot_water_used_kwh / 1000", name: Electricity for hot water in total, round: 2, unit: " MWh", sample: 2.12}
+  - {id: booster_heating_total, calc: "booster_heating_mwh * 1000 + booster_heating_kwh", name: Booster heat for heating in total, round: 0, unit: " kWh", sample: 84}
+  - {id: made_today, calc: "heating_made_today + hot_water_made_today", name: Heat made today, unit: " kWh", sample: 38}
+  - {id: used_today, calc: "heating_used_today + hot_water_used_today", name: Electricity used today, unit: " kWh", sample: 11}
+  - {id: cop_today, calc: "(heating_made_today + hot_water_made_today) / (heating_used_today + hot_water_used_today)", name: Heat out for each unit of electricity today, round: 2, sample: 3.45}
+  - {id: cop_heating, calc: "(heating_made_mwh * 1000 + heating_made_kwh) / (heating_used_mwh * 1000 + heating_used_kwh)", name: The same for heating over its whole life, round: 2, sample: 3.73}
+  - {id: cop_hot_water, calc: "(hot_water_made_mwh * 1000 + hot_water_made_kwh) / (hot_water_used_mwh * 1000 + hot_water_used_kwh)", name: The same for hot water over its whole life, round: 2, sample: 2.67}
+  - {id: spread, calc: "flow - return_temp", name: Flow above return, round: 1, unit: " C", sample: 5.4, moves: true}
+  - {id: hot_water_below, calc: "hot_water_target - hot_water", name: Hot water below the temperature set, round: 1, unit: " C", sample: 1.4}
+  - {id: compressor_hours, calc: "compressor_heating_hours + compressor_hot_water_hours", name: Compressor hours in total, unit: " h", sample: 7600}
+recorded:
+  room: 213
+  room_target: 215
+  room_fek: 209
+  room_fek_target: 210
+  humidity: 468
+  dew_point: 94
+  outside: -18
+  circuit1: 318
+  circuit1_target_wpm3i: 320
+  circuit1_target: 320
+  circuit2: 285
+  circuit2_target: 290
+  flow_heat_pump: 362
+  flow_booster: 361
+  flow: 358
+  return_temp: 304
+  buffer: 341
+  buffer_target: 345
+  pressure: 168
+  flow_rate: 2240
+  hot_water: 486
+  hot_water_target: 500
+  solar_collector: 124
+  solar_cylinder: 412
+  source: 43
+  source_pressure: 152
+  hot_gas: 684
+  high_pressure: 182
+  low_pressure: 61
+  sys: [213, 215, 209, 210, 468, 94, 65518, 318, 320, 320, 285, 290, 362, 361, 358, 304, 32768, 341, 345, 168, 2240, 486, 500, 32768, 32768, 32768, 32768, 124, 412, 32768, 32768, 32768, 32768, 32768, 32768, 43, 32768, 152, 684, 182, 61]
+  set: [2, 215, 190, 40, 0, 0, 0, 0, 0, 500, 440, 0]
+  state: [0, 0, 0, 0, 0, 0, 0, 0]
+  outputs: [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]
+  energy: [31, 412, 18, 7, 655, 5, 84, 0, 0, 0, 8, 930, 4, 3, 118, 2, 6120, 1480, 0]

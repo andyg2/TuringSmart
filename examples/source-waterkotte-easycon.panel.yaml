@@ -1,0 +1,330 @@
+meta:
+  name: Waterkotte heat pump
+  category: Smart home
+  description: 'A ground source heat pump on one screen: the COP on a dial with the heat it is giving,
+    flow and return, the source going out and coming back, hot water against its target, the outside temperature
+    and the electricity it is drawing.
+
+
+    Add the "Waterkotte heat pump (EasyCon, EcoTouch)" source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#0f1720'
+layers:
+- id: l1
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: Heat pump
+  font: roboto/Roboto-Bold.ttf
+  size: 22
+  fill: '#e8f1f8'
+- id: l2
+  type: text
+  at:
+    x: 16
+    y: 44
+  text: WATERKOTTE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f97ab'
+- id: l3
+  type: rect
+  at:
+    x: 304
+    y: 30
+    anchor: right
+  size:
+    w: 44
+    h: 26
+  radius: 13
+  fill: '#38bdf8'
+  rules:
+  - equals: 'off'
+    fill: '#475569'
+    bind: /waterkotte1/heating_active
+- id: l4
+  type: text
+  at:
+    x: 282.0
+    y: 30
+    anchor: center
+  bind: /waterkotte1/heating_active
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#ffffff'
+- id: l5
+  type: radial
+  bind: /waterkotte1/cop
+  min: 0
+  max: 7
+  at:
+    x: 160
+    y: 160
+  radius: 84
+  thickness: 12
+  start: 135
+  sweep: 270
+  cap: round
+  track: '#25364a'
+  fill: '#38bdf8'
+- id: l6
+  type: text
+  at:
+    x: 160
+    y: 116
+    anchor: center
+  text: COP
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f97ab'
+- id: l7
+  type: text
+  at:
+    x: 160
+    y: 156
+    anchor: center
+  bind: /waterkotte1/cop
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 56
+  fill: '#e8f1f8'
+- id: l8
+  type: text
+  at:
+    x: 160
+    y: 202
+    anchor: center
+  bind: /waterkotte1/heat_output
+  format: '{value:.1f} kW of heat'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#38bdf8'
+- id: l9
+  type: rect
+  at:
+    x: 12.0
+    y: 256
+  size:
+    w: 93.33333333333333
+    h: 64
+  radius: 12
+  fill: '#1a2633'
+- id: l10
+  type: text
+  at:
+    x: 24.0
+    y: 267
+  text: FLOW
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f97ab'
+- id: l11
+  type: text
+  at:
+    x: 24.0
+    y: 283
+  bind: /waterkotte1/flow
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#e8f1f8'
+- id: l12
+  type: rect
+  at:
+    x: 113.33333333333333
+    y: 256
+  size:
+    w: 93.33333333333333
+    h: 64
+  radius: 12
+  fill: '#1a2633'
+- id: l13
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 267
+  text: RETURN
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f97ab'
+- id: l14
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 283
+  bind: /waterkotte1/return_temp
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#e8f1f8'
+- id: l15
+  type: rect
+  at:
+    x: 214.66666666666666
+    y: 256
+  size:
+    w: 93.33333333333333
+    h: 64
+  radius: 12
+  fill: '#1a2633'
+- id: l16
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 267
+  text: OUTSIDE
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f97ab'
+- id: l17
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 283
+  bind: /waterkotte1/outside
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#e8f1f8'
+- id: l18
+  type: rect
+  at:
+    x: 12.0
+    y: 328
+  size:
+    w: 144.0
+    h: 72
+  radius: 12
+  fill: '#1a2633'
+- id: l19
+  type: text
+  at:
+    x: 24.0
+    y: 339
+  text: HOT WATER
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f97ab'
+- id: l20
+  type: text
+  at:
+    x: 24.0
+    y: 355
+  bind: /waterkotte1/hot_water
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#e8f1f8'
+- id: l21
+  type: bar
+  bind: /waterkotte1/hot_water
+  min: 20
+  max: 60
+  at:
+    x: 24.0
+    y: 387
+  size:
+    w: 120.0
+    h: 4
+  radius: 2.0
+  track: '#25364a'
+  fill: '#fb923c'
+- id: l22
+  type: rect
+  at:
+    x: 164.0
+    y: 328
+  size:
+    w: 144.0
+    h: 72
+  radius: 12
+  fill: '#1a2633'
+- id: l23
+  type: text
+  at:
+    x: 176.0
+    y: 339
+  text: ELECTRICITY
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f97ab'
+- id: l24
+  type: text
+  at:
+    x: 176.0
+    y: 355
+  bind: /waterkotte1/power
+  format: '{value:.1f} kW'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#e8f1f8'
+- id: l25
+  type: bar
+  bind: /waterkotte1/power
+  min: 0
+  max: 4
+  at:
+    x: 176.0
+    y: 387
+  size:
+    w: 120.0
+    h: 4
+  radius: 2.0
+  track: '#25364a'
+  fill: '#38bdf8'
+- id: l26
+  type: rect
+  at:
+    x: 12
+    y: 408
+  size:
+    w: 296
+    h: 40
+  radius: 10
+  fill: '#1a2633'
+- id: l27
+  type: text
+  at:
+    x: 28
+    y: 428
+    anchor: left
+  text: Source in / out
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#b5c7d6'
+- id: l28
+  type: text
+  at:
+    x: 240
+    y: 428
+    anchor: right
+  bind: /waterkotte1/source_in
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Bold.ttf
+  size: 17
+  fill: '#e8f1f8'
+- id: l29
+  type: text
+  at:
+    x: 250
+    y: 428
+    anchor: center
+  text: /
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#7f97ab'
+- id: l30
+  type: text
+  at:
+    x: 296
+    y: 428
+    anchor: right
+  bind: /waterkotte1/source_out
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Bold.ttf
+  size: 17
+  fill: '#e8f1f8'

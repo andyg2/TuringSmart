@@ -1,0 +1,486 @@
+meta:
+  name: Controme heating control
+  category: Smart home
+  description: 'The house floor by floor: each room with its temperature, humidity and the temperature
+    it is set to, turning red while it is still below that, under each floor''s name and average.
+
+
+    Add the Controme heating control source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#f2efe9'
+layers:
+- id: title
+  type: text
+  at:
+    x: 18
+    y: 14
+  text: CONTROME
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#d9482b'
+- id: sub
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  text: room by room
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#8f8a80'
+- id: floor1-card
+  type: rect
+  at:
+    x: 12
+    y: 42
+  size:
+    w: 296
+    h: 236
+  radius: 16
+  fill: '#ffffff'
+- id: floor1-name
+  type: text
+  at:
+    x: 28
+    y: 56
+  bind: /controme1/floor1_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#2b2a28'
+- id: floor1-avg
+  type: text
+  at:
+    x: 292
+    y: 55
+    anchor: top-right
+  bind: /controme1/floor1_average
+  format: average {value:.1f}°
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#8f8a80'
+- id: room1-line
+  type: rect
+  at:
+    x: 28
+    y: 82
+  size:
+    w: 264
+    h: 1
+  radius: 0
+  fill: '#ebe7df'
+- id: room1-name
+  type: text
+  at:
+    x: 28
+    y: 92
+  bind: /controme1/room1_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#2b2a28'
+- id: room1-hum
+  type: text
+  at:
+    x: 28
+    y: 111
+  bind: /controme1/room1_humidity
+  format: '{value:.0f}% humidity'
+  font: roboto/Roboto-Regular.ttf
+  size: 10
+  fill: '#3c7fb8'
+- id: room1-temp
+  type: text
+  at:
+    x: 236
+    y: 92
+    anchor: top-right
+  bind: /controme1/room1_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 25
+  fill: '#2b2a28'
+  rules:
+  - bind: /controme1/room1_below
+    above: 0.3
+    fill: '#d9482b'
+- id: room1-target
+  type: text
+  at:
+    x: 292
+    y: 101
+    anchor: top-right
+  bind: /controme1/room1_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#8f8a80'
+- id: room2-line
+  type: rect
+  at:
+    x: 28
+    y: 130
+  size:
+    w: 264
+    h: 1
+  radius: 0
+  fill: '#ebe7df'
+- id: room2-name
+  type: text
+  at:
+    x: 28
+    y: 140
+  bind: /controme1/room2_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#2b2a28'
+- id: room2-hum
+  type: text
+  at:
+    x: 28
+    y: 159
+  bind: /controme1/room2_humidity
+  format: '{value:.0f}% humidity'
+  font: roboto/Roboto-Regular.ttf
+  size: 10
+  fill: '#3c7fb8'
+- id: room2-temp
+  type: text
+  at:
+    x: 236
+    y: 140
+    anchor: top-right
+  bind: /controme1/room2_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 25
+  fill: '#2b2a28'
+  rules:
+  - bind: /controme1/room2_below
+    above: 0.3
+    fill: '#d9482b'
+- id: room2-target
+  type: text
+  at:
+    x: 292
+    y: 149
+    anchor: top-right
+  bind: /controme1/room2_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#8f8a80'
+- id: room3-line
+  type: rect
+  at:
+    x: 28
+    y: 178
+  size:
+    w: 264
+    h: 1
+  radius: 0
+  fill: '#ebe7df'
+- id: room3-name
+  type: text
+  at:
+    x: 28
+    y: 188
+  bind: /controme1/room3_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#2b2a28'
+- id: room3-hum
+  type: text
+  at:
+    x: 28
+    y: 207
+  bind: /controme1/room3_humidity
+  format: '{value:.0f}% humidity'
+  font: roboto/Roboto-Regular.ttf
+  size: 10
+  fill: '#3c7fb8'
+- id: room3-temp
+  type: text
+  at:
+    x: 236
+    y: 188
+    anchor: top-right
+  bind: /controme1/room3_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 25
+  fill: '#2b2a28'
+  rules:
+  - bind: /controme1/room3_below
+    above: 0.3
+    fill: '#d9482b'
+- id: room3-target
+  type: text
+  at:
+    x: 292
+    y: 197
+    anchor: top-right
+  bind: /controme1/room3_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#8f8a80'
+- id: room4-line
+  type: rect
+  at:
+    x: 28
+    y: 226
+  size:
+    w: 264
+    h: 1
+  radius: 0
+  fill: '#ebe7df'
+- id: room4-name
+  type: text
+  at:
+    x: 28
+    y: 236
+  bind: /controme1/room4_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#2b2a28'
+- id: room4-hum
+  type: text
+  at:
+    x: 28
+    y: 255
+  bind: /controme1/room4_humidity
+  format: '{value:.0f}% humidity'
+  font: roboto/Roboto-Regular.ttf
+  size: 10
+  fill: '#3c7fb8'
+- id: room4-temp
+  type: text
+  at:
+    x: 236
+    y: 236
+    anchor: top-right
+  bind: /controme1/room4_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 25
+  fill: '#2b2a28'
+  rules:
+  - bind: /controme1/room4_below
+    above: 0.3
+    fill: '#d9482b'
+- id: room4-target
+  type: text
+  at:
+    x: 292
+    y: 245
+    anchor: top-right
+  bind: /controme1/room4_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#8f8a80'
+- id: floor2-card
+  type: rect
+  at:
+    x: 12
+    y: 286
+  size:
+    w: 296
+    h: 188
+  radius: 16
+  fill: '#ffffff'
+- id: floor2-name
+  type: text
+  at:
+    x: 28
+    y: 300
+  bind: /controme1/floor2_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#2b2a28'
+- id: floor2-avg
+  type: text
+  at:
+    x: 292
+    y: 299
+    anchor: top-right
+  bind: /controme1/floor2_average
+  format: average {value:.1f}°
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#8f8a80'
+- id: upper1-line
+  type: rect
+  at:
+    x: 28
+    y: 326
+  size:
+    w: 264
+    h: 1
+  radius: 0
+  fill: '#ebe7df'
+- id: upper1-name
+  type: text
+  at:
+    x: 28
+    y: 336
+  bind: /controme1/upper1_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#2b2a28'
+- id: upper1-hum
+  type: text
+  at:
+    x: 28
+    y: 355
+  bind: /controme1/upper1_humidity
+  format: '{value:.0f}% humidity'
+  font: roboto/Roboto-Regular.ttf
+  size: 10
+  fill: '#3c7fb8'
+- id: upper1-temp
+  type: text
+  at:
+    x: 236
+    y: 336
+    anchor: top-right
+  bind: /controme1/upper1_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 25
+  fill: '#2b2a28'
+  rules:
+  - bind: /controme1/upper1_below
+    above: 0.3
+    fill: '#d9482b'
+- id: upper1-target
+  type: text
+  at:
+    x: 292
+    y: 345
+    anchor: top-right
+  bind: /controme1/upper1_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#8f8a80'
+- id: upper2-line
+  type: rect
+  at:
+    x: 28
+    y: 374
+  size:
+    w: 264
+    h: 1
+  radius: 0
+  fill: '#ebe7df'
+- id: upper2-name
+  type: text
+  at:
+    x: 28
+    y: 384
+  bind: /controme1/upper2_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#2b2a28'
+- id: upper2-hum
+  type: text
+  at:
+    x: 28
+    y: 403
+  bind: /controme1/upper2_humidity
+  format: '{value:.0f}% humidity'
+  font: roboto/Roboto-Regular.ttf
+  size: 10
+  fill: '#3c7fb8'
+- id: upper2-temp
+  type: text
+  at:
+    x: 236
+    y: 384
+    anchor: top-right
+  bind: /controme1/upper2_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 25
+  fill: '#2b2a28'
+  rules:
+  - bind: /controme1/upper2_below
+    above: 0.3
+    fill: '#d9482b'
+- id: upper2-target
+  type: text
+  at:
+    x: 292
+    y: 393
+    anchor: top-right
+  bind: /controme1/upper2_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#8f8a80'
+- id: upper3-line
+  type: rect
+  at:
+    x: 28
+    y: 422
+  size:
+    w: 264
+    h: 1
+  radius: 0
+  fill: '#ebe7df'
+- id: upper3-name
+  type: text
+  at:
+    x: 28
+    y: 432
+  bind: /controme1/upper3_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#2b2a28'
+- id: upper3-hum
+  type: text
+  at:
+    x: 28
+    y: 451
+  bind: /controme1/upper3_humidity
+  format: '{value:.0f}% humidity'
+  font: roboto/Roboto-Regular.ttf
+  size: 10
+  fill: '#3c7fb8'
+- id: upper3-temp
+  type: text
+  at:
+    x: 236
+    y: 432
+    anchor: top-right
+  bind: /controme1/upper3_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 25
+  fill: '#2b2a28'
+  rules:
+  - bind: /controme1/upper3_below
+    above: 0.3
+    fill: '#d9482b'
+- id: upper3-target
+  type: text
+  at:
+    x: 292
+    y: 441
+    anchor: top-right
+  bind: /controme1/upper3_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#8f8a80'

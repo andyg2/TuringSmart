@@ -1,0 +1,89 @@
+spec: turingsmart-source/1
+id: violet
+name: PoolDigital Violet pool controller
+category: Smart home / Pools and spas
+brand: PoolDigital
+aliases: [violet, pooldigital, pool, swimming pool, ph, redox, orp, chlorine, filter pump, pool cover, dosing]
+hint: Pool water temperature, pH, redox and chlorine with today's lowest and highest, the outside air and solar absorber temperatures, what the filter pump, heater, solar, light, backwash and dosing pumps are doing and how long they ran today, the cover, how much was dosed and what is left in the canisters, from a PoolDigital Violet on your network. Give its address and the username and password you use on its own web page.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.80, required: true}
+  - {key: username, label: Username, default: admin}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: try
+  methods:
+    - {id: password, label: Username and password, type: basic, settings: [username, password]}
+    - {id: open, label: No password, type: none}
+poll: {every: 15, at_least: 5}
+requests:
+  readings: {url: "http://{host}/getReadings?ALL", parse: json}
+readings:
+  - {id: water, path: onewire1_value, name: "Pool water", round: 1, unit: " C", sample: 27.4, moves: true}
+  - {id: water_min, path: onewire1_value_min, name: "Pool water, lowest today", round: 1, unit: " C", sample: 26.8}
+  - {id: water_max, path: onewire1_value_max, name: "Pool water, highest today", round: 1, unit: " C", sample: 27.9}
+  - {id: air, path: onewire2_value, name: "Outside air", round: 1, unit: " C", sample: 22.6, moves: true}
+  - {id: air_min, path: onewire2_value_min, name: "Outside air, lowest today", round: 1, unit: " C", sample: 14.2}
+  - {id: air_max, path: onewire2_value_max, name: "Outside air, highest today", round: 1, unit: " C", sample: 24.1}
+  - {id: absorber, path: onewire3_value, name: "Solar absorber", round: 1, unit: " C", sample: 41.3, moves: true}
+  - {id: absorber_return, path: onewire4_value, name: "Solar absorber return", round: 1, unit: " C", sample: 30.2, moves: true}
+  - {id: heat_exchanger, path: onewire5_value, name: "Heat exchanger", round: 1, unit: " C", sample: 33.5, moves: true}
+  - {id: heater_tank, path: onewire6_value, name: "Heating tank", round: 1, unit: " C", sample: 52.0, moves: true}
+  - {id: solar_gain, calc: "absorber - water", name: "Absorber above the pool water", round: 1, unit: " K", sample: 13.9}
+  - {id: ph, path: pH_value, name: "pH", round: 2, unit: "", sample: 7.21, moves: true}
+  - {id: ph_min, path: pH_value_min, name: "pH, lowest today", round: 2, unit: "", sample: 7.14}
+  - {id: ph_max, path: pH_value_max, name: "pH, highest today", round: 2, unit: "", sample: 7.28}
+  - {id: ph_verdict, path: pH_value, name: "pH is", round: 2, bands: [[6.99, too low], [7.4, good], [null, too high]], sample: good}
+  - {id: redox, path: orp_value, name: "Redox", round: 0, unit: " mV", sample: 742, moves: true}
+  - {id: redox_min, path: orp_value_min, name: "Redox, lowest today", round: 0, unit: " mV", sample: 718}
+  - {id: redox_max, path: orp_value_max, name: "Redox, highest today", round: 0, unit: " mV", sample: 756}
+  - {id: chlorine, path: pot_value, name: "Chlorine", round: 2, unit: " mg/l", sample: 0.62, moves: true}
+  - {id: chlorine_min, path: pot_value_min, name: "Chlorine, lowest today", round: 2, unit: " mg/l", sample: 0.55}
+  - {id: chlorine_max, path: pot_value_max, name: "Chlorine, highest today", round: 2, unit: " mg/l", sample: 0.71}
+  - {id: pressure, path: ADC1_value, name: "Filter pressure", round: 2, unit: " bar", sample: 0.82, moves: true}
+  - {id: vessel_level, path: ADC2_value, name: "Overflow tank level", round: 1, unit: " cm", sample: 34.5, moves: true}
+  - {id: flow, path: IMP1_value, name: "Flow at the measuring cell", round: 1, unit: " cm/s", sample: 52.3, moves: true}
+  - {id: pump_flow, path: IMP2_value, name: "Pump flow", round: 1, unit: " m3/h", sample: 11.4, moves: true}
+  - {id: pump, path: PUMP, kind: word, name: "Filter pump", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "on"}
+  - {id: pump_today, path: PUMP_RUNTIME, kind: word, name: "Filter pump, ran today", sample: "06h 12m 40s"}
+  - {id: pump_since, path: PUMP_LAST_ON, kind: word, time: unix, show: "%H:%M", name: "Filter pump, last switched on at", sample: "08:00"}
+  - {id: heater, path: HEATER, kind: word, name: "Heater", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: heater_today, path: HEATER_RUNTIME, kind: word, name: "Heater, ran today", sample: "00h 00m 00s"}
+  - {id: heater_since, path: HEATER_LAST_ON, kind: word, time: unix, show: "%H:%M", name: "Heater, last switched on at", sample: "08:00"}
+  - {id: solar, path: SOLAR, kind: word, name: "Solar heating", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "on"}
+  - {id: solar_today, path: SOLAR_RUNTIME, kind: word, name: "Solar heating, ran today", sample: "03h 41m 05s"}
+  - {id: solar_since, path: SOLAR_LAST_ON, kind: word, time: unix, show: "%H:%M", name: "Solar heating, last switched on at", sample: "08:00"}
+  - {id: light, path: LIGHT, kind: word, name: "Pool light", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: light_today, path: LIGHT_RUNTIME, kind: word, name: "Pool light, ran today", sample: "00h 00m 00s"}
+  - {id: backwash, path: BACKWASH, kind: word, name: "Backwash", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: backwash_today, path: BACKWASH_RUNTIME, kind: word, name: "Backwash, ran today", sample: "00h 00m 00s"}
+  - {id: refill, path: REFILL, kind: word, name: "Water top-up", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: refill_today, path: REFILL_RUNTIME, kind: word, name: "Water top-up, ran today", sample: "00h 02m 10s"}
+  - {id: eco, path: ECO, kind: word, name: "Eco mode", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: eco_today, path: ECO_RUNTIME, kind: word, name: "Eco mode, ran today", sample: "00h 00m 00s"}
+  - {id: pump_speed_1, path: PUMP_RPM_1, kind: word, name: "Pump speed 1", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: pump_speed_2, path: PUMP_RPM_2, kind: word, name: "Pump speed 2", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "on"}
+  - {id: pump_speed_3, path: PUMP_RPM_3, kind: word, name: "Pump speed 3", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: cover, path: COVER_STATE, kind: word, name: "Cover", map: {OPEN: open, CLOSED: closed, OPENING: opening, CLOSING: closing, STOPPED: stopped}, sample: open}
+  - {id: backwash_state, path: BACKWASH_STATE, kind: word, name: "Backwash is", sample: "BACKWASH_IDLE"}
+  - {id: backwash_last, path: BACKWASH_LAST_AUTO_RUN, kind: word, time: unix, show: "%d %b", name: "Last automatic backwash", sample: "28 Dec"}
+  - {id: pv_surplus, path: PVSURPLUS, kind: word, name: "Solar surplus mode", map: {0: "off", 1: "on", 2: "on"}, sample: "off"}
+  - {id: chlorine_dosing, path: DOS_1_CL, kind: word, name: "Chlorine dosing", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: chlorine_dosing_today, path: DOS_1_CL_DAILY_DOSING_AMOUNT_ML, name: "Chlorine dosing, dosed today", round: 0, unit: " ml", sample: 180}
+  - {id: chlorine_dosing_left, path: DOS_1_CL_TOTAL_CAN_AMOUNT_ML, name: "Chlorine dosing, left in the canister", scale: 0.001, round: 1, unit: " l", sample: 14.2}
+  - {id: ph_minus_dosing, path: DOS_4_PHM, kind: word, name: "pH minus dosing", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: ph_minus_dosing_today, path: DOS_4_PHM_DAILY_DOSING_AMOUNT_ML, name: "pH minus dosing, dosed today", round: 0, unit: " ml", sample: 65}
+  - {id: ph_minus_dosing_left, path: DOS_4_PHM_TOTAL_CAN_AMOUNT_ML, name: "pH minus dosing, left in the canister", scale: 0.001, round: 1, unit: " l", sample: 8.7}
+  - {id: ph_plus_dosing, path: DOS_5_PHP, kind: word, name: "pH plus dosing", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: ph_plus_dosing_today, path: DOS_5_PHP_DAILY_DOSING_AMOUNT_ML, name: "pH plus dosing, dosed today", round: 0, unit: " ml", sample: 0}
+  - {id: ph_plus_dosing_left, path: DOS_5_PHP_TOTAL_CAN_AMOUNT_ML, name: "pH plus dosing, left in the canister", scale: 0.001, round: 1, unit: " l", sample: 10.0}
+  - {id: floc_dosing, path: DOS_6_FLOC, kind: word, name: "Flocculant dosing", map: {0: "off", 1: "on", 2: "off (held)", 3: "on (emergency)", 4: "on (manual)", 5: "off (emergency)", 6: "off (manual)"}, sample: "off"}
+  - {id: floc_dosing_today, path: DOS_6_FLOC_DAILY_DOSING_AMOUNT_ML, name: "Flocculant dosing, dosed today", round: 0, unit: " ml", sample: 24}
+  - {id: floc_dosing_left, path: DOS_6_FLOC_TOTAL_CAN_AMOUNT_ML, name: "Flocculant dosing, left in the canister", scale: 0.001, round: 1, unit: " l", sample: 4.3}
+  - {id: overflow_dry, path: OVERFLOW_DRYRUN_STATE, kind: word, name: "Overflow tank run dry", map: {"ON": "yes", "OFF": "no"}, sample: "no"}
+  - {id: overflow_refill, path: OVERFLOW_REFILL_STATE, kind: word, name: "Overflow tank topping up", map: {"ON": "yes", "OFF": "no"}, sample: "no"}
+  - {id: cpu_temperature, path: CPU_TEMP, name: "Controller temperature", round: 1, unit: " C", sample: 48.3, moves: true}
+  - {id: uptime, path: CPU_UPTIME, kind: word, name: "Controller up for", sample: "12d 04h 31m"}
+  - {id: firmware, path: SW_VERSION, kind: word, name: "Software version", sample: 1.1.8}
+  - {id: clock, path: time, kind: word, name: "Controller clock", sample: "11:42:05"}
+recorded:
+  readings: {"onewire1_value": 27.4, "onewire1_value_min": 26.8, "onewire1_value_max": 27.9, "onewire2_value": 22.6, "onewire2_value_min": 14.2, "onewire2_value_max": 24.1, "onewire3_value": 41.3, "onewire4_value": 30.2, "onewire5_value": 33.5, "onewire6_value": 52.0, "pH_value": 7.21, "pH_value_min": 7.14, "pH_value_max": 7.28, "orp_value": 742, "orp_value_min": 718, "orp_value_max": 756, "pot_value": 0.62, "pot_value_min": 0.55, "pot_value_max": 0.71, "ADC1_value": 0.82, "ADC2_value": 34.5, "IMP1_value": 52.3, "IMP2_value": 11.4, "PUMP": 1, "PUMP_RUNTIME": "06h 12m 40s", "PUMP_LAST_ON": 1798880400, "HEATER": 0, "HEATER_RUNTIME": "00h 00m 00s", "HEATER_LAST_ON": 1798880400, "SOLAR": 1, "SOLAR_RUNTIME": "03h 41m 05s", "SOLAR_LAST_ON": 1798880400, "LIGHT": 0, "LIGHT_RUNTIME": "00h 00m 00s", "BACKWASH": 0, "BACKWASH_RUNTIME": "00h 00m 00s", "REFILL": 0, "REFILL_RUNTIME": "00h 02m 10s", "ECO": 0, "ECO_RUNTIME": "00h 00m 00s", "PUMP_RPM_1": 0, "PUMP_RPM_2": 1, "PUMP_RPM_3": 0, "COVER_STATE": "OPEN", "BACKWASH_STATE": "BACKWASH_IDLE", "BACKWASH_LAST_AUTO_RUN": 1798448400, "PVSURPLUS": 0, "DOS_1_CL": 0, "DOS_1_CL_DAILY_DOSING_AMOUNT_ML": 180, "DOS_1_CL_TOTAL_CAN_AMOUNT_ML": 14200, "DOS_4_PHM": 0, "DOS_4_PHM_DAILY_DOSING_AMOUNT_ML": 65, "DOS_4_PHM_TOTAL_CAN_AMOUNT_ML": 8700, "DOS_5_PHP": 0, "DOS_5_PHP_DAILY_DOSING_AMOUNT_ML": 0, "DOS_5_PHP_TOTAL_CAN_AMOUNT_ML": 10000, "DOS_6_FLOC": 0, "DOS_6_FLOC_DAILY_DOSING_AMOUNT_ML": 24, "DOS_6_FLOC_TOTAL_CAN_AMOUNT_ML": 4300, "OVERFLOW_DRYRUN_STATE": "OFF", "OVERFLOW_REFILL_STATE": "OFF", "CPU_TEMP": 48.3, "CPU_UPTIME": "12d 04h 31m", "SW_VERSION": "1.1.8", "time": "11:42:05", "date": "02.01.2027", "onewire1_state": "OK"}

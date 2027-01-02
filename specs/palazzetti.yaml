@@ -1,0 +1,64 @@
+spec: turingsmart-source/1
+id: palazzetti
+name: Palazzetti pellet stove (Connection Box)
+category: Smart home / Heating
+brand: Palazzetti
+aliases: [palazzetti, connection box, cbox, pellet stove, stove, fireplace, jotul, ecofire, royal, casatelli, heta, lotus, pellets]
+hint: What the stove is doing, the room temperature and what it is set to, the flue gas temperature, power level, fan speeds, pellets burned, the feeder and how many hours it has run and been lit, from a Palazzetti pellet stove (or one of its sister brands such as Jotul, Royal, Casatelli and Ecofire) with the Connection Box on your network. Give the box's address; it asks for no password.
+settings:
+  - {key: host, label: Address of the Connection Box, placeholder: 192.168.1.85, required: true}
+poll: {every: 15, at_least: 5}
+requests:
+  alls: {url: "http://{host}/cgi-bin/sendmsg.lua?cmd=GET+ALLS", parse: json}
+  info: {url: "http://{host}/cgi-bin/sendmsg.lua?cmd=GET+STDT", parse: json, optional: true}
+  counters: {url: "http://{host}/cgi-bin/sendmsg.lua?cmd=GET+CNTR", parse: json, optional: true}
+probe: alls
+readings:
+  - {id: state, from: alls, path: DATA.STATUS, kind: word, name: Stove is, map: {0: "off", 1: off (timer), 2: testing the fire, 3: heating up, 4: fuelling, 5: testing ignition, 6: burning, 7: burning (modulating), 9: cooling the water, 10: stopping, 11: cleaning, 12: cooling down, 50: cleaning, 51: eco stop, 241: chimney alarm, 243: grate error, 244: water probe error, 245: probe error, 247: door open, 248: pressure error, 249: room probe failure, 250: flue probe failure, 252: flue too hot, 253: out of pellets, 501: "off", 502: fuelling, 503: testing ignition, 504: burning, 505: out of wood, 506: cooling down, 507: cleaning, 1000: error, 1001: error, 1239: door open, 1240: too hot, 1241: needs cleaning, 1243: fuel error, 1244: water probe error, 1245: probe error, 1247: door open, 1248: pressure error, 1249: room probe failure, 1250: flue probe failure, 1252: flue too hot, 1253: out of pellets, 1508: error}, sample: burning}
+  - {id: state_code, from: alls, path: DATA.STATUS, name: State code, round: 0, sample: 6}
+  - {id: room, from: alls, path: DATA.T1, name: Room (probe 1), round: 1, unit: " C", sample: 20.3, moves: true}
+  - {id: target, from: alls, path: DATA.SETP, name: Set to, round: 1, unit: " C", sample: 21}
+  - {id: to_go, calc: "max(target - room, 0)", name: Degrees still to heat, round: 1, unit: " C", sample: 0.7}
+  - {id: probe_2, from: alls, path: DATA.T2, name: Probe 2 (water return on a boiler stove), round: 1, unit: " C", sample: 41.5, moves: true}
+  - {id: flue, from: alls, path: DATA.T3, name: Flue gas (probe 3), round: 0, unit: " C", sample: 168, moves: true}
+  - {id: probe_4, from: alls, path: DATA.T4, name: Probe 4, round: 1, unit: " C", sample: 0}
+  - {id: probe_5, from: alls, path: DATA.T5, name: Probe 5 (room on some stoves), round: 1, unit: " C", sample: 30.8, moves: true}
+  - {id: power, from: alls, path: DATA.PWR, name: Power level, round: 0, sample: 3}
+  - {id: room_fan, from: alls, path: DATA.F2L, kind: word, name: Room fan level, map: {"0": "off", "6": high, "7": auto}, sample: "2"}
+  - {id: room_fan_speed, from: alls, path: DATA.F2V, name: Room fan speed, round: 0, sample: 125, moves: true}
+  - {id: fan_3, from: alls, path: DATA.F3L, name: Left duct fan level, round: 0, sample: 1}
+  - {id: fan_4, from: alls, path: DATA.F4L, name: Right duct fan level, round: 0, sample: 1}
+  - {id: exhaust_fan, from: alls, path: DATA.F1RPM, name: Exhaust fan, round: 0, unit: " rpm", sample: 1269, moves: true}
+  - {id: feeder, from: alls, path: DATA.FDR, name: Pellet feeder, round: 1, sample: 1.6, moves: true}
+  - {id: pellets_burned, from: alls, path: DATA.PQT, name: Pellets burned in total, round: 0, unit: " kg", sample: 5483}
+  - {id: pellet_level, from: alls, path: DATA.PLEVEL, name: Pellets in the hopper, round: 0, unit: " cm", sample: 22}
+  - {id: pump, from: alls, path: DATA.PUMP, name: Water pump, round: 0, unit: "%", sample: 0}
+  - {id: pressure_target, from: alls, path: DATA.DPT, name: Draught wanted, round: 0, unit: " Pa", sample: 0}
+  - {id: pressure, from: alls, path: DATA.DP, name: Draught, round: 0, unit: " Pa", sample: 0}
+  - {id: timer, from: alls, path: DATA.CHRSTATUS, kind: word, name: Weekly timer, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: silent, from: alls, path: DATA.F2LF, kind: word, name: Silent mode, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: door, from: alls, path: DATA.DOOR, kind: word, name: Door, map: {0: moving, 1: down, 2: up, 3: open, 4: closed}, sample: closed}
+  - {id: light, from: alls, path: DATA.LIGHT || DATA.LGHT, kind: word, name: Light, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: error_flags, from: alls, path: DATA.EFLAGS, name: Error flags, round: 0, sample: 0}
+  - {id: clock, from: alls, path: DATA.APLTS, kind: word, time: iso, local: true, show: "%H:%M", name: Stove clock, sample: "10:22"}
+  - {id: model, from: alls, path: DATA.MOD, kind: word, name: Model number, sample: "623"}
+  - {id: firmware, from: alls, path: DATA.VER, kind: word, name: Stove firmware, sample: "45"}
+  - {id: firmware_date, from: alls, path: DATA.FWDATE, kind: word, name: Firmware date, sample: "2019-10-11"}
+  - {id: serial, from: alls, path: DATA.SN, kind: word, name: Serial number, sample: LT201629480580256025776}
+  - {id: name, from: info, path: DATA.LABEL, kind: word, name: Name, sample: Living room stove}
+  - {id: nominal_power, from: info, path: DATA.NOMINALPWR, name: Rated output, round: 1, unit: " kW", sample: 9}
+  - {id: target_min, from: info, path: DATA.SPLMIN, name: Lowest it can be set to, round: 0, unit: " C", sample: 6}
+  - {id: target_max, from: info, path: DATA.SPLMAX, name: Highest it can be set to, round: 0, unit: " C", sample: 51}
+  - {id: wifi_signal, from: info, path: DATA.WPWR, name: Wi-Fi signal, round: 0, unit: " dBm", sample: -68}
+  - {id: box_software, from: info, path: DATA.SYSTEM, kind: word, match: "^(\\S+)", name: Connection Box software, sample: 2.5.3}
+  - {id: cloud, from: info, path: DATA.CLOUD_ENABLED, kind: word, name: Cloud link, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: ignitions, from: counters, path: DATA.IGN, name: Times lit, round: 0, sample: 1204}
+  - {id: hours_powered, from: counters, path: DATA.POWERTIMEh || DATA.POWERTIMEH, name: Hours powered, round: 0, unit: " h", sample: 18250}
+  - {id: hours_heating, from: counters, path: DATA.HEATTIMEh || DATA.HEATTIMEH, name: Hours burning, round: 0, unit: " h", sample: 5120}
+  - {id: hours_since_service, from: counters, path: DATA.SERVICETIMEh || DATA.SERVICETIMEH, name: Hours since service, round: 0, unit: " h", sample: 640}
+  - {id: overheats, from: counters, path: DATA.OVERTMPERRORS, name: Times it overheated, round: 0, sample: 0}
+  - {id: failed_ignitions, from: counters, path: DATA.IGNERRORS, name: Failed ignitions, round: 0, sample: 3}
+recorded:
+  alls: {"INFO": {"RSP": "OK", "CMD": "GET ALLS", "TS": 1798890120}, "SUCCESS": true, "DATA": {"T2": 41.5, "F2LF": 0, "PQT": 5483, "PWR": 3, "CHRSTATUS": 0, "FANLMINMAX": [0, 5, 0, 1, 0, 1], "FDR": 1.6, "F2V": 125, "MOD": 623, "DPT": 0, "APLWDAY": 6, "MAC": "40:F3:85:70:00:01", "SETP": 21, "FSTATUS": 0, "APLTS": "2027-01-02 10:22:57", "BECO": 1, "STATUS": 6, "T3": 168, "T1": 20.3, "PUMP": 0, "T5": 30.8, "F1RPM": 1269, "OUT": 6, "F1V": 1269, "SN": "LT201629480580256025776", "EFLAGS": 0, "T4": 0, "LSTATUS": 6, "F2L": 2, "F3L": 1, "F4L": 1, "CORE": 16, "DP": 0, "VER": 45, "IN": 7, "SECO": 1, "MBTYPE": 0, "FWDATE": "2019-10-11", "PLEVEL": 22, "DOOR": 4, "LIGHT": 0}}
+  info: {"INFO": {"RSP": "OK", "CMD": "GET STDT", "TS": 1798890120}, "SUCCESS": true, "DATA": {"GWDEVICE": "wlan0", "NOMINALPWR": 9, "HWTYPE": 5, "AUTONOMYTYPE": 1, "CHRONOTYPE": 5, "WMODE": "sta", "STOVETYPE": 1, "SPLMIN": 6, "DSPTYPE": 3, "FAN2MODE": 3, "MOD": 623, "FAN2TYPE": 2, "FLUID": 0, "SPLMAX": 51, "ECBL": "down", "CLOUD_ENABLED": true, "PELLETTYPE": 3, "LABEL": "Living room stove", "MAINTPROBE": 0, "ICONN": 1, "FWDATE": "2019-10-11", "WPR": "dhcp", "VER": 45, "WPWR": "-68 dBm", "MBTYPE": 0, "WENC": "psk2", "CBTYPE": "miniembplug", "CORE": 16, "APLCONN": 1, "SYSTEM": "2.5.3 2022-11-08 15:52:19 (9e8e347)", "WCH": "1"}}
+  counters: {"INFO": {"RSP": "OK", "CMD": "GET CNTR", "TS": 1798890120}, "SUCCESS": true, "DATA": {"IGN": 1204, "POWERTIMEh": 18250, "POWERTIMEm": 12, "HEATTIMEh": 5120, "HEATTIMEm": 44, "SERVICETIMEh": 640, "SERVICETIMEm": 31, "ONTIMEh": 14, "ONTIMEm": 5, "OVERTMPERRORS": 0, "IGNERRORS": 3, "PQT": 5483}}

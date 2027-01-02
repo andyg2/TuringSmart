@@ -1,0 +1,66 @@
+spec: turingsmart-source/1
+id: resol-vbus
+name: Resol solar and heating controller (VBus)
+category: Energy / Solar thermal
+brand: Resol
+prefix: resol
+aliases: [resol, vbus, deltasol, solar thermal, collector, dl2, dl3, datalogger, data logger, solar heating, hot water tank, viessmann vitosolic, oventrop regusol]
+hint: Collector and tank temperatures, pump speeds, pump hours and heat gained from a Resol DeltaSol or other VBus controller. Two ways in. A DL2 or DL3 data logger (firmware 2.0 or later) answers on its own address with the username and password of its web page, and gives every value by its position with its name beside it. A KM2 or a bare VBus/LAN adapter gives nothing readable by itself, but the free resol-vbus live data server running on any computer does, at that computer's address and port 3333, and there the usual values have names of their own.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.60, required: true, hint: "The logger's address, or address:3333 of the computer running the live data server."}
+  - {key: username, label: Username, default: admin}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: ask
+  methods:
+    - id: logger
+      label: DL2 or DL3 data logger
+      type: none
+      settings: [username, password]
+      requests:
+        live:
+          url: "http://{host}/dlx/download/live"
+          query: {sessionAuthUsername: "{username}", sessionAuthPassword: "{password}"}
+      readings:
+        - {from: live, id: "dev1_value_{index}", each: "headersets[0].packets[0].field_values", path: raw_value, name: "First device, value {index}", round: 2, moves: true, samples: {dev1_value_0: 64.2, dev1_value_1: 41.8, dev1_value_2: 52.6, dev1_value_3: 23.1, dev1_value_4: 70, dev1_value_5: 0, dev1_value_6: 4127, dev1_value_7: 12}}
+        - {from: live, id: "dev1_name_{index}", each: "headers[0].fields", path: name, kind: word, name: "First device, name of value {index}", samples: {dev1_name_0: Temperature sensor 1, dev1_name_1: Temperature sensor 2, dev1_name_2: Temperature sensor 3, dev1_name_3: Temperature sensor 4, dev1_name_4: Pump speed relay 1, dev1_name_5: Pump speed relay 2, dev1_name_6: Operating hours relay 1, dev1_name_7: Operating hours relay 2}}
+        - {from: live, id: "dev1_unit_{index}", each: "headers[0].fields", path: unit, kind: word, name: "First device, unit of value {index}", samples: {dev1_unit_0: " C", dev1_unit_4: " %", dev1_unit_6: " h"}}
+        - {from: live, id: "dev2_value_{index}", each: "headersets[0].packets[1].field_values", path: raw_value, name: "Second device, value {index}", round: 2, moves: true, samples: {dev2_value_0: 18.6, dev2_value_1: 20.2}}
+        - {from: live, id: "dev2_name_{index}", each: "headers[1].fields", path: name, kind: word, name: "Second device, name of value {index}", samples: {dev2_name_0: Temperature Sensor 1, dev2_name_1: Temperature Sensor 2}}
+        - {from: live, id: dev1, path: "headers[0].description", kind: word, name: First device, sample: "VBus 1: DeltaSol BS Plus"}
+        - {from: live, id: dev2, path: "headers[1].description", kind: word, name: Second device, sample: "VBus 0: DL3"}
+        - {from: live, id: devices, path: "headers.#", name: Devices reporting, sample: 2}
+        - {from: live, id: values, path: "headersets[0].packets[0].field_values.#", name: Values from the first device, sample: 8}
+        - {from: live, id: updated, path: "headersets[0].timestamp", kind: word, time: unix, show: "%H:%M:%S", name: Last reported at, sample: "11:42:05"}
+        - {from: live, id: updated_ago, path: "headersets[0].timestamp", kind: word, time: unix, show: relative, name: Last reported (how long ago), sample: 4 s ago}
+    - id: server
+      label: resol-vbus live data server (KM2, VBus/LAN, VBus/USB)
+      type: none
+      settings: []
+      requests:
+        values: {url: "http://{host}/api/v1/live-data"}
+      readings:
+        - {from: values, id: collector, path: "[name=Temperature sensor 1].rawValue", name: Collector (sensor 1), round: 1, unit: " C", sample: 64.2, moves: true}
+        - {from: values, id: tank_bottom, path: "[name=Temperature sensor 2].rawValue", name: Tank bottom (sensor 2), round: 1, unit: " C", sample: 41.8, moves: true}
+        - {from: values, id: tank_top, path: "[name=Temperature sensor 3].rawValue", name: Tank top (sensor 3), round: 1, unit: " C", sample: 52.6, moves: true}
+        - {from: values, id: sensor_4, path: "[name=Temperature sensor 4].rawValue", name: Sensor 4, round: 1, unit: " C", sample: 23.1, moves: true}
+        - {from: values, id: sensor_5, path: "[name=Temperature sensor 5].rawValue", name: Sensor 5, round: 1, unit: " C", sample: 35.4, moves: true}
+        - {from: values, id: sensor_6, path: "[name=Temperature sensor 6].rawValue", name: Sensor 6, round: 1, unit: " C", sample: 28.9, moves: true}
+        - {id: gain, calc: "collector - tank_bottom", name: Collector above tank bottom, round: 1, unit: " K", sample: 22.4}
+        - {from: values, id: pump_1, path: "[name=Pump speed relay 1].rawValue", name: Pump 1 speed, round: 0, unit: "%", sample: 70, moves: true}
+        - {from: values, id: pump_2, path: "[name=Pump speed relay 2].rawValue", name: Pump 2 speed, round: 0, unit: "%", sample: 0}
+        - {from: values, id: pump_1_running, path: "[name=Pump speed relay 1].rawValue", name: Pump 1, round: 0, bands: [[0, "off"], [null, running]], sample: running}
+        - {from: values, id: pump_2_running, path: "[name=Pump speed relay 2].rawValue", name: Pump 2, round: 0, bands: [[0, "off"], [null, running]], sample: "off"}
+        - {from: values, id: hours_1, path: "[name=Operating hours relay 1].rawValue", name: Pump 1 hours run, round: 0, unit: " h", sample: 4127}
+        - {from: values, id: hours_2, path: "[name=Operating hours relay 2].rawValue", name: Pump 2 hours run, round: 0, unit: " h", sample: 12}
+        - {from: values, id: heat, path: "[name=Heat quantity].rawValue", name: Heat gained in total, scale: 0.001, round: 0, unit: " kWh", sample: 8634}
+        - {from: values, id: flow, path: "[name=Flow rate].rawValue", name: Flow rate, round: 1, unit: " l/h", sample: 182.0, moves: true}
+        - {from: values, id: error, path: "[name=Error mask].rawValue", name: Fault, round: 0, bands: [[0, none], [null, fault]], sample: none}
+        - {from: values, id: status, path: "[name=Status mask].rawValue", name: Status code, round: 0, sample: 0}
+        - {from: values, id: firmware, path: "[name=SW Version].rawValue", name: Controller firmware, round: 2, sample: 1.06}
+        - {from: values, id: count, path: "#", name: Values reported, sample: 14}
+        - {from: values, id: "{item.id}", each: "[]", path: rawValue, name: "{item.name}", round: 2, samples: {"00_0010_4221_10_0100_000_2_0": 64.2}}
+poll: {every: 10, at_least: 2}
+recorded:
+  live: {"language": "en", "headers": [{"id": "01_0010_4221_0100", "description": "VBus 1: DeltaSol BS Plus", "channel": 1, "destination_address": 16, "source_address": 16929, "protocol_version": 16, "command": 256, "info": 0, "destination_name": "DFA", "source_name": "DeltaSol BS Plus", "fields": [{"id": "000_2_0", "name": "Temperature sensor 1", "unit": " \u00b0C", "unit_code": "DegreesCelsius"}, {"id": "002_2_0", "name": "Temperature sensor 2", "unit": " \u00b0C", "unit_code": "DegreesCelsius"}, {"id": "004_2_0", "name": "Temperature sensor 3", "unit": " \u00b0C", "unit_code": "DegreesCelsius"}, {"id": "006_2_0", "name": "Temperature sensor 4", "unit": " \u00b0C", "unit_code": "DegreesCelsius"}, {"id": "008_1_0", "name": "Pump speed relay 1", "unit": " %", "unit_code": "Percent"}, {"id": "009_1_0", "name": "Pump speed relay 2", "unit": " %", "unit_code": "Percent"}, {"id": "010_2_0", "name": "Operating hours relay 1", "unit": " h", "unit_code": "Hours"}, {"id": "012_2_0", "name": "Operating hours relay 2", "unit": " h", "unit_code": "Hours"}]}, {"id": "00_0010_0053_0100", "description": "VBus 0: DL3", "channel": 0, "destination_address": 16, "source_address": 83, "protocol_version": 16, "command": 256, "info": 0, "destination_name": "DFA", "source_name": "DL3", "fields": [{"id": "034_2_0", "name": "Temperature Sensor 1", "unit": " \u00b0C", "unit_code": "DegreesCelsius"}, {"id": "036_2_0", "name": "Temperature Sensor 2", "unit": " \u00b0C", "unit_code": "DegreesCelsius"}]}], "headerset_stats": {"headerset_count": 1, "min_timestamp": 1798890125.72, "max_timestamp": 1798890125.72}, "headersets": [{"timestamp": 1798890125.72, "packets": [{"header_index": 0, "timestamp": 1798890125.606, "field_values": [{"field_index": 0, "raw_value": 64.2, "value": "64.2"}, {"field_index": 1, "raw_value": 41.8, "value": "41.8"}, {"field_index": 2, "raw_value": 52.6, "value": "52.6"}, {"field_index": 3, "raw_value": 23.1, "value": "23.1"}, {"field_index": 4, "raw_value": 70.0, "value": "70"}, {"field_index": 5, "raw_value": 0.0, "value": "0"}, {"field_index": 6, "raw_value": 4127.0, "value": "4127"}, {"field_index": 7, "raw_value": 12.0, "value": "12"}]}, {"header_index": 1, "timestamp": 1798890125.612, "field_values": [{"field_index": 0, "raw_value": 18.6, "value": "18.6"}, {"field_index": 1, "raw_value": 20.2, "value": "20.2"}]}]}]}
+  values: [{"id": "00_0010_4221_10_0100_000_2_0", "name": "Temperature sensor 1", "rawValue": 64.2}, {"id": "00_0010_4221_10_0100_002_2_0", "name": "Temperature sensor 2", "rawValue": 41.800000000000004}, {"id": "00_0010_4221_10_0100_004_2_0", "name": "Temperature sensor 3", "rawValue": 52.6}, {"id": "00_0010_4221_10_0100_006_2_0", "name": "Temperature sensor 4", "rawValue": 23.1}, {"id": "00_0010_4221_10_0100_030_2_0", "name": "Temperature sensor 5", "rawValue": 35.4}, {"id": "00_0010_4221_10_0100_032_2_0", "name": "Temperature sensor 6", "rawValue": 28.900000000000002}, {"id": "00_0010_4221_10_0100_008_1_0", "name": "Pump speed relay 1", "rawValue": 70}, {"id": "00_0010_4221_10_0100_009_1_0", "name": "Pump speed relay 2", "rawValue": 0}, {"id": "00_0010_4221_10_0100_010_2_0", "name": "Operating hours relay 1", "rawValue": 4127}, {"id": "00_0010_4221_10_0100_012_2_0", "name": "Operating hours relay 2", "rawValue": 12}, {"id": "00_0010_4221_10_0100_028_4_0", "name": "Heat quantity", "rawValue": 8634000}, {"id": "00_0010_4221_10_0100_036_2_0", "name": "Flow rate", "rawValue": 182}, {"id": "00_0010_4221_10_0100_020_2_0", "name": "Error mask", "rawValue": 0}, {"id": "00_0010_4221_10_0100_024_2_0", "name": "Status mask", "rawValue": 0}, {"id": "00_0010_4221_10_0100_026_2_0", "name": "SW Version", "rawValue": 1.06}]

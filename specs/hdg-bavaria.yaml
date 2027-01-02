@@ -1,0 +1,62 @@
+spec: turingsmart-source/1
+id: hdg-bavaria
+name: HDG Bavaria boiler (HDG Control)
+category: Smart home / Heating
+brand: HDG Bavaria
+prefix: hdg
+aliases: [hdg, hdg control, hdg compact, hdg euro, k10, k38, f-series, wood boiler, log boiler, wood chip boiler, pellet boiler, buffer tank, heating]
+hint: Boiler, return, flue gas and buffer tank temperatures, what the boiler is doing, its output, fan and air flaps, hours run and hours until cleaning, the outside temperature, hot water, the heating circuit and the pellet store, from an HDG Bavaria wood, wood chip or pellet boiler with the HDG Control touch panel on your network. Give the panel's address; it asks for no password on the local network. Words come in the language the panel is set to, and a boiler shows only the parts it has. The panel's web server is small, so it is asked once a minute.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.95, required: true}
+poll: {every: 60, at_least: 20}
+requests:
+  values:
+    method: POST
+    url: "http://{host}/ApiManager.php?action=dataRefresh"
+    form: {nodes: "22003T-22004T-22001T-22000T-22002T-22024T-22030T-22008T-22009T-22022T-22023T-22098T-22021T-22011T-22025T-22005T-22052T-24000T-24001T-24002T-24016T-20000T-28000T-26000T-26099T-21006T-21007T-22026T-22020T-22010T-22062T-24015T-20032T-20033T-26011T-26008T-21008T-20029T-20026T-20003T"}
+    parse: json
+readings:
+  - {id: boiler, path: "[id=22003].text", name: Boiler, round: 1, unit: " C", sample: 68, moves: true}
+  - {id: boiler_return, path: "[id=22004].text", name: Boiler return, round: 1, unit: " C", sample: 57, moves: true}
+  - {id: flue_gas, path: "[id=22001].text", name: Flue gas, round: 0, unit: " C", sample: 164, moves: true}
+  - {id: combustion_chamber, path: "[id=22000].text", name: Combustion chamber, round: 0, unit: " C", sample: 712, moves: true}
+  - {id: oxygen, path: "[id=22002].text", name: Oxygen left in the flue gas, round: 1, unit: "%", sample: 8.4, moves: true}
+  - {id: output, path: "[id=22024].text", name: Boiler output, round: 0, unit: "%", sample: 72, moves: true}
+  - {id: fan, path: "[id=22030].text", name: Induced draught fan, round: 0, unit: "%", sample: 64, moves: true}
+  - {id: primary_air, path: "[id=22008].text", name: Primary air flap, round: 0, unit: "%", sample: 48}
+  - {id: secondary_air, path: "[id=22009].text", name: Secondary air flap, round: 0, unit: "%", sample: 35}
+  - {id: boiler_flow_target, path: "[id=22022].text", name: Boiler flow wanted, round: 0, unit: " C", sample: 75}
+  - {id: boiler_return_target, path: "[id=22023].text", name: Boiler return wanted, round: 0, unit: " C", sample: 60}
+  - {id: demand, path: "[id=22098].text", name: Temperature the house asks for, round: 0, unit: " C", sample: 62}
+  - {id: external_demand, path: "[id=22021].text", name: External demand, round: 0, unit: " C", sample: 0}
+  - {id: hours, path: "[id=22011].text", name: Boiler hours, round: 0, unit: " h", sample: 4213}
+  - {id: service_in, path: "[id=22025].text", name: Hours until cleaning, round: 0, unit: " h", sample: 86}
+  - {id: fuel_level, path: "[id=22005].text", name: Fuel in the boiler, round: 0, unit: "%", sample: 55}
+  - {id: refill_amount, path: "[id=22052].text", name: Wood to add, round: 0, unit: " kg", sample: 12}
+  - {id: buffer_top, path: "[id=24000].text", name: Buffer tank top, round: 1, unit: " C", sample: 71, moves: true}
+  - {id: buffer_middle, path: "[id=24001].text", name: Buffer tank middle, round: 1, unit: " C", sample: 58, moves: true}
+  - {id: buffer_bottom, path: "[id=24002].text", name: Buffer tank bottom, round: 1, unit: " C", sample: 42, moves: true}
+  - {id: buffer_charge, path: "[id=24016].text", name: Buffer tank charge, round: 0, unit: "%", sample: 63}
+  - {id: outside, path: "[id=20000].text", name: Outside, round: 1, unit: " C", sample: 3.5, moves: true}
+  - {id: hot_water, path: "[id=28000].text", name: Hot water, round: 1, unit: " C", sample: 54, moves: true}
+  - {id: heating_flow, path: "[id=26000].text", name: Heating circuit flow, round: 1, unit: " C", sample: 44, moves: true}
+  - {id: heating_flow_target, path: "[id=26099].text", name: Heating circuit flow wanted, round: 0, unit: " C", sample: 45}
+  - {id: pellets, path: "[id=21006].text", name: Pellets in store, round: 0, unit: " kg", sample: 2350}
+  - {id: pellets_used, path: "[id=21007].text", name: Pellets used since the last delivery, round: 0, unit: " kg", sample: 1650}
+  - {id: phase, path: "[id=22026].text", kind: word, name: Boiler phase, sample: "Leistungsbetrieb"}
+  - {id: boiler_mode, path: "[id=22020].text", kind: word, name: Boiler mode, sample: "Automatik"}
+  - {id: boiler_state, path: "[id=22010].text", kind: word, name: Boiler state, sample: "Heizen"}
+  - {id: refill, path: "[id=22062].text", kind: word, name: Adding wood, sample: "Nicht nachlegen"}
+  - {id: buffer_state, path: "[id=24015].text", kind: word, name: Buffer tank state, sample: "Laden"}
+  - {id: system_mode, path: "[id=20032].text", kind: word, name: Heating system mode, sample: "Normal"}
+  - {id: system_state, path: "[id=20033].text", kind: word, name: Heating system state, sample: "Normalbetrieb"}
+  - {id: heating_mode, path: "[id=26011].text", kind: word, name: Heating circuit mode, sample: "Tagbetrieb"}
+  - {id: heating_pump, path: "[id=26008].text", kind: word, name: Heating circuit pump, sample: "Ein"}
+  - {id: pellets_delivered, path: "[id=21008].text", kind: word, name: Last pellet delivery, sample: "14.10.2026"}
+  - {id: fault, path: "[id=20029].text", kind: word, name: Warning or fault, map: {"0": none, "0.0": none, "1": warning, "1.0": warning, "2": fault, "2.0": fault}, sample: none}
+  - {id: name, path: "[id=20026].text", kind: word, name: Boiler name and serial, sample: "HDG K38"}
+  - {id: firmware, path: "[id=20003].text", kind: word, name: Touch panel software, sample: "3.2.1"}
+  - {id: buffer_average, calc: "(buffer_top + buffer_middle + buffer_bottom) / 3", name: Buffer tank average, round: 1, unit: " C", sample: 57}
+  - {id: boiler_spread, calc: "boiler - boiler_return", name: Boiler flow above return, round: 1, unit: " K", sample: 11}
+recorded:
+  values: [{"background": "", "text": "68 \u00b0C", "hidden": false, "id": 22003}, {"background": "", "text": "57 \u00b0C", "hidden": false, "id": 22004}, {"background": "", "text": "164 \u00b0C", "hidden": false, "id": 22001}, {"background": "", "text": "712 \u00b0C", "hidden": false, "id": 22000}, {"background": "", "text": "8.4 %", "hidden": false, "id": 22002}, {"background": "", "text": "72 %", "hidden": false, "id": 22024}, {"background": "", "text": "64 %", "hidden": false, "id": 22030}, {"background": "", "text": "48 %", "hidden": false, "id": 22008}, {"background": "", "text": "35 %", "hidden": false, "id": 22009}, {"background": "", "text": "75 \u00b0C", "hidden": false, "id": 22022}, {"background": "", "text": "60 \u00b0C", "hidden": false, "id": 22023}, {"background": "", "text": "62 \u00b0C", "hidden": false, "id": 22098}, {"background": "", "text": "0 \u00b0C", "hidden": false, "id": 22021}, {"background": "", "text": "4213 h", "hidden": false, "id": 22011}, {"background": "", "text": "86 h", "hidden": false, "id": 22025}, {"background": "", "text": "55 %", "hidden": false, "id": 22005}, {"background": "", "text": "12 kg", "hidden": false, "id": 22052}, {"background": "", "text": "71 \u00b0C", "hidden": false, "id": 24000}, {"background": "", "text": "58 \u00b0C", "hidden": false, "id": 24001}, {"background": "", "text": "42 \u00b0C", "hidden": false, "id": 24002}, {"background": "", "text": "63 %", "hidden": false, "id": 24016}, {"background": "", "text": "3.5 \u00b0C", "hidden": false, "id": 20000}, {"background": "", "text": "54 \u00b0C", "hidden": false, "id": 28000}, {"background": "", "text": "44 \u00b0C", "hidden": false, "id": 26000}, {"background": "", "text": "45 \u00b0C", "hidden": false, "id": 26099}, {"background": "", "text": "2350 kg", "hidden": false, "id": 21006}, {"background": "", "text": "1650 kg", "hidden": false, "id": 21007}, {"background": "", "text": "Leistungsbetrieb", "hidden": false, "id": 22026}, {"background": "", "text": "Automatik", "hidden": false, "id": 22020}, {"background": "", "text": "Heizen", "hidden": false, "id": 22010}, {"background": "", "text": "Nicht nachlegen", "hidden": false, "id": 22062}, {"background": "", "text": "Laden", "hidden": false, "id": 24015}, {"background": "", "text": "Normal", "hidden": false, "id": 20032}, {"background": "", "text": "Normalbetrieb", "hidden": false, "id": 20033}, {"background": "", "text": "Tagbetrieb", "hidden": false, "id": 26011}, {"background": "", "text": "Ein", "hidden": false, "id": 26008}, {"background": "", "text": "14.10.2026", "hidden": false, "id": 21008}, {"background": "", "text": "0.0", "hidden": true, "id": 20029}, {"background": "", "text": "HDG K38", "hidden": false, "id": 20026}, {"background": "", "text": "3.2.1", "hidden": false, "id": 20003}]

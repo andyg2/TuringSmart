@@ -1,0 +1,79 @@
+spec: turingsmart-source/1
+id: mspa
+name: MSpa hot tub
+category: Smart home / Pools and spas
+brand: MSpa
+aliases: [hot tub, whirlpool, spa, jacuzzi, inflatable spa, mspa link, pool]
+hint: Water temperature and what it is set to, whether the heater, filter, bubbles, jets, ozone and UV lamp are on, what the heater is doing, the filter's hours and any fault, from an MSpa hot tub with Wi-Fi through MSpa's own service. Sign in with the email and password of the MSpa Link app, and choose the server for where the account was made. It reads the first tub on the account. MSpa does not publish this service for outside use, so it may change without notice.
+settings:
+  - {key: server, label: Server, type: select, default: api.iot.the-mspa.com, options: [api.iot.the-mspa.com, api.usiot.the-mspa.com, api.mspa.mxchip.com.cn], hint: "api.iot for Europe and most of the world, api.usiot for the United States, api.mspa.mxchip.com.cn for China."}
+  - {key: email, label: Email, placeholder: you@example.com, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth:
+  type: login
+  request:
+    method: POST
+    url: "https://{server}/api/enduser/get_token/"
+    headers: {push_type: Android, authorization: token, appid: e1c8e068f9ca11eba4dc0242ac120002, lan_code: EN}
+    json: {account: "{email}", app_id: e1c8e068f9ca11eba4dc0242ac120002, password: "{password|md5}", brand: "", registration_id: "", push_type: android, lan_code: EN, country: ""}
+    sign:
+      - {header: nonce, value: "{nonce}"}
+      - {header: ts, value: "{timestamp}"}
+      - {header: sign, value: "e1c8e068f9ca11eba4dc0242ac120002,87025c9ecd18906d27225fe79cb68349,{nonce},{timestamp}|md5|upper"}
+  token: data.token
+  send: {header: authorization, prefix: "token "}
+  expires: 43200
+poll: {every: 60, at_least: 30}
+requests:
+  devices:
+    url: "https://{server}/api/enduser/devices/"
+    headers: {push_type: Android, appid: e1c8e068f9ca11eba4dc0242ac120002, lan_code: EN}
+    sign:
+      - {header: nonce, value: "{nonce}"}
+      - {header: ts, value: "{timestamp}"}
+      - {header: sign, value: "e1c8e068f9ca11eba4dc0242ac120002,87025c9ecd18906d27225fe79cb68349,{nonce},{timestamp}|md5|upper"}
+  status:
+    method: POST
+    url: "https://{server}/api/device/thing_shadow/"
+    headers: {push_type: Android, appid: e1c8e068f9ca11eba4dc0242ac120002, lan_code: EN}
+    json: {device_id: "{devices.data.list[0].device_id}", product_id: "{devices.data.list[0].product_id}"}
+    sign:
+      - {header: nonce, value: "{nonce}"}
+      - {header: ts, value: "{timestamp}"}
+      - {header: sign, value: "e1c8e068f9ca11eba4dc0242ac120002,87025c9ecd18906d27225fe79cb68349,{nonce},{timestamp}|md5|upper"}
+probe: devices
+readings:
+  - {id: water, from: status, path: data.water_temperature, name: Water temperature, scale: 0.5, round: 1, unit: " C", sample: 36.5, moves: true}
+  - {id: target, from: status, path: data.temperature_setting, name: Set to, scale: 0.5, round: 1, unit: " C", sample: 38}
+  - {id: to_go, calc: "max(target - water, 0)", name: Degrees still to heat, round: 1, unit: " C", sample: 1.5}
+  - {id: warmth, calc: "min(water / target * 100, 100)", name: How far towards the set temperature, round: 0, unit: "%", sample: 96}
+  - {id: heater, from: status, path: data.heater_state, kind: word, name: Heater, map: {0: "off", 1: "on"}, sample: "on"}
+  - {id: heating, from: status, path: data.heat_state, kind: word, name: What the heater is doing, map: {0: "off", 1: finishing, 2: warming up, 3: heating, 4: holding}, sample: heating}
+  - {id: filter, from: status, path: data.filter_state, kind: word, name: Filter pump, map: {0: "off", 1: "on"}, sample: "on"}
+  - {id: bubbles, from: status, path: data.bubble_state, kind: word, name: Bubbles, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: bubble_level, from: status, path: data.bubble_level, name: Bubble strength, round: 0, sample: 2}
+  - {id: jets, from: status, path: data.jet_state, kind: word, name: Jets, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: ozone, from: status, path: data.ozone_state, kind: word, name: Ozone, map: {0: "off", 1: "on"}, sample: "on"}
+  - {id: uvc, from: status, path: data.uvc_state, kind: word, name: UV lamp, map: {0: "off", 1: "on"}, sample: "on"}
+  - {id: fault, from: status, path: data.fault, kind: word, name: Fault, map: {"": none}, sample: none}
+  - {id: warning, from: status, path: data.warning, kind: word, name: Warning, map: {"": none, "0": none}, sample: none}
+  - {id: filter_hours_left, from: status, path: data.filter_current, name: Filter hours until it needs cleaning, round: 0, unit: " h", sample: 42}
+  - {id: filter_hours, from: status, path: data.filter_life, name: Filter hours run in total, round: 0, unit: " h", sample: 720}
+  - {id: heat_timer, from: status, path: data.heat_time_switch, kind: word, name: Heating timer, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: heat_timer_minutes, from: status, path: data.heat_time, name: Heating timer length, round: 0, unit: " min", sample: 120}
+  - {id: lock, from: status, path: data.safety_lock, kind: word, name: Control panel lock, map: {0: unlocked, 1: locked}, sample: unlocked}
+  - {id: auto_inflate, from: status, path: data.auto_inflate, kind: word, name: Automatic inflating, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: unit, from: status, path: data.temperature_unit, kind: word, name: Unit on the tub's display, map: {0: Celsius, 1: Fahrenheit}, sample: Celsius}
+  - {id: connection, from: status, path: data.ConnectType, kind: word, name: Connection, sample: online}
+  - {id: reachable, from: status, path: data.is_online, kind: word, name: Reachable, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: name, path: "data.list[0].device_alias", kind: word, name: Name, sample: Garden spa}
+  - {id: model, path: "data.list[0].product_model", kind: word, name: Model, sample: F-TU062W}
+  - {id: series, path: "data.list[0].product_series", kind: word, name: Series, sample: FRAME}
+  - {id: serial, path: "data.list[0].sn", kind: word, name: Serial number, sample: MS0000000001}
+  - {id: firmware, path: "data.list[0].software_version", kind: word, name: Firmware, sample: "106"}
+  - {id: wifi_firmware, path: "data.list[0].wifi_version", kind: word, name: Wi-Fi firmware, sample: "141"}
+  - {id: online, path: "data.list[0].is_online", kind: word, name: Online, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: tubs, path: "data.list.#", name: Tubs on the account, sample: 1}
+recorded:
+  devices: {"code": 0, "message": "SUCCESS", "data": {"list": [{"device_id": "a1b2c3d4e5f60718293a4b5c6d7e8f90", "device_alias": "Garden spa", "product_series": "FRAME", "product_model": "F-TU062W", "software_version": "106", "wifi_version": "141", "mcu_version": "mcu-3A1", "product_id": "T09A", "url": "", "is_online": true, "is_connect": true, "sn": "MS0000000001", "binding_role": 1, "service_region": "ROW", "is_cloud_activated": true}]}}
+  status: {"code": 0, "message": "SUCCESS", "data": {"water_temperature": 73, "temperature_setting": 76, "heater_state": 1, "filter_state": 1, "bubble_state": 0, "jet_state": 0, "ozone_state": 1, "uvc_state": 1, "bubble_level": 2, "fault": "", "warning": "", "temperature_unit": 0, "auto_inflate": 0, "filter_current": 42, "safety_lock": 0, "heat_time_switch": 0, "heat_state": 3, "heat_time": 120, "filter_life": 720, "is_online": true, "ConnectType": "online", "wifivertion": "141", "mcuversion": "mcu-3A1"}}

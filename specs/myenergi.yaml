@@ -1,0 +1,71 @@
+spec: turingsmart-source/1
+id: myenergi
+name: myenergi (zappi, eddi, harvi, libbi)
+category: Energy / EV charging
+brand: myenergi
+region: gb
+aliases: [zappi, eddi, harvi, libbi, myenergi, my energi, ev charger, car charger, hot water diverter, immersion, solar diverter, hub]
+hint: What a zappi is putting into the car and how it is set, what an eddi is diverting to the hot water, the grid and generation it measures, a libbi battery's charge and a harvi's clamps, from the myenergi service. Give the serial number of the hub (or of a zappi or eddi with a built-in hub), printed on the device and shown in the myenergi app under Settings, myenergi devices, and the API key made in your myenergi account online under Manage products, Advanced. Almost every hub lives on server s18; if yours does not, the reading "Server the hub is on" says which to choose.
+settings:
+  - {key: hub, label: Hub serial number, placeholder: "12345678", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+  - {key: server, label: Server, type: select, default: s18.myenergi.net, options: [s18.myenergi.net, director.myenergi.net, s0.myenergi.net, s1.myenergi.net, s2.myenergi.net, s3.myenergi.net, s4.myenergi.net, s5.myenergi.net, s6.myenergi.net, s7.myenergi.net, s8.myenergi.net, s9.myenergi.net]}
+auth: {type: digest, username: "{hub}", password: "{api_key}"}
+poll: {every: 30, at_least: 10}
+requests:
+  status: {url: "https://{server}/cgi-jstatus-*", parse: json}
+readings:
+  - {id: zappi_power, path: "[?zappi!=][0].zappi[0].div", name: zappi is putting into the car, unit: " W", sample: 7210, moves: true}
+  - {id: zappi_kw, path: "[?zappi!=][0].zappi[0].div", name: zappi is putting into the car in kW, scale: 0.001, round: 2, unit: " kW", sample: 7.21, moves: true}
+  - {id: zappi_added, path: "[?zappi!=][0].zappi[0].che", name: Added to the car this session, round: 2, unit: " kWh", sample: 12.4}
+  - {id: zappi_state, path: "[?zappi!=][0].zappi[0].sta", kind: word, map: {0: starting, 1: waiting for surplus, 2: demand response, 3: charging, 4: boosting, 5: charge complete}, name: zappi state, sample: charging}
+  - {id: zappi_car, path: "[?zappi!=][0].zappi[0].pst", kind: word, map: {A: unplugged, B1: plugged in, B2: waiting for the car, C1: ready to charge, C2: charging, F: fault}, name: Car, sample: charging}
+  - {id: zappi_mode, path: "[?zappi!=][0].zappi[0].zmo", kind: word, map: {1: Fast, 2: Eco, 3: Eco+, 4: Stopped}, name: zappi mode, sample: Eco+}
+  - {id: zappi_green_level, path: "[?zappi!=][0].zappi[0].mgl", name: Minimum green level, unit: "%", sample: 100}
+  - {id: zappi_boosting, path: "[?zappi!=][0].zappi[0].bsm", kind: word, map: {0: "no", 1: "yes"}, name: zappi boosting by hand, sample: "no"}
+  - {id: zappi_boost_kwh, path: "[?zappi!=][0].zappi[0].tbk", name: Boost amount set, unit: " kWh", sample: 10}
+  - {id: zappi_phases, path: "[?zappi!=][0].zappi[0].pha", name: zappi phases, sample: 1}
+  - {id: zappi_priority, path: "[?zappi!=][0].zappi[0].pri", name: zappi priority, sample: 1}
+  - {id: zappi_serial, path: "[?zappi!=][0].zappi[0].sno", kind: word, name: zappi serial number, sample: "16012345"}
+  - {id: zappi_firmware, path: "[?zappi!=][0].zappi[0].fwv", kind: word, name: zappi firmware, sample: 3562S5.142}
+  - {id: zappis, path: "[?zappi!=][0].zappi.#", name: zappis, sample: 1}
+  - {id: grid_power, path: "[?zappi!=][0].zappi[0].grd || [?eddi!=][0].eddi[0].grd", name: From the grid (negative is to the grid), unit: " W", sample: -240, moves: true}
+  - {id: grid_import, calc: "max(grid_power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: grid_export, calc: "max(0 - grid_power, 0)", unit: " W", name: Sending to the grid, sample: 240}
+  - {id: generation_power, path: "[?zappi!=][0].zappi[0].gen || [?eddi!=][0].eddi[0].gen", name: Generating, unit: " W", sample: 3420, moves: true}
+  - {id: generation_kw, path: "[?zappi!=][0].zappi[0].gen || [?eddi!=][0].eddi[0].gen", name: Generating in kW, scale: 0.001, round: 2, unit: " kW", sample: 3.42, moves: true}
+  - {id: total_use, calc: "max(generation_power + grid_power, 0)", unit: " W", name: "In use in all, car and hot water included", sample: 3180}
+  - {id: voltage, path: "[?zappi!=][0].zappi[0].vol || [?eddi!=][0].eddi[0].vol", name: Supply voltage, scale: 0.1, round: 1, unit: " V", sample: 241.4}
+  - {id: frequency, path: "[?zappi!=][0].zappi[0].frq || [?eddi!=][0].eddi[0].frq", name: Supply frequency, round: 2, unit: " Hz", sample: 50.01}
+  - {id: zappi_ct1, path: "[?zappi!=][0].zappi[0].ectp1", name: zappi clamp 1, unit: " W", sample: 7210}
+  - {id: zappi_ct2, path: "[?zappi!=][0].zappi[0].ectp2", name: zappi clamp 2, unit: " W", sample: -240}
+  - {id: zappi_ct3, path: "[?zappi!=][0].zappi[0].ectp3", name: zappi clamp 3, unit: " W", sample: 3420}
+  - {id: eddi_power, path: "[?eddi!=][0].eddi[0].div", name: eddi is diverting, unit: " W", sample: 1480, moves: true}
+  - {id: eddi_today, path: "[?eddi!=][0].eddi[0].che", name: eddi has diverted this session, round: 2, unit: " kWh", sample: 3.6}
+  - {id: eddi_state, path: "[?eddi!=][0].eddi[0].sta", kind: word, map: {1: waiting for surplus, 3: diverting, 4: boosting, 5: hot enough, 6: stopped}, name: eddi state, sample: diverting}
+  - {id: eddi_heater, path: "[?eddi!=][0].eddi[0].hno", name: eddi heater in use, sample: 1}
+  - {id: eddi_heater1, path: "[?eddi!=][0].eddi[0].ht1", kind: word, name: eddi heater 1, sample: Tank 1}
+  - {id: eddi_heater2, path: "[?eddi!=][0].eddi[0].ht2", kind: word, name: eddi heater 2, sample: Tank 2}
+  - {id: eddi_temperature1, path: "[?eddi!=][0].eddi[0].tp1", name: eddi temperature probe 1, unit: "°C", sample: 52}
+  - {id: eddi_temperature2, path: "[?eddi!=][0].eddi[0].tp2", name: eddi temperature probe 2, unit: "°C", sample: 47}
+  - {id: eddi_boosting, path: "[?eddi!=][0].eddi[0].bsm", kind: word, map: {0: "no", 1: "yes"}, name: eddi boosting by hand, sample: "no"}
+  - {id: eddis, path: "[?eddi!=][0].eddi.#", name: eddis, sample: 1}
+  - {id: libbi_level, path: "[?libbi!=][0].libbi[0].soc", name: libbi battery charge, unit: "%", sample: 86}
+  - {id: libbi_power, path: "[?libbi!=][0].libbi[0].div", name: Into the libbi (negative is out of it), unit: " W", sample: -729, moves: true}
+  - {id: libbi_state, path: "[?libbi!=][0].libbi[0].sta", kind: word, map: {0: "off", 1: "on", 2: full, 4: idle, 5: charging, 6: discharging, 7: charging on a timer, 8: draining on a timer, 11: stopped, 12: charging to a target, 101: empty, 102: full, 104: full}, name: libbi state, sample: discharging}
+  - {id: libbis, path: "[?libbi!=][0].libbi.#", name: libbis, sample: 1}
+  - {id: harvi_ct1, path: "[?harvi!=][0].harvi[0].ectp1", name: harvi clamp 1, unit: " W", sample: 3420}
+  - {id: harvi_ct2, path: "[?harvi!=][0].harvi[0].ectp2", name: harvi clamp 2, unit: " W", sample: -240}
+  - {id: harvi_ct3, path: "[?harvi!=][0].harvi[0].ectp3", name: harvi clamp 3, unit: " W", sample: 0}
+  - {id: harvi_ct1_name, path: "[?harvi!=][0].harvi[0].ectt1", kind: word, name: harvi clamp 1 measures, sample: Generation}
+  - {id: harvi_ct2_name, path: "[?harvi!=][0].harvi[0].ectt2", kind: word, name: harvi clamp 2 measures, sample: Grid}
+  - {id: harvis, path: "[?harvi!=][0].harvi.#", name: harvis, sample: 1}
+  - {id: server, path: "[?asn!=][0].asn", kind: word, name: Server the hub is on, sample: s18.myenergi.net}
+  - {id: hub_firmware, path: "[?asn!=][0].fwv", kind: word, name: Hub firmware, sample: 3402S5.048}
+recorded:
+  status:
+    - {"eddi": [{"deviceClass": "EDDI", "sno": 10012345, "dat": "03-01-2027", "tim": "14:05:10", "ectp1": 1480, "ectp2": 0, "ectt1": "Internal Load", "ectt2": "None", "frq": 50.01, "gen": 3420, "grd": -240, "hno": 1, "pha": 1, "pri": 2, "sta": 3, "tz": 0, "vol": 2414, "div": 1480, "che": 3.6, "hpri": 1, "ht1": "Tank 1", "ht2": "Tank 2", "r1a": 0, "r2a": 0, "rbc": 1, "tp1": 52, "tp2": 47, "bsm": 0, "bst": 0, "cmt": 254, "fwv": "3202S5.408"}]}
+    - {"zappi": [{"deviceClass": "ZAPPI", "sno": 16012345, "dat": "03-01-2027", "tim": "14:05:10", "ectp1": 7210, "ectp2": -240, "ectp3": 3420, "ectt1": "Internal Load", "ectt2": "Grid", "ectt3": "Generation", "bsm": 0, "bst": 0, "cmt": 254, "dst": 1, "div": 7210, "frq": 50.01, "fwv": "3562S5.142", "gen": 3420, "grd": -240, "pha": 1, "pri": 1, "sta": 3, "tz": 0, "vol": 2414, "che": 12.4, "lck": 16, "mgl": 100, "pst": "C2", "sbh": 17, "sbk": 5, "tbk": 10, "zmo": 3, "zs": 3, "zsh": 3, "rac": 32, "rrac": 0, "bss": 0, "newAppAvailable": false, "newBootloaderAvailable": false, "productCode": "3560"}]}
+    - {"harvi": [{"deviceClass": "HARVI", "sno": 11012345, "dat": "03-01-2027", "tim": "14:05:08", "ectp1": 3420, "ectp2": -240, "ectp3": 0, "ectt1": "Generation", "ectt2": "Grid", "ectt3": "None", "ect1p": 1, "ect2p": 1, "ect3p": 1, "fwv": "3170S0.000"}]}
+    - {"libbi": [{"deviceClass": "LIBBI", "sno": 24012345, "dat": "03-01-2027", "tim": "14:05:10", "ectp1": -729, "ectp2": 0, "ectp3": 0, "ectt1": "Internal Load", "ectt2": "None", "dst": 1, "tz": 0, "lmo": "BALANCE", "sta": 6, "frq": 49.87, "pri": 1, "soc": 86, "isp": true, "pha": 1, "vol": 2414, "mbc": 5120, "mic": 3680, "gen": 148, "grd": -58, "div": -729, "ect1p": 1, "ect2p": 1, "pvDirectlyConnected": true, "g100LockoutState": "NONE", "countryCode": "GBR", "fwv": "3702S5.408"}]}
+    - {"asn": "s18.myenergi.net", "fwv": "3402S5.048"}

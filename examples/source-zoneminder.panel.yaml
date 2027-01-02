@@ -1,0 +1,313 @@
+meta:
+  name: "ZoneMinder"
+  category: "Smart home"
+  description: >
+    A ZoneMinder server at a glance: how many cameras are connected, with a
+    red line naming one that is not, how many events were recorded in the last
+    hour, day and week, the newest event with its camera, cause and score, and
+    the frame rate, incoming video and load of the server.
+
+    Needs the ZoneMinder source, added in Settings. Each camera's own status
+    and frame rate are readings too, ready to tick once it is connected.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#090c10"
+
+layers:
+  - id: "rect-1"
+    type: "rect"
+    at: {x: 16, y: 18}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#ff5a5f"
+
+  - id: "text-2"
+    type: "text"
+    at: {x: 34, y: 14}
+    text: "ZONEMINDER"
+    font: "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: 14
+    fill: "#e6edf5"
+
+  - id: "text-3"
+    type: "text"
+    at: {x: 304, y: 16, anchor: "top-right"}
+    bind: "/zoneminder1/running"
+    format: '{value}'
+    font: "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: 11
+    fill: "#3ddc84"
+    rules:
+      - {equals: "stopped", fill: "#ff5a5f"}
+
+  - id: "text-4"
+    type: "text"
+    at: {x: 16, y: 44}
+    bind: "/zoneminder1/cameras_connected"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 76
+    fill: "#ffffff"
+
+  - id: "text-5"
+    type: "text"
+    at: {x: 66, y: 94}
+    bind: "/zoneminder1/cameras"
+    format: 'of {value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 20
+    fill: "#6b7d90"
+
+  - id: "text-6"
+    type: "text"
+    at: {x: 304, y: 58, anchor: "top-right"}
+    text: "CAMERAS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#6b7d90"
+
+  - id: "text-7"
+    type: "text"
+    at: {x: 304, y: 72, anchor: "top-right"}
+    text: "CONNECTED"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#6b7d90"
+
+  - id: "bar-8"
+    type: "bar"
+    bind: "/zoneminder1/connected_percent"
+    min: 0
+    max: 100
+    at: {x: 16, y: 138}
+    size: {w: 288, h: 8}
+    radius: 4.0
+    track: "#1a2430"
+    fill: "#3ddc84"
+    rules:
+      - {below: 99, fill: "#ffb020"}
+
+  - id: "rect-9"
+    type: "rect"
+    at: {x: 12, y: 156}
+    size: {w: 296, h: 30}
+    radius: 8
+    fill: "#2a1416"
+    show_when: {bind: "/zoneminder1/cameras_down", above: 0}
+
+  - id: "text-10"
+    type: "text"
+    at: {x: 24, y: 171, anchor: "left"}
+    bind: "/zoneminder1/camera_down_name"
+    format: 'not connected: {value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#ff9a9d"
+    show_when: {bind: "/zoneminder1/cameras_down", above: 0}
+
+  - id: "rect-11"
+    type: "rect"
+    at: {x: 12, y: 196}
+    size: {w: 96, h: 70}
+    radius: 10
+    fill: "#111821"
+
+  - id: "text-12"
+    type: "text"
+    at: {x: 24, y: 206}
+    text: "LAST HOUR"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b7d90"
+
+  - id: "text-13"
+    type: "text"
+    at: {x: 24, y: 226}
+    bind: "/zoneminder1/events_hour"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 28
+    fill: "#4aa8ff"
+
+  - id: "rect-14"
+    type: "rect"
+    at: {x: 112, y: 196}
+    size: {w: 96, h: 70}
+    radius: 10
+    fill: "#111821"
+
+  - id: "text-15"
+    type: "text"
+    at: {x: 124, y: 206}
+    text: "LAST DAY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b7d90"
+
+  - id: "text-16"
+    type: "text"
+    at: {x: 124, y: 226}
+    bind: "/zoneminder1/events_day"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 28
+    fill: "#ffffff"
+
+  - id: "rect-17"
+    type: "rect"
+    at: {x: 212, y: 196}
+    size: {w: 96, h: 70}
+    radius: 10
+    fill: "#111821"
+
+  - id: "text-18"
+    type: "text"
+    at: {x: 224, y: 206}
+    text: "LAST WEEK"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b7d90"
+
+  - id: "text-19"
+    type: "text"
+    at: {x: 224, y: 226}
+    bind: "/zoneminder1/events_week"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 28
+    fill: "#ffffff"
+
+  - id: "rect-20"
+    type: "rect"
+    at: {x: 12, y: 274}
+    size: {w: 296, h: 112}
+    radius: 10
+    fill: "#111821"
+
+  - id: "text-21"
+    type: "text"
+    at: {x: 24, y: 284}
+    text: "NEWEST EVENT"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b7d90"
+
+  - id: "text-22"
+    type: "text"
+    at: {x: 296, y: 283, anchor: "top-right"}
+    bind: "/zoneminder1/last_event_ago"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 11
+    fill: "#4aa8ff"
+
+  - id: "text-23"
+    type: "text"
+    at: {x: 24, y: 300}
+    bind: "/zoneminder1/last_event_camera"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 24
+    fill: "#ffffff"
+
+  - id: "text-24"
+    type: "text"
+    at: {x: 24, y: 332}
+    bind: "/zoneminder1/last_event_notes"
+    format: '{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#b9c6d4"
+    width: 272
+    max_lines: 1
+
+  - id: "text-25"
+    type: "text"
+    at: {x: 24, y: 356}
+    bind: "/zoneminder1/last_event_at"
+    format: 'at {value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#6b7d90"
+
+  - id: "text-26"
+    type: "text"
+    at: {x: 160, y: 356, anchor: "top"}
+    bind: "/zoneminder1/last_event_length"
+    format: '{value:.0f} s'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#6b7d90"
+
+  - id: "text-27"
+    type: "text"
+    at: {x: 296, y: 356, anchor: "top-right"}
+    bind: "/zoneminder1/last_event_score"
+    format: 'score {value:.0f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#ffb020"
+
+  - id: "text-28"
+    type: "text"
+    at: {x: 16, y: 400}
+    text: "CAPTURING"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b7d90"
+
+  - id: "text-29"
+    type: "text"
+    at: {x: 16, y: 414}
+    bind: "/zoneminder1/capture_fps"
+    format: '{value:.1f} fps'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 16
+    fill: "#e6edf5"
+
+  - id: "text-30"
+    type: "text"
+    at: {x: 160, y: 400, anchor: "top"}
+    text: "VIDEO IN"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b7d90"
+
+  - id: "text-31"
+    type: "text"
+    at: {x: 160, y: 414, anchor: "top"}
+    bind: "/zoneminder1/bandwidth"
+    format: '{value:.2f} Mbit/s'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 16
+    fill: "#e6edf5"
+
+  - id: "text-32"
+    type: "text"
+    at: {x: 304, y: 400, anchor: "top-right"}
+    text: "LOAD"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b7d90"
+
+  - id: "text-33"
+    type: "text"
+    at: {x: 304, y: 414, anchor: "top-right"}
+    bind: "/zoneminder1/load"
+    format: '{value:.2f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 16
+    fill: "#e6edf5"
+
+  - id: "linegraph-34"
+    type: "linegraph"
+    bind: "/zoneminder1/load"
+    min: 0.25
+    max: 0.5
+    at: {x: 16, y: 442}
+    size: {w: 288, h: 26}
+    history: 90
+    stroke: {width: 1.5, fill: "#4aa8ff", cap: "round", join: "round"}
+    under: "#4aa8ff22"

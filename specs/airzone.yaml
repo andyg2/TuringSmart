@@ -1,0 +1,78 @@
+spec: turingsmart-source/1
+id: airzone
+name: Airzone zoned climate (local)
+category: Smart home / Climate
+brand: Airzone
+aliases: [aidoo, easyzone, flexa, zoning, ducted air conditioning, zones, thermostats]
+hint: Temperature, humidity and the temperature set in every Airzone zone, which zones are on and which are asking for heating or cooling, the mode and fan speed, the average across the house and the Wi-Fi signal of the Airzone Webserver, from an Airzone Webserver (Hub, 5G or Wi-Fi) or Aidoo on the local network. Give its address, which the router or the Airzone Cloud app (Airtools, Webserver information) shows; the local API answers on port 3000 and has to be switched on in the app on some models. No sign-in. The first four zones of the first system have readings of their own, and every zone has a set named after it.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.90, required: true}
+poll: {every: 30, at_least: 5}
+requests:
+  hvac: {method: POST, url: "http://{host}:3000/api/v1/hvac", json: {systemID: 0, zoneID: 0}}
+  webserver: {method: POST, url: "http://{host}:3000/api/v1/webserver", json: {}, optional: true}
+probe: hvac
+readings:
+  - {id: zone1_name, path: "systems[0].data[0].name", kind: word, name: Zone 1 name, sample: Living room}
+  - {id: zone1_temperature, path: "systems[0].data[0].roomTemp", name: Zone 1 temperature, round: 1, unit: "°", sample: 21.8, moves: true}
+  - {id: zone1_target, path: "systems[0].data[0].setpoint", name: Zone 1 set to, round: 1, unit: "°", sample: 22}
+  - {id: zone1_humidity, path: "systems[0].data[0].humidity", name: Zone 1 humidity, unit: "%", sample: 46, moves: true}
+  - {id: zone1_switched, path: "systems[0].data[0].on", kind: word, name: Zone 1 switched, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: zone1_mode, path: "systems[0].data[0].mode", kind: word, name: Zone 1 mode, map: {"1": "Off", "2": Cooling, "3": Heating, "4": Fan, "5": Dry, "6": Extra heating, "7": Auto}, sample: Heating}
+  - {id: zone1_calling, path: "systems[0].data[0].heat_demand", kind: word, name: Zone 1 asking for heat, map: {"0": "no", "1": "yes"}, sample: "yes"}
+  - {id: zone2_name, path: "systems[0].data[1].name", kind: word, name: Zone 2 name, sample: Kitchen}
+  - {id: zone2_temperature, path: "systems[0].data[1].roomTemp", name: Zone 2 temperature, round: 1, unit: "°", sample: 22.4, moves: true}
+  - {id: zone2_target, path: "systems[0].data[1].setpoint", name: Zone 2 set to, round: 1, unit: "°", sample: 22}
+  - {id: zone2_humidity, path: "systems[0].data[1].humidity", name: Zone 2 humidity, unit: "%", sample: 51, moves: true}
+  - {id: zone2_switched, path: "systems[0].data[1].on", kind: word, name: Zone 2 switched, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: zone2_mode, path: "systems[0].data[1].mode", kind: word, name: Zone 2 mode, map: {"1": "Off", "2": Cooling, "3": Heating, "4": Fan, "5": Dry, "6": Extra heating, "7": Auto}, sample: Heating}
+  - {id: zone2_calling, path: "systems[0].data[1].heat_demand", kind: word, name: Zone 2 asking for heat, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: zone3_name, path: "systems[0].data[2].name", kind: word, name: Zone 3 name, sample: Bedroom}
+  - {id: zone3_temperature, path: "systems[0].data[2].roomTemp", name: Zone 3 temperature, round: 1, unit: "°", sample: 19.6, moves: true}
+  - {id: zone3_target, path: "systems[0].data[2].setpoint", name: Zone 3 set to, round: 1, unit: "°", sample: 19.5}
+  - {id: zone3_humidity, path: "systems[0].data[2].humidity", name: Zone 3 humidity, unit: "%", sample: 48, moves: true}
+  - {id: zone3_switched, path: "systems[0].data[2].on", kind: word, name: Zone 3 switched, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: zone3_mode, path: "systems[0].data[2].mode", kind: word, name: Zone 3 mode, map: {"1": "Off", "2": Cooling, "3": Heating, "4": Fan, "5": Dry, "6": Extra heating, "7": Auto}, sample: Heating}
+  - {id: zone3_calling, path: "systems[0].data[2].heat_demand", kind: word, name: Zone 3 asking for heat, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: zone4_name, path: "systems[0].data[3].name", kind: word, name: Zone 4 name, sample: Study}
+  - {id: zone4_temperature, path: "systems[0].data[3].roomTemp", name: Zone 4 temperature, round: 1, unit: "°", sample: 20.9, moves: true}
+  - {id: zone4_target, path: "systems[0].data[3].setpoint", name: Zone 4 set to, round: 1, unit: "°", sample: 21}
+  - {id: zone4_humidity, path: "systems[0].data[3].humidity", name: Zone 4 humidity, unit: "%", sample: 44, moves: true}
+  - {id: zone4_switched, path: "systems[0].data[3].on", kind: word, name: Zone 4 switched, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: zone4_mode, path: "systems[0].data[3].mode", kind: word, name: Zone 4 mode, map: {"1": "Off", "2": Cooling, "3": Heating, "4": Fan, "5": Dry, "6": Extra heating, "7": Auto}, sample: Heating}
+  - {id: zone4_calling, path: "systems[0].data[3].heat_demand", kind: word, name: Zone 4 asking for heat, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: zones, path: "systems[0].data.#", name: Zones, sample: 4}
+  - {id: zones_on, path: "systems[0].data[?on=1].#", name: Zones switched on, sample: 3}
+  - {id: zones_heating, path: "systems[0].data[?heat_demand=1].#", name: Zones asking for heat, sample: 1}
+  - {id: zones_cooling, path: "systems[0].data[?cold_demand=1].#", name: Zones asking for cooling, sample: 0}
+  - {id: zones_air, path: "systems[0].data[?air_demand=1].#", name: Zones with air flowing, sample: 1}
+  - {id: zones_floor, path: "systems[0].data[?floor_demand=1].#", name: Zones with the floor heating on, sample: 0}
+  - {id: first_calling, path: "systems[0].data[?heat_demand=1][0].name", kind: word, name: First zone asking for heat, sample: Living room}
+  - {id: average, path: "systems[0].data.avg(roomTemp)", name: Average temperature, round: 1, unit: "°", sample: 21.2, moves: true}
+  - {id: warmest, path: "systems[0].data.max(roomTemp)", name: Warmest zone, round: 1, unit: "°", sample: 22.4, moves: true}
+  - {id: coolest, path: "systems[0].data.min(roomTemp)", name: Coolest zone, round: 1, unit: "°", sample: 19.6, moves: true}
+  - {id: average_humidity, path: "systems[0].data.avg(humidity)", name: Average humidity, round: 0, unit: "%", sample: 47, moves: true}
+  - {id: spread, calc: "warmest - coolest", name: Difference between warmest and coolest, round: 1, unit: "°", sample: 2.8}
+  - {id: mode, path: "systems[0].data[0].mode", kind: word, name: System mode, map: {"1": "Off", "2": Cooling, "3": Heating, "4": Fan, "5": Dry, "6": Extra heating, "7": Auto}, sample: Heating}
+  - {id: fan_speed, path: "systems[0].data[0].speed", kind: word, name: Fan speed, map: {"0": Auto}, sample: Auto}
+  - {id: units, path: "systems[0].data[0].units", kind: word, name: Temperatures are in, map: {"0": Celsius, "1": Fahrenheit}, sample: Celsius}
+  - {id: sleep_min, path: "systems[0].data[0].sleep", name: Zone 1 sleep timer, unit: " min", sample: 0}
+  - {id: faults, path: "systems[0].data[?errors.#>0].#", name: Zones reporting a fault, sample: 0}
+  - {id: systems, path: "systems.#", name: Systems, sample: 1}
+  - {id: second_system_zones, path: "systems[1].data.#", name: Zones in the second system, sample: 2}
+  - {id: second_system_average, path: "systems[1].data.avg(roomTemp)", name: Average temperature in the second system, round: 1, unit: "°", sample: 20.4, moves: true}
+  - {id: "{item.name}_temperature", each: "systems[0].data", path: roomTemp, name: "{item.name} temperature", round: 1, unit: "°"}
+  - {id: "{item.name}_target", each: "systems[0].data", path: setpoint, name: "{item.name} set to", round: 1, unit: "°"}
+  - {id: "{item.name}_humidity", each: "systems[0].data", path: humidity, name: "{item.name} humidity", unit: "%"}
+  - {id: "{item.name}_switched", each: "systems[0].data", path: "on", kind: word, name: "{item.name} switched", map: {"0": "off", "1": "on"}}
+  - {id: wifi_signal, from: webserver, path: wifi_rssi, name: Wi-Fi signal, unit: " dBm", sample: -58, moves: true}
+  - {id: wifi_quality, from: webserver, path: wifi_quality, name: Wi-Fi quality, sample: 4}
+  - {id: wifi_channel, from: webserver, path: wifi_channel, name: Wi-Fi channel, sample: 6}
+  - {id: connection, from: webserver, path: interface, kind: word, name: Connected by, map: {wifi: Wi-Fi, ethernet: Cable}, sample: Wi-Fi}
+  - {id: firmware, from: webserver, path: ws_firmware, kind: word, name: Webserver firmware, sample: "3.44"}
+  - {id: webserver_type, from: webserver, path: ws_type, kind: word, name: Webserver type, map: {ws_az: Airzone Webserver, ws_aidoo: Aidoo}, sample: Airzone Webserver}
+  - {id: cloud, from: webserver, path: cloud_connected, kind: word, name: Connected to Airzone Cloud, map: {"0": "no", "1": "yes"}, sample: "yes"}
+  - {id: mac, from: webserver, path: mac, kind: word, name: MAC address, sample: "E4:5F:01:8C:2A:90"}
+recorded:
+  hvac: {"systems": [{"data": [{"systemID": 1, "zoneID": 1, "name": "Living room", "on": 1, "double_sp": 0, "coolsetpoint": 25, "coolmaxtemp": 30, "coolmintemp": 18, "heatsetpoint": 22, "heatmaxtemp": 30, "heatmintemp": 15, "maxTemp": 30, "minTemp": 15, "setpoint": 22, "roomTemp": 21.8, "sleep": 0, "temp_step": 0.5, "modes": [1, 4, 2, 3, 5], "mode": 3, "speed": 0, "speeds": 3, "coldStages": 1, "coldStage": 1, "heatStages": 1, "heatStage": 1, "humidity": 46, "units": 0, "errors": [], "air_demand": 1, "floor_demand": 0, "cold_demand": 0, "heat_demand": 1, "heatangle": 0, "coldangle": 0, "master_zoneID": 1, "eco_adapt": "off", "antifreeze": 0}, {"systemID": 1, "zoneID": 2, "name": "Kitchen", "on": 1, "double_sp": 0, "coolsetpoint": 25, "coolmaxtemp": 30, "coolmintemp": 18, "heatsetpoint": 22, "heatmaxtemp": 30, "heatmintemp": 15, "maxTemp": 30, "minTemp": 15, "setpoint": 22, "roomTemp": 22.4, "sleep": 0, "temp_step": 0.5, "modes": [1, 4, 2, 3, 5], "mode": 3, "speed": 0, "speeds": 3, "coldStages": 1, "coldStage": 1, "heatStages": 1, "heatStage": 1, "humidity": 51, "units": 0, "errors": [], "air_demand": 0, "floor_demand": 0, "cold_demand": 0, "heat_demand": 0, "heatangle": 0, "coldangle": 0, "master_zoneID": 1, "eco_adapt": "off", "antifreeze": 0}, {"systemID": 1, "zoneID": 3, "name": "Bedroom", "on": 0, "double_sp": 0, "coolsetpoint": 25, "coolmaxtemp": 30, "coolmintemp": 18, "heatsetpoint": 19.5, "heatmaxtemp": 30, "heatmintemp": 15, "maxTemp": 30, "minTemp": 15, "setpoint": 19.5, "roomTemp": 19.6, "sleep": 0, "temp_step": 0.5, "modes": [1, 4, 2, 3, 5], "mode": 3, "speed": 0, "speeds": 3, "coldStages": 1, "coldStage": 1, "heatStages": 1, "heatStage": 1, "humidity": 48, "units": 0, "errors": [], "air_demand": 0, "floor_demand": 0, "cold_demand": 0, "heat_demand": 0, "heatangle": 0, "coldangle": 0, "master_zoneID": 1, "eco_adapt": "off", "antifreeze": 0}, {"systemID": 1, "zoneID": 4, "name": "Study", "on": 1, "double_sp": 0, "coolsetpoint": 25, "coolmaxtemp": 30, "coolmintemp": 18, "heatsetpoint": 21, "heatmaxtemp": 30, "heatmintemp": 15, "maxTemp": 30, "minTemp": 15, "setpoint": 21, "roomTemp": 20.9, "sleep": 0, "temp_step": 0.5, "modes": [1, 4, 2, 3, 5], "mode": 3, "speed": 0, "speeds": 3, "coldStages": 1, "coldStage": 1, "heatStages": 1, "heatStage": 1, "humidity": 44, "units": 0, "errors": [], "air_demand": 0, "floor_demand": 0, "cold_demand": 0, "heat_demand": 0, "heatangle": 0, "coldangle": 0, "master_zoneID": 1, "eco_adapt": "off", "antifreeze": 0}]}, {"data": [{"systemID": 2, "zoneID": 1, "name": "Loft", "on": 1, "double_sp": 0, "coolsetpoint": 25, "coolmaxtemp": 30, "coolmintemp": 18, "heatsetpoint": 22, "heatmaxtemp": 30, "heatmintemp": 15, "maxTemp": 30, "minTemp": 15, "setpoint": 22, "roomTemp": 20.1, "sleep": 0, "temp_step": 0.5, "modes": [1, 4, 2, 3, 5], "mode": 3, "speed": 0, "speeds": 3, "coldStages": 1, "coldStage": 1, "heatStages": 1, "heatStage": 1, "humidity": 46, "units": 0, "errors": [], "air_demand": 0, "floor_demand": 0, "cold_demand": 0, "heat_demand": 0, "heatangle": 0, "coldangle": 0, "master_zoneID": 1, "eco_adapt": "off", "antifreeze": 0}, {"systemID": 2, "zoneID": 2, "name": "Guest room", "on": 1, "double_sp": 0, "coolsetpoint": 25, "coolmaxtemp": 30, "coolmintemp": 18, "heatsetpoint": 22, "heatmaxtemp": 30, "heatmintemp": 15, "maxTemp": 30, "minTemp": 15, "setpoint": 22, "roomTemp": 20.7, "sleep": 0, "temp_step": 0.5, "modes": [1, 4, 2, 3, 5], "mode": 3, "speed": 0, "speeds": 3, "coldStages": 1, "coldStage": 1, "heatStages": 1, "heatStage": 1, "humidity": 51, "units": 0, "errors": [], "air_demand": 0, "floor_demand": 0, "cold_demand": 0, "heat_demand": 0, "heatangle": 0, "coldangle": 0, "master_zoneID": 1, "eco_adapt": "off", "antifreeze": 0}]}]}
+  webserver: {"mac": "E4:5F:01:8C:2A:90", "wifi_channel": 6, "wifi_quality": 4, "wifi_rssi": -58, "interface": "wifi", "ws_firmware": "3.44", "ws_type": "ws_az", "cloud_connected": 1}

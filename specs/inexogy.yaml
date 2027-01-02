@@ -1,0 +1,57 @@
+spec: turingsmart-source/1
+id: inexogy
+name: inexogy smart meter (Discovergy)
+category: Energy / Meters
+brand: inexogy
+region: de
+aliases: [discovergy, inexogy, smart meter, stromzaehler, zaehler, messstellenbetreiber, electricity meter, gas meter, easymeter]
+hint: What the house is drawing from the grid right now, on each phase, and the meter's import and export counters, from an inexogy (formerly Discovergy) smart meter. Sign in with the email address and password of your inexogy portal account; they are sent only to inexogy. The first meter on the account is read, and a second one (a gas meter, or a separate feed-in meter) alongside it when there is one.
+settings:
+  - {key: email, label: Email address, placeholder: you@example.com, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth:
+  type: oauth2
+  grant: password
+  token_url: "https://idp.inexogy.com/realms/inexogy-general/protocol/openid-connect/token"
+  fields: {client_id: public-api-direct, username: "{email}", password: "{password}"}
+  expires: 300
+poll: {every: 15, at_least: 3}
+requests:
+  meters: {url: "https://api.inexogy.com/public/v1/meters"}
+  reading: {url: "https://api.inexogy.com/public/v1/last_reading", query: {meterId: "{meters.0.meterId}"}}
+  second: {url: "https://api.inexogy.com/public/v1/last_reading", query: {meterId: "{meters.1.meterId}"}, optional: true}
+probe: reading
+readings:
+  - {id: power, from: reading, path: values.power, name: Power now (negative is feeding in), scale: 0.001, round: 0, unit: " W", sample: 412, moves: true}
+  - {id: power_kw, from: reading, path: values.power, name: Power now in kW, scale: 0.000001, round: 2, unit: " kW", sample: 0.41, moves: true}
+  - {id: importing, calc: "max(power, 0)", unit: " W", name: Taking from the grid, sample: 412}
+  - {id: exporting, calc: "max(0 - power, 0)", unit: " W", name: Sending to the grid, sample: 0}
+  - {id: power_l1, from: reading, path: values.power1, name: Power on phase 1, scale: 0.001, round: 0, unit: " W", sample: 188, moves: true}
+  - {id: power_l2, from: reading, path: values.power2, name: Power on phase 2, scale: 0.001, round: 0, unit: " W", sample: 97, moves: true}
+  - {id: power_l3, from: reading, path: values.power3, name: Power on phase 3, scale: 0.001, round: 0, unit: " W", sample: 127, moves: true}
+  - {id: voltage_l1, from: reading, path: values.voltage1, name: Voltage on phase 1, scale: 0.001, round: 1, unit: " V", sample: 231.4}
+  - {id: voltage_l2, from: reading, path: values.voltage2, name: Voltage on phase 2, scale: 0.001, round: 1, unit: " V", sample: 230.8}
+  - {id: voltage_l3, from: reading, path: values.voltage3, name: Voltage on phase 3, scale: 0.001, round: 1, unit: " V", sample: 232.1}
+  - {id: imported, from: reading, path: values.energy, name: Meter reading, scale: 0.0000000001, round: 1, unit: " kWh", sample: 18342.6}
+  - {id: exported, from: reading, path: values.energyOut, name: Meter reading for feed-in, scale: 0.0000000001, round: 1, unit: " kWh", sample: 6120.3}
+  - {id: imported_tariff1, from: reading, path: values.energy1, name: Meter reading on tariff 1, scale: 0.0000000001, round: 1, unit: " kWh", sample: 12011.2}
+  - {id: imported_tariff2, from: reading, path: values.energy2, name: Meter reading on tariff 2, scale: 0.0000000001, round: 1, unit: " kWh", sample: 6331.4}
+  - {id: gas_volume, from: reading, path: values.volume, name: Gas meter reading, scale: 0.001, round: 2, unit: " m3", sample: 4821.37}
+  - {id: read_at, from: reading, path: time, kind: word, time: unix_ms, show: "%H:%M:%S", name: Measured at, sample: "14:02:31"}
+  - {id: read_ago, from: reading, path: time, kind: word, time: unix_ms, show: relative, name: Measured how long ago, sample: now}
+  - {id: age_seconds, calc: "now - read_at", round: 0, unit: " s", name: Seconds since it was measured, sample: 4}
+  - {id: meters, from: meters, path: "#", name: Meters on the account, sample: 2}
+  - {id: meter_kind, from: meters, path: "[0].measurementType", kind: word, map: {ELECTRICITY: electricity, GAS: gas, WATER: water, HEAT: heat}, name: What the meter measures, sample: electricity}
+  - {id: meter_type, from: meters, path: "[0].type", kind: word, name: Meter make, sample: EASYMETER}
+  - {id: meter_serial, from: meters, path: "[0].serialNumber", kind: word, name: Meter serial number, sample: "60012345"}
+  - {id: first_reading_date, from: meters, path: "[0].firstMeasurementTime", kind: word, time: unix_ms, show: "%d %b %Y", name: Meter reporting since, sample: 14 Mar 2023}
+  - {id: second_kind, from: meters, path: "[1].measurementType", kind: word, map: {ELECTRICITY: electricity, GAS: gas, WATER: water, HEAT: heat}, name: What the second meter measures, sample: gas}
+  - {id: second_power, from: second, path: values.power, name: Second meter power now, scale: 0.001, round: 0, unit: " W", sample: 0}
+  - {id: second_imported, from: second, path: values.energy, name: Second meter reading, scale: 0.0000000001, round: 1, unit: " kWh", sample: 0}
+  - {id: second_exported, from: second, path: values.energyOut, name: Second meter reading for feed-in, scale: 0.0000000001, round: 1, unit: " kWh", sample: 0}
+  - {id: second_gas_volume, from: second, path: values.volume, name: Second meter gas reading, scale: 0.001, round: 2, unit: " m3", sample: 4821.37}
+  - {id: second_read_ago, from: second, path: time, kind: word, time: unix_ms, show: relative, name: Second meter measured how long ago, sample: 12 min ago}
+recorded:
+  meters: [{"meterId": "3a9f1c0e5b7d4f62a1c8e0b9d2f47a61", "manufacturerId": "ESY", "serialNumber": "60012345", "fullSerialNumber": "1ESY1160012345", "printedFullSerialNumber": "1ESY1160012345", "location": {"street": "Musterstrasse", "streetNumber": "1", "zip": "10115", "city": "Berlin", "country": "DE"}, "administrationNumber": "DE00012345678900000000000000123456", "type": "EASYMETER", "measurementType": "ELECTRICITY", "loadProfileType": "SLP", "scalingFactor": 1, "currentScalingFactor": 1, "voltageScalingFactor": 1, "internalMeters": 1, "firstMeasurementTime": 1678795200000, "lastMeasurementTime": 1798912951000, "kWhScalingFactor": 10000000000}, {"meterId": "8c2e6b1d0a4f4e93b7d5c1a2e9f06b34", "manufacturerId": "ELS", "serialNumber": "70098765", "fullSerialNumber": "7ELS8070098765", "printedFullSerialNumber": "7ELS8070098765", "location": {"street": "Musterstrasse", "streetNumber": "1", "zip": "10115", "city": "Berlin", "country": "DE"}, "type": "RLM", "measurementType": "GAS", "scalingFactor": 1, "internalMeters": 1, "firstMeasurementTime": 1678795200000, "lastMeasurementTime": 1798912200000}]
+  reading: {"time": 1798912951000, "values": {"energyOut": 61203000000000, "energy2": 63314000000000, "energy1": 120112000000000, "voltage1": 231400, "voltage2": 230800, "voltage3": 232100, "energyOut1": 0, "power": 412000, "energyOut2": 0, "power3": 127000, "power1": 188000, "energy": 183426000000000, "power2": 97000, "volume": 4821370}}
+  second: {"time": 1798912200000, "values": {"volume": 4821370, "power": 0, "energy": 0, "energyOut": 0, "actualityDuration": 900000, "storageNumber": 0}}

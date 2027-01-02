@@ -1,0 +1,72 @@
+spec: turingsmart-source/1
+id: agent-dvr
+name: Agent DVR
+category: Smart home / Cameras
+brand: iSpy
+aliases: [ispy, ispyconnect, agent dvr, cameras, nvr, cctv, motion detection, video surveillance]
+hint: Whether Agent DVR is armed, how many cameras are switched on, connected, recording or in error, which one is recording or seeing motion, the newest alert with its camera and reason, a picture from the first camera, and the server's processor, memory and disk use. Type the address you open Agent DVR at, with its port (8090 unless you changed it). A user name and password are only needed when Protect API is switched on in Server Settings, and the account then has to be an administrator.
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.30:8090", required: true}
+  - {key: username, label: User name}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: try
+  methods:
+    - {id: open, label: No login needed on the local network, type: none}
+    - {id: password, label: User name and password (Protect API is on), type: basic, settings: [username, password]}
+poll: {every: 10, at_least: 3}
+requests:
+  status: {url: "http://{host}/command/getStatus", parse: json}
+  objects: {url: "http://{host}/command/getObjects", parse: json, optional: true}
+  stats: {url: "http://{host}/command/getSystemStats", parse: json, optional: true}
+  alerts: {url: "http://{host}/q/getalerts", query: {limit: "1"}, parse: json, optional: true}
+  alert_device: {url: "http://{host}/command/getObject", query: {ot: "{alerts.alerts[0].ot}", oid: "{alerts.alerts[0].oid}"}, parse: json, optional: true}
+probe: status
+readings:
+  - {id: armed, path: armed, kind: word, name: Server is, map: {"true": armed, "false": disarmed}, sample: armed}
+  - {id: server_name, path: name, kind: word, name: Server name, sample: HOME-SERVER}
+  - {id: version, path: version, kind: word, name: Version, sample: 8.3.7.0}
+  - {id: update, path: updateVersion, kind: word, name: Newer version there is, sample: 8.4.7.0}
+  - {id: devices, path: devices, name: Devices, sample: 4}
+  - {id: devices_on, path: active, name: Devices switched on, sample: 3}
+  - {id: devices_recording, path: recording, name: Devices recording, sample: 1}
+  - {id: devices_in_error, path: devicesInError, name: Devices failing to connect, sample: 0}
+  - {id: alerts_unread, path: alertsUnread, name: Unread alerts, sample: 2}
+  - {id: remote_access, path: remoteAccess, kind: word, name: Remote access, map: {"true": connected, "false": "off"}, sample: connected}
+  - {id: cameras, from: objects, path: "objectList[?typeID=2].#", name: Cameras, sample: 4}
+  - {id: cameras_on, from: objects, path: "objectList[?typeID=2][?data.online=true].#", name: Cameras switched on, sample: 3}
+  - {id: cameras_connected, from: objects, path: "objectList[?typeID=2][?data.connected=true].#", name: Cameras connected, sample: 3}
+  - {id: cameras_recording, from: objects, path: "objectList[?typeID=2][?data.recording=true].#", name: Cameras recording, sample: 1}
+  - {id: cameras_motion, from: objects, path: "objectList[?typeID=2][?data.detected=true].#", name: Cameras seeing motion, sample: 1}
+  - {id: cameras_alerted, from: objects, path: "objectList[?typeID=2][?data.alerted=true].#", name: Cameras in alert, sample: 0}
+  - {id: connected_percent, calc: "cameras_connected / cameras * 100", name: Share of cameras connected, unit: "%", round: 0, sample: 75}
+  - {id: recording_camera, from: objects, path: "objectList[?data.recording=true][0].name", kind: word, name: First camera recording, sample: Driveway}
+  - {id: motion_camera, from: objects, path: "objectList[?data.detected=true][0].name", kind: word, name: First camera seeing motion, sample: Driveway}
+  - {id: off_camera, from: objects, path: "objectList[?typeID=2][?data.online=false][0].name", kind: word, name: First camera switched off, sample: Garage}
+  - {id: error_camera, from: objects, path: "objectList[?data.error!=][0].name", kind: word, name: First device with an error, sample: Garage}
+  - {id: profile, from: objects, path: "profiles[?active=true][0].name", kind: word, name: Profile, sample: Home}
+  - {id: "{item.name}_recording", each: objectList, from: objects, path: data.recording, kind: word, name: "{item.name} recording", map: {"true": recording, "false": idle}}
+  - {id: "{item.name}_motion", each: objectList, from: objects, path: data.detected, kind: word, name: "{item.name} motion", map: {"true": motion, "false": clear}}
+  - {id: "{item.name}_connected", each: objectList, from: objects, path: data.connected, kind: word, name: "{item.name} is", map: {"true": connected, "false": not connected}}
+  - {id: camera_picture, from: objects, path: "objectList[?typeID=2][?data.connected=true][0].id", kind: picture, url: "http://{host}/grab.jpg?oid={value}&size=640x360", name: Picture from the first connected camera, sample: overlook.jpg}
+  - {id: cpu, from: stats, path: cpup, name: Processor used, unit: "%", round: 0, sample: 25, moves: true}
+  - {id: memory, from: stats, path: ramp, name: Memory used, unit: "%", round: 0, sample: 70, moves: true}
+  - {id: memory_in_use, from: stats, path: ramu, kind: word, name: Memory in use, sample: 5.6GB}
+  - {id: memory_free, from: stats, path: ram_free, kind: word, name: Memory free, sample: 2.4GB}
+  - {id: disk, from: stats, path: diskp, name: Disk used, unit: "%", round: 0, sample: 78}
+  - {id: disk_free, from: stats, path: disk_free, kind: word, name: Disk free, sample: 51.1GB}
+  - {id: storage_fullest, from: stats, path: "disks.max(p)", name: Fullest storage location, unit: "%", round: 0, sample: 78}
+  - {id: last_alert_camera, from: alert_device, path: name, kind: word, name: Newest alert's camera, sample: Front door}
+  - {id: last_alert_message, from: alerts, path: "alerts[0].msg", kind: word, name: Newest alert, sample: Person detected}
+  - {id: last_alert_reason, from: alerts, path: "alerts[0].reason", kind: word, name: Newest alert's reason, sample: ai}
+  - {id: last_alert_tags, from: alerts, path: "alerts[0].tags", kind: word, name: Newest alert's tags, sample: person}
+  - {id: last_alert_ago, from: alerts, path: "alerts[0].utc", kind: word, time: iso, show: relative, name: Newest alert (how long ago), sample: 8 min ago}
+  - {id: last_alert_at, from: alerts, path: "alerts[0].utc", kind: word, time: iso, show: "%H:%M", name: Newest alert at, sample: "08:41"}
+  - {id: last_alert_read, from: alerts, path: "alerts[0].read", kind: word, name: Newest alert is, map: {"true": read, "false": unread}, sample: unread}
+  - {id: minutes_since_alert, calc: "(now - last_alert_at) / 60", name: Minutes since the newest alert, unit: " min", round: 0, sample: 8}
+recorded:
+  status: {"active": 3, "alertsUnread": 2, "armed": true, "devices": 4, "devicesInError": 0, "lastAlertId": 1041, "name": "HOME-SERVER", "recording": 1, "remoteAccess": true, "serverTimeStamp": 639313592549212420, "unique": "7bf498f7-0000-0000-0000-edc68dfb1e3d", "updateVersion": "8.4.7.0", "version": "8.3.7.0"}
+  objects: {"locations": [{"color": "#3cb44b", "latlng": "", "name": "Home"}], "objectList": [{"archiveInDatabase": true, "color": "#3cb44b", "data": {"alerted": false, "alertsActive": true, "analytics": false, "connected": true, "connecting": false, "detected": false, "detectorActive": true, "error": "", "gain": 10, "height": 1080, "mjpegStreamHeight": 1080, "mjpegStreamWidth": 1920, "name": "Front door", "online": true, "pairid": -1, "ptzid": -1, "ptztype": "Digital", "recordMode": 0, "recording": false, "scheduleActive": true, "sourcetype": "ONVIF", "talk": false, "videopreview": true, "width": 1920}, "directory": "FrontDoor", "directoryID": 0, "function": "Modect", "groups": "outside,entrances", "iconIndex": 0, "id": 1, "locationIndex": 0, "name": "Front door", "notes": "", "saveThumbs": true, "typeID": 2}, {"color": "#3cb44b", "data": {"alerted": false, "alertsActive": true, "connected": true, "connecting": false, "detected": true, "detectorActive": true, "error": "", "height": 1080, "name": "Driveway", "online": true, "recording": true, "scheduleActive": true, "sourcetype": "ONVIF", "width": 1920}, "directory": "Driveway", "function": "Modect", "groups": "outside", "id": 2, "locationIndex": 0, "name": "Driveway", "notes": "", "typeID": 2}, {"color": "#3cb44b", "data": {"alerted": false, "alertsActive": true, "connected": true, "connecting": false, "detected": false, "detectorActive": true, "error": "", "height": 720, "name": "Garden", "online": true, "recording": false, "scheduleActive": true, "sourcetype": "FFmpeg", "width": 1280}, "directory": "Garden", "function": "Modect", "groups": "outside", "id": 3, "locationIndex": 0, "name": "Garden", "notes": "", "typeID": 2}, {"color": "#3cb44b", "data": {"alerted": false, "alertsActive": true, "connected": false, "connecting": false, "detected": false, "detectorActive": true, "error": "Could not connect", "height": 720, "name": "Garage", "online": false, "recording": false, "scheduleActive": true, "sourcetype": "FFmpeg", "width": 1280}, "directory": "Garage", "function": "Modect", "groups": "", "id": 4, "locationIndex": 0, "name": "Garage", "notes": "", "typeID": 2}], "profiles": [{"active": true, "id": 0, "name": "Home"}, {"active": false, "id": 1, "name": "Away"}], "settings": {"isArmed": true, "platform": "Windows", "port": "8090"}}
+  stats: {"cpu_used": "25%", "cpup": 25, "disk_free": "51.1GB", "diskp": 78, "disks": [{"d": "51.1GB", "n": "C:\\", "p": 78, "u": "177.2GB"}, {"d": "835.3GB", "n": "D:\\Media", "p": 10, "u": "96.2GB"}], "ram_free": "2.4GB", "ramp": 70, "ramu": "5.6GB"}
+  alerts: {"alerts": [{"ai": null, "desc": "", "fb": false, "id": "1041", "msg": "Person detected", "oid": 1, "ot": 2, "read": false, "reason": "ai", "tags": "person", "time": "639315485458765036", "utc": "2026-11-30T08:41:09Z"}]}
+  alert_device: {"color": "#3cb44b", "data": {"alerted": false, "connected": true, "detected": false, "name": "Front door", "online": true, "recording": false}, "directory": "FrontDoor", "function": "Modect", "id": 1, "name": "Front door", "typeID": 2}

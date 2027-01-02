@@ -1,0 +1,373 @@
+meta:
+  name: Mitsubishi Electric MELCloud heat pump (Ecodan)
+  category: Smart home
+  description: 'The Ecodan through the day: what it is doing now, the room, outside and hot water temperatures,
+    flow and return, and today''s electricity against the heat it made, with the efficiency worked out.
+
+
+    Add the Mitsubishi Electric MELCloud heat pump (Ecodan) source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#f3f5f2'
+layers:
+- id: title
+  type: text
+  at:
+    x: 18
+    y: 14
+  text: ECODAN
+  font: roboto/Roboto-Black.ttf
+  size: 17
+  fill: '#1c2b27'
+- id: state-pill
+  type: rect
+  at:
+    x: 304
+    y: 26
+    anchor: right
+  size:
+    w: 104
+    h: 26
+  radius: 13
+  fill: '#1f9d6b'
+  rules:
+  - bind: /melcloudheatpump1/state
+    equals: Idle
+    fill: '#a8b3af'
+  - bind: /melcloudheatpump1/state
+    equals: Hot water
+    fill: '#e8662a'
+  - bind: /melcloudheatpump1/state
+    equals: Defrost
+    fill: '#3a8fd6'
+- id: state
+  type: text
+  at:
+    x: 252
+    y: 26
+    anchor: center
+  bind: /melcloudheatpump1/state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#ffffff'
+- id: room-card
+  type: rect
+  at:
+    x: 12
+    y: 50
+  size:
+    w: 96
+    h: 88
+  radius: 14
+  fill: '#ffffff'
+- id: room-label
+  type: text
+  at:
+    x: 60
+    y: 68
+    anchor: center
+  text: ROOM
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8a86'
+- id: room
+  type: text
+  at:
+    x: 60
+    y: 104
+    anchor: center
+  bind: /melcloudheatpump1/room
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 27
+  fill: '#1c2b27'
+- id: outside-card
+  type: rect
+  at:
+    x: 112
+    y: 50
+  size:
+    w: 96
+    h: 88
+  radius: 14
+  fill: '#ffffff'
+- id: outside-label
+  type: text
+  at:
+    x: 160
+    y: 68
+    anchor: center
+  text: OUTSIDE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8a86'
+- id: outside
+  type: text
+  at:
+    x: 160
+    y: 104
+    anchor: center
+  bind: /melcloudheatpump1/outside
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 27
+  fill: '#3a8fd6'
+- id: hot_water-card
+  type: rect
+  at:
+    x: 212
+    y: 50
+  size:
+    w: 96
+    h: 88
+  radius: 14
+  fill: '#ffffff'
+- id: hot_water-label
+  type: text
+  at:
+    x: 260
+    y: 68
+    anchor: center
+  text: HOT WATER
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8a86'
+- id: hot_water
+  type: text
+  at:
+    x: 260
+    y: 104
+    anchor: center
+  bind: /melcloudheatpump1/hot_water
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 27
+  fill: '#e8662a'
+- id: flow-card
+  type: rect
+  at:
+    x: 12
+    y: 148
+  size:
+    w: 296
+    h: 112
+  radius: 16
+  fill: '#1c2b27'
+- id: flow-label
+  type: text
+  at:
+    x: 28
+    y: 162
+  text: FLOW
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8fb0a6'
+- id: flow
+  type: text
+  at:
+    x: 28
+    y: 178
+  bind: /melcloudheatpump1/flow
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#ffffff'
+- id: return-label
+  type: text
+  at:
+    x: 130
+    y: 162
+  text: RETURN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8fb0a6'
+- id: return
+  type: text
+  at:
+    x: 130
+    y: 178
+  bind: /melcloudheatpump1/return_temp
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#b9d4cc'
+- id: comp-label
+  type: text
+  at:
+    x: 292
+    y: 162
+    anchor: top-right
+  text: COMPRESSOR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8fb0a6'
+- id: compressor
+  type: text
+  at:
+    x: 292
+    y: 178
+    anchor: top-right
+  bind: /melcloudheatpump1/compressor
+  format: '{value:.0f} Hz'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#6fe0b2'
+- id: flow-graph
+  type: linegraph
+  bind: /melcloudheatpump1/flow
+  autoscale: true
+  at:
+    x: 28
+    y: 220
+  size:
+    w: 264
+    h: 28
+  history: 60
+  stroke:
+    width: 2
+    fill: '#6fe0b2'
+    cap: round
+    join: round
+  under: '#6fe0b21f'
+- id: today-card
+  type: rect
+  at:
+    x: 12
+    y: 270
+  size:
+    w: 296
+    h: 198
+  radius: 16
+  fill: '#ffffff'
+- id: today-label
+  type: text
+  at:
+    x: 28
+    y: 284
+  text: TODAY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8a86'
+- id: cop
+  type: text
+  at:
+    x: 292
+    y: 282
+    anchor: top-right
+  bind: /melcloudheatpump1/cop_today
+  format: '{value:.2f} out per 1 in'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#1f9d6b'
+- id: used
+  type: text
+  at:
+    x: 28
+    y: 304
+  bind: /melcloudheatpump1/used_today
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 42
+  fill: '#1c2b27'
+- id: used-unit
+  type: text
+  at:
+    x: 28
+    y: 354
+  text: kWh electricity
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7d8a86'
+- id: made
+  type: text
+  at:
+    x: 292
+    y: 304
+    anchor: top-right
+  bind: /melcloudheatpump1/made_today
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 42
+  fill: '#1f9d6b'
+- id: made-unit
+  type: text
+  at:
+    x: 292
+    y: 354
+    anchor: top-right
+  text: kWh heat
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7d8a86'
+- id: used-bar
+  type: bar
+  bind: /melcloudheatpump1/used_today
+  min: 0
+  max: 40
+  at:
+    x: 28
+    y: 380
+  size:
+    w: 264
+    h: 6
+  radius: 3
+  track: '#e6ebe8'
+  fill: '#1c2b27'
+- id: made-bar
+  type: bar
+  bind: /melcloudheatpump1/made_today
+  min: 0
+  max: 40
+  at:
+    x: 28
+    y: 392
+  size:
+    w: 264
+    h: 6
+  radius: 3
+  track: '#e6ebe8'
+  fill: '#1f9d6b'
+- id: heating-label
+  type: text
+  at:
+    x: 28
+    y: 422
+    anchor: left
+  text: Heating
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#7d8a86'
+- id: heating
+  type: text
+  at:
+    x: 292
+    y: 422
+    anchor: right
+  bind: /melcloudheatpump1/heating_made
+  format: '{value:.1f} kWh'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#1c2b27'
+- id: water-label
+  type: text
+  at:
+    x: 28
+    y: 448
+    anchor: left
+  text: Hot water
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#7d8a86'
+- id: water
+  type: text
+  at:
+    x: 292
+    y: 448
+    anchor: right
+  bind: /melcloudheatpump1/hot_water_made
+  format: '{value:.1f} kWh'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#1c2b27'

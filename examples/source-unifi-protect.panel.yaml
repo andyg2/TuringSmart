@@ -1,0 +1,345 @@
+meta:
+  name: "UniFi Protect"
+  category: "Smart home"
+  description: >
+    A UniFi Protect console through its official API key: how many cameras
+    are connected as a ring, with a line naming one that is not, doors and
+    windows left open, the temperature, humidity and weakest battery of the
+    sensors, how many floodlights are on and the alarm manager's state.
+
+    Needs the UniFi Protect source, added in Settings with an API key. Signed
+    in as a local user instead it also gives live motion, detections and
+    recording space, which are readings of their own.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b0d12"
+
+layers:
+  - id: "text-1"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "UniFi"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 18
+    fill: "#ffffff"
+
+  - id: "text-2"
+    type: "text"
+    at: {x: 66, y: 14}
+    text: "Protect"
+    font: "roboto/Roboto-Light.ttf"
+    size: 18
+    fill: "#006fff"
+
+  - id: "text-3"
+    type: "text"
+    at: {x: 304, y: 12, anchor: "top-right"}
+    bind: "/unifiprotect1/console_name"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 11
+    fill: "#c9d1dd"
+
+  - id: "text-4"
+    type: "text"
+    at: {x: 304, y: 28, anchor: "top-right"}
+    bind: "/unifiprotect1/version"
+    format: 'v{value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 10
+    fill: "#7b8596"
+
+  - id: "radial-5"
+    type: "radial"
+    at: {x: 84, y: 128}
+    radius: 58
+    thickness: 10
+    start: 135
+    sweep: 270
+    cap: "round"
+    bind: "/unifiprotect1/connected_percent"
+    min: 0
+    max: 100
+    track: "#1c2230"
+    fill: "#006fff"
+
+  - id: "text-6"
+    type: "text"
+    at: {x: 84, y: 118, anchor: "center"}
+    bind: "/unifiprotect1/cameras_connected"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 44
+    fill: "#ffffff"
+
+  - id: "text-7"
+    type: "text"
+    at: {x: 84, y: 150, anchor: "center"}
+    bind: "/unifiprotect1/cameras"
+    format: 'of {value:.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#7b8596"
+
+  - id: "text-8"
+    type: "text"
+    at: {x: 84, y: 196, anchor: "top"}
+    text: "CAMERAS CONNECTED"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7b8596"
+
+  - id: "rect-9"
+    type: "rect"
+    at: {x: 166, y: 62}
+    size: {w: 142, h: 64}
+    radius: 10
+    fill: "#141821"
+
+  - id: "text-10"
+    type: "text"
+    at: {x: 178, y: 72}
+    text: "ALARM MANAGER"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7b8596"
+
+  - id: "text-11"
+    type: "text"
+    at: {x: 178, y: 88}
+    bind: "/unifiprotect1/arm_status"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 20
+    fill: "#38cc65"
+    rules:
+      - {equals: "armed", fill: "#ffb020"}
+      - {equals: "breach", fill: "#f03a3e"}
+
+  - id: "rect-12"
+    type: "rect"
+    at: {x: 166, y: 132}
+    size: {w: 142, h: 64}
+    radius: 10
+    fill: "#141821"
+
+  - id: "text-13"
+    type: "text"
+    at: {x: 178, y: 142}
+    text: "FLOODLIGHTS ON"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7b8596"
+
+  - id: "text-14"
+    type: "text"
+    at: {x: 178, y: 158}
+    bind: "/unifiprotect1/lights_on"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 22
+    fill: "#ffd76a"
+
+  - id: "text-15"
+    type: "text"
+    at: {x: 200, y: 166}
+    bind: "/unifiprotect1/lights"
+    format: 'of {value:.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#7b8596"
+
+  - id: "text-16"
+    type: "text"
+    at: {x: 296, y: 164, anchor: "top-right"}
+    bind: "/unifiprotect1/light_last_motion"
+    format: '{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#7b8596"
+
+  - id: "rect-17"
+    type: "rect"
+    at: {x: 12, y: 218}
+    size: {w: 296, h: 30}
+    radius: 8
+    fill: "#2a1416"
+    show_when: {bind: "/unifiprotect1/cameras_down", above: 0}
+
+  - id: "text-18"
+    type: "text"
+    at: {x: 24, y: 233, anchor: "left"}
+    bind: "/unifiprotect1/camera_down_name"
+    format: 'camera not connected: {value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#ff9a9d"
+    show_when: {bind: "/unifiprotect1/cameras_down", above: 0}
+
+  - id: "rect-19"
+    type: "rect"
+    at: {x: 12, y: 256}
+    size: {w: 296, h: 74}
+    radius: 10
+    fill: "#141821"
+
+  - id: "text-20"
+    type: "text"
+    at: {x: 24, y: 266}
+    text: "DOORS AND WINDOWS OPEN"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7b8596"
+
+  - id: "text-21"
+    type: "text"
+    at: {x: 24, y: 282}
+    bind: "/unifiprotect1/sensors_open"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 32
+    fill: "#ffffff"
+    rules:
+      - {above: 0, fill: "#ffb020"}
+
+  - id: "text-22"
+    type: "text"
+    at: {x: 64, y: 292}
+    bind: "/unifiprotect1/sensor_open_name"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 16
+    fill: "#ffd9a0"
+    show_when: {bind: "/unifiprotect1/sensors_open", above: 0}
+
+  - id: "text-23"
+    type: "text"
+    at: {x: 296, y: 266, anchor: "top-right"}
+    bind: "/unifiprotect1/sensor_last_opened"
+    format: '{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#7b8596"
+
+  - id: "rect-24"
+    type: "rect"
+    at: {x: 12, y: 338}
+    size: {w: 96, h: 64}
+    radius: 10
+    fill: "#141821"
+
+  - id: "text-25"
+    type: "text"
+    at: {x: 24, y: 348}
+    text: "TEMPERATURE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7b8596"
+
+  - id: "text-26"
+    type: "text"
+    at: {x: 24, y: 366}
+    bind: "/unifiprotect1/temperature"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 22
+    fill: "#ffffff"
+
+  - id: "rect-27"
+    type: "rect"
+    at: {x: 112, y: 338}
+    size: {w: 96, h: 64}
+    radius: 10
+    fill: "#141821"
+
+  - id: "text-28"
+    type: "text"
+    at: {x: 124, y: 348}
+    text: "HUMIDITY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7b8596"
+
+  - id: "text-29"
+    type: "text"
+    at: {x: 124, y: 366}
+    bind: "/unifiprotect1/humidity"
+    format: '{value:.0f}%'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 22
+    fill: "#7cc7ff"
+
+  - id: "rect-30"
+    type: "rect"
+    at: {x: 212, y: 338}
+    size: {w: 96, h: 64}
+    radius: 10
+    fill: "#141821"
+
+  - id: "text-31"
+    type: "text"
+    at: {x: 224, y: 348}
+    text: "LIGHT"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7b8596"
+
+  - id: "text-32"
+    type: "text"
+    at: {x: 224, y: 366}
+    bind: "/unifiprotect1/light_level"
+    format: '{value:.0f} lx'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 22
+    fill: "#ffd76a"
+
+  - id: "text-33"
+    type: "text"
+    at: {x: 16, y: 416}
+    text: "SENSORS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7b8596"
+
+  - id: "text-34"
+    type: "text"
+    at: {x: 16, y: 430}
+    bind: "/unifiprotect1/sensors_connected"
+    format: '{value:.0f} connected'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 14
+    fill: "#c9d1dd"
+
+  - id: "text-35"
+    type: "text"
+    at: {x: 304, y: 416, anchor: "top-right"}
+    text: "WEAKEST BATTERY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7b8596"
+
+  - id: "text-36"
+    type: "text"
+    at: {x: 304, y: 430, anchor: "top-right"}
+    bind: "/unifiprotect1/sensor_battery_lowest"
+    format: '{value:.0f}%'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 14
+    fill: "#38cc65"
+    rules:
+      - {below: 20, fill: "#f03a3e"}
+
+  - id: "bar-37"
+    type: "bar"
+    bind: "/unifiprotect1/sensor_battery_lowest"
+    min: 0
+    max: 100
+    at: {x: 16, y: 458}
+    size: {w: 288, h: 6}
+    radius: 3.0
+    track: "#1c2230"
+    fill: "#38cc65"
+    rules:
+      - {below: 20, fill: "#f03a3e"}

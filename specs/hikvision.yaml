@@ -1,0 +1,97 @@
+spec: turingsmart-source/1
+id: hikvision
+name: Hikvision camera or recorder
+category: Smart home / Cameras
+brand: Hikvision
+aliases: [hik, hikvision nvr, hilook, annke, isapi, ip camera, cctv, dvr, nvr]
+hint: The health of a Hikvision camera or recorder - how full its disks or card are and whether they are in order, processor and memory use, how long it has been up, how many of a recorder's cameras are online, whether its first alarm input is triggered, and its name, model and firmware. Type its address and a user made on the device (Configuration, System, User Management; an Operator is enough). Motion and line-crossing events are not shown, because the device only pushes them to a listener.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.64, required: true}
+  - {key: username, label: User name, default: admin, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth: {type: digest}
+poll: {every: 30, at_least: 10}
+requests:
+  info: {url: "http://{host}/ISAPI/System/deviceInfo", parse: xml}
+  status: {url: "http://{host}/ISAPI/System/status", parse: xml, optional: true}
+  storage: {url: "http://{host}/ISAPI/ContentMgmt/Storage", parse: xml, optional: true}
+  channels: {url: "http://{host}/ISAPI/ContentMgmt/InputProxy/channels/status", parse: xml, optional: true}
+  input: {url: "http://{host}/ISAPI/System/IO/inputs/1/status", parse: xml, optional: true}
+probe: info
+readings:
+  - {id: name, path: DeviceInfo.deviceName, kind: word, name: Device name, sample: Front yard}
+  - {id: model, path: DeviceInfo.model, kind: word, name: Model, sample: DS-7608NXI-I2/8P/S}
+  - {id: type, path: DeviceInfo.deviceType, kind: word, name: Device type, sample: NVR}
+  - {id: firmware, path: DeviceInfo.firmwareVersion, kind: word, name: Firmware, sample: V4.62.210}
+  - {id: firmware_build, path: DeviceInfo.firmwareReleasedDate, kind: word, name: Firmware build, sample: build 230619}
+  - {id: uptime_days, from: status, path: DeviceStatus.deviceUpTime, name: Running for, scale: 0.0000115741, round: 1, unit: " d", sample: 18.4}
+  - {id: cpu, from: status, path: "DeviceStatus.CPUList.CPU[].max(cpuUtilization)", name: Processor used, unit: "%", round: 0, sample: 12, moves: true}
+  - {id: memory_used_mb, from: status, path: "DeviceStatus.MemoryList.Memory[].sum(memoryUsage)", name: Memory in use, unit: " MB", round: 0, sample: 311, moves: true}
+  - {id: memory_free_mb, from: status, path: "DeviceStatus.MemoryList.Memory[].sum(memoryAvailable)", name: Memory free, unit: " MB", round: 0, sample: 153}
+  - {id: memory, calc: "memory_used_mb / (memory_used_mb + memory_free_mb) * 100", name: Memory used, unit: "%", round: 0, sample: 67}
+  - {id: device_clock, from: status, path: DeviceStatus.currentDeviceTime, kind: word, time: iso, show: "%H:%M", name: Device clock, sample: "18:05"}
+  - {id: disks, from: storage, path: "storage.hddList.hdd[].#", name: Disks or cards, sample: 2}
+  - {id: disks_faulty, from: storage, path: "storage.hddList.hdd[][?status!=ok].#", name: Disks not in order, sample: 0}
+  - {id: disk_status, from: storage, path: "storage.hddList.hdd[][0].status", kind: word, name: First disk is, sample: ok}
+  - {id: disk_faulty_name, from: storage, path: "storage.hddList.hdd[][?status!=ok][0].hddName", kind: word, name: First disk not in order, sample: hdd2}
+  - {id: disk_size_gb, from: storage, path: "storage.hddList.hdd[].sum(capacity)", name: Disk space, scale: 0.000976563, round: 0, unit: " GB", sample: 3726}
+  - {id: disk_free_gb, from: storage, path: "storage.hddList.hdd[].sum(freeSpace)", name: Disk space free, scale: 0.000976563, round: 0, unit: " GB", sample: 410}
+  - {id: disk_used_percent, calc: "(disk_size_gb - disk_free_gb) / disk_size_gb * 100", name: Disk space used, unit: "%", round: 0, sample: 89}
+  - {id: nas_size_gb, from: storage, path: "storage.nasList.nas[].sum(capacity)", name: Network storage, scale: 0.000976563, round: 0, unit: " GB", sample: 119}
+  - {id: nas_free_gb, from: storage, path: "storage.nasList.nas[].sum(freeSpace)", name: Network storage free, scale: 0.000976563, round: 0, unit: " GB", sample: 116}
+  - {id: cameras, from: channels, path: "InputProxyChannelStatusList.InputProxyChannelStatus[].#", name: Cameras on the recorder, sample: 4}
+  - {id: cameras_online, from: channels, path: "InputProxyChannelStatusList.InputProxyChannelStatus[][?online=true].#", name: Cameras online, sample: 3}
+  - {id: cameras_offline, from: channels, path: "InputProxyChannelStatusList.InputProxyChannelStatus[][?online=false].#", name: Cameras offline, sample: 1}
+  - {id: camera_offline_channel, from: channels, path: "InputProxyChannelStatusList.InputProxyChannelStatus[][?online=false][0].id", name: First channel offline, sample: 4}
+  - {id: cameras_online_percent, calc: "cameras_online / cameras * 100", name: Share of cameras online, unit: "%", round: 0, sample: 75}
+  - {id: "channel_{item.id}", each: "InputProxyChannelStatusList.InputProxyChannelStatus[]", from: channels, path: online, kind: word, name: "Channel {item.id} is", map: {"true": online, "false": offline}}
+  - {id: alarm_input, from: input, path: IOPortStatus.ioState, kind: word, name: Alarm input 1, map: {active: triggered, inactive: quiet}, sample: quiet}
+recorded:
+  info: |
+    <?xml version="1.0" encoding="UTF-8"?>
+    <DeviceInfo version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+    <deviceName>Front yard</deviceName>
+    <deviceID>484a3831-3130-0000-0000-000c00000000</deviceID>
+    <model>DS-7608NXI-I2/8P/S</model>
+    <serialNumber>DS-7608NXI-I0000000000</serialNumber>
+    <macAddress>02:00:00:00:00:03</macAddress>
+    <firmwareVersion>V4.62.210</firmwareVersion>
+    <firmwareReleasedDate>build 230619</firmwareReleasedDate>
+    <encoderVersion>V5.0</encoderVersion>
+    <encoderReleasedDate>build 230530</encoderReleasedDate>
+    <deviceType>NVR</deviceType>
+    <telecontrolID>255</telecontrolID>
+    </DeviceInfo>
+  status: |
+    <?xml version="1.0" encoding="UTF-8"?>
+    <DeviceStatus version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+    <currentDeviceTime>2027-01-02T18:05:22+00:00</currentDeviceTime>
+    <deviceUpTime>1589772</deviceUpTime>
+    <CPUList><CPU><cpuDescription>2616.00</cpuDescription><cpuUtilization>12</cpuUtilization></CPU></CPUList>
+    <MemoryList><Memory><memoryDescription>DDR Memory</memoryDescription><memoryUsage>311.28</memoryUsage><memoryAvailable>152.62</memoryAvailable></Memory></MemoryList>
+    </DeviceStatus>
+  storage: |
+    <?xml version="1.0" encoding="UTF-8" ?>
+    <storage version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+    <hddList>
+    <hdd><id>1</id><hddName>hdd1</hddName><hddPath></hddPath><hddType>SATA</hddType><status>ok</status><capacity>1907729</capacity><freeSpace>0</freeSpace><property>RW</property><group>1</group></hdd>
+    <hdd><id>2</id><hddName>hdd2</hddName><hddPath></hddPath><hddType>SATA</hddType><status>error</status><capacity>1907729</capacity><freeSpace>419840</freeSpace><property>RW</property><group>1</group></hdd>
+    </hddList>
+    <nasList>
+    <nas><id>9</id><addressingFormatType>ipaddress</addressingFormatType><ipAddress>192.168.1.9</ipAddress><portNo>0</portNo><nasType>NFS</nasType><path>/pub/hik</path><status>ok</status><capacity>122346</capacity><freeSpace>119296</freeSpace><property>RW</property></nas>
+    </nasList>
+    <workMode opt="group,quota">quota</workMode>
+    </storage>
+  channels: |
+    <?xml version="1.0" encoding="UTF-8"?>
+    <InputProxyChannelStatusList version="1.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+    <InputProxyChannelStatus version="1.0"><id>1</id><sourceInputPortDescriptor><proxyProtocol>HIKVISION</proxyProtocol><addressingFormatType>ipaddress</addressingFormatType><ipAddress>192.168.254.2</ipAddress><managePortNo>8000</managePortNo><srcInputPort>1</srcInputPort><userName>admin</userName><streamType>auto</streamType></sourceInputPortDescriptor><online>true</online><chanDetectResult>connect</chanDetectResult></InputProxyChannelStatus>
+    <InputProxyChannelStatus version="1.0"><id>2</id><online>true</online><chanDetectResult>connect</chanDetectResult></InputProxyChannelStatus>
+    <InputProxyChannelStatus version="1.0"><id>3</id><online>true</online><chanDetectResult>connect</chanDetectResult></InputProxyChannelStatus>
+    <InputProxyChannelStatus version="1.0"><id>4</id><online>false</online><chanDetectResult>netUnreachable</chanDetectResult></InputProxyChannelStatus>
+    </InputProxyChannelStatusList>
+  input: |
+    <?xml version="1.0" encoding="UTF-8"?>
+    <IOPortStatus version="2.0" xmlns="http://www.isapi.org/ver20/XMLSchema">
+    <ioPortID>1</ioPortID><ioPortType>input</ioPortType><ioState>inactive</ioState>
+    </IOPortStatus>

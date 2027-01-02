@@ -1,0 +1,327 @@
+meta:
+  name: FENECON / OpenEMS
+  category: Energy
+  description: >-
+    A FENECON or other OpenEMS energy system, read on your own network: four tiles for the panels, the
+    house, the grid and the battery, the battery's charge as a bar, how self-sufficient the house is at
+    this moment and the lifetime energy counters.
+
+
+    Add the FENECON / OpenEMS source in Settings.
+canvas: {size: 3.5", orientation: portrait, background: '#0c1014'}
+
+layers:
+
+- id: title
+  type: text
+  at: {x: 16, y: 16}
+  text: Energy system
+  font: roboto/Roboto-Bold.ttf
+  size: 18
+  fill: '#f2f5f7'
+
+- id: state-pill
+  type: rect
+  at: {x: 304, y: 14, anchor: top-right}
+  size: {w: 66, h: 24}
+  radius: 12
+  fill: '#143524'
+  rules:
+  - {bind: /openems1/state, equals: fault, fill: '#5a1a1a'}
+  - {bind: /openems1/state, equals: warning, fill: '#4d3a10'}
+
+- id: state
+  type: text
+  at: {x: 271, y: 26, anchor: center}
+  bind: /openems1/state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#5ef2a8'
+  rules:
+  - {equals: fault, fill: '#ff7a6b'}
+  - {equals: warning, fill: '#ffd23f'}
+
+- id: solar-card
+  type: rect
+  at: {x: 12, y: 52}
+  size: {w: 144, h: 92}
+  radius: 12
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#ff9d1e'}
+    - {at: 1.0, color: '#ffd23f'}
+
+- id: solar-label
+  type: text
+  at: {x: 26, y: 64}
+  text: PANELS
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#5a3606'
+
+- id: solar
+  type: text
+  at: {x: 26, y: 80}
+  bind: /openems1/solar_kw
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 36
+  fill: '#20140a'
+
+- id: solar-unit
+  type: text
+  at: {x: 142, y: 122, anchor: top-right}
+  text: kW
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#5a3606'
+
+- id: house-card
+  type: rect
+  at: {x: 164, y: 52}
+  size: {w: 144, h: 92}
+  radius: 12
+  fill: '#161c22'
+
+- id: house-label
+  type: text
+  at: {x: 178, y: 64}
+  text: HOUSE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#86929c'
+
+- id: house
+  type: text
+  at: {x: 178, y: 80}
+  bind: /openems1/house_kw
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 36
+  fill: '#f2f5f7'
+
+- id: house-unit
+  type: text
+  at: {x: 294, y: 122, anchor: top-right}
+  text: kW
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#86929c'
+
+- id: grid-card
+  type: rect
+  at: {x: 12, y: 152}
+  size: {w: 144, h: 92}
+  radius: 12
+  fill: '#161c22'
+
+- id: grid-label
+  type: text
+  at: {x: 26, y: 164}
+  text: GRID
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#86929c'
+
+- id: grid
+  type: text
+  at: {x: 26, y: 180}
+  bind: /openems1/grid_power
+  format: '{value:+.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 32
+  fill: '#5ef2a8'
+  rules:
+  - {above: 0, fill: '#ff7a6b'}
+
+- id: grid-unit
+  type: text
+  at: {x: 142, y: 222, anchor: top-right}
+  text: W
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#86929c'
+
+- id: bat-card
+  type: rect
+  at: {x: 164, y: 152}
+  size: {w: 144, h: 92}
+  radius: 12
+  fill: '#161c22'
+
+- id: bat-label
+  type: text
+  at: {x: 178, y: 164}
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#86929c'
+
+- id: bat
+  type: text
+  at: {x: 178, y: 180}
+  bind: /openems1/battery_power
+  format: '{value:+.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 32
+  fill: '#5cc8ff'
+
+- id: bat-unit
+  type: text
+  at: {x: 294, y: 222, anchor: top-right}
+  text: W
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#86929c'
+
+- id: soc-card
+  type: rect
+  at: {x: 12, y: 252}
+  size: {w: 296, h: 78}
+  radius: 12
+  fill: '#161c22'
+
+- id: soc-label
+  type: text
+  at: {x: 26, y: 264}
+  text: BATTERY CHARGE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#86929c'
+
+- id: soc
+  type: text
+  at: {x: 26, y: 280}
+  bind: /openems1/battery_level
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 28
+  fill: '#f2f5f7'
+
+- id: stored
+  type: text
+  at: {x: 294, y: 290, anchor: top-right}
+  bind: /openems1/battery_stored
+  format: '{value:.1f} kWh held'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#86929c'
+
+- id: soc-bar
+  type: bar
+  bind: /openems1/battery_level
+  min: 0
+  max: 100
+  at: {x: 26, y: 314}
+  size: {w: 268, h: 8}
+  radius: 4
+  track: '#252e38'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#5cc8ff'}
+    - {at: 1.0, color: '#5ef2a8'}
+  rules:
+  - {below: 15, fill: '#ff6a5a'}
+
+- id: aut-card
+  type: rect
+  at: {x: 12, y: 338}
+  size: {w: 296, h: 130}
+  radius: 12
+  fill: '#161c22'
+
+- id: aut-label
+  type: text
+  at: {x: 26, y: 350}
+  text: SELF-SUFFICIENT NOW
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#86929c'
+
+- id: aut
+  type: text
+  at: {x: 294, y: 345, anchor: top-right}
+  bind: /openems1/autarky
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 16
+  fill: '#5ef2a8'
+
+- id: aut-bar
+  type: bar
+  bind: /openems1/autarky
+  min: 0
+  max: 100
+  at: {x: 26, y: 372}
+  size: {w: 268, h: 8}
+  radius: 4
+  track: '#252e38'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#ff9d1e'}
+    - {at: 1.0, color: '#5ef2a8'}
+
+- id: l1
+  type: rect
+  at: {x: 26, y: 392}
+  size: {w: 268, h: 1}
+  radius: 0
+  fill: '#252e38'
+
+- id: made-label
+  type: text
+  at: {x: 26, y: 405}
+  text: SOLAR MADE IN TOTAL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#86929c'
+
+- id: made
+  type: text
+  at: {x: 294, y: 402, anchor: top-right}
+  bind: /openems1/solar_total
+  format: '{value:.0f} kWh'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#ffd23f'
+
+- id: bought-label
+  type: text
+  at: {x: 26, y: 427}
+  text: TAKEN FROM THE GRID
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#86929c'
+
+- id: bought
+  type: text
+  at: {x: 294, y: 424, anchor: top-right}
+  bind: /openems1/imported_total
+  format: '{value:.0f} kWh'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f2f5f7'
+
+- id: sold-label
+  type: text
+  at: {x: 26, y: 449}
+  text: SENT TO THE GRID
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#86929c'
+
+- id: sold
+  type: text
+  at: {x: 294, y: 446, anchor: top-right}
+  bind: /openems1/exported_total
+  format: '{value:.0f} kWh'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#5ef2a8'

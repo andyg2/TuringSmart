@@ -1,0 +1,288 @@
+meta:
+  name: Mitsubishi Electric MELCloud air conditioner
+  category: Smart home
+  description: 'Two rooms from one MELCloud account: the first unit large, with its room temperature,
+    what it is set to, its mode and fan, the temperature outside and the energy it has metered; the second
+    unit in a strip underneath.
+
+
+    Add the Mitsubishi Electric MELCloud air conditioner source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#10141c'
+layers:
+- id: title
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: MELCLOUD
+  font: roboto/Roboto-Black.ttf
+  size: 15
+  fill: '#ff4b55'
+- id: reported
+  type: text
+  at:
+    x: 304
+    y: 16
+    anchor: top-right
+  bind: /melcloud1/reported_ago
+  format: reported {value}
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#8391a7'
+- id: main-card
+  type: rect
+  at:
+    x: 12
+    y: 42
+  size:
+    w: 296
+    h: 214
+  radius: 18
+  fill: '#1a212e'
+- id: name
+  type: text
+  at:
+    x: 28
+    y: 56
+  bind: /melcloud1/name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#f2f5fa'
+- id: on-pill
+  type: rect
+  at:
+    x: 292
+    y: 66
+    anchor: right
+  size:
+    w: 50
+    h: 22
+  radius: 11
+  fill: '#394458'
+  rules:
+  - bind: /melcloud1/switched
+    equals: 'on'
+    fill: '#ff4b55'
+- id: switched
+  type: text
+  at:
+    x: 267
+    y: 66
+    anchor: center
+  bind: /melcloud1/switched
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#ffffff'
+- id: room
+  type: text
+  at:
+    x: 24
+    y: 80
+  bind: /melcloud1/room
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Thin.ttf
+  size: 76
+  fill: '#f2f5fa'
+- id: mode
+  type: text
+  at:
+    x: 292
+    y: 108
+    anchor: top-right
+  bind: /melcloud1/mode
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#ff4b55'
+  rules:
+  - equals: Cool
+    fill: '#6cc4ff'
+  - equals: Dry
+    fill: '#6cc4ff'
+- id: target
+  type: text
+  at:
+    x: 292
+    y: 138
+    anchor: top-right
+  bind: /melcloud1/target
+  format: set to {value:.1f}°
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#8391a7'
+- id: room-graph
+  type: linegraph
+  bind: /melcloud1/room
+  autoscale: true
+  at:
+    x: 28
+    y: 176
+  size:
+    w: 264
+    h: 40
+  history: 60
+  stroke:
+    width: 2
+    fill: '#ff4b55'
+    cap: round
+    join: round
+  under: '#ff4b5522'
+- id: fan-label
+  type: text
+  at:
+    x: 28
+    y: 228
+  text: FAN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8391a7'
+- id: fan
+  type: text
+  at:
+    x: 56
+    y: 226
+  bind: /melcloud1/fan
+  format: '{value:.0f} of 5'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#f2f5fa'
+- id: vane
+  type: text
+  at:
+    x: 292
+    y: 226
+    anchor: top-right
+  bind: /melcloud1/vane_vertical
+  format: vane {value}
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#f2f5fa'
+- id: outside-card
+  type: rect
+  at:
+    x: 12
+    y: 266
+  size:
+    w: 144
+    h: 84
+  radius: 12
+  fill: '#1a212e'
+- id: outside-label
+  type: text
+  at:
+    x: 26
+    y: 278
+  text: OUTSIDE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8391a7'
+- id: outside
+  type: text
+  at:
+    x: 26
+    y: 294
+  bind: /melcloud1/outside
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 32
+  fill: '#6cc4ff'
+- id: energy-card
+  type: rect
+  at:
+    x: 164
+    y: 266
+  size:
+    w: 144
+    h: 84
+  radius: 12
+  fill: '#1a212e'
+- id: energy-label
+  type: text
+  at:
+    x: 178
+    y: 278
+  text: ENERGY METERED
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8391a7'
+- id: energy
+  type: text
+  at:
+    x: 178
+    y: 294
+  bind: /melcloud1/energy
+  format: '{value:.0f} kWh'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f2f5fa'
+- id: second-card
+  type: rect
+  at:
+    x: 12
+    y: 360
+  size:
+    w: 296
+    h: 108
+  radius: 18
+  fill: '#1a212e'
+- id: second-name
+  type: text
+  at:
+    x: 28
+    y: 374
+  bind: /melcloud1/second_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 14
+  fill: '#f2f5fa'
+- id: second-switched
+  type: text
+  at:
+    x: 292
+    y: 375
+    anchor: top-right
+  bind: /melcloud1/second_switched
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#8391a7'
+  rules:
+  - equals: 'on'
+    fill: '#ff4b55'
+- id: second-room
+  type: text
+  at:
+    x: 26
+    y: 398
+  bind: /melcloud1/second_room
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 44
+  fill: '#f2f5fa'
+- id: second-mode
+  type: text
+  at:
+    x: 292
+    y: 408
+    anchor: top-right
+  bind: /melcloud1/second_mode
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#ff4b55'
+- id: second-target
+  type: text
+  at:
+    x: 292
+    y: 434
+    anchor: top-right
+  bind: /melcloud1/second_target
+  format: set to {value:.1f}°
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#8391a7'

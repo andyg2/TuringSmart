@@ -1,0 +1,44 @@
+spec: turingsmart-source/1
+id: bayernluft
+name: BayernLuft ventilation unit
+category: Smart home / Ventilation
+brand: BayernLuft
+aliases: [bayernluft, bayernluefter, bayernlufter, bavaria fan, ventilation, heat recovery, fresh air, window ventilation, decentralised ventilation, humidity]
+hint: Room, outdoor and incoming air temperatures, humidity inside and outside, how much heat is being recovered, the fan speeds and whether the unit, its frost protection, defrosting and timer are on, from a BayernLuft (Bayernluefter) unit with the Wi-Fi module on your network. Give its address, which its display shows. It reads the unit's own "iobroker" export, which recent firmware carries already. If readings are missing, open the unit's web page, Settings, Expert mode, and upload the file export_iobroker.txt from the ioBroker BayernLuft adapter's page.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.90, required: true}
+poll: {every: 30, at_least: 5}
+requests:
+  live: {url: "http://{host}/index.html?export=iobroker&decimal=point", parse: json}
+readings:
+  - {id: room, path: temperatureIn, name: Room air, round: 1, unit: " C", sample: 21.8, moves: true}
+  - {id: outside, path: temperatureOut, name: Outside air, round: 1, unit: " C", sample: 4.2, moves: true}
+  - {id: fresh, path: temperatureFresh, name: Incoming air after heat recovery, round: 1, unit: " C", sample: 18.9, moves: true}
+  - {id: warmed_by, calc: "fresh - outside", name: Incoming air warmed by, round: 1, unit: " K", sample: 14.7}
+  - {id: efficiency, path: efficiency, name: Heat recovered, round: 0, unit: "%", sample: 84, moves: true}
+  - {id: humidity, path: relativeHumidityIn, name: Room humidity, round: 0, unit: "%", sample: 47, moves: true}
+  - {id: humidity_verdict, path: relativeHumidityIn, name: Room air is, round: 0, bands: [[35, dry], [60, comfortable], [null, damp]], sample: comfortable}
+  - {id: humidity_outside, path: relativeHumidityOut, name: Outside humidity, round: 0, unit: "%", sample: 81, moves: true}
+  - {id: water_in_air, path: absoluteHumidityIn, name: Water in the room air, round: 1, unit: " g/m3", sample: 9.0, moves: true}
+  - {id: water_in_air_outside, path: absoluteHumidityOut, name: Water in the outside air, round: 1, unit: " g/m3", sample: 5.3, moves: true}
+  - {id: drying, path: humidityTransport, name: Moisture carried out, round: 0, unit: " g/day", sample: 412}
+  - {id: fan_in, path: fanSpeedIn, name: Supply fan level, round: 0, sample: 4}
+  - {id: fan_out, path: fanSpeedOut, name: Extract fan level, round: 0, sample: 4}
+  - {id: fan_frost, path: fanSpeedAntiFreeze, name: Frost protection fan level, round: 0, sample: 0}
+  - {id: switched, path: isSystemOn, kind: word, name: Unit, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: frost_protection, path: isAntiFreezeActive, kind: word, name: Frost protection, map: {"0": "off", "1": active}, sample: "off"}
+  - {id: defrosting, path: isDefrostModeActive, kind: word, name: Defrosting, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: fixed_speed, path: isFixedSpeedActive, kind: word, name: Speed held, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: timer, path: isTimerActive, kind: word, name: Boost timer, map: {"0": "off", "1": running}, sample: "off"}
+  - {id: cross_ventilation, path: isCrossVentilationActive, kind: word, name: Cross ventilation, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: landlord_mode, path: isLandlordModeActive, kind: word, name: Landlord mode, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: name, path: deviceName, kind: word, name: Name, sample: Living room}
+  - {id: wifi_signal, path: rssi, name: Wi-Fi signal, round: 0, unit: " dBm", sample: -61}
+  - {id: ip, path: localIP, kind: word, name: IP address, sample: 192.168.1.90}
+  - {id: mac, path: mac, kind: word, name: MAC address, sample: "84:F3:EB:00:00:01"}
+  - {id: firmware, path: fwMainController, kind: word, name: Controller firmware, sample: "15.2"}
+  - {id: wifi_firmware, path: fwWiFi, kind: word, name: Wi-Fi firmware, sample: WS32240427}
+  - {id: clock, path: time, kind: word, name: Unit's clock, sample: "11:42:05"}
+  - {id: date, path: date, kind: word, name: Unit's date, sample: "02.01.2027"}
+recorded:
+  live: {"date": "02.01.2027", "time": "11:42:05", "deviceName": "Living room", "mac": "84:F3:EB:00:00:01", "localIP": "192.168.1.90", "rssi": "-61", "fwMainController": "15.2", "fwWiFi": "WS32240427", "temperatureIn": "21.8", "temperatureOut": "4.2", "temperatureFresh": "18.9", "relativeHumidityIn": "47.0", "relativeHumidityOut": "81.0", "absoluteHumidityIn": "9.0", "absoluteHumidityOut": "5.3", "efficiency": "84", "humidityTransport": "412", "fanSpeedIn": "4", "fanSpeedOut": "4", "fanSpeedAntiFreeze": "0", "isSystemOn": "1", "isAntiFreezeActive": "0", "isFixedSpeedActive": "0", "isDefrostModeActive": "0", "isLandlordModeActive": "0", "isCrossVentilationActive": "0", "isTimerActive": "0"}

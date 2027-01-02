@@ -1,0 +1,289 @@
+meta:
+  name: Victron GX device
+  category: Energy
+  description: >-
+    A Victron system read from its GX device over Modbus: the battery's charge, voltage, current and hours
+    left, what the solar chargers bring in, what the loads draw, and the shore or grid input. Made for
+    a boat, a van or an off-grid cabin.
+
+
+    Add the Victron GX device source in Settings, with Modbus TCP switched on under Services.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: '#0a1730'}
+    - {at: 1.0, color: '#060c1a'}
+
+layers:
+
+- id: top
+  type: rect
+  at: {x: 0, y: 0}
+  size: {w: 320, h: 5}
+  radius: 0
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#3aa0ff'}
+    - {at: 1.0, color: '#37e0c8'}
+
+- id: title
+  type: text
+  at: {x: 16, y: 20}
+  text: Victron
+  font: roboto/Roboto-Bold.ttf
+  size: 19
+  fill: '#eaf3ff'
+
+- id: state-pill
+  type: rect
+  at: {x: 304, y: 18, anchor: top-right}
+  size: {w: 104, h: 24}
+  radius: 12
+  fill: '#1a2f52'
+
+- id: state
+  type: text
+  at: {x: 252, y: 30, anchor: center}
+  bind: /victron1/battery_state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#37e0c8'
+
+- id: soc
+  type: text
+  at: {x: 18, y: 58}
+  bind: /victron1/battery_level
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 92
+  fill: '#eaf3ff'
+
+- id: soc-pct
+  type: text
+  at: {x: 136, y: 74}
+  text: '%'
+  font: roboto/Roboto-Light.ttf
+  size: 28
+  fill: '#6c86ad'
+
+- id: v-label
+  type: text
+  at: {x: 304, y: 70, anchor: top-right}
+  text: VOLTS
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6c86ad'
+
+- id: volts
+  type: text
+  at: {x: 304, y: 84, anchor: top-right}
+  bind: /victron1/battery_voltage
+  format: '{value:.1f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 24
+  fill: '#eaf3ff'
+
+- id: a-label
+  type: text
+  at: {x: 304, y: 118, anchor: top-right}
+  text: AMPS
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6c86ad'
+
+- id: amps
+  type: text
+  at: {x: 304, y: 132, anchor: top-right}
+  bind: /victron1/battery_current
+  format: '{value:+.1f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 24
+  fill: '#37e0c8'
+  rules:
+  - {below: 0, fill: '#ffb347'}
+
+- id: soc-bar
+  type: bar
+  bind: /victron1/battery_level
+  min: 0
+  max: 100
+  at: {x: 18, y: 172}
+  size: {w: 284, h: 10}
+  radius: 5
+  track: '#1a2f52'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#3aa0ff'}
+    - {at: 1.0, color: '#37e0c8'}
+  rules:
+  - {below: 20, fill: '#ff6a5a'}
+
+- id: ttg
+  type: text
+  at: {x: 18, y: 192}
+  bind: /victron1/time_to_go_hours
+  format: '{value:.1f} h left at this rate'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#6c86ad'
+
+- id: bat-w
+  type: text
+  at: {x: 302, y: 192, anchor: top-right}
+  bind: /victron1/battery_power
+  format: '{value:+.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#37e0c8'
+  rules:
+  - {below: 0, fill: '#ffb347'}
+
+- id: solar-card
+  type: rect
+  at: {x: 12, y: 224}
+  size: {w: 144, h: 84}
+  radius: 12
+  fill: '#0e1d36'
+
+- id: solar-label
+  type: text
+  at: {x: 26, y: 236}
+  text: SOLAR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6c86ad'
+
+- id: solar
+  type: text
+  at: {x: 26, y: 252}
+  bind: /victron1/solar_power
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 32
+  fill: '#ffd23f'
+
+- id: solar-unit
+  type: text
+  at: {x: 142, y: 286, anchor: top-right}
+  text: W
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#6c86ad'
+
+- id: loads-card
+  type: rect
+  at: {x: 164, y: 224}
+  size: {w: 144, h: 84}
+  radius: 12
+  fill: '#0e1d36'
+
+- id: loads-label
+  type: text
+  at: {x: 178, y: 236}
+  text: AC LOADS
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6c86ad'
+
+- id: loads
+  type: text
+  at: {x: 178, y: 252}
+  bind: /victron1/loads_power
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 32
+  fill: '#eaf3ff'
+
+- id: loads-unit
+  type: text
+  at: {x: 294, y: 286, anchor: top-right}
+  text: W
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#6c86ad'
+
+- id: solar-graph
+  type: linegraph
+  bind: /victron1/solar_power
+  min: 380
+  max: 600
+  at: {x: 12, y: 318}
+  size: {w: 296, h: 52}
+  history: 90
+  stroke: {width: 2, fill: '#ffd23f', cap: round, join: round}
+  under: '#ffd23f22'
+
+- id: rows
+  type: rect
+  at: {x: 12, y: 380}
+  size: {w: 296, h: 88}
+  radius: 12
+  fill: '#0e1d36'
+
+- id: input-label
+  type: text
+  at: {x: 26, y: 395}
+  text: AC INPUT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6c86ad'
+
+- id: input
+  type: text
+  at: {x: 294, y: 392, anchor: top-right}
+  bind: /victron1/input_source
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#37e0c8'
+
+- id: r1
+  type: rect
+  at: {x: 26, y: 416}
+  size: {w: 268, h: 1}
+  radius: 0
+  fill: '#1a2f52'
+
+- id: grid-label
+  type: text
+  at: {x: 26, y: 427}
+  text: GRID / SHORE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6c86ad'
+
+- id: grid
+  type: text
+  at: {x: 294, y: 424, anchor: top-right}
+  bind: /victron1/grid_power
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#eaf3ff'
+
+- id: dc-label
+  type: text
+  at: {x: 26, y: 449}
+  text: DC LOADS
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6c86ad'
+
+- id: dc
+  type: text
+  at: {x: 294, y: 446, anchor: top-right}
+  bind: /victron1/dc_loads_power
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#eaf3ff'

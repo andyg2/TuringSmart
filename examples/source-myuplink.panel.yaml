@@ -1,0 +1,350 @@
+meta:
+  name: myUplink heat pump
+  category: Smart home
+  description: 'A NIBE heat pump as its own display would show it: what it is giving priority to, outside
+    and room temperature, then hot water, flow and return as bars, the compressor speed in a dial, the
+    degree minutes and any alarm.
+
+
+    Add the myUplink heat pump source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#0d1b1e'
+layers:
+- id: title
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: myUplink
+  font: roboto/Roboto-Black.ttf
+  size: 17
+  fill: '#5eead4'
+- id: product
+  type: text
+  at:
+    x: 16
+    y: 38
+  bind: /myuplink1/product
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7c9a9b'
+- id: prio-pill
+  type: rect
+  at:
+    x: 304
+    y: 30
+    anchor: right
+  size:
+    w: 96
+    h: 26
+  radius: 13
+  fill: '#1f4a4a'
+  rules:
+  - bind: /myuplink1/priority
+    equals: Hot water
+    fill: '#b4531a'
+- id: priority
+  type: text
+  at:
+    x: 256
+    y: 30
+    anchor: center
+  bind: /myuplink1/priority
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#ffffff'
+- id: outside-card
+  type: rect
+  at:
+    x: 12
+    y: 62
+  size:
+    w: 144
+    h: 92
+  radius: 12
+  fill: '#152a2e'
+- id: outside-label
+  type: text
+  at:
+    x: 26
+    y: 74
+  text: OUTSIDE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7c9a9b'
+- id: outside
+  type: text
+  at:
+    x: 26
+    y: 90
+  bind: /myuplink1/outside
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 36
+  fill: '#7dd3fc'
+- id: room-card
+  type: rect
+  at:
+    x: 164
+    y: 62
+  size:
+    w: 144
+    h: 92
+  radius: 12
+  fill: '#152a2e'
+- id: room-label
+  type: text
+  at:
+    x: 178
+    y: 74
+  text: ROOM
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7c9a9b'
+- id: room
+  type: text
+  at:
+    x: 178
+    y: 90
+  bind: /myuplink1/room
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 36
+  fill: '#ecf7f5'
+- id: water-card
+  type: rect
+  at:
+    x: 12
+    y: 164
+  size:
+    w: 296
+    h: 148
+  radius: 16
+  fill: '#152a2e'
+- id: hot_water-label
+  type: text
+  at:
+    x: 28
+    y: 178
+  text: Hot water
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7c9a9b'
+- id: hot_water
+  type: text
+  at:
+    x: 292
+    y: 174
+    anchor: top-right
+  bind: /myuplink1/hot_water
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#ecf7f5'
+- id: hot_water-bar
+  type: bar
+  bind: /myuplink1/hot_water
+  min: 15
+  max: 65
+  at:
+    x: 28
+    y: 202
+  size:
+    w: 264
+    h: 5
+  radius: 2
+  track: '#223e42'
+  fill: '#fb923c'
+- id: flow-label
+  type: text
+  at:
+    x: 28
+    y: 222
+  text: Flow
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7c9a9b'
+- id: flow
+  type: text
+  at:
+    x: 292
+    y: 218
+    anchor: top-right
+  bind: /myuplink1/flow
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#ecf7f5'
+- id: flow-bar
+  type: bar
+  bind: /myuplink1/flow
+  min: 15
+  max: 65
+  at:
+    x: 28
+    y: 246
+  size:
+    w: 264
+    h: 5
+  radius: 2
+  track: '#223e42'
+  fill: '#5eead4'
+- id: return_temp-label
+  type: text
+  at:
+    x: 28
+    y: 266
+  text: Return
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7c9a9b'
+- id: return_temp
+  type: text
+  at:
+    x: 292
+    y: 262
+    anchor: top-right
+  bind: /myuplink1/return_temp
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#ecf7f5'
+- id: return_temp-bar
+  type: bar
+  bind: /myuplink1/return_temp
+  min: 15
+  max: 65
+  at:
+    x: 28
+    y: 290
+  size:
+    w: 264
+    h: 5
+  radius: 2
+  track: '#223e42'
+  fill: '#7dd3fc'
+- id: comp-card
+  type: rect
+  at:
+    x: 12
+    y: 322
+  size:
+    w: 144
+    h: 146
+  radius: 16
+  fill: '#152a2e'
+- id: comp-dial
+  type: radial
+  bind: /myuplink1/compressor
+  min: 0
+  max: 120
+  at:
+    x: 84
+    y: 398
+  radius: 46
+  thickness: 8
+  start: 135
+  sweep: 270
+  cap: round
+  track: '#223e42'
+  fill: '#5eead4'
+- id: comp-label
+  type: text
+  at:
+    x: 84
+    y: 338
+    anchor: center
+  text: COMPRESSOR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7c9a9b'
+- id: compressor
+  type: text
+  at:
+    x: 84
+    y: 394
+    anchor: center
+  bind: /myuplink1/compressor
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#ecf7f5'
+- id: comp-unit
+  type: text
+  at:
+    x: 84
+    y: 418
+    anchor: center
+  text: Hz
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7c9a9b'
+- id: dm-card
+  type: rect
+  at:
+    x: 164
+    y: 322
+  size:
+    w: 144
+    h: 68
+  radius: 16
+  fill: '#152a2e'
+- id: dm-label
+  type: text
+  at:
+    x: 178
+    y: 334
+  text: DEGREE MINUTES
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7c9a9b'
+- id: dm
+  type: text
+  at:
+    x: 178
+    y: 350
+  bind: /myuplink1/degree_minutes
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#ecf7f5'
+- id: alarm-card
+  type: rect
+  at:
+    x: 164
+    y: 400
+  size:
+    w: 144
+    h: 68
+  radius: 16
+  fill: '#152a2e'
+  rules:
+  - bind: /myuplink1/has_alarm
+    equals: Alarm
+    fill: '#5b1f24'
+- id: alarm-label
+  type: text
+  at:
+    x: 178
+    y: 412
+  text: ALARM
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7c9a9b'
+- id: alarm
+  type: text
+  at:
+    x: 178
+    y: 428
+  bind: /myuplink1/has_alarm
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#5eead4'
+  rules:
+  - equals: Alarm
+    fill: '#ff8a8a'

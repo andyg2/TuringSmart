@@ -1,0 +1,82 @@
+spec: turingsmart-source/1
+id: luxtronik
+name: Luxtronik heat pump (Modbus)
+category: Smart home / Heating
+brand: Luxtronik
+aliases: [alpha innotec, alpha-innotec, novelan, buderus, nibe ait, roth, elco, wolf, siemens novelan, luxtronik 2.1, heat pump, waermepumpe, smart home interface, modbus]
+hint: Outside, flow, return and hot water temperatures, what the heat pump is doing, the heat it is giving and the electricity it is drawing right now with the ratio between them, its electricity meter for heating and hot water, and any error number, from an Alpha Innotec, Novelan or other heat pump with a Luxtronik 2.1 controller over Modbus TCP on your own network. The controller needs firmware 3.90.1 or later, and Modbus TCP (the smart home interface) switched on in the controller's settings. Type the controller's address; port 502 is assumed. Older Luxtronik 2.0 controllers do not answer this way.
+protocol: modbus-tcp
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.80, required: true, hint: "Port 502 is assumed; add :port if yours differs"}
+  - {key: unit, label: Modbus unit number, type: number, default: "1"}
+poll: {every: 30, at_least: 5}
+params:
+  port: 502
+  blocks:
+    - {name: pump, unit_id: "{unit}", function: input, start: 10000, count: 1}
+    - {name: modes, unit_id: "{unit}", function: input, start: 10002, count: 3}
+    - {name: temps, unit_id: "{unit}", function: input, start: 10100, count: 9}
+    - {name: dhw, unit_id: "{unit}", function: input, start: 10120, count: 5}
+    - {name: mixer, unit_id: "{unit}", function: input, start: 10140, count: 2}
+    - {name: state, unit_id: "{unit}", function: input, start: 10201, count: 4}
+    - {name: power, unit_id: "{unit}", function: input, start: 10300, count: 3}
+    - {name: energy, unit_id: "{unit}", function: input, start: 10310, count: 6}
+  decode:
+    room: {block: temps, at: 6, type: s16}
+    outside: {block: temps, at: 8, type: s16}
+    dhw_now: {block: dhw, at: 0, type: s16}
+    mixer_now: {block: mixer, at: 0, type: s16}
+    mixer_target: {block: mixer, at: 1, type: s16}
+    heat_now: {block: power, at: 0, type: s16}
+    e_total: {block: energy, at: 0, type: s32, order: big}
+    e_heating: {block: energy, at: 2, type: s32, order: big}
+    e_dhw: {block: energy, at: 4, type: s32, order: big}
+readings:
+  - {id: outdoor_temp, path: outside, name: Outside temperature, scale: 0.1, round: 1, unit: "°C", sample: 3.4, moves: true}
+  - {id: flow_temp, path: "temps[5]", name: Flow temperature, scale: 0.1, round: 1, unit: "°C", sample: 36.8, moves: true}
+  - {id: return_temp, path: "temps[0]", name: Return temperature, scale: 0.1, round: 1, unit: "°C", sample: 31.2, moves: true}
+  - {id: return_target, path: "temps[1]", name: Return temperature wanted, scale: 0.1, round: 1, unit: "°C", sample: 32.0}
+  - {id: flow_return_spread, calc: "flow_temp - return_temp", name: Flow minus return, unit: "°C", round: 1, sample: 5.6}
+  - {id: room_temp, path: room, name: Room temperature (needs the RBE room unit), scale: 0.1, round: 1, unit: "°C", sample: 21.3, moves: true}
+  - {id: dhw_temp, path: dhw_now, name: Hot water temperature, scale: 0.1, round: 1, unit: "°C", sample: 48.6, moves: true}
+  - {id: dhw_target, path: "dhw[1]", name: Hot water temperature wanted, scale: 0.1, round: 1, unit: "°C", sample: 50.0}
+  - {id: mixer_temp, path: mixer_now, name: Mixing circuit 1 temperature, scale: 0.1, round: 1, unit: "°C", sample: 29.4, moves: true}
+  - {id: mixer_temp_target, path: mixer_target, name: Mixing circuit 1 temperature wanted, scale: 0.1, round: 1, unit: "°C", sample: 30.0}
+  - {id: mode, path: "modes[0]", kind: word, name: Heat pump is, sample: heating,
+     map: {"0": heating, "1": heating hot water, "2": heating the pool, "3": locked out by the utility, "4": defrosting, "5": idle, "6": idle, "7": cooling}}
+  - {id: heating_status, path: "modes[1]", kind: word, name: Heating, sample: active,
+     map: {"0": "off", "1": no demand, "2": demand, "3": active}}
+  - {id: dhw_status, path: "modes[2]", kind: word, name: Hot water, sample: no demand,
+     map: {"0": "off", "1": no demand, "2": demand, "3": active}}
+  - {id: compressor, path: "pump[0]", kind: word, name: Compressor and heaters, sample: compressor running,
+     map: {"0": "off", "1": compressor running, "2": second compressor running, "3": both compressors running, "4": backup heater only, "5": compressor and backup heater, "7": both compressors and backup heater}}
+  - {id: running, path: "pump[0]", name: Running, sample: "on", bands: [[0, "off"], [null, "on"]]}
+  - {id: heating_power, path: heat_now, name: Heat being given, scale: 0.1, round: 1, unit: " kW", sample: 6.4, moves: true}
+  - {id: electric_power, path: "power[1]", name: Electricity being drawn, scale: 0.1, round: 1, unit: " kW", sample: 1.6, moves: true}
+  - {id: cop, calc: "heating_power / electric_power", name: Heat for each unit of electricity now, round: 1, sample: 4.0}
+  - {id: electricity_total, path: e_total, name: Electricity used in all, scale: 0.1, round: 0, unit: " kWh", sample: 18420}
+  - {id: electricity_heating, path: e_heating, name: Electricity used for heating, scale: 0.1, round: 0, unit: " kWh", sample: 14106}
+  - {id: electricity_dhw, path: e_dhw, name: Electricity used for hot water, scale: 0.1, round: 0, unit: " kWh", sample: 4314}
+  - {id: dhw_share, calc: "electricity_dhw / electricity_total * 100", name: Share of electricity used for hot water, unit: "%", round: 0, sample: 23}
+  - {id: error_number, path: "state[0]", name: Error number, sample: 0}
+  - {id: fault, path: "state[0]", name: Fault, sample: none, bands: [[0, none], [null, fault]]}
+  - {id: min_off_minutes, path: "state[2]", name: Shortest rest before a restart, unit: " min", sample: 20}
+  - {id: min_run_minutes, path: "state[3]", name: Shortest run, unit: " min", sample: 10}
+recorded:
+  pump: [1]
+  modes: [0, 3, 1]
+  temps: [312, 320, 0, 500, 150, 368, 213, 280, 34]
+  dhw: [486, 500, 300, 650, 450]
+  mixer: [294, 300]
+  state: [0, 0, 20, 10]
+  power: [64, 16, 8]
+  energy: [2, 53128, 2, 9988, 0, 43140]
+  room: 213
+  outside: 34
+  dhw_now: 486
+  mixer_now: 294
+  mixer_target: 300
+  heat_now: 64
+  e_total: 184200
+  e_heating: 141060
+  e_dhw: 43140

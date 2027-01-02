@@ -1,0 +1,84 @@
+spec: turingsmart-source/1
+id: alpha-ess
+name: Alpha ESS battery system
+category: Energy / Battery
+brand: Alpha ESS
+prefix: alphaess
+aliases: [alphaess, alpha ess, smile, smile5, smile-b3, storion, battery, storage, solar, pv, inverter]
+hint: Battery charge and the power flowing between the panels, the battery, the house and the grid on an Alpha ESS storage system, with today's and the lifetime solar yield, self-sufficiency and earnings, from Alpha ESS's own Open API. Register free at open.alphaess.com, add your system there with its serial number and the check code on its label, and copy the developer ID and secret shown on that site. The first system on the account is the one read. Alpha ESS refreshes its figures about every ten seconds at best and limits how often they may be asked for.
+settings:
+  - {key: app_id, label: Developer ID (AppID), placeholder: alpha1a2b3c4d5e6f7a8b, required: true}
+  - {key: app_secret, label: Developer secret (AppSecret), secret: true, required: true}
+poll: {every: 60, at_least: 15}
+requests:
+  systems:
+    url: "https://openapi.alphaess.com/api/getEssList"
+    sign:
+      - {header: appId, value: "{app_id}"}
+      - {header: timeStamp, value: "{timestamp}"}
+      - {header: sign, value: "{app_id}{app_secret}{timestamp}|sha512"}
+  power:
+    url: "https://openapi.alphaess.com/api/getLastPowerData"
+    query: {sysSn: "{systems.data.0.sysSn}"}
+    sign:
+      - {header: appId, value: "{app_id}"}
+      - {header: timeStamp, value: "{timestamp}"}
+      - {header: sign, value: "{app_id}{app_secret}{timestamp}|sha512"}
+  sums:
+    url: "https://openapi.alphaess.com/api/getSumDataForCustomer"
+    query: {sysSn: "{systems.data.0.sysSn}"}
+    optional: true
+    sign:
+      - {header: appId, value: "{app_id}"}
+      - {header: timeStamp, value: "{timestamp}"}
+      - {header: sign, value: "{app_id}{app_secret}{timestamp}|sha512"}
+probe: power
+readings:
+  - {id: battery_level, from: power, path: data.soc, name: Battery charge, round: 0, unit: "%", sample: 76}
+  - {id: solar_power, from: power, path: data.ppv, name: From the panels, round: 0, unit: " W", sample: 3180, moves: true}
+  - {id: solar_kw, from: power, path: data.ppv, name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 3.18, moves: true}
+  - {id: house_power, from: power, path: data.pload, name: House is using, round: 0, unit: " W", sample: 1240, moves: true}
+  - {id: house_kw, from: power, path: data.pload, name: House is using in kW, scale: 0.001, round: 2, unit: " kW", sample: 1.24, moves: true}
+  - {id: grid_power, from: power, path: data.pgrid, name: From the grid (negative is to the grid), round: 0, unit: " W", sample: -920, moves: true}
+  - {id: grid_import, calc: "max(grid_power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: grid_export, calc: "max(0 - grid_power, 0)", unit: " W", name: Sending to the grid, sample: 920}
+  - {id: battery_power, from: power, path: data.pbat, name: Out of the battery (negative is charging), round: 0, unit: " W", sample: -1020, moves: true}
+  - {id: battery_charging, calc: "max(0 - battery_power, 0)", unit: " W", name: Charging the battery, sample: 1020}
+  - {id: battery_discharging, calc: "max(battery_power, 0)", unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: car_power, from: power, path: data.pev, name: Car charger is using, round: 0, unit: " W", sample: 0}
+  - {id: string1_power, from: power, path: data.ppvDetail.ppv1, name: String 1 power, round: 0, unit: " W", sample: 1690}
+  - {id: string2_power, from: power, path: data.ppvDetail.ppv2, name: String 2 power, round: 0, unit: " W", sample: 1490}
+  - {id: string3_power, from: power, path: data.ppvDetail.ppv3, name: String 3 power, round: 0, unit: " W", sample: 0}
+  - {id: string4_power, from: power, path: data.ppvDetail.ppv4, name: String 4 power, round: 0, unit: " W", sample: 0}
+  - {id: solar_ac_power, from: power, path: data.ppvDetail.pmeterDc, name: From a separate solar inverter, round: 0, unit: " W", sample: 0}
+  - {id: grid_l1, from: power, path: data.pgridDetail.pmeterL1, name: Grid on phase 1, round: 0, unit: " W", sample: -310}
+  - {id: grid_l2, from: power, path: data.pgridDetail.pmeterL2, name: Grid on phase 2, round: 0, unit: " W", sample: -300}
+  - {id: grid_l3, from: power, path: data.pgridDetail.pmeterL3, name: Grid on phase 3, round: 0, unit: " W", sample: -310}
+  - {id: inverter_l1, from: power, path: data.prealL1, name: Inverter output on phase 1, round: 0, unit: " W", sample: 720}
+  - {id: inverter_l2, from: power, path: data.prealL2, name: Inverter output on phase 2, round: 0, unit: " W", sample: 715}
+  - {id: inverter_l3, from: power, path: data.prealL3, name: Inverter output on phase 3, round: 0, unit: " W", sample: 725}
+  - {id: solar_share, calc: "min(solar_power, house_power) / house_power * 100", round: 0, unit: "%", name: "Share of the house's use the sun covers now", sample: 100}
+  - {id: today, from: sums, path: data.epvtoday, name: Solar made today, round: 1, unit: " kWh", sample: 14.2}
+  - {id: total, from: sums, path: data.epvtotal, name: Solar made in total, round: 0, unit: " kWh", sample: 8642}
+  - {id: total_mwh, from: sums, path: data.epvtotal, name: Solar made in total in MWh, scale: 0.001, round: 2, unit: " MWh", sample: 8.64}
+  - {id: used_today, from: sums, path: data.eload, name: House used today, round: 1, unit: " kWh", sample: 9.6}
+  - {id: self_sufficiency, from: sums, path: data.eselfSufficiency, name: Self-sufficiency, scale: 100, round: 0, unit: "%", sample: 87}
+  - {id: self_consumption, from: sums, path: data.eselfConsumption, name: Own use of the solar power, scale: 100, round: 0, unit: "%", sample: 62}
+  - {id: income_today, from: sums, path: data.todayIncome, name: Earned today, round: 2, sample: 3.41}
+  - {id: income_total, from: sums, path: data.totalIncome, name: Earned in total, round: 2, sample: 2074.6}
+  - {id: currency, from: sums, path: data.moneyType, kind: word, name: Currency, sample: EUR}
+  - {id: trees, from: sums, path: data.treeNum, name: Equal to trees planted, round: 1, sample: 472.3}
+  - {id: co2_saved, from: sums, path: data.carbonNum, name: Carbon dioxide saved, round: 0, unit: " kg", sample: 8616}
+  - {id: model, from: systems, path: "data[0].minv", kind: word, name: Inverter model, sample: SMILE5-INV}
+  - {id: battery_model, from: systems, path: "data[0].mbat", kind: word, name: Battery model, sample: SMILE5-BAT}
+  - {id: state, from: systems, path: "data[0].emsStatus", kind: word, name: System state, sample: Normal}
+  - {id: solar_size, from: systems, path: "data[0].popv", name: Panels installed, round: 2, unit: " kW", sample: 5.4}
+  - {id: inverter_size, from: systems, path: "data[0].poinv", name: Inverter size, round: 1, unit: " kW", sample: 5.0}
+  - {id: battery_size, from: systems, path: "data[0].cobat", name: Battery size, round: 1, unit: " kWh", sample: 10.3}
+  - {id: battery_usable, from: systems, path: "data[0].surplusCobat", name: Usable battery size, round: 1, unit: " kWh", sample: 9.8}
+  - {id: battery_stored, calc: "battery_usable * battery_level / 100", round: 1, unit: " kWh", name: Energy held in the battery, sample: 7.4}
+  - {id: systems, from: systems, path: "data.#", name: Systems on the account, sample: 1}
+recorded:
+  systems: {"code": 200, "msg": "Success", "expMsg": null, "data": [{"sysSn": "AL2002321010043", "popv": 5.4, "minv": "SMILE5-INV", "poinv": 5.0, "cobat": 10.3, "mbat": "SMILE5-BAT", "surplusCobat": 9.8, "usCapacity": 95.0, "emsStatus": "Normal"}]}
+  power: {"code": 200, "msg": "Success", "expMsg": null, "data": {"ppv": 3180.0, "ppvDetail": {"ppv1": 1690.0, "ppv2": 1490.0, "ppv3": 0.0, "ppv4": 0.0, "pmeterDc": 0.0}, "soc": 76.4, "pev": 0, "pevDetail": {"ev1Power": 0, "ev2Power": 0, "ev3Power": 0, "ev4Power": 0}, "prealL1": 720.0, "prealL2": 715.0, "prealL3": 725.0, "pbat": -1020.0, "pgrid": -920.0, "pload": 1240.0, "pgridDetail": {"pmeterL1": -310.0, "pmeterL2": -300.0, "pmeterL3": -310.0}}}
+  sums: {"code": 200, "msg": "Success", "expMsg": null, "data": {"epvtoday": 14.2, "epvtotal": 8642.1, "eload": 9.6, "eoutput": 4.1, "einput": 1.2, "echarge": 5.6, "edischarge": 4.3, "todayIncome": 3.41, "totalIncome": 2074.6, "eselfConsumption": 0.62, "eselfSufficiency": 0.87, "treeNum": 472.3, "carbonNum": 8616.2, "moneyType": "EUR"}}

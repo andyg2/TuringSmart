@@ -1,0 +1,87 @@
+spec: turingsmart-source/1
+id: jablotron
+name: Jablotron alarm (MyJABLOTRON)
+category: Smart home / Alarm
+brand: Jablotron
+aliases: [jablonet, myjablotron, ja-100, ja100, alarm system, burglar alarm, security system, armed]
+hint: Whether a Jablotron JA-100 alarm is armed, partly armed or disarmed - over all and for each of its first four sections - a running alarm with its message and time, the temperatures its thermometers and thermostats report, and how many of its programmable outputs are on, through the MyJABLOTRON cloud. Sign in with the e-mail address and password of your MyJABLOTRON account; making a second account for this and sharing the alarm with it keeps your own app signed in. The first alarm on the account is the one shown. This is the app's own service, not a published one, so it can change without notice.
+settings:
+  - {key: username, label: MyJABLOTRON e-mail, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth:
+  type: login
+  request:
+    method: POST
+    url: "https://api.jablonet.net/api/2.2/userAuthorize.json"
+    headers: {x-vendor-id: "JABLOTRON:Jablotron", x-client-version: MYJ-PUB-ANDROID-15, Accept-Language: en}
+    json: {login: "{username}", password: "{password}"}
+  cookie: PHPSESSID
+  expires: 1800
+poll: {every: 60, at_least: 30}
+requests:
+  services:
+    method: POST
+    url: "https://api.jablonet.net/api/2.2/serviceListGet.json"
+    headers: {x-vendor-id: "JABLOTRON:Jablotron", x-client-version: MYJ-PUB-ANDROID-15, Accept-Language: en}
+    json: {list-type: EXTENDED, visibility: DEFAULT}
+  sections:
+    method: POST
+    url: "https://api.jablonet.net/api/2.2/{services.data.services[0].service-type}/sectionsGet.json"
+    headers: {x-vendor-id: "JABLOTRON:Jablotron", x-client-version: MYJ-PUB-ANDROID-15, Accept-Language: en}
+    json: {connect-device: true, list-type: FULL, service-id: "{services.data.services[0].service-id}", service-states: true}
+  thermo:
+    method: POST
+    url: "https://api.jablonet.net/api/2.2/{services.data.services[0].service-type}/thermoDevicesGet.json"
+    headers: {x-vendor-id: "JABLOTRON:Jablotron", x-client-version: MYJ-PUB-ANDROID-15, Accept-Language: en}
+    json: {connect-device: false, list-type: FULL, service-id: "{services.data.services[0].service-id}", service-states: false}
+    optional: true
+  gates:
+    method: POST
+    url: "https://api.jablonet.net/api/2.2/{services.data.services[0].service-type}/programmableGatesGet.json"
+    headers: {x-vendor-id: "JABLOTRON:Jablotron", x-client-version: MYJ-PUB-ANDROID-15, Accept-Language: en}
+    json: {connect-device: false, list-type: FULL, service-id: "{services.data.services[0].service-id}", service-states: false}
+    optional: true
+probe: services
+readings:
+  - {id: name, path: "data.services[0].name", kind: word, name: Alarm name, sample: Home}
+  - {id: service_status, path: "data.services[0].status", kind: word, name: Service is, map: {ENABLED: enabled, DISABLED: disabled}, sample: enabled}
+  - {id: service_type, path: "data.services[0].service-type", kind: word, name: Alarm type, sample: JA100}
+  - {id: service_message, path: "data.services[0].message", kind: word, name: Service message, sample: All in order}
+  - {id: last_event, path: "data.services[0].event-last-time", kind: word, time: iso, show: relative, name: Newest event (how long ago), sample: 2 h ago}
+  - {id: sections, from: sections, path: "data.sections.#", name: Sections, sample: 3}
+  - {id: sections_armed, from: sections, path: "data.states[?state=ARM].#", name: Sections armed, sample: 1}
+  - {id: sections_partly_armed, from: sections, path: "data.states[?state=PARTIAL_ARM].#", name: Sections partly armed, sample: 1}
+  - {id: sections_disarmed, from: sections, path: "data.states[?state=DISARM].#", name: Sections disarmed, sample: 1}
+  - {id: armed, calc: "sections_armed + sections_partly_armed", name: Alarm is, sample: armed, bands: [[0, disarmed], [null, armed]]}
+  - {id: section1_name, from: sections, path: "data.sections[0].name", kind: word, name: Section 1, sample: House}
+  - {id: section1_state, from: sections, path: "data.states[0].state", kind: word, name: Section 1 is, map: {ARM: armed, PARTIAL_ARM: partly armed, DISARM: disarmed}, sample: armed}
+  - {id: section2_name, from: sections, path: "data.sections[1].name", kind: word, name: Section 2, sample: Garage}
+  - {id: section2_state, from: sections, path: "data.states[1].state", kind: word, name: Section 2 is, map: {ARM: armed, PARTIAL_ARM: partly armed, DISARM: disarmed}, sample: partly armed}
+  - {id: section3_name, from: sections, path: "data.sections[2].name", kind: word, name: Section 3, sample: Garden}
+  - {id: section3_state, from: sections, path: "data.states[2].state", kind: word, name: Section 3 is, map: {ARM: armed, PARTIAL_ARM: partly armed, DISARM: disarmed}, sample: disarmed}
+  - {id: section4_name, from: sections, path: "data.sections[3].name", kind: word, name: Section 4, sample: Cellar}
+  - {id: section4_state, from: sections, path: "data.states[3].state", kind: word, name: Section 4 is, map: {ARM: armed, PARTIAL_ARM: partly armed, DISARM: disarmed}, sample: disarmed}
+  - {id: "{item.cloud-component-id}_state", each: data.states, from: sections, path: state, kind: word, name: "{item.cloud-component-id} is", map: {ARM: armed, PARTIAL_ARM: partly armed, DISARM: disarmed}}
+  - {id: active_events, from: sections, path: "data.service-states.events.#", name: Alarms and faults running, sample: 1}
+  - {id: event_type, from: sections, path: "data.service-states.events[0].type", kind: word, name: Running event, map: {ALARM: alarm, TROUBLE: fault, TAMPER: tamper}, sample: alarm}
+  - {id: event_message, from: sections, path: "data.service-states.events[0].message", kind: word, name: Running event's message, sample: Alarm - Periphery PIR}
+  - {id: event_at, from: sections, path: "data.service-states.events[0].date", kind: word, time: iso, show: "%H:%M", name: Running event started at, sample: "10:24"}
+  - {id: thermometers, from: thermo, path: "data.states.#", name: Thermometers, sample: 2}
+  - {id: temperature, from: thermo, path: "data.states[0].temperature", name: Temperature at the first thermometer, unit: "°C", round: 1, sample: 21.5, moves: true}
+  - {id: temperature_name, from: thermo, path: "data.thermo-devices[0].name", kind: word, name: First thermometer, sample: Living room}
+  - {id: temperature_set, from: thermo, path: "data.states[0].temperature-set", name: Temperature set at the first thermostat, unit: "°C", round: 1, sample: 21.0}
+  - {id: heating, from: thermo, path: "data.states[0].heating-state", kind: word, name: First thermostat's heating, sample: HEATING}
+  - {id: temperature2, from: thermo, path: "data.states[1].temperature", name: Temperature at the second thermometer, unit: "°C", round: 1, sample: 4.5, moves: true}
+  - {id: temperature2_name, from: thermo, path: "data.thermo-devices[1].name", kind: word, name: Second thermometer, sample: Outside}
+  - {id: temperature_lowest, from: thermo, path: "data.states.min(temperature)", name: Lowest temperature, unit: "°C", round: 1, sample: 4.5}
+  - {id: temperature_highest, from: thermo, path: "data.states.max(temperature)", name: Highest temperature, unit: "°C", round: 1, sample: 21.5}
+  - {id: "{item.object-device-id}_temperature", each: data.states, from: thermo, path: temperature, name: "{item.object-device-id} temperature", unit: "°C", round: 1, moves: true}
+  - {id: outputs, from: gates, path: "data.programmableGates.#", name: Programmable outputs, sample: 2}
+  - {id: outputs_on, from: gates, path: "data.states[?state=ON].#", name: Programmable outputs on, sample: 1}
+  - {id: output1_name, from: gates, path: "data.programmableGates[0].name", kind: word, name: Output 1, sample: Garden lights}
+  - {id: output1_state, from: gates, path: "data.states[0].state", kind: word, name: Output 1 is, map: {"ON": "on", "OFF": "off"}, sample: "on"}
+recorded:
+  services: {"http-code": 200, "data": {"services": [{"service-id": 123456, "cloud-entity-id": "SERVICE_JA100:123456", "name": "Home", "service-type": "JA100", "icon": "HOUSE", "index": 0, "level": "FULL", "status": "ENABLED", "visible": true, "message": "All in order", "event-last-time": "2027-01-02T16:12:40+0100", "share-status": "OWNER", "extended-states": []}]}}
+  sections: {"http-code": 200, "data": {"service-states": {"service-name": "Home", "events": [{"type": "ALARM", "message": "Alarm - Periphery PIR", "date": "2027-01-02T10:24:16+0100"}]}, "states": [{"cloud-component-id": "SEC-201", "state": "ARM"}, {"cloud-component-id": "SEC-202", "state": "PARTIAL_ARM"}, {"cloud-component-id": "SEC-203", "state": "DISARM"}, {"cloud-component-id": "SEC-204", "state": "DISARM"}], "sections": [{"cloud-component-id": "SEC-201", "name": "House", "can-control": true, "need-authorization": true, "partial-arm-enabled": true}, {"cloud-component-id": "SEC-202", "name": "Garage", "can-control": true, "need-authorization": true, "partial-arm-enabled": true}, {"cloud-component-id": "SEC-203", "name": "Garden", "can-control": true, "need-authorization": true, "partial-arm-enabled": false}, {"cloud-component-id": "SEC-204", "name": "Cellar", "can-control": true, "need-authorization": true, "partial-arm-enabled": false}]}}
+  thermo: {"http-code": 200, "data": {"states": [{"object-device-id": "THM-301", "temperature": 21.5, "last-temperature-time": "2027-01-02T16:51:03+01:00", "temperature-set": 21.0, "mode": "SCHEDULE", "temperature-comfort": 21.0, "temperature-economic": 18.0, "heating-state": "HEATING"}, {"object-device-id": "THM-302", "temperature": 4.5, "last-temperature-time": "2027-01-02T16:50:11+01:00"}], "thermo-devices": [{"object-device-id": "THM-301", "cloud-entity-id": "THM:301", "name": "Living room", "can-control": true, "can-show-graph": true, "unit": "C", "type": "THERMOSTAT", "temperature-range-min": 6, "temperature-range-max": 40}, {"object-device-id": "THM-302", "cloud-entity-id": "THM:302", "name": "Outside", "can-control": false, "can-show-graph": true, "unit": "C", "type": "THERMOMETER", "temperature-range-min": -40, "temperature-range-max": 60}]}}
+  gates: {"http-code": 200, "data": {"states": [{"cloud-component-id": "PG-401", "state": "ON"}, {"cloud-component-id": "PG-402", "state": "OFF"}], "programmableGates": [{"cloud-component-id": "PG-401", "name": "Garden lights", "can-control": true, "need-authorization": false}, {"cloud-component-id": "PG-402", "name": "Gate", "can-control": true, "need-authorization": true}]}}

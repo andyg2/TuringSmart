@@ -1,0 +1,478 @@
+meta:
+  name: Moehlenhoff Alpha 2 underfloor heating
+  category: Smart home
+  description: 'Every room of the underfloor heating in one list: its temperature against what is set,
+    turning orange while the room is still below it, with the house average, how many valves are open
+    and any room unit with a weak battery.
+
+
+    Add the Moehlenhoff Alpha 2 underfloor heating source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#17130f'
+layers:
+- id: title
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: FLOOR HEATING
+  font: roboto/Roboto-Black.ttf
+  size: 15
+  fill: '#ff8a3d'
+- id: clock
+  type: text
+  at:
+    x: 304
+    y: 15
+    anchor: top-right
+  bind: /alpha1/clock
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#9c8b78'
+- id: top-card
+  type: rect
+  at:
+    x: 12
+    y: 42
+  size:
+    w: 296
+    h: 78
+  radius: 16
+  fill: '#221c16'
+- id: avg-label
+  type: text
+  at:
+    x: 28
+    y: 54
+  text: AVERAGE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c8b78'
+- id: average
+  type: text
+  at:
+    x: 26
+    y: 68
+  bind: /alpha1/average
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 38
+  fill: '#f5ede3'
+- id: valves-label
+  type: text
+  at:
+    x: 182
+    y: 54
+    anchor: top
+  text: VALVES OPEN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c8b78'
+- id: valves-open
+  type: text
+  at:
+    x: 182
+    y: 70
+    anchor: top
+  bind: /alpha1/valves_open
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#ff8a3d'
+- id: batt-label
+  type: text
+  at:
+    x: 292
+    y: 54
+    anchor: top-right
+  text: WEAK BATT.
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c8b78'
+- id: weak
+  type: text
+  at:
+    x: 292
+    y: 70
+    anchor: top-right
+  bind: /alpha1/weak_batteries
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#f5ede3'
+  rules:
+  - above: 0
+    fill: '#ffd166'
+- id: list-card
+  type: rect
+  at:
+    x: 12
+    y: 130
+  size:
+    w: 296
+    h: 338
+  radius: 16
+  fill: '#221c16'
+- id: a1-name
+  type: text
+  at:
+    x: 28
+    y: 144
+  bind: /alpha1/area1_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f5ede3'
+- id: a1-mode
+  type: text
+  at:
+    x: 28
+    y: 164
+  bind: /alpha1/area1_mode
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c8b78'
+- id: a1-temp
+  type: text
+  at:
+    x: 234
+    y: 146
+    anchor: top-right
+  bind: /alpha1/area1_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f5ede3'
+  rules:
+  - bind: /alpha1/area1_below
+    above: 0.2
+    fill: '#ff8a3d'
+- id: a1-target
+  type: text
+  at:
+    x: 292
+    y: 154
+    anchor: top-right
+  bind: /alpha1/area1_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#9c8b78'
+- id: a1-bar
+  type: bar
+  bind: /alpha1/area1_temperature
+  min: 15
+  max: 26
+  at:
+    x: 28
+    y: 182
+  size:
+    w: 264
+    h: 3
+  radius: 1
+  track: '#33291f'
+  fill: '#ff8a3d'
+- id: a2-name
+  type: text
+  at:
+    x: 28
+    y: 198
+  bind: /alpha1/area2_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f5ede3'
+- id: a2-mode
+  type: text
+  at:
+    x: 28
+    y: 218
+  bind: /alpha1/area2_mode
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c8b78'
+- id: a2-temp
+  type: text
+  at:
+    x: 234
+    y: 200
+    anchor: top-right
+  bind: /alpha1/area2_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f5ede3'
+  rules:
+  - bind: /alpha1/area2_below
+    above: 0.2
+    fill: '#ff8a3d'
+- id: a2-target
+  type: text
+  at:
+    x: 292
+    y: 208
+    anchor: top-right
+  bind: /alpha1/area2_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#9c8b78'
+- id: a2-bar
+  type: bar
+  bind: /alpha1/area2_temperature
+  min: 15
+  max: 26
+  at:
+    x: 28
+    y: 236
+  size:
+    w: 264
+    h: 3
+  radius: 1
+  track: '#33291f'
+  fill: '#ff8a3d'
+- id: a3-name
+  type: text
+  at:
+    x: 28
+    y: 252
+  bind: /alpha1/area3_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f5ede3'
+- id: a3-mode
+  type: text
+  at:
+    x: 28
+    y: 272
+  bind: /alpha1/area3_mode
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c8b78'
+- id: a3-temp
+  type: text
+  at:
+    x: 234
+    y: 254
+    anchor: top-right
+  bind: /alpha1/area3_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f5ede3'
+  rules:
+  - bind: /alpha1/area3_below
+    above: 0.2
+    fill: '#ff8a3d'
+- id: a3-target
+  type: text
+  at:
+    x: 292
+    y: 262
+    anchor: top-right
+  bind: /alpha1/area3_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#9c8b78'
+- id: a3-bar
+  type: bar
+  bind: /alpha1/area3_temperature
+  min: 15
+  max: 26
+  at:
+    x: 28
+    y: 290
+  size:
+    w: 264
+    h: 3
+  radius: 1
+  track: '#33291f'
+  fill: '#ff8a3d'
+- id: a4-name
+  type: text
+  at:
+    x: 28
+    y: 306
+  bind: /alpha1/area4_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f5ede3'
+- id: a4-mode
+  type: text
+  at:
+    x: 28
+    y: 326
+  bind: /alpha1/area4_mode
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c8b78'
+- id: a4-temp
+  type: text
+  at:
+    x: 234
+    y: 308
+    anchor: top-right
+  bind: /alpha1/area4_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f5ede3'
+  rules:
+  - bind: /alpha1/area4_below
+    above: 0.2
+    fill: '#ff8a3d'
+- id: a4-target
+  type: text
+  at:
+    x: 292
+    y: 316
+    anchor: top-right
+  bind: /alpha1/area4_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#9c8b78'
+- id: a4-bar
+  type: bar
+  bind: /alpha1/area4_temperature
+  min: 15
+  max: 26
+  at:
+    x: 28
+    y: 344
+  size:
+    w: 264
+    h: 3
+  radius: 1
+  track: '#33291f'
+  fill: '#ff8a3d'
+- id: a5-name
+  type: text
+  at:
+    x: 28
+    y: 360
+  bind: /alpha1/area5_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f5ede3'
+- id: a5-mode
+  type: text
+  at:
+    x: 28
+    y: 380
+  bind: /alpha1/area5_mode
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c8b78'
+- id: a5-temp
+  type: text
+  at:
+    x: 234
+    y: 362
+    anchor: top-right
+  bind: /alpha1/area5_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f5ede3'
+  rules:
+  - bind: /alpha1/area5_below
+    above: 0.2
+    fill: '#ff8a3d'
+- id: a5-target
+  type: text
+  at:
+    x: 292
+    y: 370
+    anchor: top-right
+  bind: /alpha1/area5_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#9c8b78'
+- id: a5-bar
+  type: bar
+  bind: /alpha1/area5_temperature
+  min: 15
+  max: 26
+  at:
+    x: 28
+    y: 398
+  size:
+    w: 264
+    h: 3
+  radius: 1
+  track: '#33291f'
+  fill: '#ff8a3d'
+- id: a6-name
+  type: text
+  at:
+    x: 28
+    y: 414
+  bind: /alpha1/area6_name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f5ede3'
+- id: a6-mode
+  type: text
+  at:
+    x: 28
+    y: 434
+  bind: /alpha1/area6_mode
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c8b78'
+- id: a6-temp
+  type: text
+  at:
+    x: 234
+    y: 416
+    anchor: top-right
+  bind: /alpha1/area6_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f5ede3'
+  rules:
+  - bind: /alpha1/area6_below
+    above: 0.2
+    fill: '#ff8a3d'
+- id: a6-target
+  type: text
+  at:
+    x: 292
+    y: 424
+    anchor: top-right
+  bind: /alpha1/area6_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#9c8b78'
+- id: a6-bar
+  type: bar
+  bind: /alpha1/area6_temperature
+  min: 15
+  max: 26
+  at:
+    x: 28
+    y: 452
+  size:
+    w: 264
+    h: 3
+  radius: 1
+  track: '#33291f'
+  fill: '#ff8a3d'

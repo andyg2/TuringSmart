@@ -1,0 +1,331 @@
+meta:
+  name: "Reolink camera"
+  category: "Smart home"
+  description: >
+    One Reolink camera: four tiles that light up while it sees motion, a
+    person, a vehicle or an animal, then how full its card or disk is, its
+    processor load and video bit rate with a trace, and on a recorder how many
+    cameras are online.
+
+    Needs the Reolink camera or recorder source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0e14"
+
+layers:
+  - id: "text-1"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "reolink"
+    font: "roboto/Roboto-Black.ttf"
+    size: 18
+    fill: "#2f9bff"
+
+  - id: "text-2"
+    type: "text"
+    at: {x: 304, y: 12, anchor: "top-right"}
+    bind: "/reolink1/name"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#e8eef6"
+
+  - id: "text-3"
+    type: "text"
+    at: {x: 304, y: 30, anchor: "top-right"}
+    bind: "/reolink1/model"
+    format: '{value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 10
+    fill: "#6c7c92"
+
+  - id: "rect-4"
+    type: "rect"
+    at: {x: 12, y: 56}
+    size: {w: 146, h: 78}
+    radius: 12
+    fill: "#121923"
+    rules:
+      - {bind: "/reolink1/motion", equals: "motion", fill: "#ff8a1f"}
+
+  - id: "text-5"
+    type: "text"
+    at: {x: 26, y: 68}
+    text: "MOTION"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#9fb0c6"
+    rules:
+      - {bind: "/reolink1/motion", equals: "motion", fill: "#2a1500"}
+
+  - id: "text-6"
+    type: "text"
+    at: {x: 26, y: 90}
+    bind: "/reolink1/motion"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 24
+    fill: "#4c5b70"
+    rules:
+      - {equals: "motion", fill: "#ffffff"}
+
+  - id: "rect-7"
+    type: "rect"
+    at: {x: 162, y: 56}
+    size: {w: 146, h: 78}
+    radius: 12
+    fill: "#121923"
+    rules:
+      - {bind: "/reolink1/person", equals: "person", fill: "#ff8a1f"}
+
+  - id: "text-8"
+    type: "text"
+    at: {x: 176, y: 68}
+    text: "PERSON"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#9fb0c6"
+    rules:
+      - {bind: "/reolink1/person", equals: "person", fill: "#2a1500"}
+
+  - id: "text-9"
+    type: "text"
+    at: {x: 176, y: 90}
+    bind: "/reolink1/person"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 24
+    fill: "#4c5b70"
+    rules:
+      - {equals: "person", fill: "#ffffff"}
+
+  - id: "rect-10"
+    type: "rect"
+    at: {x: 12, y: 140}
+    size: {w: 146, h: 78}
+    radius: 12
+    fill: "#121923"
+    rules:
+      - {bind: "/reolink1/vehicle", equals: "vehicle", fill: "#ff8a1f"}
+
+  - id: "text-11"
+    type: "text"
+    at: {x: 26, y: 152}
+    text: "VEHICLE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#9fb0c6"
+    rules:
+      - {bind: "/reolink1/vehicle", equals: "vehicle", fill: "#2a1500"}
+
+  - id: "text-12"
+    type: "text"
+    at: {x: 26, y: 174}
+    bind: "/reolink1/vehicle"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 24
+    fill: "#4c5b70"
+    rules:
+      - {equals: "vehicle", fill: "#ffffff"}
+
+  - id: "rect-13"
+    type: "rect"
+    at: {x: 162, y: 140}
+    size: {w: 146, h: 78}
+    radius: 12
+    fill: "#121923"
+    rules:
+      - {bind: "/reolink1/pet", equals: "animal", fill: "#ff8a1f"}
+
+  - id: "text-14"
+    type: "text"
+    at: {x: 176, y: 152}
+    text: "ANIMAL"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#9fb0c6"
+    rules:
+      - {bind: "/reolink1/pet", equals: "animal", fill: "#2a1500"}
+
+  - id: "text-15"
+    type: "text"
+    at: {x: 176, y: 174}
+    bind: "/reolink1/pet"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 24
+    fill: "#4c5b70"
+    rules:
+      - {equals: "animal", fill: "#ffffff"}
+
+  - id: "rect-16"
+    type: "rect"
+    at: {x: 12, y: 226}
+    size: {w: 296, h: 70}
+    radius: 12
+    fill: "#121923"
+
+  - id: "text-17"
+    type: "text"
+    at: {x: 26, y: 236}
+    text: "STORAGE USED"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6c7c92"
+
+  - id: "text-18"
+    type: "text"
+    at: {x: 26, y: 250}
+    bind: "/reolink1/disk_used_percent"
+    format: '{value:.0f}%'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 24
+    fill: "#ffffff"
+
+  - id: "text-19"
+    type: "text"
+    at: {x: 294, y: 238, anchor: "top-right"}
+    bind: "/reolink1/disk_free_gb"
+    format: '{value:.1f} GB free'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#9fb0c6"
+
+  - id: "text-20"
+    type: "text"
+    at: {x: 294, y: 256, anchor: "top-right"}
+    bind: "/reolink1/disk_size_gb"
+    format: 'of {value:.0f} GB'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6c7c92"
+
+  - id: "bar-21"
+    type: "bar"
+    bind: "/reolink1/disk_used_percent"
+    min: 0
+    max: 100
+    at: {x: 26, y: 280}
+    size: {w: 268, h: 6}
+    radius: 3.0
+    track: "#1c2633"
+    fill: "#2f9bff"
+    rules:
+      - {above: 95, fill: "#ff5a5f"}
+
+  - id: "rect-22"
+    type: "rect"
+    at: {x: 12, y: 304}
+    size: {w: 296, h: 96}
+    radius: 12
+    fill: "#121923"
+
+  - id: "text-23"
+    type: "text"
+    at: {x: 26, y: 314}
+    text: "VIDEO"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6c7c92"
+
+  - id: "text-24"
+    type: "text"
+    at: {x: 26, y: 328}
+    bind: "/reolink1/video_bitrate"
+    format: '{value:.2f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 26
+    fill: "#ffffff"
+
+  - id: "text-25"
+    type: "text"
+    at: {x: 96, y: 342}
+    text: "Mbit/s"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6c7c92"
+
+  - id: "text-26"
+    type: "text"
+    at: {x: 294, y: 314, anchor: "top-right"}
+    text: "PROCESSOR"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6c7c92"
+
+  - id: "text-27"
+    type: "text"
+    at: {x: 294, y: 328, anchor: "top-right"}
+    bind: "/reolink1/cpu"
+    format: '{value:.0f}%'
+    font: "roboto/Roboto-Light.ttf"
+    size: 26
+    fill: "#ffffff"
+
+  - id: "linegraph-28"
+    type: "linegraph"
+    bind: "/reolink1/video_bitrate"
+    min: 5
+    max: 7.5
+    at: {x: 26, y: 364}
+    size: {w: 268, h: 28}
+    history: 90
+    stroke: {width: 2, fill: "#2f9bff", cap: "round", join: "round"}
+    under: "#2f9bff22"
+
+  - id: "text-29"
+    type: "text"
+    at: {x: 16, y: 414}
+    text: "CAMERAS ONLINE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6c7c92"
+
+  - id: "text-30"
+    type: "text"
+    at: {x: 16, y: 428}
+    bind: "/reolink1/cameras_online"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 24
+    fill: "#ffffff"
+
+  - id: "text-31"
+    type: "text"
+    at: {x: 36, y: 438}
+    bind: "/reolink1/cameras"
+    format: 'of {value:.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#6c7c92"
+
+  - id: "text-32"
+    type: "text"
+    at: {x: 304, y: 416, anchor: "top-right"}
+    bind: "/reolink1/camera_offline_name"
+    format: 'offline: {value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#ff9a9d"
+    show_when: {bind: "/reolink1/cameras_offline", above: 0}
+
+  - id: "text-33"
+    type: "text"
+    at: {x: 304, y: 438, anchor: "top-right"}
+    bind: "/reolink1/link"
+    format: 'connected by {value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6c7c92"
+
+  - id: "text-34"
+    type: "text"
+    at: {x: 160, y: 462, anchor: "top"}
+    bind: "/reolink1/firmware"
+    format: '{value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 9
+    fill: "#3f4d60"

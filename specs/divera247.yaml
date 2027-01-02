@@ -1,0 +1,51 @@
+spec: turingsmart-source/1
+id: divera247
+name: DIVERA 24/7
+category: Messages / Alerting
+brand: DIVERA 24/7
+aliases: [divera, fire brigade, feuerwehr, alarm, callout, einsatz, alarmierung, rescue service, thw, drk]
+region: Germany, Austria, Switzerland
+hint: Whether a callout is running and its keyword, message, place, time and how many were alerted and have read it, plus how many callouts are open and your unread messages and appointments, from DIVERA 24/7. Paste an access key - your own is in the web app under your profile (Einstellungen, Debug), the unit's under Verwaltung, Schnittstellen, API. A unit's key shows the running callout; your own key also shows your status and unread counts.
+settings:
+  - {key: accesskey, label: Access key, secret: true, required: true, hint: "Web app: profile, Einstellungen, Debug - or Verwaltung, Schnittstellen, API for the unit's key."}
+auth: {type: key, value: "{accesskey}", send: {query: accesskey}}
+poll: {every: 30, at_least: 20}
+requests:
+  last: {url: "https://app.divera247.com/api/last-alarm"}
+  all: {url: "https://app.divera247.com/api/v2/pull/all", optional: true}
+probe: last
+readings:
+  - {id: alarm, path: success, kind: word, name: Callout running, map: {"true": "alarm", "false": "quiet"}, sample: alarm}
+  - {id: title, path: data.title, kind: word, name: Keyword, sample: FEUER3}
+  - {id: text, path: data.text, kind: word, name: Message, sample: Unklare Rauchentwicklung im Hafen}
+  - {id: address, path: data.address, kind: word, name: Place, sample: "Hauptstraße 247, 12345 Musterstadt"}
+  - {id: number, path: data.foreign_id, kind: word, name: Callout number, sample: 2027-0013}
+  - {id: alarm_time, path: data.date, kind: word, time: unix, show: "%H:%M", name: Alerted at, sample: "14:32"}
+  - {id: alarm_day, path: data.date, kind: word, time: unix, show: "%d %b", name: Alerted on, sample: 03 Jan}
+  - {id: alarm_ago, path: data.date, kind: word, time: unix, show: relative, name: Alerted, sample: 12 min ago}
+  - {id: minutes_running, calc: "(now - alarm_time) / 60", name: Minutes since the alert, unit: " min", round: 0, sample: 12}
+  - {id: priority, path: data.priority, kind: word, name: Priority, map: {"true": "priority", "false": "normal"}, sample: priority}
+  - {id: units, path: data.units, kind: word, name: Units sent, sample: "LF 20, DLK 23, ELW 1"}
+  - {id: scene, path: data.scene_object, kind: word, name: Building or object, sample: Lagerhalle 4}
+  - {id: remark, path: data.remark, kind: word, name: Remarks, sample: Zufahrt ueber Tor 2}
+  - {id: report, path: data.report, kind: word, name: Report, sample: "2 Einsatzabschnitte gebildet, 3 C-Rohre"}
+  - {id: destination, path: data.destination_address, kind: word, name: Destination, sample: "Klinikum Musterstadt"}
+  - {id: recipients, path: data.count_recipients, name: People alerted, sample: 24}
+  - {id: read, path: data.count_read, name: People who have read it, sample: 17}
+  - {id: read_percent, calc: "read / recipients * 100", name: Share who have read it, unit: "%", round: 0, sample: 71}
+  - {id: own_reply, path: data.ucr_self_note, kind: word, name: My reply, sample: Komme}
+  - {id: closed, path: data.closed, kind: word, name: Callout is, map: {"true": "closed", "false": "open"}, sample: open}
+  - {id: unit_name, from: all, path: "data.ucr[0].name", kind: word, name: Unit, sample: Löschzug Musterstadt}
+  - {id: unit_short, from: all, path: "data.ucr[0].shortname", kind: word, name: Unit short name, sample: LZ 12}
+  - {id: open_alarms, from: all, path: "data.alarm.items[?closed=false].#", name: Open callouts, sample: 1}
+  - {id: known_alarms, from: all, path: "data.alarm.sorting.#", name: Callouts listed, sample: 3}
+  - {id: new_alarms, from: all, path: "data.ucr[0].new_alarms", name: Unread callouts, sample: 1}
+  - {id: new_messages, from: all, path: "data.ucr[0].new_messages", name: Unread messages and appointments, sample: 2}
+  - {id: news_items, from: all, path: "data.news.sorting.#", name: Messages listed, sample: 4}
+  - {id: events, from: all, path: "data.event.sorting.#", name: Appointments listed, sample: 2}
+  - {id: status_note, from: all, path: data.status.note, kind: word, name: My status note, sample: Im Dienst}
+  - {id: status_since, from: all, path: data.status.status_set_date, kind: word, time: unix, show: relative, name: My status set, sample: 3 h ago}
+  - {id: status_reset, from: all, path: data.status.status_reset_date, kind: word, time: unix, show: "%H:%M", name: My status resets at, sample: "18:00"}
+recorded:
+  last: {"success": true, "data": {"id": 123, "foreign_id": "2027-0013", "author_id": 123456789, "alarmcode_id": 0, "date": 1798986720, "priority": true, "title": "FEUER3", "text": "Unklare Rauchentwicklung im Hafen", "address": "Hauptstraße 247, 12345 Musterstadt", "lat": 51.5, "lng": 7.4, "scene_object": "Lagerhalle 4", "caller": "", "patient": "", "remark": "Zufahrt ueber Tor 2", "units": "LF 20, DLK 23, ELW 1", "destination": true, "destination_address": "Klinikum Musterstadt", "destination_lat": 0, "destination_lng": 0, "additional_text_1": "", "additional_text_2": "", "additional_text_3": "", "report": "2 Einsatzabschnitte gebildet, 3 C-Rohre", "cluster": [], "group": [12, 13], "user_cluster_relation": [], "vehicle": [41, 42], "private_mode": false, "notification_type": 3, "send_push": false, "send_sms": false, "send_call": false, "send_mail": false, "send_pager": false, "response_time": 15, "closed": false, "new": true, "editable": false, "answerable": true, "hidden": false, "deleted": false, "ucr_adressed": [574232, 574233], "ucr_answered": {}, "ucr_self_addressed": true, "ucr_self_status_id": 1234, "ucr_self_note": "Komme", "count_recipients": 24, "count_read": 17, "ts_response": 1798987620, "ts_publish": 0, "ts_close": 0, "ts_create": 1798986720, "ts_update": 1798986900}}
+  all: {"success": true, "data": {"ucr": [{"id": 574232, "usergroup_id": 523, "cluster_id": 64323, "status_id": 1234, "new_messages": 2, "new_alarms": 1, "name": "Löschzug Musterstadt", "shortname": "LZ 12"}], "ucr_default": 574232, "ucr_active": 574232, "ts": 1798987000, "alarm": {"items": {"123": {"id": 123, "title": "FEUER3", "closed": false, "date": 1798986720}, "119": {"id": 119, "title": "TH1", "closed": true, "date": 1798900000}, "118": {"id": 118, "title": "BMA", "closed": true, "date": 1798800000}}, "sorting": [123, 119, 118], "new": 1, "ts": 1798986900}, "news": {"items": {}, "sorting": [31, 30, 28, 27], "new": 1, "ts": 1798900000}, "event": {"items": {}, "sorting": [8, 9], "new": 1, "ts": 1798900000}, "status": {"status_id": 1234, "note": "Im Dienst", "vehicle": 0, "status_skip_statusplan": false, "status_skip_geofence": false, "status_set_date": 1798976000, "status_reset_date": 1799006400, "status_reset_id": 1235, "status_log": [], "status_changes": [], "ts": 1798976000}}}

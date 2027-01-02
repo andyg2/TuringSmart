@@ -1,0 +1,94 @@
+spec: turingsmart-source/1
+id: foxess
+name: FoxESS Cloud
+category: Energy / Solar
+brand: FoxESS
+aliases: [fox ess, foxess, fox, foxcloud, h1, kh, h3, ac1, inverter, solar, pv, battery, storage, hybrid]
+hint: Solar power, battery charge, what the house uses and what goes to or from the grid on a FoxESS inverter, with today's, this month's and the lifetime yield, from FoxESS's own Open API. Make an API key at foxesscloud.com under your user profile, API Management, Generate API key. The first inverter on the account is the one read. FoxESS allows 1440 requests a day and this source makes three each time, so it asks every five minutes, which is also how often most inverters report.
+settings:
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, value: "{api_key}", send: {header: token}}
+poll: {every: 300, at_least: 240}
+requests:
+  devices:
+    method: POST
+    url: "https://www.foxesscloud.com/op/v0/device/list"
+    headers: {lang: en}
+    json: {currentPage: 1, pageSize: 10}
+    sign:
+      - {header: timestamp, value: "{timestamp_ms}"}
+      - {header: signature, value: '{path}\r\n{api_key}\r\n{timestamp_ms}|md5'}
+  real:
+    method: POST
+    url: "https://www.foxesscloud.com/op/v1/device/real/query"
+    headers: {lang: en}
+    json: {sns: ["{devices.result.data.0.deviceSN}"]}
+    sign:
+      - {header: timestamp, value: "{timestamp_ms}"}
+      - {header: signature, value: '{path}\r\n{api_key}\r\n{timestamp_ms}|md5'}
+  made:
+    url: "https://www.foxesscloud.com/op/v0/device/generation"
+    headers: {lang: en}
+    query: {sn: "{devices.result.data.0.deviceSN}"}
+    optional: true
+    sign:
+      - {header: timestamp, value: "{timestamp_ms}"}
+      - {header: signature, value: '{path}\r\n{api_key}\r\n{timestamp_ms}|md5'}
+probe: real
+readings:
+  - {id: solar_power, from: real, path: "result[0].datas[variable=pvPower].value", name: From the panels, round: 2, unit: " kW", sample: 3.26, moves: true}
+  - {id: string1_power, from: real, path: "result[0].datas[variable=pv1Power].value", name: String 1 power, round: 2, unit: " kW", sample: 1.71}
+  - {id: string2_power, from: real, path: "result[0].datas[variable=pv2Power].value", name: String 2 power, round: 2, unit: " kW", sample: 1.55}
+  - {id: string1_voltage, from: real, path: "result[0].datas[variable=pv1Volt].value", name: String 1 voltage, round: 1, unit: " V", sample: 312.4}
+  - {id: string2_voltage, from: real, path: "result[0].datas[variable=pv2Volt].value", name: String 2 voltage, round: 1, unit: " V", sample: 298.7}
+  - {id: string1_current, from: real, path: "result[0].datas[variable=pv1Current].value", name: String 1 current, round: 1, unit: " A", sample: 5.5}
+  - {id: string2_current, from: real, path: "result[0].datas[variable=pv2Current].value", name: String 2 current, round: 1, unit: " A", sample: 5.2}
+  - {id: output_power, from: real, path: "result[0].datas[variable=generationPower].value", name: Inverter output, round: 2, unit: " kW", sample: 2.02, moves: true}
+  - {id: house_power, from: real, path: "result[0].datas[variable=loadsPower].value", name: House is using, round: 2, unit: " kW", sample: 0.94, moves: true}
+  - {id: grid_export, from: real, path: "result[0].datas[variable=feedinPower].value", name: Sending to the grid, round: 2, unit: " kW", sample: 1.08, moves: true}
+  - {id: grid_import, from: real, path: "result[0].datas[variable=gridConsumptionPower].value", name: Taking from the grid, round: 2, unit: " kW", sample: 0}
+  - {id: grid_power, calc: "grid_import - grid_export", round: 2, unit: " kW", name: From the grid (negative is to the grid), sample: -1.08}
+  - {id: meter_power, from: real, path: "result[0].datas[variable=meterPower].value", name: Power at the meter, round: 2, unit: " kW", sample: -1.08}
+  - {id: battery_level, from: real, path: "result[0].datas[variable=SoC].value", name: Battery charge, round: 0, unit: "%", sample: 68}
+  - {id: battery_charging, from: real, path: "result[0].datas[variable=batChargePower].value", name: Charging the battery, round: 2, unit: " kW", sample: 1.18, moves: true}
+  - {id: battery_discharging, from: real, path: "result[0].datas[variable=batDischargePower].value", name: Drawing from the battery, round: 2, unit: " kW", sample: 0}
+  - {id: battery_power, calc: "battery_charging - battery_discharging", round: 2, unit: " kW", name: Into the battery (negative is out of it), sample: 1.18}
+  - {id: battery_temperature, from: real, path: "result[0].datas[variable=batTemperature].value", name: Battery temperature, round: 1, unit: "°C", sample: 24.6}
+  - {id: battery_voltage, from: real, path: "result[0].datas[variable=batVolt].value", name: Battery voltage, round: 1, unit: " V", sample: 211.8}
+  - {id: battery_current, from: real, path: "result[0].datas[variable=batCurrent].value", name: Battery current, round: 1, unit: " A", sample: 5.6}
+  - {id: battery_stored, from: real, path: "result[0].datas[variable=ResidualEnergy].value", name: Energy held in the battery, scale: 0.01, round: 2, unit: " kWh", sample: 7.07}
+  - {id: inverter_temperature, from: real, path: "result[0].datas[variable=invTemperation].value", name: Inverter temperature, round: 1, unit: "°C", sample: 38.2, moves: true}
+  - {id: ambient_temperature, from: real, path: "result[0].datas[variable=ambientTemperation].value", name: Temperature around the inverter, round: 1, unit: "°C", sample: 29.4}
+  - {id: grid_voltage, from: real, path: "result[0].datas[variable=RVolt].value", name: Grid voltage, round: 1, unit: " V", sample: 239.6}
+  - {id: grid_current, from: real, path: "result[0].datas[variable=RCurrent].value", name: Inverter output current, round: 1, unit: " A", sample: 8.5}
+  - {id: grid_frequency, from: real, path: "result[0].datas[variable=RFreq].value", name: Grid frequency, round: 2, unit: " Hz", sample: 50.02}
+  - id: running_state
+    from: real
+    path: "result[0].datas[variable=runningState].value"
+    kind: word
+    name: Inverter state
+    sample: on-grid
+    map: {"160": self-test, "161": waiting, "162": checking, "163": on-grid, "164": off-grid, "165": fault, "166": permanent fault, "167": standby, "168": upgrading, "169": factory test, "170": illegal}
+  - {id: fault_code, from: real, path: "result[0].datas[variable=currentFault].value", kind: word, name: Fault, sample: none}
+  - {id: today, from: real, path: "result[0].datas[variable=todayYield].value", name: Inverter output today, round: 1, unit: " kWh", sample: 11.4}
+  - {id: solar_total, from: real, path: "result[0].datas[variable=PVEnergyTotal].value", name: Solar made in total, round: 0, unit: " kWh", sample: 6318}
+  - {id: exported_total, from: real, path: "result[0].datas[variable=feedin].value", name: Sent to the grid in total, round: 0, unit: " kWh", sample: 2140}
+  - {id: imported_total, from: real, path: "result[0].datas[variable=gridConsumption].value", name: Taken from the grid in total, round: 0, unit: " kWh", sample: 1875}
+  - {id: house_total, from: real, path: "result[0].datas[variable=loads].value", name: House used in total, round: 0, unit: " kWh", sample: 5622}
+  - {id: charged_total, from: real, path: "result[0].datas[variable=chargeEnergyToTal].value", name: Charged in total, round: 0, unit: " kWh", sample: 1980}
+  - {id: discharged_total, from: real, path: "result[0].datas[variable=dischargeEnergyToTal].value", name: Discharged in total, round: 0, unit: " kWh", sample: 1762}
+  - {id: reported, from: real, path: "result[0].time", kind: word, match: "\\d{4}-\\d\\d-\\d\\d (\\d\\d:\\d\\d)", name: Inverter reported at (its own clock), sample: "14:05"}
+  - {id: solar_share, calc: "min(solar_power, house_power) / house_power * 100", round: 0, unit: "%", name: "Share of the house's use the sun covers now", sample: 100}
+  - {id: made_today, from: made, path: result.today, name: Made today, round: 1, unit: " kWh", sample: 11.4}
+  - {id: made_month, from: made, path: result.month, name: Made this month, round: 0, unit: " kWh", sample: 38}
+  - {id: made_total, from: made, path: result.cumulative, name: Made in total, round: 0, unit: " kWh", sample: 5904}
+  - {id: made_total_mwh, from: made, path: result.cumulative, name: Made in total in MWh, scale: 0.001, round: 2, unit: " MWh", sample: 5.9}
+  - {id: plant, from: devices, path: "result.data[0].stationName", kind: word, name: Plant, sample: Home}
+  - {id: model, from: devices, path: "result.data[0].deviceType", kind: word, name: Inverter model, sample: H1-5.0-E}
+  - {id: online, from: devices, path: "result.data[0].status", kind: word, map: {1: online, 2: fault, 3: offline}, name: Inverter, sample: online}
+  - {id: has_battery, from: devices, path: "result.data[0].hasBattery", kind: word, map: {"true": "yes", "false": "no"}, name: Battery fitted, sample: "yes"}
+  - {id: inverters, from: devices, path: result.total, name: Inverters on the account, sample: 1}
+recorded:
+  devices: {"errno": 0, "msg": "success", "result": {"currentPage": 1, "pageSize": 10, "total": 1, "data": [{"deviceSN": "60BH50202AAA001", "moduleSN": "609W6E2AAA0001", "stationID": "b2c41f1e-0a7d-4c1e-9f3a-5d2e8c7a1b90", "stationName": "Home", "status": 1, "hasPV": true, "hasBattery": true, "deviceType": "H1-5.0-E", "productType": "H"}]}}
+  real: {"errno": 0, "msg": "success", "result": [{"deviceSN": "60BH50202AAA001", "time": "2027-01-03 14:05:12 GMT+0000", "datas": [{"variable": "pvPower", "unit": "kW", "name": "PVPower", "value": 3.26}, {"variable": "pv1Volt", "unit": "V", "name": "PV1Volt", "value": 312.4}, {"variable": "pv1Current", "unit": "A", "name": "PV1Current", "value": 5.5}, {"variable": "pv1Power", "unit": "kW", "name": "PV1Power", "value": 1.71}, {"variable": "pv2Volt", "unit": "V", "name": "PV2Volt", "value": 298.7}, {"variable": "pv2Current", "unit": "A", "name": "PV2Current", "value": 5.2}, {"variable": "pv2Power", "unit": "kW", "name": "PV2Power", "value": 1.55}, {"variable": "RCurrent", "unit": "A", "name": "RCurrent", "value": 8.5}, {"variable": "RVolt", "unit": "V", "name": "RVolt", "value": 239.6}, {"variable": "RFreq", "unit": "Hz", "name": "RFreq", "value": 50.02}, {"variable": "ambientTemperation", "unit": "℃", "name": "AmbientTemperature", "value": 29.4}, {"variable": "invTemperation", "unit": "℃", "name": "InvTemperation", "value": 38.2}, {"variable": "batTemperature", "unit": "℃", "name": "batTemperature", "value": 24.6}, {"variable": "loadsPower", "unit": "kW", "name": "Load Power", "value": 0.94}, {"variable": "generationPower", "unit": "kW", "name": "Output Power", "value": 2.02}, {"variable": "feedinPower", "unit": "kW", "name": "Feed-in Power", "value": 1.08}, {"variable": "gridConsumptionPower", "unit": "kW", "name": "GridConsumption Power", "value": 0.0}, {"variable": "meterPower", "unit": "kW", "name": "Meter Power", "value": -1.08}, {"variable": "batChargePower", "unit": "kW", "name": "Charge Power", "value": 1.18}, {"variable": "batDischargePower", "unit": "kW", "name": "Discharge Power", "value": 0.0}, {"variable": "batVolt", "unit": "V", "name": "BatVolt", "value": 211.8}, {"variable": "batCurrent", "unit": "A", "name": "BatCurrent", "value": 5.6}, {"variable": "SoC", "unit": "%", "name": "SoC", "value": 68}, {"variable": "ResidualEnergy", "unit": "0.01kWh", "name": "Battery Residual Energy", "value": 707}, {"variable": "runningState", "name": "Running State", "value": "163"}, {"variable": "currentFault", "name": "The current error code is reported", "value": "none"}, {"variable": "todayYield", "unit": "kWh", "name": "Today's power generation", "value": 11.4}, {"variable": "PVEnergyTotal", "unit": "kWh", "name": "PVEnergyTotal", "value": 6318.2}, {"variable": "feedin", "unit": "kWh", "name": "Feed-in Energy", "value": 2140.4}, {"variable": "gridConsumption", "unit": "kWh", "name": "GridConsumption Energy", "value": 1875.1}, {"variable": "loads", "unit": "kWh", "name": "Load Energy", "value": 5622.0}, {"variable": "chargeEnergyToTal", "unit": "kWh", "name": "Charge Energy Total", "value": 1980.3}, {"variable": "dischargeEnergyToTal", "unit": "kWh", "name": "Discharge Energy Total", "value": 1762.5}]}]}
+  made: {"errno": 0, "msg": "success", "result": {"today": 11.4, "month": 38.2, "cumulative": 5904.3}}

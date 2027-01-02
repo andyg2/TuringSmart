@@ -1,0 +1,264 @@
+meta:
+  name: Growatt solar plant
+  category: Energy
+  description: >-
+    A Growatt solar plant: the power it is making now with its trace and how much of the installed size
+    that is, then the energy made today, this month, this year and in total, and the carbon dioxide that
+    has saved.
+
+
+    Add the Growatt solar plant source in Settings, with an API token from ShinePhone.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: '#0d2a1c'}
+    - {at: 1.0, color: '#07110c'}
+
+layers:
+
+- id: name
+  type: text
+  at: {x: 16, y: 16}
+  bind: /growatt1/name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 19
+  width: 200
+  max_lines: 1
+  fill: '#f3fbf4'
+
+- id: city
+  type: text
+  at: {x: 16, y: 42}
+  bind: /growatt1/city
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7fa089'
+
+- id: state-pill
+  type: rect
+  at: {x: 304, y: 16, anchor: top-right}
+  size: {w: 70, h: 24}
+  radius: 12
+  fill: '#1c3a2b'
+
+- id: state
+  type: text
+  at: {x: 269, y: 28, anchor: center}
+  bind: /growatt1/state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#3ddc84'
+  rules:
+  - {equals: offline, fill: '#9aa8a0'}
+  - {equals: fault, fill: '#ff7a6b'}
+
+- id: power
+  type: text
+  at: {x: 16, y: 66}
+  bind: /growatt1/power
+  format: '{value:.2f}'
+  font: roboto/Roboto-Light.ttf
+  size: 80
+  fill: '#f3fbf4'
+
+- id: power-unit
+  type: text
+  at: {x: 304, y: 118, anchor: top-right}
+  text: kW
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#7fa089'
+
+- id: share-bar
+  type: bar
+  bind: /growatt1/output_share
+  min: 0
+  max: 100
+  at: {x: 16, y: 166}
+  size: {w: 288, h: 8}
+  radius: 4
+  track: '#1c3a2b'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#3ddc84'}
+    - {at: 1.0, color: '#f5e663'}
+
+- id: share
+  type: text
+  at: {x: 16, y: 182}
+  bind: /growatt1/output_share
+  format: '{value:.0f}% of the panels'' size'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7fa089'
+
+- id: size
+  type: text
+  at: {x: 304, y: 182, anchor: top-right}
+  bind: /growatt1/size
+  format: '{value:.1f} kW installed'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7fa089'
+
+- id: power-graph
+  type: linegraph
+  bind: /growatt1/power
+  min: 2.3
+  max: 3.4
+  at: {x: 0, y: 208}
+  size: {w: 320, h: 56}
+  history: 90
+  stroke: {width: 2, fill: '#3ddc84', cap: round, join: round}
+  under: '#3ddc8422'
+
+- id: today-card
+  type: rect
+  at: {x: 12, y: 276}
+  size: {w: 144, h: 90}
+  radius: 12
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#3ddc84'}
+    - {at: 1.0, color: '#f5e663'}
+
+- id: today-label
+  type: text
+  at: {x: 26, y: 288}
+  text: TODAY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#14502f'
+
+- id: today
+  type: text
+  at: {x: 26, y: 304}
+  bind: /growatt1/today
+  format: '{value:.1f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 38
+  fill: '#08170f'
+
+- id: today-unit
+  type: text
+  at: {x: 142, y: 344, anchor: top-right}
+  text: kWh
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#14502f'
+
+- id: month-card
+  type: rect
+  at: {x: 164, y: 276}
+  size: {w: 144, h: 90}
+  radius: 12
+  fill: '#10221a'
+
+- id: month-label
+  type: text
+  at: {x: 178, y: 288}
+  text: THIS MONTH
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7fa089'
+
+- id: month
+  type: text
+  at: {x: 178, y: 304}
+  bind: /growatt1/month
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 34
+  fill: '#f3fbf4'
+
+- id: month-unit
+  type: text
+  at: {x: 294, y: 344, anchor: top-right}
+  text: kWh
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7fa089'
+
+- id: rows
+  type: rect
+  at: {x: 12, y: 374}
+  size: {w: 296, h: 94}
+  radius: 12
+  fill: '#10221a'
+
+- id: year-label
+  type: text
+  at: {x: 26, y: 389}
+  text: THIS YEAR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7fa089'
+
+- id: year
+  type: text
+  at: {x: 294, y: 386, anchor: top-right}
+  bind: /growatt1/year
+  format: '{value:.0f} kWh'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f3fbf4'
+
+- id: l1
+  type: rect
+  at: {x: 26, y: 410}
+  size: {w: 268, h: 1}
+  radius: 0
+  fill: '#1c3a2b'
+
+- id: total-label
+  type: text
+  at: {x: 26, y: 419}
+  text: IN TOTAL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7fa089'
+
+- id: total
+  type: text
+  at: {x: 294, y: 416, anchor: top-right}
+  bind: /growatt1/total_mwh
+  format: '{value:.2f} MWh'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f5e663'
+
+- id: l2
+  type: rect
+  at: {x: 26, y: 440}
+  size: {w: 268, h: 1}
+  radius: 0
+  fill: '#1c3a2b'
+
+- id: co2-label
+  type: text
+  at: {x: 26, y: 449}
+  text: CO2 SAVED
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7fa089'
+
+- id: co2
+  type: text
+  at: {x: 294, y: 446, anchor: top-right}
+  bind: /growatt1/co2_saved
+  format: '{value:.0f} kg'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#3ddc84'

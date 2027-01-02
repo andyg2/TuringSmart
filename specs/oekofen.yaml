@@ -1,0 +1,70 @@
+spec: turingsmart-source/1
+id: oekofen
+name: OekoFEN Pellematic pellet boiler
+category: Smart home / Heating
+brand: OekoFEN
+aliases: [okofen, oekofen, pellematic, pellet boiler, pellets, pelletronic, smart xs, condens, easypell, wood pellets, boiler, heating]
+hint: Boiler, outdoor, hot water, buffer tank and heating circuit temperatures, what the burner is doing, its starts and hours, and the pellet store and how much was burned today, from an OekoFEN Pellematic with the Pelletronic Touch (software 3.10d or later). On the boiler's touch screen open General, IP config, switch JSON on, and note the port and the password shown there. Give the address with that port, such as 192.168.1.50:4321. The boiler answers at most every 2.5 seconds, and writes its status in the language the screen is set to; letters with accents in it may come out as question marks.
+settings:
+  - {key: host, label: Address and port, placeholder: "192.168.1.50:4321", required: true}
+  - {key: password, label: JSON password, secret: true, required: true, hint: "Shown on the touch screen under General, IP config, next to the JSON port."}
+poll: {every: 30, at_least: 5}
+requests:
+  all: {url: "http://{host}/{password}/all", parse: json}
+readings:
+  - {id: outside, path: system.L_ambient, name: Outside, scale: 0.1, round: 1, unit: " C", sample: 3.4, moves: true}
+  - {id: errors, path: system.L_errors, name: Faults, round: 0, sample: 0}
+  - {id: mode, path: system.mode, kind: word, name: Heating system mode, map: {0: "off", 1: auto, 2: hot water only}, sample: auto}
+  - {id: boiler, path: pe1.L_temp_act, name: Boiler, scale: 0.1, round: 1, unit: " C", sample: 68.4, moves: true}
+  - {id: boiler_target, path: pe1.L_temp_set, name: Boiler set to, scale: 0.1, round: 1, unit: " C", sample: 76}
+  - {id: flame, path: pe1.L_frt_temp_act, name: Combustion chamber, scale: 0.1, round: 0, unit: " C", sample: 612, moves: true}
+  - {id: flame_target, path: pe1.L_frt_temp_set, name: Combustion chamber set to, scale: 0.1, round: 0, unit: " C", sample: 805}
+  - {id: modulation, path: pe1.L_modulation, name: Burner output, round: 0, unit: "%", sample: 72, moves: true}
+  - {id: boiler_pump, path: pe1.L_uw_speed, name: Boiler pump, round: 0, unit: "%", sample: 28}
+  - {id: burner, path: pe1.L_br, kind: word, name: Burner contact, map: {"true": "on", "false": "off", "1": "on", "0": "off"}, sample: "on"}
+  - {id: state, path: pe1.L_statetext, kind: word, name: Boiler is, sample: Power burn}
+  - {id: state_code, path: pe1.L_state, name: Boiler state code, round: 0, sample: 4}
+  - {id: boiler_type, path: pe1.L_type, kind: word, name: Boiler type, map: {0: PE, 1: PES, 2: PEK, 3: PESK, 4: Smart V1, 5: Smart V2, 6: Condens, 7: Smart XS, 8: Smart V3, 9: Compact, 10: Air, 11: Condens XL}, sample: Compact}
+  - {id: starts, path: pe1.L_starts, name: Burner starts, round: 0, sample: 3116}
+  - {id: runtime, path: pe1.L_runtime, name: Burner hours, round: 0, unit: " h", sample: 5507}
+  - {id: average_run, path: pe1.L_avg_runtime, name: Average burn, round: 0, unit: " min", sample: 106}
+  - {id: pellets, path: pe1.L_storage_fill, name: Pellets in store, round: 0, unit: " kg", sample: 2852}
+  - {id: pellets_min, path: pe1.L_storage_min, name: Pellet store warning level, round: 0, unit: " kg", sample: 400}
+  - {id: pellets_max, path: pe1.L_storage_max, name: Pellet store size, round: 0, unit: " kg", sample: 6000}
+  - {id: pellets_percent, calc: "pellets / pellets_max * 100", name: Pellet store filled, round: 0, unit: "%", sample: 48}
+  - {id: hopper, path: pe1.L_storage_popper, name: Pellets in the hopper, round: 0, unit: " kg", sample: 24}
+  - {id: pellets_today, path: pe1.storage_fill_today, name: Pellets burned today, round: 0, unit: " kg", sample: 18}
+  - {id: pellets_yesterday, path: pe1.storage_fill_yesterday, name: Pellets burned yesterday, round: 0, unit: " kg", sample: 31}
+  - {id: room, path: hk1.L_roomtemp_act, name: Room, scale: 0.1, round: 1, unit: " C", sample: 21.3, moves: true}
+  - {id: room_target, path: hk1.L_roomtemp_set, name: Room set to, scale: 0.1, round: 1, unit: " C", sample: 22}
+  - {id: flow, path: hk1.L_flowtemp_act, name: Heating flow, scale: 0.1, round: 1, unit: " C", sample: 51.5, moves: true}
+  - {id: flow_target, path: hk1.L_flowtemp_set, name: Heating flow set to, scale: 0.1, round: 1, unit: " C", sample: 50.8}
+  - {id: heating_state, path: hk1.L_statetext, kind: word, name: Heating circuit is, sample: Heating active}
+  - {id: heating_pump, path: hk1.L_pump, kind: word, name: Heating pump, map: {"true": "on", "false": "off", "1": "on", "0": "off"}, sample: "on"}
+  - {id: heating_mode, path: hk1.mode_auto, kind: word, name: Heating circuit mode, map: {0: "off", 1: auto, 2: comfort, 3: setback}, sample: auto}
+  - {id: comfort, path: hk1.temp_heat, name: Comfort temperature, scale: 0.1, round: 1, unit: " C", sample: 22}
+  - {id: setback, path: hk1.temp_setback, name: Setback temperature, scale: 0.1, round: 1, unit: " C", sample: 18}
+  - {id: heating_name, path: hk1.name, kind: word, name: Heating circuit name, sample: Radiators}
+  - {id: flow_2, path: hk2.L_flowtemp_act, name: Second circuit flow, scale: 0.1, round: 1, unit: " C", sample: 31.2, moves: true}
+  - {id: flow_2_target, path: hk2.L_flowtemp_set, name: Second circuit flow set to, scale: 0.1, round: 1, unit: " C", sample: 32}
+  - {id: room_2, path: hk2.L_roomtemp_act, name: Second circuit room, scale: 0.1, round: 1, unit: " C", sample: 20.6, moves: true}
+  - {id: heating_2_state, path: hk2.L_statetext, kind: word, name: Second circuit is, sample: Heating active}
+  - {id: hot_water, path: ww1.L_ontemp_act, name: Hot water, scale: 0.1, round: 1, unit: " C", sample: 54.6, moves: true}
+  - {id: hot_water_low, path: ww1.L_offtemp_act, name: Hot water at the lower sensor, scale: 0.1, round: 1, unit: " C", sample: 49.8, moves: true}
+  - {id: hot_water_target, path: ww1.L_temp_set, name: Hot water set to, scale: 0.1, round: 1, unit: " C", sample: 55}
+  - {id: hot_water_state, path: ww1.L_statetext, kind: word, name: Hot water is, sample: Demand off}
+  - {id: hot_water_pump, path: ww1.L_pump, kind: word, name: Hot water pump, map: {"true": "on", "false": "off", "1": "on", "0": "off"}, sample: "off"}
+  - {id: hot_water_boost, path: ww1.heat_once, kind: word, name: Heat the water once, map: {"true": "on", "false": "off", "1": "on", "0": "off"}, sample: "off"}
+  - {id: buffer_top, path: pu1.L_tpo_act, name: Buffer tank top, scale: 0.1, round: 1, unit: " C", sample: 58.7, moves: true}
+  - {id: buffer_middle, path: pu1.L_tpm_act, name: Buffer tank middle, scale: 0.1, round: 1, unit: " C", sample: 48.8, moves: true}
+  - {id: buffer_target, path: pu1.L_tpo_set, name: Buffer tank wanted, scale: 0.1, round: 1, unit: " C", sample: 55.8}
+  - {id: buffer_pump, path: pu1.L_pump, name: Buffer pump, round: 0, unit: "%", sample: 22}
+  - {id: buffer_state, path: pu1.L_statetext, kind: word, name: Buffer tank is, sample: Demand on}
+  - {id: collector, path: sk1.L_koll_temp, name: Solar collector, scale: 0.1, round: 1, unit: " C", sample: 29.7, moves: true}
+  - {id: solar_tank, path: sk1.L_spu, name: Solar tank sensor, scale: 0.1, round: 1, unit: " C", sample: 48.4, moves: true}
+  - {id: solar_pump, path: sk1.L_pump, name: Solar pump, round: 0, unit: "%", sample: 0}
+  - {id: solar_state, path: sk1.L_statetext, kind: word, name: Solar circuit is, sample: Collector too cool}
+  - {id: weather_temperature, path: weather.L_temp, name: Weather service temperature, scale: 0.1, round: 1, unit: " C", sample: 5, moves: true}
+  - {id: weather_clouds, path: weather.L_clouds, name: Cloud cover, round: 0, unit: "%", sample: 100}
+recorded:
+  all: {"system": {"L_ambient": "34", "L_errors": "0", "L_usb_stick": "false", "mode": "1"}, "weather": {"L_temp": "50", "L_clouds": "100", "L_forecast_temp": "40", "L_forecast_clouds": "100", "L_forecast_today": "true", "L_starttime": "900", "L_endtime": "1530", "cloud_limit": "55", "oekomode": "0"}, "hk1": {"L_roomtemp_act": "213", "L_roomtemp_set": "220", "L_flowtemp_act": "515", "L_flowtemp_set": "508", "L_comfort": "0", "L_state": "32", "L_statetext": "Heating active", "L_pump": "true", "mode_auto": "1", "time_prg": "0", "temp_setback": "180", "temp_heat": "220", "temp_vacation": "150", "name": "Radiators", "oekomode": "0"}, "hk2": {"L_roomtemp_act": "206", "L_roomtemp_set": "210", "L_flowtemp_act": "312", "L_flowtemp_set": "320", "L_comfort": "0", "L_state": "32", "L_statetext": "Heating active", "L_pump": "true", "mode_auto": "1", "time_prg": "0", "temp_setback": "180", "temp_heat": "210", "temp_vacation": "150", "name": "Floor"}, "pu1": {"L_tpo_act": "587", "L_tpo_set": "558", "L_tpm_act": "488", "L_tpm_set": "558", "L_pump_release": "607", "L_pump": "22", "L_state": "256", "L_statetext": "Demand on", "mintemp_off": "80", "mintemp_on": "80", "ext_mintemp_off": "80", "ext_mintemp_on": "80"}, "ww1": {"L_temp_set": "550", "L_ontemp_act": "546", "L_offtemp_act": "498", "L_pump": "false", "L_state": "8200", "L_statetext": "Demand off", "time_prg": "0", "sensor_on": "0", "sensor_off": "0", "mode_auto": "1", "mode_dhw": "1", "heat_once": "false", "temp_min_set": "400", "temp_max_set": "580", "name": "", "smartstart": "0", "use_boiler_heat": "0", "oekomode": "0"}, "sk1": {"L_koll_temp": "297", "L_spu": "484", "L_pump": "0", "L_state": "288", "L_statetext": "Collector too cool", "mode": "1", "cooling": "0", "spu_max": "850", "name": "Buffer"}, "pe1": {"L_temp_act": "684", "L_temp_set": "760", "L_ext_temp": "-32768", "L_frt_temp_act": "6120", "L_frt_temp_set": "8050", "L_frt_temp_end": "4500", "L_br": "true", "L_ak": "false", "L_not": "true", "L_stb": "true", "L_modulation": "72", "L_uw_speed": "28", "L_state": "4", "L_statetext": "Power burn", "L_type": "9", "L_starts": "3116", "L_runtime": "5507", "L_avg_runtime": "106", "L_uw_release": "600", "L_uw": "28", "L_storage_fill": "2852", "L_storage_min": "400", "L_storage_max": "6000", "L_storage_popper": "24", "storage_fill_today": "18", "storage_fill_yesterday": "31", "mode": "1"}, "error": {}}

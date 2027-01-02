@@ -1,0 +1,345 @@
+meta:
+  name: "BSB-LAN boiler interface"
+  category: "Smart home"
+  description: >
+    A Broetje, Elco or Baxi boiler through a BSB-LAN board: what the boiler is
+    doing in words, its temperature as a dial with the burner's modulation
+    beside it, then outside, flow, return and hot water temperatures, the room
+    against its setpoint, water pressure and the burner's starts and hours.
+
+    Needs the BSB-LAN boiler interface source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b1014"
+
+layers:
+  - id: "text-1"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "BSB-LAN"
+    font: "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: 15
+    fill: "#3dd6c4"
+
+  - id: "text-2"
+    type: "text"
+    at: {x: 304, y: 16, anchor: "top-right"}
+    bind: "/bsblan1/controller"
+    format: '{value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 10
+    fill: "#6f8794"
+
+  - id: "rect-3"
+    type: "rect"
+    at: {x: 12, y: 40}
+    size: {w: 296, h: 40}
+    radius: 10
+    fill: "#121b22"
+
+  - id: "text-4"
+    type: "text"
+    at: {x: 24, y: 48}
+    text: "BOILER IS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 8
+    fill: "#6f8794"
+
+  - id: "text-5"
+    type: "text"
+    at: {x: 24, y: 60}
+    bind: "/bsblan1/boiler_status"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#e8f4f8"
+
+  - id: "radial-6"
+    type: "radial"
+    at: {x: 92, y: 158}
+    radius: 62
+    thickness: 10
+    start: 135
+    sweep: 270
+    cap: "round"
+    bind: "/bsblan1/boiler_temp"
+    min: 20
+    max: 90
+    track: "#1d2a33"
+    fill: "#ff9f43"
+    rules:
+      - {above: 80, fill: "#ff5a6a"}
+
+  - id: "text-7"
+    type: "text"
+    at: {x: 92, y: 152, anchor: "center"}
+    bind: "/bsblan1/boiler_temp"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 34
+    fill: "#ffffff"
+
+  - id: "text-8"
+    type: "text"
+    at: {x: 92, y: 180, anchor: "center"}
+    text: "°C  boiler"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#6f8794"
+
+  - id: "text-9"
+    type: "text"
+    at: {x: 92, y: 214, anchor: "center"}
+    bind: "/bsblan1/boiler_target"
+    format: 'wants {value:.0f}°'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 11
+    fill: "#ff9f43"
+
+  - id: "text-10"
+    type: "text"
+    at: {x: 178, y: 96}
+    text: "BURNER"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6f8794"
+
+  - id: "text-11"
+    type: "text"
+    at: {x: 178, y: 108}
+    bind: "/bsblan1/burner_power"
+    format: '{value:.0f}%'
+    font: "roboto/Roboto-Light.ttf"
+    size: 30
+    fill: "#ffffff"
+
+  - id: "bar-12"
+    type: "bar"
+    bind: "/bsblan1/burner_power"
+    min: 0
+    max: 100
+    at: {x: 178, y: 146}
+    size: {w: 126, h: 8}
+    radius: 4.0
+    track: "#1d2a33"
+    fill: "#ff9f43"
+
+  - id: "text-13"
+    type: "text"
+    at: {x: 178, y: 160}
+    bind: "/bsblan1/burner_status"
+    format: '{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6f8794"
+
+  - id: "text-14"
+    type: "text"
+    at: {x: 178, y: 184}
+    text: "PRESSURE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6f8794"
+
+  - id: "text-15"
+    type: "text"
+    at: {x: 178, y: 196}
+    bind: "/bsblan1/pressure"
+    format: '{value:.1f} bar'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 20
+    fill: "#3dd6c4"
+    rules:
+      - {below: 0.8, fill: "#ff5a6a"}
+      - {above: 2.5, fill: "#ff5a6a"}
+
+  - id: "rect-16"
+    type: "rect"
+    at: {x: 12, y: 242}
+    size: {w: 146, h: 56}
+    radius: 10
+    fill: "#121b22"
+
+  - id: "text-17"
+    type: "text"
+    at: {x: 24, y: 251}
+    text: "OUTSIDE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6f8794"
+
+  - id: "text-18"
+    type: "text"
+    at: {x: 146, y: 272, anchor: "right"}
+    bind: "/bsblan1/outdoor_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 26
+    fill: "#7cc7ff"
+
+  - id: "rect-19"
+    type: "rect"
+    at: {x: 162, y: 242}
+    size: {w: 146, h: 56}
+    radius: 10
+    fill: "#121b22"
+
+  - id: "text-20"
+    type: "text"
+    at: {x: 174, y: 251}
+    text: "FLOW"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6f8794"
+
+  - id: "text-21"
+    type: "text"
+    at: {x: 296, y: 272, anchor: "right"}
+    bind: "/bsblan1/flow_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 26
+    fill: "#ffffff"
+
+  - id: "rect-22"
+    type: "rect"
+    at: {x: 12, y: 304}
+    size: {w: 146, h: 56}
+    radius: 10
+    fill: "#121b22"
+
+  - id: "text-23"
+    type: "text"
+    at: {x: 24, y: 313}
+    text: "RETURN"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6f8794"
+
+  - id: "text-24"
+    type: "text"
+    at: {x: 146, y: 334, anchor: "right"}
+    bind: "/bsblan1/return_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 26
+    fill: "#c9d6dd"
+
+  - id: "rect-25"
+    type: "rect"
+    at: {x: 162, y: 304}
+    size: {w: 146, h: 56}
+    radius: 10
+    fill: "#121b22"
+
+  - id: "text-26"
+    type: "text"
+    at: {x: 174, y: 313}
+    text: "HOT WATER"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6f8794"
+
+  - id: "text-27"
+    type: "text"
+    at: {x: 296, y: 334, anchor: "right"}
+    bind: "/bsblan1/dhw_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 26
+    fill: "#ff9f43"
+
+  - id: "rect-28"
+    type: "rect"
+    at: {x: 12, y: 366}
+    size: {w: 296, h: 52}
+    radius: 10
+    fill: "#121b22"
+
+  - id: "text-29"
+    type: "text"
+    at: {x: 24, y: 375}
+    text: "ROOM"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6f8794"
+
+  - id: "text-30"
+    type: "text"
+    at: {x: 24, y: 388}
+    bind: "/bsblan1/room_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 22
+    fill: "#ffffff"
+
+  - id: "text-31"
+    type: "text"
+    at: {x: 296, y: 377, anchor: "top-right"}
+    bind: "/bsblan1/room_target"
+    format: 'set to {value:.1f}°'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#3dd6c4"
+
+  - id: "text-32"
+    type: "text"
+    at: {x: 296, y: 396, anchor: "top-right"}
+    bind: "/bsblan1/heating_status"
+    format: '{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#6f8794"
+
+  - id: "text-33"
+    type: "text"
+    at: {x: 16, y: 430}
+    text: "STARTS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6f8794"
+
+  - id: "text-34"
+    type: "text"
+    at: {x: 16, y: 444}
+    bind: "/bsblan1/burner_starts"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#c9d6dd"
+
+  - id: "text-35"
+    type: "text"
+    at: {x: 160, y: 430, anchor: "top"}
+    text: "BURNER HOURS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6f8794"
+
+  - id: "text-36"
+    type: "text"
+    at: {x: 160, y: 444, anchor: "top"}
+    bind: "/bsblan1/burner_hours"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#c9d6dd"
+
+  - id: "text-37"
+    type: "text"
+    at: {x: 304, y: 430, anchor: "top-right"}
+    text: "PER START"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6f8794"
+
+  - id: "text-38"
+    type: "text"
+    at: {x: 304, y: 444, anchor: "top-right"}
+    bind: "/bsblan1/minutes_per_start"
+    format: '{value:.1f} min'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#c9d6dd"

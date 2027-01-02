@@ -1,0 +1,85 @@
+spec: turingsmart-source/1
+id: ta-cmi
+name: Technische Alternative controller (C.M.I.)
+category: Smart home / Heating
+brand: Technische Alternative
+prefix: tacmi
+aliases: [ta, uvr, uvr16x2, uvr1611, uvr610, uvr65, rsm610, can-ez, cmi, c.m.i., bl-net, solar thermal, heating controller, freely programmable controller]
+hint: The sensor inputs, switched outputs, DL-bus sensors and logged values of a Technische Alternative controller (UVR16x2, UVR1611, UVR610, UVR65, RSM610, CAN-EZ and others), read through a C.M.I. on your network. Give the C.M.I.'s address and the username and password of a user on it (as shipped, admin and admin), and the CAN node number of the controller, which the C.M.I.'s own page lists under CAN bus. Each value comes by its number, as it is on the controller; what input 3 measures is whatever you wired to it. The C.M.I. answers once a minute and no more often. The older BL-NET speaks a different language and cannot be read.
+settings:
+  - {key: host, label: Address of the C.M.I., placeholder: 192.168.1.70, required: true}
+  - {key: username, label: Username, default: admin}
+  - {key: password, label: Password, secret: true, required: true}
+  - {key: node, label: CAN node of the controller, default: "1", type: number}
+  - {key: sections, label: What to read, default: "I,O,D", hint: "I inputs, O outputs, D DL-bus, La and Ld logged values, Na and Nd network inputs, separated by commas. A UVR1611 answers only I,O,Na,Nd."}
+auth: {type: basic}
+poll: {every: 90, at_least: 60}
+requests:
+  data: {url: "http://{host}/INCLUDE/api.cgi?jsonnode={node}&jsonparam={sections}", parse: json}
+readings:
+  - {id: status, path: Status, kind: word, name: Answer, sample: OK}
+  - {id: status_code, path: "Status code", kind: word, name: What the C.M.I. said, map: {0: ok, 1: controller not found, 2: not available on this controller, 3: request not understood, 4: asked too often, 5: controller not supported, 6: request incomplete, 7: CAN bus busy}, sample: ok}
+  - {id: device, path: Header.Device, kind: word, name: Controller, map: {"80": UVR1611, "81": CAN-MT, "82": CAN-I/O44, "83": CAN-I/O35, "84": CAN-BC, "85": CAN-EZ, "86": CAN-TOUCH, "87": UVR16x2, "88": RSM610, "89": CAN-I/O45, "8A": C.M.I., "8B": CAN-EZ2, "8C": CAN-MTx2, "8D": CAN-BC2, "8E": UVR65, "8F": CAN-EZ3, "91": UVR610, "92": UVR67, "A3": BL-NET}, sample: UVR16x2}
+  - {id: updated, path: Header.Timestamp, kind: word, time: unix, show: "%H:%M", name: Measured at, sample: "11:42"}
+  - {id: updated_ago, path: Header.Timestamp, kind: word, time: unix, show: relative, name: Measured (how long ago), sample: 40 s ago}
+  - {id: inputs, path: "Data.Inputs.#", name: Inputs in use, sample: 8}
+  - {id: outputs, path: "Data.Outputs.#", name: Outputs in use, sample: 6}
+  - {id: outputs_on, path: "Data.Outputs[?Value.Value=1].#", name: Outputs switched on, sample: 2}
+  - {id: input_1, path: "Data.Inputs[Number=1].Value.Value", name: Input 1, round: 2, sample: 62.4, moves: true}
+  - {id: input_2, path: "Data.Inputs[Number=2].Value.Value", name: Input 2, round: 2, sample: 41.8, moves: true}
+  - {id: input_3, path: "Data.Inputs[Number=3].Value.Value", name: Input 3, round: 2, sample: 55.3, moves: true}
+  - {id: input_4, path: "Data.Inputs[Number=4].Value.Value", name: Input 4, round: 2, sample: 4.6, moves: true}
+  - {id: input_5, path: "Data.Inputs[Number=5].Value.Value", name: Input 5, round: 2, sample: 31.2, moves: true}
+  - {id: input_6, path: "Data.Inputs[Number=6].Value.Value", name: Input 6, round: 2, sample: 27.9, moves: true}
+  - {id: input_7, path: "Data.Inputs[Number=7].Value.Value", name: Input 7, round: 2, sample: 420, moves: true}
+  - {id: input_8, path: "Data.Inputs[Number=8].Value.Value", name: Input 8, round: 2, sample: 21.4, moves: true}
+  - {id: input_9, path: "Data.Inputs[Number=9].Value.Value", name: Input 9, round: 2, sample: 48.1, moves: true}
+  - {id: input_10, path: "Data.Inputs[Number=10].Value.Value", name: Input 10, round: 2, sample: 36.7, moves: true}
+  - {id: input_11, path: "Data.Inputs[Number=11].Value.Value", name: Input 11, round: 2, sample: 58.9, moves: true}
+  - {id: input_12, path: "Data.Inputs[Number=12].Value.Value", name: Input 12, round: 2, sample: 19.8, moves: true}
+  - {id: input_13, path: "Data.Inputs[Number=13].Value.Value", name: Input 13, round: 2, sample: 0, moves: true}
+  - {id: input_14, path: "Data.Inputs[Number=14].Value.Value", name: Input 14, round: 2, sample: 22.6, moves: true}
+  - {id: input_15, path: "Data.Inputs[Number=15].Value.Value", name: Input 15, round: 2, sample: 45.2, moves: true}
+  - {id: input_16, path: "Data.Inputs[Number=16].Value.Value", name: Input 16, round: 2, sample: 33.3, moves: true}
+  - {id: output_1, path: "Data.Outputs[Number=1].Value.Value", kind: word, name: Output 1, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "on"}
+  - {id: output_2, path: "Data.Outputs[Number=2].Value.Value", kind: word, name: Output 2, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_3, path: "Data.Outputs[Number=3].Value.Value", kind: word, name: Output 3, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "on"}
+  - {id: output_4, path: "Data.Outputs[Number=4].Value.Value", kind: word, name: Output 4, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_5, path: "Data.Outputs[Number=5].Value.Value", kind: word, name: Output 5, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_6, path: "Data.Outputs[Number=6].Value.Value", kind: word, name: Output 6, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_7, path: "Data.Outputs[Number=7].Value.Value", kind: word, name: Output 7, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "65.0"}
+  - {id: output_8, path: "Data.Outputs[Number=8].Value.Value", kind: word, name: Output 8, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_9, path: "Data.Outputs[Number=9].Value.Value", kind: word, name: Output 9, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_10, path: "Data.Outputs[Number=10].Value.Value", kind: word, name: Output 10, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_11, path: "Data.Outputs[Number=11].Value.Value", kind: word, name: Output 11, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_12, path: "Data.Outputs[Number=12].Value.Value", kind: word, name: Output 12, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_13, path: "Data.Outputs[Number=13].Value.Value", kind: word, name: Output 13, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_14, path: "Data.Outputs[Number=14].Value.Value", kind: word, name: Output 14, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_15, path: "Data.Outputs[Number=15].Value.Value", kind: word, name: Output 15, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: output_16, path: "Data.Outputs[Number=16].Value.Value", kind: word, name: Output 16, map: {"0": "off", "1": "on", "0.00": "off", "0.0": "off"}, sample: "off"}
+  - {id: dl_1, path: "Data.DL-Bus[Number=1].Value.Value", name: DL-bus value 1, round: 2, sample: 23.0, moves: true}
+  - {id: dl_2, path: "Data.DL-Bus[Number=2].Value.Value", name: DL-bus value 2, round: 2, sample: 22.5, moves: true}
+  - {id: dl_3, path: "Data.DL-Bus[Number=3].Value.Value", name: DL-bus value 3, round: 2, sample: 32.9, moves: true}
+  - {id: dl_4, path: "Data.DL-Bus[Number=4].Value.Value", name: DL-bus value 4, round: 2, sample: 5.4, moves: true}
+  - {id: dl_5, path: "Data.DL-Bus[Number=5].Value.Value", name: DL-bus value 5, round: 2, sample: 971.9, moves: true}
+  - {id: dl_6, path: "Data.DL-Bus[Number=6].Value.Value", name: DL-bus value 6, round: 2, sample: 6.4, moves: true}
+  - {id: dl_7, path: "Data.DL-Bus[Number=7].Value.Value", name: DL-bus value 7, round: 2, sample: 58.6, moves: true}
+  - {id: dl_8, path: "Data.DL-Bus[Number=8].Value.Value", name: DL-bus value 8, round: 2, sample: 16.8, moves: true}
+  - {id: log_1, path: "Data.Logging Analog[Number=1].Value.Value", name: Logged value 1, round: 2, sample: 23.0}
+  - {id: log_2, path: "Data.Logging Analog[Number=2].Value.Value", name: Logged value 2, round: 2, sample: 22.5}
+  - {id: log_3, path: "Data.Logging Analog[Number=3].Value.Value", name: Logged value 3, round: 2, sample: 32.9}
+  - {id: log_4, path: "Data.Logging Analog[Number=4].Value.Value", name: Logged value 4, round: 2, sample: 5.4}
+  - {id: log_5, path: "Data.Logging Analog[Number=5].Value.Value", name: Logged value 5, round: 2, sample: 1.85}
+  - {id: log_6, path: "Data.Logging Analog[Number=6].Value.Value", name: Logged value 6, round: 2, sample: 6079.4}
+  - {id: log_7, path: "Data.Logging Analog[Number=7].Value.Value", name: Logged value 7, round: 2, sample: 0.09}
+  - {id: log_8, path: "Data.Logging Analog[Number=8].Value.Value", name: Logged value 8, round: 2, sample: 23728.8}
+  - {id: log_switch_1, path: "Data.Logging Digital[Number=1].Value.Value", kind: word, name: Logged switch 1, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: log_switch_2, path: "Data.Logging Digital[Number=2].Value.Value", kind: word, name: Logged switch 2, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: log_switch_3, path: "Data.Logging Digital[Number=3].Value.Value", kind: word, name: Logged switch 3, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: log_switch_4, path: "Data.Logging Digital[Number=4].Value.Value", kind: word, name: Logged switch 4, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: net_1, path: "Data.Network Analog[Number=1].Value.Value", name: Network input 1, round: 2, sample: 12.4}
+  - {id: net_2, path: "Data.Network Analog[Number=2].Value.Value", name: Network input 2, round: 2, sample: 48.0}
+  - {id: net_3, path: "Data.Network Analog[Number=3].Value.Value", name: Network input 3, round: 2, sample: 3.2}
+  - {id: net_4, path: "Data.Network Analog[Number=4].Value.Value", name: Network input 4, round: 2, sample: 0}
+recorded:
+  data: {"Header": {"Version": 7, "Device": "87", "Timestamp": 1798890120}, "Data": {"Inputs": [{"Number": 1, "AD": "A", "Value": {"Value": 62.4, "Unit": "1"}}, {"Number": 2, "AD": "A", "Value": {"Value": 41.8, "Unit": "1"}}, {"Number": 3, "AD": "A", "Value": {"Value": 55.3, "Unit": "1"}}, {"Number": 4, "AD": "A", "Value": {"Value": 4.6, "Unit": "1"}}, {"Number": 5, "AD": "A", "Value": {"Value": 31.2, "Unit": "1"}}, {"Number": 6, "AD": "A", "Value": {"Value": 27.9, "Unit": "1"}}, {"Number": 7, "AD": "A", "Value": {"Value": 420, "Unit": "1"}}, {"Number": 8, "AD": "A", "Value": {"Value": 21.4, "Unit": "1"}}, {"Number": 9, "AD": "A", "Value": {"Value": 48.1, "Unit": "1"}}, {"Number": 10, "AD": "A", "Value": {"Value": 36.7, "Unit": "1"}}, {"Number": 11, "AD": "A", "Value": {"Value": 58.9, "Unit": "1"}}, {"Number": 12, "AD": "A", "Value": {"Value": 19.8, "Unit": "1"}}, {"Number": 13, "AD": "A", "Value": {"Value": 0, "Unit": "1"}}, {"Number": 14, "AD": "A", "Value": {"Value": 22.6, "Unit": "1"}}, {"Number": 15, "AD": "A", "Value": {"Value": 45.2, "Unit": "1"}}, {"Number": 16, "AD": "A", "Value": {"Value": 33.3, "Unit": "1"}}], "Outputs": [{"Number": 1, "AD": "D", "Value": {"Value": 1, "Unit": "43"}}, {"Number": 2, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 3, "AD": "D", "Value": {"Value": 1, "Unit": "43"}}, {"Number": 4, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 5, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 6, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 7, "AD": "A", "Value": {"State": 1, "Value": 65.0, "Unit": "8"}}, {"Number": 8, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 9, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 10, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 11, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 12, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 13, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 14, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 15, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 16, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}], "DL-Bus": [{"Number": 1, "AD": "A", "Value": {"Value": 23.0, "Unit": "1"}}, {"Number": 2, "AD": "A", "Value": {"Value": 22.5, "Unit": "1"}}, {"Number": 3, "AD": "A", "Value": {"Value": 32.9, "Unit": "1"}}, {"Number": 4, "AD": "A", "Value": {"Value": 5.4, "Unit": "1"}}, {"Number": 5, "AD": "A", "Value": {"Value": 971.9, "Unit": "1"}}, {"Number": 6, "AD": "A", "Value": {"Value": 6.4, "Unit": "1"}}, {"Number": 7, "AD": "A", "Value": {"Value": 58.6, "Unit": "1"}}, {"Number": 8, "AD": "A", "Value": {"Value": 16.8, "Unit": "1"}}], "Logging Analog": [{"Number": 1, "AD": "A", "Value": {"Value": 23.0, "Unit": "1"}}, {"Number": 2, "AD": "A", "Value": {"Value": 22.5, "Unit": "1"}}, {"Number": 3, "AD": "A", "Value": {"Value": 32.9, "Unit": "1"}}, {"Number": 4, "AD": "A", "Value": {"Value": 5.4, "Unit": "1"}}, {"Number": 5, "AD": "A", "Value": {"Value": 1.85, "Unit": "1"}}, {"Number": 6, "AD": "A", "Value": {"Value": 6079.4, "Unit": "1"}}, {"Number": 7, "AD": "A", "Value": {"Value": 0.09, "Unit": "1"}}, {"Number": 8, "AD": "A", "Value": {"Value": 23728.8, "Unit": "1"}}], "Logging Digital": [{"Number": 1, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 2, "AD": "D", "Value": {"Value": 1, "Unit": "43"}}, {"Number": 3, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}, {"Number": 4, "AD": "D", "Value": {"Value": 0, "Unit": "43"}}], "Network Analog": [{"Number": 1, "AD": "A", "Value": {"Value": 12.4, "Unit": "1"}}, {"Number": 2, "AD": "A", "Value": {"Value": 48.0, "Unit": "1"}}, {"Number": 3, "AD": "A", "Value": {"Value": 3.2, "Unit": "1"}}, {"Number": 4, "AD": "A", "Value": {"Value": 0, "Unit": "1"}}]}, "Status": "OK", "Status code": 0}

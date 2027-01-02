@@ -1,0 +1,363 @@
+meta:
+  name: Helios KWL easyControls ventilation
+  category: Smart home
+  description: 'The ventilation unit as a diagram of its heat exchanger: fresh air coming in cold and
+    going to the rooms warmed, stale air leaving the rooms and going out cooled, with the share of heat
+    recovered in the middle, then the fan level, the filter countdown and the room''s humidity and CO2.
+
+
+    Add the Helios KWL easyControls ventilation source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#eef4f3'
+layers:
+- id: title
+  type: text
+  at:
+    x: 18
+    y: 14
+  text: VENTILATION
+  font: roboto/Roboto-Black.ttf
+  size: 15
+  fill: '#16302b'
+- id: mode
+  type: text
+  at:
+    x: 304
+    y: 16
+    anchor: top-right
+  bind: /helios1/mode
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#7f9691'
+- id: outside-card
+  type: rect
+  at:
+    x: 12
+    y: 44
+  size:
+    w: 120
+    h: 76
+  radius: 14
+  fill: '#ffffff'
+- id: outside-label
+  type: text
+  at:
+    x: 26
+    y: 56
+  text: OUTSIDE AIR IN
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f9691'
+- id: outside
+  type: text
+  at:
+    x: 26
+    y: 72
+  bind: /helios1/outside
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#2e86de'
+- id: supply-card
+  type: rect
+  at:
+    x: 188
+    y: 44
+  size:
+    w: 120
+    h: 76
+  radius: 14
+  fill: '#ffffff'
+- id: supply-label
+  type: text
+  at:
+    x: 202
+    y: 56
+  text: TO THE ROOMS
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f9691'
+- id: supply
+  type: text
+  at:
+    x: 202
+    y: 72
+  bind: /helios1/supply
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#f0803c'
+- id: exhaust-card
+  type: rect
+  at:
+    x: 12
+    y: 150
+  size:
+    w: 120
+    h: 76
+  radius: 14
+  fill: '#ffffff'
+- id: exhaust-label
+  type: text
+  at:
+    x: 26
+    y: 162
+  text: OUT OF THE HOUSE
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f9691'
+- id: exhaust
+  type: text
+  at:
+    x: 26
+    y: 178
+  bind: /helios1/exhaust
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#2e86de'
+- id: extract-card
+  type: rect
+  at:
+    x: 188
+    y: 150
+  size:
+    w: 120
+    h: 76
+  radius: 14
+  fill: '#ffffff'
+- id: extract-label
+  type: text
+  at:
+    x: 202
+    y: 162
+  text: FROM THE ROOMS
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f9691'
+- id: extract
+  type: text
+  at:
+    x: 202
+    y: 178
+  bind: /helios1/extract
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#f0803c'
+- id: core
+  type: rect
+  at:
+    x: 160
+    y: 135
+    anchor: center
+  size:
+    w: 92
+    h: 92
+  radius: 46
+  fill: '#16302b'
+- id: core-dial
+  type: radial
+  bind: /helios1/recovery
+  min: 0
+  max: 100
+  at:
+    x: 160
+    y: 135
+  radius: 38
+  thickness: 6
+  start: 135
+  sweep: 270
+  cap: round
+  track: '#2a4a44'
+  fill: '#5ee6c8'
+- id: recovery
+  type: text
+  at:
+    x: 160
+    y: 131
+    anchor: center
+  bind: /helios1/recovery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#ffffff'
+- id: recovery-label
+  type: text
+  at:
+    x: 160
+    y: 150
+    anchor: center
+  text: kept
+  font: roboto/Roboto-Regular.ttf
+  size: 9
+  fill: '#9fc7bf'
+- id: fan-card
+  type: rect
+  at:
+    x: 12
+    y: 240
+  size:
+    w: 296
+    h: 84
+  radius: 16
+  fill: '#16302b'
+- id: fan-label
+  type: text
+  at:
+    x: 28
+    y: 254
+  text: FAN LEVEL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9fc7bf'
+- id: fan-level
+  type: text
+  at:
+    x: 28
+    y: 268
+  bind: /helios1/fan_level
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 40
+  fill: '#ffffff'
+- id: fan-of
+  type: text
+  at:
+    x: 58
+    y: 292
+  text: of 4
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#9fc7bf'
+- id: fan-percent
+  type: text
+  at:
+    x: 292
+    y: 256
+    anchor: top-right
+  bind: /helios1/fan_percent
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#5ee6c8'
+- id: rpm
+  type: text
+  at:
+    x: 292
+    y: 284
+    anchor: top-right
+  bind: /helios1/supply_rpm
+  format: '{value:.0f} rpm'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#9fc7bf'
+- id: fan-bar
+  type: bar
+  bind: /helios1/fan_percent
+  min: 0
+  max: 100
+  at:
+    x: 100
+    y: 300
+  size:
+    w: 120
+    h: 6
+  radius: 3
+  track: '#2a4a44'
+  fill: '#5ee6c8'
+- id: filter-card
+  type: rect
+  at:
+    x: 12
+    y: 334
+  size:
+    w: 296
+    h: 58
+  radius: 14
+  fill: '#ffffff'
+- id: filter-label
+  type: text
+  at:
+    x: 28
+    y: 363
+    anchor: left
+  text: FILTER CHANGE IN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f9691'
+- id: filter-days
+  type: text
+  at:
+    x: 292
+    y: 363
+    anchor: right
+  bind: /helios1/filter_days
+  format: '{value:.0f} days'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#16302b'
+  rules:
+  - below: 8
+    fill: '#d6402b'
+- id: humidity-card
+  type: rect
+  at:
+    x: 12
+    y: 402
+  size:
+    w: 144
+    h: 66
+  radius: 12
+  fill: '#ffffff'
+- id: humidity-label
+  type: text
+  at:
+    x: 26
+    y: 414
+  text: HUMIDITY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f9691'
+- id: humidity
+  type: text
+  at:
+    x: 26
+    y: 430
+  bind: /helios1/humidity_1
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#12a085'
+- id: co2-card
+  type: rect
+  at:
+    x: 164
+    y: 402
+  size:
+    w: 144
+    h: 66
+  radius: 12
+  fill: '#ffffff'
+- id: co2-label
+  type: text
+  at:
+    x: 178
+    y: 414
+  text: CO2
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f9691'
+- id: co2
+  type: text
+  at:
+    x: 178
+    y: 430
+  bind: /helios1/co2_1
+  format: '{value:.0f} ppm'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#16302b'

@@ -1,0 +1,82 @@
+spec: turingsmart-source/1
+id: mill-heater
+name: Mill heater (local)
+category: Smart home / Climate
+brand: Mill
+aliases: [millheat, panel heater, oil heater, convection heater, socket, electric heating, mill gen 3]
+hint: Room temperature, the temperature set, how many watts the heater is drawing and how hard it is working, whether it is switched on, its mode, the child lock and open-window detection, from a Mill generation 3 or 4 Wi-Fi heater or socket answering on the local network. Give the heater's address, which the router lists; the local API has to be allowed for the heater in the Mill app. No sign-in, unless an API key was set on the heater, in which case choose that and give the key.
+prefix: mill
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.75, required: true}
+  - {key: api_key, label: API key, secret: true, hint: "Only if one was set on the heater. It then answers over https."}
+auth:
+  choose: try
+  methods:
+    - id: open
+      label: No API key set on the heater
+      type: none
+      requests:
+        control: {url: "http://{host}/control-status"}
+        status: {url: "http://{host}/status", optional: true}
+        window: {url: "http://{host}/open-window", optional: true}
+        offset: {url: "http://{host}/temperature-calibration-offset", optional: true}
+        oil: {url: "http://{host}/oil-heater-power", optional: true}
+        limit: {url: "http://{host}/limited-heating-power", optional: true}
+        predictive: {url: "http://{host}/predictive-heating-type", optional: true}
+        unit: {url: "http://{host}/display-unit", optional: true}
+        regulator: {url: "http://{host}/controller-type", optional: true}
+    - id: key
+      label: An API key is set on the heater
+      type: key
+      send: {header: Authentication}
+      settings: [api_key]
+      requests:
+        control: {url: "https://{host}/control-status", verify: false}
+        status: {url: "https://{host}/status", verify: false, optional: true}
+        window: {url: "https://{host}/open-window", verify: false, optional: true}
+        offset: {url: "https://{host}/temperature-calibration-offset", verify: false, optional: true}
+        oil: {url: "https://{host}/oil-heater-power", verify: false, optional: true}
+        limit: {url: "https://{host}/limited-heating-power", verify: false, optional: true}
+        predictive: {url: "https://{host}/predictive-heating-type", verify: false, optional: true}
+        unit: {url: "https://{host}/display-unit", verify: false, optional: true}
+        regulator: {url: "https://{host}/controller-type", verify: false, optional: true}
+poll: {every: 30, at_least: 5}
+probe: control
+readings:
+  - {id: room, from: control, path: ambient_temperature, name: Room temperature, round: 1, unit: " C", sample: 20.8, moves: true}
+  - {id: target, from: control, path: set_temperature, name: Set to, round: 1, unit: " C", sample: 21.5}
+  - {id: power, from: control, path: current_power, name: Power now, round: 0, unit: " W", sample: 840, moves: true}
+  - {id: effort, from: control, path: control_signal, name: How hard it is working, round: 0, unit: "%", sample: 70, moves: true}
+  - {id: heating, from: control, path: current_power, name: Heating, bands: [[0, "no"], [null, "yes"]], sample: "yes"}
+  - {id: switched, from: control, path: switched_on, kind: word, name: Switched, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: mode, from: control, path: operation_mode, kind: word, name: Mode, map: {"Off": "Off", Weekly program: Weekly program, Independent device: On its own with timers, Control individually: On its own, Invalid: Unknown}, sample: Weekly program}
+  - {id: lock, from: control, path: lock_active, kind: word, name: Button lock, map: {No lock: "Off", Child lock: Child lock, Commercial lock: Commercial lock}, sample: "Off"}
+  - {id: window, from: control, path: open_window_active_now, kind: word, name: Open-window detection, map: {Disabled not active now: "Off", Enabled active now: Watching, Enabled not active now: Window open}, sample: Watching}
+  - {id: cloud, from: control, path: connected_to_cloud, kind: word, name: Connected to the Mill service, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: raw_room, from: control, path: raw_ambient_temperature, name: Room temperature before correction, round: 1, unit: " C", sample: 21.3, moves: true}
+  - {id: below_target, calc: "target - room", name: Room below the temperature set, round: 1, unit: " C", sample: 0.7, moves: true}
+  - {id: name, from: status, path: custom_name || name, kind: word, name: Heater name, sample: Bedroom heater}
+  - {id: model, from: status, path: name, kind: word, name: Model, sample: panel heater gen. 3}
+  - {id: firmware, from: status, path: version, kind: word, name: Firmware, sample: "0x230630"}
+  - {id: fault, from: status, path: operation_key, kind: word, name: Fault reported, map: {"": None}, sample: None}
+  - {id: mac, from: status, path: mac_address, kind: word, name: MAC address, sample: "C4:DE:E2:19:4B:70"}
+  - {id: window_watch, from: window, path: enabled, kind: word, name: Open-window detection allowed, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: window_open, from: window, path: active_now, kind: word, name: Window found open, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: window_drop, from: window, path: drop_temperature_threshold, name: Drop that counts as an open window, unit: " C", sample: 5}
+  - {id: window_pause_min, from: window, path: max_time, name: Longest pause for an open window, scale: 0.0166667, round: 0, unit: " min", sample: 60}
+  - {id: correction, from: offset, path: value, name: Temperature correction, round: 1, unit: " C", sample: -0.5}
+  - {id: oil_level, from: oil, path: value || heating_level_percentage, name: Oil heater level, unit: "%", sample: 100}
+  - {id: power_limit, from: limit, path: limited_heating_power, name: Power limit, unit: "%", sample: 100}
+  - {id: predictive, from: predictive, path: predictive_heating_type, kind: word, name: Heating ahead of the timer, sample: Advanced}
+  - {id: display_unit, from: unit, path: value, kind: word, name: Display shows, sample: Celsius}
+  - {id: regulator, from: regulator, path: regulator_type, kind: word, name: Regulator, map: {pid: Fine, hysteresis_or_slow_pid: Slow}, sample: Fine}
+recorded:
+  control: {"ambient_temperature": 20.8, "current_power": 840, "control_signal": 70, "lock_active": "No lock", "open_window_active_now": "Enabled active now", "raw_ambient_temperature": 21.3, "set_temperature": 21.5, "switched_on": true, "connected_to_cloud": true, "operation_mode": "Weekly program", "status": "ok"}
+  status: {"name": "panel heater gen. 3", "custom_name": "Bedroom heater", "version": "0x230630", "operation_key": "", "mac_address": "C4:DE:E2:19:4B:70", "status": "ok"}
+  window: {"active_now": false, "drop_temperature_threshold": 5, "drop_time_range": 900, "enabled": true, "increase_temperature_threshold": 3, "increase_time_range": 900, "max_time": 3600, "status": "ok"}
+  offset: {"value": -0.5, "status": "ok"}
+  oil: {"value": 100, "status": "ok"}
+  limit: {"limited_heating_power": 100, "status": "ok"}
+  predictive: {"predictive_heating_type": "Advanced", "status": "ok"}
+  unit: {"value": "Celsius", "status": "ok"}
+  regulator: {"regulator_type": "pid", "status": "ok"}

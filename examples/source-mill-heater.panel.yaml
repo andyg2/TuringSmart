@@ -1,0 +1,246 @@
+meta:
+  name: Mill heater (local)
+  category: Smart home
+  description: 'One Mill heater: the room temperature large with a trace, what it is set to, the watts
+    it is drawing right now and how hard it is working, then its mode, the button lock and open-window
+    detection.
+
+
+    Add the Mill heater (local) source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#f4f1ec'
+layers:
+- id: title
+  type: text
+  at:
+    x: 20
+    y: 16
+  text: mill
+  font: roboto/Roboto-Black.ttf
+  size: 24
+  fill: '#22252b'
+- id: name
+  type: text
+  at:
+    x: 20
+    y: 46
+  bind: /mill1/name
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#8a8f99'
+- id: on-pill
+  type: rect
+  at:
+    x: 300
+    y: 32
+    anchor: right
+  size:
+    w: 60
+    h: 26
+  radius: 13
+  fill: '#b9bec8'
+  rules:
+  - bind: /mill1/switched
+    equals: 'on'
+    fill: '#e4572e'
+- id: switched
+  type: text
+  at:
+    x: 270
+    y: 32
+    anchor: center
+  bind: /mill1/switched
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#ffffff'
+- id: room-label
+  type: text
+  at:
+    x: 20
+    y: 76
+  text: ROOM
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#8a8f99'
+- id: room
+  type: text
+  at:
+    x: 16
+    y: 88
+  bind: /mill1/room
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Thin.ttf
+  size: 84
+  fill: '#22252b'
+- id: target-label
+  type: text
+  at:
+    x: 300
+    y: 96
+    anchor: top-right
+  text: SET TO
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8a8f99'
+- id: target
+  type: text
+  at:
+    x: 300
+    y: 112
+    anchor: top-right
+  bind: /mill1/target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#e4572e'
+- id: room-graph
+  type: linegraph
+  bind: /mill1/room
+  autoscale: true
+  at:
+    x: 20
+    y: 192
+  size:
+    w: 280
+    h: 50
+  history: 60
+  stroke:
+    width: 2
+    fill: '#e4572e'
+    cap: round
+    join: round
+  under: '#e4572e22'
+- id: power-card
+  type: rect
+  at:
+    x: 12
+    y: 256
+  size:
+    w: 296
+    h: 96
+  radius: 16
+  fill: '#22252b'
+- id: power-label
+  type: text
+  at:
+    x: 28
+    y: 270
+  text: DRAWING NOW
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9aa3b2'
+- id: power
+  type: text
+  at:
+    x: 28
+    y: 286
+  bind: /mill1/power
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Light.ttf
+  size: 36
+  fill: '#ffffff'
+- id: effort
+  type: text
+  at:
+    x: 292
+    y: 300
+    anchor: top-right
+  bind: /mill1/effort
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#ffb199'
+- id: effort-bar
+  type: bar
+  bind: /mill1/effort
+  min: 0
+  max: 100
+  at:
+    x: 28
+    y: 334
+  size:
+    w: 264
+    h: 6
+  radius: 3
+  track: '#3a3f4a'
+  fill: '#e4572e'
+- id: rows-card
+  type: rect
+  at:
+    x: 12
+    y: 362
+  size:
+    w: 296
+    h: 106
+  radius: 16
+  fill: '#ffffff'
+- id: mode-label
+  type: text
+  at:
+    x: 26
+    y: 384
+    anchor: left
+  text: Mode
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#8a8f99'
+- id: mode
+  type: text
+  at:
+    x: 294
+    y: 384
+    anchor: right
+  bind: /mill1/mode
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#22252b'
+- id: lock-label
+  type: text
+  at:
+    x: 26
+    y: 414
+    anchor: left
+  text: Button lock
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#8a8f99'
+- id: lock
+  type: text
+  at:
+    x: 294
+    y: 414
+    anchor: right
+  bind: /mill1/lock
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#22252b'
+- id: window-label
+  type: text
+  at:
+    x: 26
+    y: 444
+    anchor: left
+  text: Open window
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#8a8f99'
+- id: window
+  type: text
+  at:
+    x: 294
+    y: 444
+    anchor: right
+  bind: /mill1/window
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#22252b'
+  rules:
+  - equals: Window open
+    fill: '#e4572e'

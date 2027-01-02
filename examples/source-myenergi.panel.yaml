@@ -1,0 +1,282 @@
+meta:
+  name: myenergi zappi and eddi
+  category: Energy
+  description: >-
+    A myenergi home: what the zappi is putting into the car, its mode and how much this session has added,
+    what the eddi is diverting to the hot water and the tank's temperature, and the generation and grid
+    figures the hub measures. The grid figure is green while exporting.
+
+
+    Add the myenergi source in Settings, with the hub's serial number and API key.
+canvas: {size: 3.5", orientation: portrait, background: '#08120d'}
+
+layers:
+
+- id: title
+  type: text
+  at: {x: 16, y: 16}
+  text: myenergi
+  font: roboto/Roboto-Bold.ttf
+  size: 18
+  fill: '#3be36f'
+
+- id: volts
+  type: text
+  at: {x: 304, y: 20, anchor: top-right}
+  bind: /myenergi1/voltage
+  format: '{value:.0f} V'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7d9c86'
+
+- id: zappi-card
+  type: rect
+  at: {x: 12, y: 48}
+  size: {w: 296, h: 172}
+  radius: 12
+  fill:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: '#133323'}
+    - {at: 1.0, color: '#101f17'}
+
+- id: zappi-label
+  type: text
+  at: {x: 26, y: 60}
+  text: ZAPPI
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d9c86'
+
+- id: mode-pill
+  type: rect
+  at: {x: 294, y: 56, anchor: top-right}
+  size: {w: 64, h: 22}
+  radius: 12
+  fill: '#1d3527'
+
+- id: mode
+  type: text
+  at: {x: 262, y: 67, anchor: center}
+  bind: /myenergi1/zappi_mode
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#3be36f'
+
+- id: zappi
+  type: text
+  at: {x: 26, y: 76}
+  bind: /myenergi1/zappi_kw
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 72
+  fill: '#f4fff6'
+
+- id: zappi-unit
+  type: text
+  at: {x: 294, y: 118, anchor: top-right}
+  text: kW
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#7d9c86'
+
+- id: car
+  type: text
+  at: {x: 26, y: 164}
+  bind: /myenergi1/zappi_car
+  format: car {value}
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#c9f5d5'
+
+- id: added
+  type: text
+  at: {x: 294, y: 164, anchor: top-right}
+  bind: /myenergi1/zappi_added
+  format: +{value:.1f} kWh
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#f4fff6'
+
+- id: zappi-bar
+  type: bar
+  bind: /myenergi1/zappi_kw
+  min: 0
+  max: 7.4
+  at: {x: 26, y: 194}
+  size: {w: 268, h: 8}
+  radius: 4
+  track: '#1d3527'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#3be36f'}
+    - {at: 1.0, color: '#e9ff70'}
+
+- id: gen-card
+  type: rect
+  at: {x: 12, y: 228}
+  size: {w: 144, h: 76}
+  radius: 12
+  fill: '#101f17'
+
+- id: gen-label
+  type: text
+  at: {x: 26, y: 240}
+  text: GENERATING
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d9c86'
+
+- id: gen
+  type: text
+  at: {x: 26, y: 256}
+  bind: /myenergi1/generation_kw
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 28
+  fill: '#e9ff70'
+
+- id: gen-unit
+  type: text
+  at: {x: 142, y: 282, anchor: top-right}
+  text: kW
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7d9c86'
+
+- id: grid-card
+  type: rect
+  at: {x: 164, y: 228}
+  size: {w: 144, h: 76}
+  radius: 12
+  fill: '#101f17'
+
+- id: grid-label
+  type: text
+  at: {x: 178, y: 240}
+  text: GRID
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d9c86'
+
+- id: grid
+  type: text
+  at: {x: 178, y: 256}
+  bind: /myenergi1/grid_power
+  format: '{value:+.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 28
+  fill: '#3be36f'
+  rules:
+  - {above: 0, fill: '#ff8a6b'}
+
+- id: grid-unit
+  type: text
+  at: {x: 294, y: 282, anchor: top-right}
+  text: W
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7d9c86'
+
+- id: eddi-card
+  type: rect
+  at: {x: 12, y: 312}
+  size: {w: 296, h: 156}
+  radius: 12
+  fill: '#101f17'
+
+- id: eddi-label
+  type: text
+  at: {x: 26, y: 324}
+  text: EDDI HOT WATER
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d9c86'
+
+- id: eddi-state
+  type: text
+  at: {x: 294, y: 322, anchor: top-right}
+  bind: /myenergi1/eddi_state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#ffb347'
+
+- id: eddi
+  type: text
+  at: {x: 26, y: 340}
+  bind: /myenergi1/eddi_power
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 30
+  fill: '#ffb347'
+
+- id: eddi-heater
+  type: text
+  at: {x: 294, y: 350, anchor: top-right}
+  bind: /myenergi1/eddi_heater1
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#7d9c86'
+
+- id: l1
+  type: rect
+  at: {x: 26, y: 388}
+  size: {w: 268, h: 1}
+  radius: 0
+  fill: '#1d3527'
+
+- id: temp-label
+  type: text
+  at: {x: 26, y: 402}
+  text: TANK
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d9c86'
+
+- id: temp
+  type: text
+  at: {x: 294, y: 396, anchor: top-right}
+  bind: /myenergi1/eddi_temperature1
+  format: '{value:.0f}°C'
+  font: roboto/Roboto-Medium.ttf
+  size: 16
+  fill: '#f4fff6'
+
+- id: temp-bar
+  type: bar
+  bind: /myenergi1/eddi_temperature1
+  min: 10
+  max: 70
+  at: {x: 70, y: 402}
+  size: {w: 160, h: 8}
+  radius: 4
+  track: '#1d3527'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#5cc8ff'}
+    - {at: 1.0, color: '#ff7a3d'}
+
+- id: eddi-today-label
+  type: text
+  at: {x: 26, y: 435}
+  text: DIVERTED THIS SESSION
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d9c86'
+
+- id: eddi-today
+  type: text
+  at: {x: 294, y: 432, anchor: top-right}
+  bind: /myenergi1/eddi_today
+  format: '{value:.1f} kWh'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f4fff6'
