@@ -2,9 +2,9 @@ meta:
   name: Jellyfin
   category: Media
   description: >
-    What the media server is playing, who is watching and how far in they
-    are, above the size of the library and the newest line in the activity
-    log. The foot says whether the server wants a restart or an update.
+    What the media server is playing: its backdrop, poster, synopsis and the
+    first four of the cast with their pictures, then who is watching and how
+    far in they are, above the size of the library.
     Add the "Jellyfin media server" source in Settings.
 
 canvas:
@@ -13,75 +13,89 @@ canvas:
   background: "#0d0b1a"
 
 layers:
-  - id: glow
+  - {id: backdrop, type: image, at: {x: 0, y: 0}, size: {w: 320, h: 168}, bind: /jellyfin1/backdrop, fit: cover}
+  - id: backdrop-shade
     type: rect
     at: {x: 0, y: 0}
-    size: {w: 320, h: 480}
+    size: {w: 320, h: 170}
     fill:
       type: linear
       angle: 90
       stops:
-        - {at: 0.0, color: "#4a2490"}
-        - {at: 0.45, color: "#0d0b1a"}
+        - {at: 0.0, color: "#0d0b1acc"}
+        - {at: 0.55, color: "#0d0b1a99"}
         - {at: 1.0, color: "#0d0b1a"}
 
-  - {id: title, type: text, at: {x: 20, y: 18}, text: JELLYFIN, font: roboto/Roboto-Bold.ttf, size: 15, fill: "#d9ccff"}
-  - {id: version, type: text, at: {x: 300, y: 20, anchor: top-right}, bind: /jellyfin1/version, format: 'v{value}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#9a8bc9"}
-
-  - {id: playing-label, type: text, at: {x: 20, y: 58}, text: NOW PLAYING, size: 10, fill: "#00a4dc"}
+  - {id: poster, type: image, at: {x: 16, y: 44}, size: {w: 92, h: 138}, bind: /jellyfin1/poster, fit: cover, radius: 8}
+  - {id: brand, type: text, at: {x: 16, y: 14}, text: JELLYFIN, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#d9ccff"}
+  - {id: state, type: text, at: {x: 304, y: 14, anchor: top-right}, bind: /jellyfin1/state, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 11, fill: "#00a4dc"}
   - id: playing
     type: text
-    at: {x: 20, y: 76}
+    at: {x: 120, y: 48}
     bind: /jellyfin1/playing
     format: '{value}'
     font: roboto/Roboto-Bold.ttf
-    size: 30
-    width: 280
+    size: 22
+    width: 186
     max_lines: 2
-    line_height: 1.15
+    line_height: 1.1
     fill: "#ffffff"
-
-  - {id: who, type: text, at: {x: 20, y: 150}, bind: /jellyfin1/user, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 14, fill: "#d9ccff"}
-  - {id: where, type: text, at: {x: 300, y: 152, anchor: top-right}, bind: /jellyfin1/client, format: 'on {value}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8578ad"}
-  - {id: progress, type: bar, at: {x: 20, y: 176}, size: {w: 280, h: 6}, radius: 3, bind: /jellyfin1/position_min, min: 0, max: 136, fill: "#00a4dc", track: "#241f40"}
-  - {id: position, type: text, at: {x: 20, y: 190}, bind: /jellyfin1/position_min, format: '{value:.0f} min in', font: roboto-mono/RobotoMono-Regular.ttf, size: 11, fill: "#9a8bc9"}
-  - {id: state, type: text, at: {x: 160, y: 190, anchor: top}, bind: /jellyfin1/state, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 11, fill: "#00a4dc"}
-  - {id: length, type: text, at: {x: 300, y: 190, anchor: top-right}, bind: /jellyfin1/length_min, format: 'of {value:.0f} min', font: roboto-mono/RobotoMono-Regular.ttf, size: 11, fill: "#9a8bc9"}
-
-  - {id: sessions-card, type: rect, at: {x: 16, y: 218}, size: {w: 288, h: 52}, radius: 12, fill: "#1a1630"}
-  - {id: sessions-accent, type: rect, at: {x: 16, y: 228}, size: {w: 4, h: 32}, radius: 2, fill: "#00a4dc"}
-  - {id: sessions, type: text, at: {x: 36, y: 244, anchor: left}, bind: /jellyfin1/active, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 32, fill: "#00a4dc"}
-  - {id: sessions-label, type: text, at: {x: 76, y: 230}, text: ACTIVE SESSIONS, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#e6e0ff"}
-  - {id: sessions-note, type: text, at: {x: 76, y: 247}, bind: /jellyfin1/method, format: 'sent by {value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#8578ad"}
-
-  - {id: films-card, type: rect, at: {x: 16, y: 282}, size: {w: 66, h: 58}, radius: 10, fill: "#1a1630"}
-  - {id: films-label, type: text, at: {x: 49, y: 291, anchor: top}, text: FILMS, size: 9, fill: "#aa5cc3"}
-  - {id: films, type: text, at: {x: 49, y: 308, anchor: top}, bind: /jellyfin1/movies, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 19, fill: "#ffffff"}
-  - {id: shows-card, type: rect, at: {x: 90, y: 282}, size: {w: 66, h: 58}, radius: 10, fill: "#1a1630"}
-  - {id: shows-label, type: text, at: {x: 123, y: 291, anchor: top}, text: SERIES, size: 9, fill: "#aa5cc3"}
-  - {id: shows, type: text, at: {x: 123, y: 308, anchor: top}, bind: /jellyfin1/shows, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 19, fill: "#ffffff"}
-  - {id: episodes-card, type: rect, at: {x: 164, y: 282}, size: {w: 66, h: 58}, radius: 10, fill: "#1a1630"}
-  - {id: episodes-label, type: text, at: {x: 197, y: 291, anchor: top}, text: EPISODES, size: 9, fill: "#aa5cc3"}
-  - {id: episodes, type: text, at: {x: 197, y: 308, anchor: top}, bind: /jellyfin1/episodes, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 19, fill: "#ffffff"}
-  - {id: songs-card, type: rect, at: {x: 238, y: 282}, size: {w: 66, h: 58}, radius: 10, fill: "#1a1630"}
-  - {id: songs-label, type: text, at: {x: 271, y: 291, anchor: top}, text: SONGS, size: 9, fill: "#aa5cc3"}
-  - {id: songs, type: text, at: {x: 271, y: 308, anchor: top}, bind: /jellyfin1/songs, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 19, fill: "#ffffff"}
-
-  - {id: log-card, type: rect, at: {x: 16, y: 352}, size: {w: 288, h: 76}, radius: 12, fill: "#1a1630"}
-  - {id: log-label, type: text, at: {x: 30, y: 362}, text: NEWEST IN THE LOG, size: 9, fill: "#00a4dc"}
-  - {id: log-level, type: text, at: {x: 290, y: 362, anchor: top-right}, bind: /jellyfin1/last_event_level, format: '{value}', size: 9, fill: "#8578ad"}
-  - id: log
+  - id: tagline
     type: text
-    at: {x: 30, y: 380}
-    bind: /jellyfin1/last_event
+    at: {x: 120, y: 104}
+    bind: /jellyfin1/tagline
+    format: '{value}'
+    font: roboto/Roboto-Italic.ttf
+    size: 11
+    width: 186
+    max_lines: 2
+    line_height: 1.2
+    fill: "#c9bdf0"
+  - {id: year, type: text, at: {x: 120, y: 140}, bind: /jellyfin1/year, format: '{value:.0f}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#9a8bc9"}
+  - {id: genre, type: text, at: {x: 156, y: 140}, bind: /jellyfin1/genre, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#9a8bc9"}
+  - {id: certificate, type: text, at: {x: 304, y: 140, anchor: top-right}, bind: /jellyfin1/certificate, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 11, fill: "#d9ccff"}
+  - {id: rating, type: text, at: {x: 120, y: 160}, bind: /jellyfin1/rating, format: '{value:.1f} / 10', font: roboto/Roboto-Bold.ttf, size: 13, fill: "#f5c518"}
+  - id: synopsis
+    type: text
+    at: {x: 16, y: 194}
+    bind: /jellyfin1/synopsis
     format: '{value}'
     font: roboto/Roboto-Regular.ttf
-    size: 13
-    width: 260
-    max_lines: 2
-    line_height: 1.25
-    fill: "#ffffff"
+    size: 11
+    width: 288
+    max_lines: 4
+    line_height: 1.3
+    fill: "#cfc8e6"
 
-  - {id: restart, type: text, at: {x: 20, y: 444}, bind: /jellyfin1/restart, format: 'restart needed: {value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#9a8bc9"}
-  - {id: update, type: text, at: {x: 300, y: 444, anchor: top-right}, bind: /jellyfin1/update, format: 'update waiting: {value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#9a8bc9"}
-  - {id: server, type: text, at: {x: 160, y: 462, anchor: top}, bind: /jellyfin1/server, format: '{value}', font: roboto-mono/RobotoMono-Regular.ttf, size: 10, fill: "#5f5585"}
+  - {id: cast1-picture, type: image, at: {x: 16, y: 262}, size: {w: 66, h: 66}, bind: /jellyfin1/cast1_picture, fit: cover, radius: 33, focus: [0.5, 0.25], background: "#1a1630"}
+  - {id: cast1-name, type: text, at: {x: 49, y: 333, anchor: top}, bind: /jellyfin1/cast1_name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: "#ffffff", width: 72, max_lines: 1, align: center}
+  - {id: cast1-role, type: text, at: {x: 49, y: 346, anchor: top}, bind: /jellyfin1/cast1_role, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8, fill: "#8578ad", width: 72, max_lines: 1, align: center}
+  - {id: cast2-picture, type: image, at: {x: 90, y: 262}, size: {w: 66, h: 66}, bind: /jellyfin1/cast2_picture, fit: cover, radius: 33, focus: [0.5, 0.25], background: "#1a1630"}
+  - {id: cast2-name, type: text, at: {x: 123, y: 333, anchor: top}, bind: /jellyfin1/cast2_name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: "#ffffff", width: 72, max_lines: 1, align: center}
+  - {id: cast2-role, type: text, at: {x: 123, y: 346, anchor: top}, bind: /jellyfin1/cast2_role, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8, fill: "#8578ad", width: 72, max_lines: 1, align: center}
+  - {id: cast3-picture, type: image, at: {x: 164, y: 262}, size: {w: 66, h: 66}, bind: /jellyfin1/cast3_picture, fit: cover, radius: 33, focus: [0.5, 0.25], background: "#1a1630"}
+  - {id: cast3-name, type: text, at: {x: 197, y: 333, anchor: top}, bind: /jellyfin1/cast3_name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: "#ffffff", width: 72, max_lines: 1, align: center}
+  - {id: cast3-role, type: text, at: {x: 197, y: 346, anchor: top}, bind: /jellyfin1/cast3_role, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8, fill: "#8578ad", width: 72, max_lines: 1, align: center}
+  - {id: cast4-picture, type: image, at: {x: 238, y: 262}, size: {w: 66, h: 66}, bind: /jellyfin1/cast4_picture, fit: cover, radius: 33, focus: [0.5, 0.25], background: "#1a1630"}
+  - {id: cast4-name, type: text, at: {x: 271, y: 333, anchor: top}, bind: /jellyfin1/cast4_name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: "#ffffff", width: 72, max_lines: 1, align: center}
+  - {id: cast4-role, type: text, at: {x: 271, y: 346, anchor: top}, bind: /jellyfin1/cast4_role, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8, fill: "#8578ad", width: 72, max_lines: 1, align: center}
+
+  - {id: who, type: text, at: {x: 16, y: 370}, bind: /jellyfin1/user, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 12, fill: "#d9ccff"}
+  - {id: where, type: text, at: {x: 304, y: 371, anchor: top-right}, bind: /jellyfin1/client, format: 'on {value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#8578ad"}
+  - {id: progress, type: bar, at: {x: 16, y: 392}, size: {w: 288, h: 5}, radius: 2.5, bind: /jellyfin1/position_min, min: 0, max: 136, fill: "#00a4dc", track: "#241f40"}
+  - {id: position, type: text, at: {x: 16, y: 403}, bind: /jellyfin1/position_min, format: '{value:.0f} min in', font: roboto-mono/RobotoMono-Regular.ttf, size: 10, fill: "#9a8bc9"}
+  - {id: method, type: text, at: {x: 160, y: 403, anchor: top}, bind: /jellyfin1/method, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: "#5f5585"}
+  - {id: length, type: text, at: {x: 304, y: 403, anchor: top-right}, bind: /jellyfin1/length_min, format: 'of {value:.0f} min', font: roboto-mono/RobotoMono-Regular.ttf, size: 10, fill: "#9a8bc9"}
+
+  - {id: movies-card, type: rect, at: {x: 16, y: 426}, size: {w: 66, h: 42}, radius: 8, fill: "#1a1630"}
+  - {id: movies-label, type: text, at: {x: 49, y: 431, anchor: top}, text: FILMS, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#aa5cc3"}
+  - {id: movies, type: text, at: {x: 49, y: 445, anchor: top}, bind: /jellyfin1/movies, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 15, fill: "#ffffff"}
+  - {id: shows-card, type: rect, at: {x: 90, y: 426}, size: {w: 66, h: 42}, radius: 8, fill: "#1a1630"}
+  - {id: shows-label, type: text, at: {x: 123, y: 431, anchor: top}, text: SERIES, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#aa5cc3"}
+  - {id: shows, type: text, at: {x: 123, y: 445, anchor: top}, bind: /jellyfin1/shows, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 15, fill: "#ffffff"}
+  - {id: episodes-card, type: rect, at: {x: 164, y: 426}, size: {w: 66, h: 42}, radius: 8, fill: "#1a1630"}
+  - {id: episodes-label, type: text, at: {x: 197, y: 431, anchor: top}, text: EPISODES, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#aa5cc3"}
+  - {id: episodes, type: text, at: {x: 197, y: 445, anchor: top}, bind: /jellyfin1/episodes, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 15, fill: "#ffffff"}
+  - {id: songs-card, type: rect, at: {x: 238, y: 426}, size: {w: 66, h: 42}, radius: 8, fill: "#1a1630"}
+  - {id: songs-label, type: text, at: {x: 271, y: 431, anchor: top}, text: SONGS, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#aa5cc3"}
+  - {id: songs, type: text, at: {x: 271, y: 445, anchor: top}, bind: /jellyfin1/songs, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 15, fill: "#ffffff"}

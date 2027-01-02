@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from email.utils import formatdate
 from typing import Any, Callable
 
@@ -31,6 +31,10 @@ from .model import Auth, Reading, Request, Spec
 from .template import TemplateError, names_in, render, walk
 
 TIMEOUT = 8.0
+# What a picture reading is filed under, which is also how one is recognised.
+PICTURE_KIND = "Image"
+# How long a fetched picture is trusted before it is fetched again, in seconds.
+PICTURE_KEEP = 600.0
 
 
 class SpecError(ValueError):
@@ -323,6 +327,8 @@ class SpecSource:
     _digest: dict | None = None
     _nc: int = 0
     kind: str = "spec"
+    # Pictures already fetched: address -> (when, file, when it changed).
+    _pics: dict = field(default_factory=dict, repr=False)
 
     def __post_init__(self):
         self.kind = self.spec.id
@@ -447,6 +453,60 @@ class SpecSource:
         answer.data = parse_answer(answer.body, answer.headers.get("content-type", ""), req.parse)
         return answer
 
+    # ---- pictures
+    def _picture_allowed(self, url: str) -> bool:
+        """A picture comes only from where this source already goes.
+
+        The address is built from an answer, and an answer can say anything.
+        So it must be http(s), on a host the person typed in or one the
+        spec's own requests name. Nothing secret is sent with it either way.
+        """
+        split = urllib.parse.urlsplit(url)
+        if split.scheme not in ("http", "https"):
+            return False
+        host = (split.hostname or "").lower()
+        return host in self._typed_hosts() or host in set(written_hosts(self.spec))
+
+    def _download(self, url: str) -> tuple[str, float] | None:
+        """The picture at `url` as a file on this machine, and when it changed."""
+        from ..connectors.picture import PictureConnector
+        probe = PictureConnector(base=url, timeout=self.timeout).probe()
+        first = probe.sensors[0] if probe.ok and probe.sensors else None
+        return (first.text, first.value) if first and first.text else None
+
+    def _with_pictures(self, sensors: list[Sensor]) -> list[Sensor]:
+        """Fetch each picture reading's address and hand on the file instead.
+
+        A picture that cannot be fetched is left out, like any reading that
+        is not there. One fetched in the last few minutes is not fetched
+        again: a poster does not change, and a source is read every few
+        seconds.
+        """
+        out: list[Sensor] = []
+        now = time.time()
+        for s in sensors:
+            url = (s.text or "") if s.kind == PICTURE_KIND else ""
+            if not url.lower().startswith(("http://", "https://")):
+                out.append(s)
+                continue
+            if not self._picture_allowed(url):
+                continue
+            kept = self._pics.get(url)
+            if not (kept and now - kept[0] < PICTURE_KEEP and os.path.isfile(kept[1])):
+                try:
+                    got = self._download(url)
+                except Exception:
+                    got = None
+                if got is None:
+                    self._pics.pop(url, None)
+                    continue
+                kept = (now, got[0], got[1])
+                self._pics[url] = kept
+                if len(self._pics) > 64:
+                    self._pics.pop(next(iter(self._pics)))
+            out.append(replace(s, text=kept[1], value=float(kept[2])))
+        return out
+
     def _transport(self, url, method, headers, body, secret, verify=True) -> Answer:
         if self.transport is not None:
             return self.transport(url, method, headers, body)
@@ -562,7 +622,12 @@ class SpecSource:
         for name, req in reqs.items():
             try:
                 answers[name] = self._request(name, req, answers).data
+            except TemplateError:
+                if not req.optional:
+                    raise
             except SpecError as e:
+                if req.optional and "refused to send" not in str(e):
+                    continue
                 if "401" in str(e) and self._token:
                     self._token = None     # expired early: sign in again once
                     answers[name] = self._request(name, req, answers).data
@@ -590,6 +655,7 @@ class SpecSource:
         secret = self.spec.secret_keys()
         sensors = extract(self.spec, self.readings(), answers,
                           {k: v for k, v in self._vars().items() if k not in secret})
+        sensors = self._with_pictures(sensors)
         if not sensors:
             return Probe(detail=f"{self.spec.name} answered, but none of the readings "
                                 f"its spec describes were in the answer.")
@@ -631,6 +697,8 @@ def _value(r: Reading, raw: Any, source: str, rid: str, name: str) -> Sensor | N
     label = r.name or name or rid
     sid = f"/{source}/{rid}"
     cat = r.category or ("Status" if r.kind == "word" else "Reading")
+    if r.kind == "picture":
+        cat = PICTURE_KIND
     if r.kind in ("word", "picture") or (r.map and key in r.map):
         text = r.map.get(key, str(raw) if not isinstance(raw, bool) else key)
         # The number behind a word is the word itself only when it is one.
@@ -653,6 +721,29 @@ def _value(r: Reading, raw: Any, source: str, rid: str, name: str) -> Sensor | N
     if r.round is not None:
         number = round(number, r.round)
     return Sensor(id=sid, name=label, kind=cat, value=float(number), unit=r.unit)
+
+
+def _addressed(r: Reading, s: Sensor | None, setting) -> Sensor | None:
+    """A picture reading with a `url`: the address its value makes.
+
+    Nothing is fetched here. The source fetches it afterwards, so checking a
+    spec against recorded answers never touches the network.
+    """
+    if s is None or r.kind != "picture" or not r.url:
+        return s
+    found = (s.text or "").strip()
+    if not found:
+        return None
+
+    def look(n):
+        return urllib.parse.quote(found, safe="") if n == "value" else setting(n)
+    try:
+        url = str(render(r.url, look))
+    except TemplateError:
+        return None
+    # An address that is not one is dropped here, not handed on as if it
+    # were a file for a picture layer to open.
+    return replace(s, text=url) if url.lower().startswith(("http://", "https://")) else None
 
 
 def extract(spec: Spec, readings: list[Reading], answers: dict[str, Any],
@@ -705,11 +796,12 @@ def extract(spec: Spec, readings: list[Reading], answers: dict[str, Any],
                     continue
                 s = _value(r.model_copy(update={"name": name}), pick(item, path),
                            spec.source, rid, name)
+                s = _addressed(r, s, setting)
                 if s is not None and s.id not in seen:
                     seen.add(s.id)
                     out.append(s)
             continue
-        s = _value(r, pick(data, r.path), spec.source, r.id, r.name)
+        s = _addressed(r, _value(r, pick(data, r.path), spec.source, r.id, r.name), setting)
         if s is not None and s.id not in seen:
             seen.add(s.id)
             out.append(s)

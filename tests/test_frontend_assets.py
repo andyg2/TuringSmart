@@ -94,3 +94,14 @@ def test_the_start_script_names_the_port_the_editor_serves_on():
     text = (ROOT / "editor.cmd").read_text(encoding="utf-8")
     assert "8765" in text
     assert "app.backend.main:app" in text
+
+
+def test_a_dialogs_buttons_stay_in_view_when_its_list_is_long():
+    """The Close button scrolled out of sight once a dialog outgrew the window,
+    leaving only Escape, which reads as cancel. The button bar is sticky."""
+    css = (FRONTEND / "css" / "app.css").read_text(encoding="utf-8")
+    rule = re.search(r"dialog \.dlg-actions, dialog > menu \{([^}]*)\}", css)
+    assert rule and "position: sticky" in rule.group(1) and "bottom:" in rule.group(1)
+    html = (FRONTEND / "index.html").read_text(encoding="utf-8")
+    for body in re.findall(r"<dialog[^>]*>(.*?)</dialog>", html, re.S):
+        assert 'class="dlg-actions"' in body or "<menu>" in body, body[:60]

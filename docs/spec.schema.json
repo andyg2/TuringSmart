@@ -399,6 +399,18 @@
           "default": "",
           "title": "Unit",
           "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
         }
       },
       "required": [
@@ -477,6 +489,11 @@
           ],
           "title": "Method",
           "type": "string"
+        },
+        "optional": {
+          "default": false,
+          "title": "Optional",
+          "type": "boolean"
         },
         "parse": {
           "default": "auto",

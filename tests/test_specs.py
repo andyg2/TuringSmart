@@ -669,3 +669,114 @@ def test_the_wifi_password_is_saved_locked_and_never_in_the_panel(tmp_path, monk
     entry = store.load()["connectors"][0]
     qr = {s.id: s.text for s in specs.source_for(entry).probe().sensors}["/wifi/qr"]
     assert qr == "WIFI:T:WPA;S:Home;P:hunter2-wifi;;"
+
+
+# ------------------------------------------- optional requests, pictures
+
+def _film_spec(**over):
+    doc = dict(
+        requests={"now": {"url": "http://{host}/now"},
+                  "film": {"url": "http://{host}/film", "query": {"id": "{now.playing.id}"},
+                           "optional": True}},
+        readings=[{"id": "busy", "from": "now", "path": "busy"},
+                  {"id": "star", "from": "film", "path": "cast[0]", "kind": "word"},
+                  {"id": "poster", "from": "now", "path": "playing.id", "kind": "picture",
+                   "url": "http://{host}/img/{value}.jpg"}])
+    doc.update(over)
+    return spec_of(**doc)
+
+
+def test_an_optional_request_that_cannot_be_made_is_left_out():
+    """Nothing playing, so nothing to ask about: the rest still reads."""
+    sent = []
+
+    def transport(url, *a):
+        sent.append(url)
+        return _answer({"busy": 0})
+    src = SpecSource(spec=_film_spec(), values={"host": "10.0.0.5"}, transport=transport)
+    p = src.probe()
+    assert p.ok and [s.id for s in p.sensors] == ["/thing/busy"]
+    assert sent == ["http://10.0.0.5/now"]
+
+
+def test_an_optional_request_that_is_refused_is_left_out():
+    def transport(url, *a):
+        if "/film" in url:
+            return _answer({"error": "gone"}, status=404)
+        return _answer({"busy": 1, "playing": {"id": "a b"}})
+    src = SpecSource(spec=_film_spec(), values={"host": "10.0.0.5"}, transport=transport)
+    src._download = lambda url: None
+    p = src.probe()
+    assert p.ok and [s.id for s in p.sensors] == ["/thing/busy"]
+
+
+def test_a_request_that_is_not_optional_still_fails_the_source():
+    spec = _film_spec()
+    spec.requests["film"].optional = False
+    src = SpecSource(spec=spec, values={"host": "10.0.0.5"},
+                     transport=lambda *a: _answer({"busy": 0}))
+    assert not src.probe().ok
+
+
+def test_a_picture_is_fetched_from_the_typed_host_and_handed_on_as_a_file(tmp_path):
+    shot = tmp_path / "p.png"
+    shot.write_bytes(b"x")
+    asked = []
+
+    def transport(url, *a):
+        if "/film" in url:
+            return _answer({"cast": ["Ana Reyes"]})
+        return _answer({"busy": 1, "playing": {"id": "a b"}})
+    src = SpecSource(spec=_film_spec(), values={"host": "10.0.0.5"}, transport=transport)
+    src._download = lambda url: asked.append(url) or (str(shot), 12.0)
+    got = {s.id: s for s in src.probe().sensors}
+    # The value is escaped into the address, and the reading is the file.
+    assert asked == ["http://10.0.0.5/img/a%20b.jpg"]
+    assert got["/thing/poster"].text == str(shot) and got["/thing/star"].text == "Ana Reyes"
+    # Asked again straight away, the picture is not fetched a second time.
+    src.probe()
+    assert len(asked) == 1
+
+
+def test_a_picture_is_never_fetched_from_a_host_the_source_does_not_use():
+    """The address is built from an answer, and an answer can say anything."""
+    spec = _film_spec(readings=[
+        {"id": "busy", "from": "now", "path": "busy"},
+        {"id": "poster", "from": "now", "path": "playing.art", "kind": "picture",
+         "url": "{value}"}])
+    asked = []
+    for art in ("http://elsewhere.example.com/a.jpg", "file:///C:/secret.png",
+                "\\\\server\\share\\a.png"):
+        src = SpecSource(spec=spec, values={"host": "10.0.0.5"},
+                         transport=lambda *a, art=art: _answer({"busy": 1, "playing": {"art": art}}))
+        src._download = lambda url: asked.append(url) or ("C:/x.png", 1.0)
+        assert [s.id for s in src.probe().sensors] == ["/thing/busy"], art
+    assert asked == []
+
+
+def test_a_picture_that_cannot_be_fetched_is_left_out():
+    src = SpecSource(spec=_film_spec(), values={"host": "10.0.0.5"},
+                     transport=lambda *a: _answer({"busy": 1, "playing": {"id": "z"}}))
+    src._download = lambda url: None
+    assert "/thing/poster" not in [s.id for s in src.probe().sensors]
+
+
+def test_checking_a_spec_never_fetches_a_picture():
+    spec = _film_spec()
+    got = extract(spec, spec.readings, {"now": {"busy": 1, "playing": {"id": "z"}}},
+                  {"host": "10.0.0.5"})
+    assert {s.id: s.text for s in got}["/thing/poster"] == "http://10.0.0.5/img/z.jpg"
+
+
+def test_url_is_only_for_a_picture():
+    with pytest.raises(Exception, match="picture"):
+        spec_of(readings=[{"id": "x", "path": "x", "kind": "word", "url": "http://{host}/x"}])
+
+
+def test_a_picture_sample_previews_as_a_shipped_sample_picture():
+    s = specs.sample("jellyfin", "poster")
+    assert Path(s.text).is_file() and Path(s.text).parent.name == "samples"
+    for spec in specs.all_specs().values():
+        for r in spec.readings:
+            if r.kind == "picture" and r.sample is not None:
+                assert (REPO / "examples" / "samples" / str(r.sample)).is_file(), (spec.id, r.id)
