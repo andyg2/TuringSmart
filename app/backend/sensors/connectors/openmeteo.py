@@ -24,7 +24,17 @@ TIMEOUT = 6.0
 
 CURRENT = ("temperature_2m", "apparent_temperature", "relative_humidity_2m",
            "weather_code", "wind_speed_10m", "surface_pressure",
-           "precipitation", "cloud_cover")
+           "precipitation", "cloud_cover",
+           "wind_direction_10m", "wind_gusts_10m", "pressure_msl", "rain",
+           "showers", "snowfall", "is_day")
+
+# One value a day, for today and the days after it.
+DAILY = ("weather_code", "temperature_2m_max", "temperature_2m_min", "sunrise",
+         "sunset", "daylight_duration", "uv_index_max", "precipitation_sum",
+         "precipitation_probability_max", "wind_speed_10m_max")
+DAYS = 5
+
+COMPASS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 
 # What the WMO code in weather_code means, condensed to what fits on a panel.
 # The full table separates drizzle from light rain and so on; at 320 pixels
@@ -46,6 +56,8 @@ UNITS = {
     "temperature_2m": " C", "apparent_temperature": " C",
     "relative_humidity_2m": "%", "wind_speed_10m": " km/h",
     "surface_pressure": " hPa", "precipitation": " mm", "cloud_cover": "%",
+    "wind_direction_10m": "°", "wind_gusts_10m": " km/h", "pressure_msl": " hPa",
+    "rain": " mm", "showers": " mm", "snowfall": " cm",
 }
 
 NAMES = {
@@ -53,7 +65,76 @@ NAMES = {
     "relative_humidity_2m": "Humidity", "wind_speed_10m": "Wind speed",
     "surface_pressure": "Pressure", "precipitation": "Precipitation",
     "cloud_cover": "Cloud cover", "weather_code": "Conditions",
+    "wind_direction_10m": "Wind direction", "wind_gusts_10m": "Wind gusts",
+    "pressure_msl": "Pressure at sea level", "rain": "Rain", "showers": "Showers",
+    "snowfall": "Snowfall",
 }
+
+
+def _clock(stamp) -> str | None:
+    """The time of day in "2027-01-02T08:05", which is how a sunrise arrives."""
+    text = str(stamp or "")
+    return text[11:16] if len(text) >= 16 and text[10] == "T" else None
+
+
+def _day_name(stamp) -> str | None:
+    import datetime
+    try:
+        return datetime.date.fromisoformat(str(stamp)[:10]).strftime("%a")
+    except ValueError:
+        return None
+
+
+def daily_sensors(daily: dict) -> list[Sensor]:
+    """Today's outlook and the days after it, from the daily block.
+
+    Today is `today_*`; the days after are `day1_*` (tomorrow) onwards, each
+    with the weekday it is, so a forecast strip can label itself.
+    """
+    out: list[Sensor] = []
+
+    def at(key, i):
+        values = daily.get(key)
+        return values[i] if isinstance(values, list) and i < len(values) else None
+
+    def number(sid, name, kind, key, i, unit, scale=1.0):
+        raw = at(key, i)
+        if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+            out.append(Sensor(id=sid, name=name, kind=kind, value=round(raw * scale, 1),
+                              unit=unit, where="open-meteo"))
+
+    def word(sid, name, text, value=1.0):
+        if text:
+            out.append(Sensor(id=sid, name=name, kind="description", value=float(value),
+                              unit="", where="open-meteo", text=text))
+
+    days = daily.get("time") if isinstance(daily.get("time"), list) else []
+    for i in range(min(len(days), DAYS)):
+        tag, label = ("today", "Today") if i == 0 else (f"day{i}", f"In {i} day" + ("s" if i > 1 else ""))
+        if i == 1:
+            label = "Tomorrow"
+        if i:
+            word(f"/weather/{tag}_name", f"{label}: which day", _day_name(days[i]))
+        code = at("weather_code", i)
+        if isinstance(code, (int, float)):
+            word(f"/weather/{tag}_conditions", f"{label}: conditions",
+                 WMO.get(int(code), f"code {int(code)}"), code)
+        number(f"/weather/{tag}_max", f"{label}: high", "temperature", "temperature_2m_max", i, " C")
+        number(f"/weather/{tag}_min", f"{label}: low", "temperature", "temperature_2m_min", i, " C")
+        number(f"/weather/{tag}_rain_chance", f"{label}: chance of rain", "chance",
+               "precipitation_probability_max", i, "%")
+        number(f"/weather/{tag}_precipitation", f"{label}: rain and snow", "precipitation",
+               "precipitation_sum", i, " mm")
+        number(f"/weather/{tag}_wind_max", f"{label}: strongest wind", "wind",
+               "wind_speed_10m_max", i, " km/h")
+        number(f"/weather/{tag}_uv", f"{label}: UV index", "uv", "uv_index_max", i, "")
+        if i < 2:
+            word(f"/weather/{tag}_sunrise", f"{label}: sunrise", _clock(at("sunrise", i)))
+            word(f"/weather/{tag}_sunset", f"{label}: sunset", _clock(at("sunset", i)))
+        if i == 0:
+            number("/weather/today_daylight_hours", "Today: hours of daylight", "daylight",
+                   "daylight_duration", i, " h", 1 / 3600)
+    return out
 
 
 @dataclass
@@ -89,7 +170,8 @@ class OpenMeteoConnector:
         lat, lon = coords
         url = f"{ENDPOINT}?" + urllib.parse.urlencode({
             "latitude": f"{lat:.4f}", "longitude": f"{lon:.4f}",
-            "current": ",".join(CURRENT), "timezone": "auto",
+            "current": ",".join(CURRENT), "daily": ",".join(DAILY),
+            "forecast_days": str(DAYS), "timezone": "auto",
         })
         try:
             with open_url(url, timeout=self.timeout) as r:
@@ -122,16 +204,29 @@ class OpenMeteoConnector:
                     value=float(code), unit="", where="open-meteo",
                     text=WMO.get(code, f"code {code}")))
                 continue
+            if key == "is_day":
+                sensors.append(Sensor(
+                    id="/weather/day_or_night", name="Day or night", kind="description",
+                    value=float(bool(raw)), unit="", where="open-meteo",
+                    text="day" if raw else "night"))
+                continue
             try:
                 value = float(raw)
             except (TypeError, ValueError):
                 continue
+            if key == "wind_direction_10m":
+                sensors.append(Sensor(
+                    id="/weather/wind_from", name="Wind from", kind="description",
+                    value=value, unit="", where="open-meteo",
+                    text=COMPASS[int((value % 360) / 45 + 0.5) % 8]))
             sensors.append(Sensor(
                 id=f"/weather/{key}", name=NAMES.get(key, key),
                 # The quantity, which is what the mapper matches on. Without it
                 # "Feels like" would never be recognised as a temperature.
                 kind=self._kind(key), value=value,
                 unit=UNITS.get(key, ""), where="open-meteo"))
+
+        sensors.extend(daily_sensors(data.get("daily") or {}))
 
         place = data.get("timezone") or f"{lat:.2f}, {lon:.2f}"
         return Probe(ok=True, sensors=sensors,

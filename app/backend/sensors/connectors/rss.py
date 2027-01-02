@@ -51,7 +51,7 @@ def _child(node: ET.Element, *names: str) -> ET.Element | None:
     return None
 
 
-def clean(text: str) -> str:
+def clean(text: str, limit: int | None = None) -> str:
     """A title as a panel should show it: no markup, no entities, one line.
 
     Titles arrive with HTML in them more often than not, sometimes escaped
@@ -64,13 +64,26 @@ def clean(text: str) -> str:
         if out == before:
             break
     out = _TAG.sub(" ", out)
-    return _SPACE.sub(" ", out).strip()[:MAX_TITLE]
+    return _SPACE.sub(" ", out).strip()[:limit or MAX_TITLE]
 
 
-def _text(node: ET.Element | None) -> str:
+def _text(node: ET.Element | None, limit: int | None = None) -> str:
     # itertext, because an Atom title of type xhtml holds its words in child
     # elements rather than in the title's own text.
-    return clean("".join(node.itertext())) if node is not None else ""
+    return clean("".join(node.itertext()), limit) if node is not None else ""
+
+
+# The opening of a story, which is long enough for a few lines on a panel.
+MAX_SUMMARY = 320
+
+
+def _author(item: ET.Element) -> str:
+    """Who wrote it. Atom nests the name; RSS gives it outright or as dc:creator."""
+    node = _child(item, "author", "creator")
+    if node is None:
+        return ""
+    name = _child(node, "name")
+    return _text(name if name is not None else node)
 
 
 def parse_time(raw: str) -> float | None:
@@ -146,10 +159,14 @@ class RssConnector:
                                 "Atom feed.")
 
         heads: list[tuple[str, float | None]] = []
+        more: list[tuple[str, str, str]] = []
         for item in items:
             head = _text(_child(item, "title"))
             when = parse_time(_text(_child(item, "pubDate", "published", "updated", "date")))
             heads.append((head, when))
+            if len(more) < SHOWN:
+                more.append((_text(_child(item, "description", "summary", "content"), MAX_SUMMARY),
+                             _author(item), _text(_child(item, "category"))))
 
         sensors = [Sensor(id="/rss/feed_title", name="Feed title", kind="Feed",
                           value=float(len(heads)), where="rss", text=title)]
@@ -162,6 +179,20 @@ class RssConnector:
                                   kind="Time", value=float(when or 0), where="rss",
                                   text=time.strftime("%a %H:%M", time.localtime(when))
                                   if when else ""))
+            summary, author, topic = more[n - 1] if len(more) >= n else ("", "", "")
+            sensors.append(Sensor(id=f"/rss/item{n}_summary", name=f"Headline {n} summary",
+                                  kind="Summary", value=float(when or 0), where="rss",
+                                  text=summary))
+            sensors.append(Sensor(id=f"/rss/item{n}_author", name=f"Headline {n} author",
+                                  kind="Author", value=float(when or 0), where="rss",
+                                  text=author))
+            sensors.append(Sensor(id=f"/rss/item{n}_topic", name=f"Headline {n} topic",
+                                  kind="Topic", value=float(when or 0), where="rss",
+                                  text=topic))
+            sensors.append(Sensor(id=f"/rss/item{n}_age_minutes",
+                                  name=f"Headline {n} minutes old", kind="Age",
+                                  value=round(max(0.0, time.time() - when) / 60.0) if when
+                                  else 0.0, unit=" min", where="rss"))
         sensors.append(Sensor(id="/rss/headlines", name="Headlines", kind="Headline",
                               value=float(len(heads)), where="rss",
                               text=JOIN.join(h for h, _ in heads[:SHOWN] if h)))
