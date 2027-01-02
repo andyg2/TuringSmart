@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: go-echarger
+name: go-e Charger
+prefix: goe
+category: Energy / Car charging
+brand: go-e
+aliases: [wallbox, ev charger, car charging, gemini]
+hint: Whether a car is charging, the charging power and the energy delivered, from a go-e Charger with its local HTTP API v2 switched on in the app (Internet, Advanced settings). No sign-in.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.130, required: true}
+poll: {every: 10, at_least: 2}
+requests:
+  status: {url: "http://{host}/api/status", query: {filter: "car,nrg,eto,wh,amp"}}
+readings:
+  - {id: car, path: car, kind: word, name: Car, map: {"1": Idle, "2": Charging, "3": Waiting for the car, "4": Complete, "5": Error}, sample: Charging}
+  - {id: power, path: "nrg[11]", name: Charging power, scale: 0.001, round: 2, unit: " kW", sample: 7.31, moves: true}
+  - {id: session_kwh, path: wh, name: This charge, scale: 0.001, round: 2, unit: " kWh", sample: 12.4}
+  - {id: total_kwh, path: eto, name: Energy in total, scale: 0.001, round: 0, unit: " kWh", sample: 3182}
+  - {id: amps, path: amp, name: Current limit, unit: " A", sample: 16}
+recorded:
+  status: {"car": 2, "nrg": [231, 230, 232, 0, 10.6, 10.5, 10.6, 2440, 2420, 2450, 0, 7310, 99, 99, 99, 0], "eto": 3182000, "wh": 12400, "amp": 16}

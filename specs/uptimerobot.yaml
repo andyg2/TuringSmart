@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: uptimerobot
+name: UptimeRobot monitors
+category: Network / Monitoring
+brand: UptimeRobot
+aliases: [uptime, website monitoring, is it up]
+hint: Whether each of your UptimeRobot monitors is up, one reading for each. Use a read-only API key from Integrations and API.
+settings:
+  - {key: api_key, label: Read-only API key, secret: true, required: true}
+poll: {every: 300, at_least: 60}
+requests:
+  monitors:
+    method: POST
+    url: "https://api.uptimerobot.com/v2/getMonitors"
+    form: {api_key: "{api_key}", format: json}
+readings:
+  - {id: monitors, path: "monitors.#", name: Monitors, sample: 4}
+  - {id: "{item.friendly_name}", name: "{item.friendly_name}", each: monitors, path: status, kind: word, map: {"0": Paused, "1": Not checked yet, "2": Up, "8": Seems down, "9": Down}}
+recorded:
+  monitors: {"stat": "ok", "monitors": [{"id": 1, "friendly_name": "Blog", "url": "https://example.com", "status": 2}, {"id": 2, "friendly_name": "Shop", "url": "https://shop.example.com", "status": 9}]}

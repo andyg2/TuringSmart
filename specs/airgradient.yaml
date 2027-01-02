@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: airgradient
+name: AirGradient monitor
+category: Smart home / Air quality
+brand: AirGradient
+aliases: [co2, air quality, pm2.5, indoor air]
+hint: CO2, fine dust, temperature and humidity from an AirGradient ONE or Open Air, through its local API. No sign-in.
+settings:
+  - {key: host, label: Address, placeholder: airgradient_84fce612f5b8.local, required: true}
+poll: {every: 30, at_least: 5}
+requests:
+  current: {url: "http://{host}/measures/current"}
+readings:
+  - {id: co2, path: rco2, name: CO2, unit: " ppm", sample: 612, moves: true}
+  - {id: pm25, path: pm02, name: PM2.5, unit: " ug/m3", sample: 6, moves: true}
+  - {id: temperature, path: atmp, name: Temperature, round: 1, unit: " C", sample: 22.4, moves: true}
+  - {id: humidity, path: rhum, name: Humidity, round: 0, unit: "%", sample: 44, moves: true}
+  - {id: voc, path: tvocIndex, name: VOC index, sample: 98}
+recorded:
+  current: {"wifi": -52, "serialno": "84fce612f5b8", "rco2": 612, "pm01": 3, "pm02": 6, "pm10": 7, "atmp": 22.4, "rhum": 44, "tvocIndex": 98, "noxIndex": 1}

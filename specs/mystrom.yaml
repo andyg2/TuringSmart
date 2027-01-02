@@ -1,0 +1,18 @@
+spec: turingsmart-source/1
+id: mystrom
+name: myStrom Wi-Fi Switch
+category: Smart home / Energy
+brand: myStrom
+aliases: [smart plug, power meter]
+hint: Power, whether it is switched on and its temperature, from a myStrom Wi-Fi Switch. No sign-in.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.150, required: true}
+poll: {every: 5, at_least: 1}
+requests:
+  report: {url: "http://{host}/report"}
+readings:
+  - {id: power, path: power, name: Power, round: 1, unit: " W", sample: 72.4, moves: true}
+  - {id: switched, path: relay, kind: word, name: Switched, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: temperature, path: temperature, name: Temperature, round: 1, unit: " C", sample: 24.6, moves: true}
+recorded:
+  report: {"power": 72.41, "Ws": 71.9, "relay": true, "temperature": 24.6}
