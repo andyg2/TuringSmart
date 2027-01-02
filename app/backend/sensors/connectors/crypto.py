@@ -106,7 +106,7 @@ class CryptoConnector:
         except (KeyError, TypeError, ValueError):
             return "no prices"
         out = {"last": last}
-        for key in ("open", "high", "low"):
+        for key in ("open", "high", "low", "volume", "volume_30day"):
             try:
                 out[key] = float(doc[key])
             except (KeyError, TypeError, ValueError):
@@ -146,6 +146,29 @@ class CryptoConnector:
                                       name=f"{coin} change in 24 hours",
                                       kind="Change", value=(last - opened) / opened * 100,
                                       unit="%", where=where))
+            if opened:
+                sensors.append(Sensor(id=f"/crypto/{coin}_move",
+                                      name=f"{coin} move in 24 hours", kind="Change",
+                                      value=last - opened, unit=f" {quote}", where=where))
+                sensors.append(Sensor(id=f"/crypto/{coin}_open",
+                                      name=f"{coin} 24 hours ago", kind="Price",
+                                      value=opened, unit=f" {quote}", where=where))
+                sensors.append(Sensor(id=f"/crypto/{coin}_direction",
+                                      name=f"{coin} direction", kind="Change",
+                                      value=1.0 if last > opened else -1.0 if last < opened else 0.0,
+                                      where=where,
+                                      text="up" if last > opened else "down" if last < opened else "flat"))
+            if stats.get("high") and stats.get("low") and stats["high"] > stats["low"]:
+                # Where the price sits between the day's low and high, for a bar.
+                sensors.append(Sensor(id=f"/crypto/{coin}_range_percent",
+                                      name=f"{coin} place in the 24 hour range", kind="Change",
+                                      value=round((last - stats["low"]) / (stats["high"] - stats["low"]) * 100, 1),
+                                      unit="%", where=where))
+            for key, label, unit in (("volume", "traded in 24 hours", f" {coin}"),
+                                     ("volume_30day", "traded in 30 days", f" {coin}")):
+                if key in stats:
+                    sensors.append(Sensor(id=f"/crypto/{coin}_{key}", name=f"{coin} {label}",
+                                          kind="Volume", value=stats[key], unit=unit, where=where))
             for key, label in (("high", "24 hour high"), ("low", "24 hour low")):
                 if key in stats:
                     sensors.append(Sensor(id=f"/crypto/{coin}_{key}",
