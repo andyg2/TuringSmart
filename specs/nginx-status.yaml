@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: nginx-status
+name: nginx status page
+prefix: nginx
+category: Computers / Servers
+brand: nginx
+aliases: [web server, connections, stub_status]
+hint: Open connections and requests handled, from an nginx server's stub_status page. Give the whole address of that page.
+settings:
+  - {key: host, label: Address of the status page, placeholder: "192.168.1.20/nginx_status", required: true}
+poll: {every: 10, at_least: 2}
+requests:
+  status: {url: "http://{host}", parse: text}
+readings:
+  - {id: active, match: "Active connections:\\s*(\\d+)", name: Open connections, sample: 12, moves: true}
+  - {id: requests, match: "\\n\\s*\\d+\\s+\\d+\\s+(\\d+)", name: Requests handled, sample: 184220}
+  - {id: waiting, match: "Waiting:\\s*(\\d+)", name: Idle connections, sample: 9}
+recorded:
+  status: "Active connections: 12 \nserver accepts handled requests\n 9021 9021 184220 \nReading: 0 Writing: 3 Waiting: 9 \n"

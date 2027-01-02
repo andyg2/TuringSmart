@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: technitium
+name: Technitium DNS Server
+category: Network / DNS
+brand: Technitium
+aliases: [dns, ad blocking, pi-hole alternative]
+hint: Queries and blocked queries in the last hour, from a Technitium DNS Server. Make an API token under Administration, Sessions, Create Token.
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.2:5380", required: true}
+  - {key: token, label: API token, secret: true, required: true}
+auth: {type: key, value: "{token}", send: {query: token}}
+poll: {every: 60, at_least: 10}
+requests:
+  stats: {url: "http://{host}/api/dashboard/stats/get", query: {type: LastHour}}
+readings:
+  - {id: queries, path: response.stats.totalQueries, name: Queries in the last hour, sample: 4210}
+  - {id: blocked, path: response.stats.totalBlocked, name: Blocked in the last hour, sample: 612}
+  - {id: cached, path: response.stats.totalCached, name: Answered from cache, sample: 2804}
+  - {id: clients, path: response.stats.totalClients, name: Clients, sample: 18}
+recorded:
+  stats: {"status": "ok", "response": {"stats": {"totalQueries": 4210, "totalNoError": 3980, "totalBlocked": 612, "totalCached": 2804, "totalClients": 18, "zones": 4}}}

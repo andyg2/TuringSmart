@@ -1,0 +1,22 @@
+spec: turingsmart-source/1
+id: waqi
+name: World Air Quality Index
+category: Weather / Air quality
+brand: WAQI
+aliases: [aqi, air quality, pollution, pm2.5, aqicn]
+hint: The air quality index for a city or station, from the World Air Quality Index project. Needs a free token from aqicn.org/data-platform/token.
+settings:
+  - {key: city, label: City or station, placeholder: london, required: true}
+  - {key: token, label: Token, secret: true, required: true}
+auth: {type: key, value: "{token}", send: {query: token}}
+poll: {every: 1800, at_least: 600}
+requests:
+  feed: {url: "https://api.waqi.info/feed/{city}/"}
+readings:
+  - {id: aqi, path: data.aqi, name: Air quality index, sample: 42, moves: true}
+  - {id: pm25, path: data.iaqi.pm25.v, name: PM2.5 index, sample: 42}
+  - {id: pm10, path: data.iaqi.pm10.v, name: PM10 index, sample: 18}
+  - {id: main, path: data.dominentpol, kind: word, name: Main pollutant, sample: pm25}
+  - {id: station, path: data.city.name, kind: word, name: Station, sample: London}
+recorded:
+  feed: {"status": "ok", "data": {"aqi": 42, "idx": 5724, "city": {"name": "London"}, "dominentpol": "pm25", "iaqi": {"pm25": {"v": 42}, "pm10": {"v": 18}, "no2": {"v": 12.4}}}}

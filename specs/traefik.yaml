@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: traefik
+name: Traefik proxy
+category: Computers / Servers
+brand: Traefik
+aliases: [reverse proxy, routers, homelab]
+hint: How many routers and services Traefik has, and how many have errors, from its dashboard API (needs api.insecure, or the API router reachable at this address).
+settings:
+  - {key: host, label: Address, default: "localhost:8080", required: true}
+poll: {every: 30, at_least: 5}
+requests:
+  overview: {url: "http://{host}/api/overview"}
+readings:
+  - {id: routers, path: http.routers.total, name: Routers, sample: 24}
+  - {id: router_errors, path: http.routers.errors, name: Routers with errors, sample: 0}
+  - {id: services, path: http.services.total, name: Services, sample: 22}
+  - {id: service_errors, path: http.services.errors, name: Services with errors, sample: 1}
+recorded:
+  overview: {"http": {"routers": {"total": 24, "warnings": 0, "errors": 0}, "services": {"total": 22, "warnings": 0, "errors": 1}, "middlewares": {"total": 8, "warnings": 0, "errors": 0}}, "providers": ["Docker", "File"]}

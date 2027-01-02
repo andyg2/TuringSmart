@@ -1,0 +1,27 @@
+spec: turingsmart-source/1
+id: elasticsearch
+name: Elasticsearch or OpenSearch cluster
+category: Computers / Servers
+brand: Elasticsearch
+aliases: [opensearch, elastic, cluster health, search]
+hint: The health of an Elasticsearch or OpenSearch cluster, showing its colour, nodes and shards that have nowhere to go.
+settings:
+  - {key: host, label: Address, default: "localhost:9200", required: true}
+  - {key: username, label: Username}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: try
+  methods:
+    - {id: open, label: No sign-in, type: none}
+    - {id: password, label: Username and password, type: basic, settings: [username, password]}
+poll: {every: 30, at_least: 5}
+requests:
+  health: {url: "http://{host}/_cluster/health"}
+readings:
+  - {id: status, path: status, kind: word, name: Health, sample: green}
+  - {id: nodes, path: number_of_nodes, name: Nodes, sample: 3}
+  - {id: shards, path: active_shards, name: Active shards, sample: 142}
+  - {id: unassigned, path: unassigned_shards, name: Unassigned shards, sample: 0}
+  - {id: cluster, path: cluster_name, kind: word, name: Cluster, sample: logs}
+recorded:
+  health: {"cluster_name": "logs", "status": "green", "number_of_nodes": 3, "number_of_data_nodes": 3, "active_shards": 142, "unassigned_shards": 0}

@@ -1,0 +1,23 @@
+spec: turingsmart-source/1
+id: mikrotik
+name: MikroTik router
+category: Network / Router
+brand: MikroTik
+aliases: [routeros, router, routerboard]
+hint: Processor load, free memory, uptime and version of a MikroTik router running RouterOS 7, through its REST API (needs the www-ssl service switched on). Use an account limited to reading.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.88.1, required: true}
+  - {key: username, label: Username, required: true}
+  - {key: password, label: Password, secret: true}
+auth: {type: basic}
+poll: {every: 10, at_least: 2}
+requests:
+  resource: {url: "https://{host}/rest/system/resource", verify: false}
+readings:
+  - {id: cpu, path: cpu-load, name: Processor load, unit: "%", sample: 12, moves: true}
+  - {id: free_mb, path: free-memory, name: Free memory, scale: 0.000001, round: 0, unit: " MB", sample: 184}
+  - {id: uptime, path: uptime, kind: word, name: Uptime, sample: 3w2d4h11m}
+  - {id: version, path: version, kind: word, name: Version, sample: 7.16.2 (stable)}
+  - {id: board, path: board-name, kind: word, name: Model, sample: hAP ax3}
+recorded:
+  resource: {"uptime": "3w2d4h11m", "version": "7.16.2 (stable)", "free-memory": "184000000", "total-memory": "1073741824", "cpu-load": "12", "board-name": "hAP ax3"}

@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: apache-status
+name: Apache status page
+prefix: apache
+category: Computers / Servers
+brand: Apache
+aliases: [web server, httpd, mod_status]
+hint: Busy workers and requests a second, from an Apache server's mod_status page. Give the address of server-status; "?auto" is added for you.
+settings:
+  - {key: host, label: Address of server-status, placeholder: "192.168.1.20/server-status", required: true}
+poll: {every: 10, at_least: 2}
+requests:
+  status: {url: "http://{host}", query: {auto: ""}, parse: text}
+readings:
+  - {id: busy, match: "BusyWorkers:\\s*(\\d+)", name: Busy workers, sample: 5, moves: true}
+  - {id: idle, match: "IdleWorkers:\\s*(\\d+)", name: Idle workers, sample: 45}
+  - {id: per_second, match: "ReqPerSec:\\s*([\\d.]+)", name: Requests a second, round: 2, sample: 1.84, moves: true}
+  - {id: total, match: "Total Accesses:\\s*(\\d+)", name: Requests handled, sample: 512044}
+recorded:
+  status: "Total Accesses: 512044\nTotal kBytes: 8120442\nUptime: 278412\nReqPerSec: 1.84\nBytesPerSec: 29866.1\nBusyWorkers: 5\nIdleWorkers: 45\n"

@@ -1,0 +1,22 @@
+spec: turingsmart-source/1
+id: iqair
+name: IQAir (AirVisual)
+category: Weather / Air quality
+brand: IQAir
+aliases: [airvisual, aqi, air quality, pollution]
+hint: The air quality index at the station nearest a position, from IQAir. Needs a free Community API key from the IQAir dashboard.
+settings:
+  - {key: latitude, label: Latitude, placeholder: "51.5", required: true}
+  - {key: longitude, label: Longitude, placeholder: "-0.12", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {query: key}}
+poll: {every: 1800, at_least: 600}
+requests:
+  nearest: {url: "https://api.airvisual.com/v2/nearest_city", query: {lat: "{latitude}", lon: "{longitude}"}}
+readings:
+  - {id: aqi, path: data.current.pollution.aqius, name: Air quality index (US), sample: 38, moves: true}
+  - {id: main, path: data.current.pollution.mainus, kind: word, name: Main pollutant, sample: p2}
+  - {id: temperature, path: data.current.weather.tp, name: Temperature, unit: " C", sample: 7}
+  - {id: city, path: data.city, kind: word, name: City, sample: London}
+recorded:
+  nearest: {"status": "success", "data": {"city": "London", "country": "United Kingdom", "current": {"pollution": {"aqius": 38, "mainus": "p2", "aqicn": 13}, "weather": {"tp": 7, "hu": 78, "ws": 5.1}}}}

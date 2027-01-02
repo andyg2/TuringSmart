@@ -1,0 +1,18 @@
+spec: turingsmart-source/1
+id: launch-library
+name: Next rocket launch
+prefix: launch
+category: Space
+aliases: [rocket, spacex, launch, space]
+hint: The next rocket launch anywhere in the world, with what, when and where, from The Space Devs' Launch Library. No account and no key. The free service allows 15 requests an hour.
+poll: {every: 1800, at_least: 600}
+requests:
+  upcoming: {url: "https://ll.thespacedevs.com/2.2.0/launch/upcoming/", query: {limit: "1", mode: list}}
+readings:
+  - {id: name, path: "results[0].name", kind: word, name: Launch, sample: Falcon 9 Block 5 | Starlink Group 12-4}
+  - {id: when, path: "results[0].net", kind: word, name: Lift-off (UTC), sample: "2027-01-03T02:14:00Z"}
+  - {id: status, path: "results[0].status.name", kind: word, name: Status, sample: Go for Launch}
+  - {id: provider, path: "results[0].lsp_name", kind: word, name: Launched by, sample: SpaceX}
+  - {id: site, path: "results[0].location", kind: word, name: From, sample: "Cape Canaveral SFS, FL, USA"}
+recorded:
+  upcoming: {"count": 312, "results": [{"name": "Falcon 9 Block 5 | Starlink Group 12-4", "net": "2027-01-03T02:14:00Z", "status": {"id": 1, "name": "Go for Launch"}, "lsp_name": "SpaceX", "location": "Cape Canaveral SFS, FL, USA"}]}

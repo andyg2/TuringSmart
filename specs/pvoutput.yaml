@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: pvoutput
+name: PVOutput
+category: Energy / Solar
+brand: PVOutput
+aliases: [solar, pv, inverter, generation]
+hint: The latest solar power and today's energy that your system reported to PVOutput. The API key and system ID are under Settings, API Settings.
+settings:
+  - {key: system, label: System ID, placeholder: "12345", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: X-Pvoutput-Apikey}}
+poll: {every: 300, at_least: 60}
+requests:
+  status: {url: "https://pvoutput.org/service/r2/getstatus.jsp", headers: {X-Pvoutput-SystemId: "{system}"}, parse: text}
+readings:
+  - {id: today, match: "^\\d+,[\\d:]+,(\\d+)", name: Today, scale: 0.001, round: 1, unit: " kWh", sample: 12.4}
+  - {id: power, match: "^\\d+,[\\d:]+,\\d+,(\\d+)", name: Power now, unit: " W", sample: 2840, moves: true}
+  - {id: time, match: "^\\d+,([\\d:]+)", kind: word, name: Reported at, sample: "11:00"}
+recorded:
+  status: "20270102,11:00,12400,2840,NaN,NaN,0.516,NaN,238.4"

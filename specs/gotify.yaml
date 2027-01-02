@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: gotify
+name: Gotify messages
+category: Messages
+brand: Gotify
+aliases: [notifications, push, alerts]
+hint: The newest message on a Gotify server, with its title and priority. Give a client token (Clients, in the Gotify web page), not an application token.
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.20:8080", required: true}
+  - {key: token, label: Client token, secret: true, required: true}
+auth: {type: key, value: "{token}", send: {header: X-Gotify-Key}}
+poll: {every: 15, at_least: 3}
+requests:
+  latest: {url: "http://{host}/message", query: {limit: "1"}}
+readings:
+  - {id: title, path: "messages[0].title", kind: word, name: Title, sample: Backup finished}
+  - {id: message, path: "messages[0].message", kind: word, name: Message, sample: Nightly backup took 14 minutes}
+  - {id: priority, path: "messages[0].priority", name: Priority, sample: 5}
+  - {id: sent, path: "messages[0].date", kind: word, name: Sent at, sample: "2027-01-02T03:14:00Z"}
+recorded:
+  latest: {"messages": [{"id": 412, "appid": 2, "title": "Backup finished", "message": "Nightly backup took 14 minutes", "priority": 5, "date": "2027-01-02T03:14:00Z"}], "paging": {"size": 1, "limit": 1, "since": 411}}

@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: minecraft-server
+name: Minecraft server
+prefix: minecraft
+category: Games
+brand: Minecraft
+aliases: [mc, players online, game server]
+hint: Whether a Minecraft server is up and how many are playing, looked up through mcsrvstat.us, so it works for any public server. No account and no key.
+settings:
+  - {key: server, label: Server address, placeholder: play.example.com, required: true}
+poll: {every: 120, at_least: 60}
+requests:
+  status: {url: "https://api.mcsrvstat.us/3/{server}"}
+readings:
+  - {id: online, path: online, kind: word, name: Server, map: {"true": up, "false": down}, sample: up}
+  - {id: players, path: players.online, name: Players online, sample: 12, moves: true}
+  - {id: slots, path: players.max, name: Player slots, sample: 40}
+  - {id: version, path: version, kind: word, name: Version, sample: 1.21.4}
+recorded:
+  status: {"ip": "203.0.113.5", "port": 25565, "online": true, "players": {"online": 12, "max": 40}, "version": "1.21.4", "hostname": "play.example.com"}

@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: bazarr
+name: Bazarr
+category: Media / Servers
+brand: Bazarr
+aliases: [subtitles, arr]
+hint: How many episodes and films are still missing subtitles, from Bazarr. The API key is in Settings, General.
+settings:
+  - {key: host, label: Address, default: "localhost:6767", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: X-API-KEY}}
+poll: {every: 120, at_least: 15}
+requests:
+  badges: {url: "http://{host}/api/badges"}
+readings:
+  - {id: episodes, path: episodes, name: Episodes missing subtitles, sample: 14}
+  - {id: movies, path: movies, name: Films missing subtitles, sample: 3}
+  - {id: providers, path: providers, name: Providers throttled, sample: 0}
+recorded:
+  badges: {"episodes": 14, "movies": 3, "providers": 0, "status": 0, "sonarr_signalr": "LIVE", "radarr_signalr": "LIVE"}
