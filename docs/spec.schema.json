@@ -274,6 +274,18 @@
       "additionalProperties": false,
       "description": "One reading, or one per item of a list with `each`.",
       "properties": {
+        "calc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Calc"
+        },
         "category": {
           "default": "",
           "title": "Category",
@@ -394,6 +406,28 @@
           "default": 1.0,
           "title": "Scale",
           "type": "number"
+        },
+        "show": {
+          "default": "%Y-%m-%d %H:%M",
+          "title": "Show",
+          "type": "string"
+        },
+        "time": {
+          "anyOf": [
+            {
+              "enum": [
+                "unix",
+                "unix_ms",
+                "iso"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time"
         },
         "unit": {
           "default": "",
@@ -741,6 +775,13 @@
       "additionalProperties": true,
       "title": "Params",
       "type": "object"
+    },
+    "picture_hosts": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Picture Hosts",
+      "type": "array"
     },
     "poll": {
       "$ref": "#/$defs/Poll"

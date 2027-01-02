@@ -103,12 +103,14 @@ in the list is one that answered.
 |---|---|
 | `id`, `name` | The reading's own name, which a panel binds, and its label. |
 | `from` | Which request's answer. Defaults to the first. |
-| `path` | `a.b`, `list[0]`, `list[-1]`, `items[name=CPU].value`, `list.#` (how many), `device[]` (a list, even of one, for XML). A path may use a setting: `switch:{channel}.apower`. |
+| `path` | `a.b`, `list[0]`, `list[-1]`, `items[name=CPU].value` (the first match), `list.#` (how many), `device[]` (a list, even of one, for XML). `checks[?status=down]` keeps every match and `[?status!=up]` every one that is not, so `checks[?status=down].#` counts them and `checks[?status=down][0].name` names the first. A path may use a setting: `switch:{channel}.apower`. |
 | `kind` | `number`, `word` or `picture`. |
 | `unit`, `scale`, `offset`, `round` | A number is `value * scale + offset`, rounded. |
 | `map` | A code to a word: `{0: "off", 1: "on"}`. |
 | `match` | A pattern whose first group is the value, for text answers. |
-| `url` | For a `picture`: where to fetch it, with `{value}` standing for what `path` found, as in `http://{host}/Items/{value}/Images/Primary`. It is fetched without any password or token, only from a host the person typed in or one the spec's requests name, kept as a file on this machine and fetched again at most every ten minutes. A picture that cannot be fetched is absent. Its `sample` names a picture in `examples/samples/`. |
+| `url` | For a `picture`: where to fetch it, with `{value}` standing for what `path` found, as in `http://{host}/Items/{value}/Images/Primary`. It is fetched without any password or token, only from a host the person typed in or one the spec's requests name, kept as a file on this machine and fetched again at most every ten minutes. A picture that cannot be fetched is absent. Its `sample` names a picture in `examples/samples/`. Use `{raw}` in place of `{value}` when the answer gives a whole address (`url: "{raw}"`) or a path of its own (`url: "http://{host}{raw}"`): it is put in as it came. A vendor's separate image host is allowed by naming it at the top of the spec: `picture_hosts: [cdn.example.com, "*.images.example.org"]`. |
+| `time`, `show` | The value is a moment: `time` is `unix` (seconds), `unix_ms` or `iso`. `show` writes it in this machine's time zone: a pattern from `%H %M %S %I %p %d %m %b %B %a %A %y %Y %j`, such as `"%H:%M"`, or `relative` for "in 3 h" and "5 min ago". The reading is then a word, with the moment in seconds behind it for a rule to compare. A value that names no moment is absent. |
+| `calc` | A number worked out from other readings of the same source, by id: `position_min / length_min * 100`. `+ - * /`, brackets, `min`, `max` and `abs`, and nothing else. It has no `path`. `scale`, `round` and `unit` apply. Absent when a reading it names is absent or it would divide by nothing. An id it names must be letters, digits and `_`. |
 | `each` | One reading per item of the list or object at this path. `id`, `name` and `path` may use `{key}`, `{index}` and `{item.field}`. |
 | `sample`, `moves` | What the editor previews before the source is connected, and whether it wobbles like a measurement. Every plain reading needs a sample. |
 

@@ -868,3 +868,134 @@ def test_an_optional_request_on_a_setting_left_empty_is_never_sent():
     src.values["second"] = "garden"
     sent.clear()
     assert len(src.probe().sensors) == 2 and sent[-1] == "http://10.0.0.5/sensor/garden"
+
+
+# ------------------------------- counting, times, picture hosts and sums
+
+def test_a_path_can_keep_every_item_that_matches_and_count_them():
+    from app.backend.sensors.specs.engine import pick
+    data = {"checks": [{"name": "a", "status": "up", "ok": True},
+                       {"name": "b", "status": "down", "ok": False},
+                       {"name": "c", "status": "down", "ok": False}]}
+    assert pick(data, "checks[?status=down].#") == 2
+    assert pick(data, "checks[?status!=down].#") == 1
+    assert pick(data, "checks[?status=down][0].name") == "b"
+    assert pick(data, "checks[?status=down][-1].name") == "c"
+    assert pick(data, "checks[?status=late].#") == 0
+    # True may be written as the answer writes it or as Python does.
+    assert pick(data, "checks[?ok=true].#") == 1 and pick(data, "checks[?ok=True].#") == 1
+    # The older form still names the first match.
+    assert pick(data, "checks[status=down].name") == "b"
+    assert pick(data, "checks[ok=false].name") == "b"
+    assert pick({"checks": {}}, "checks[?status=down].#") is None
+
+
+def test_a_count_of_matches_is_a_reading():
+    spec = spec_of(readings=[{"id": "down", "path": "checks[?status=down].#"}])
+    got = extract(spec, spec.readings, {"status": {"checks": [{"status": "down"}, {"status": "up"}]}})
+    assert got[0].value == 1.0
+    got = extract(spec, spec.readings, {"status": {"checks": [{"status": "up"}]}})
+    assert got[0].value == 0.0
+
+
+def test_a_moment_is_written_as_the_spec_asks():
+    from datetime import datetime, timezone
+    from app.backend.sensors.specs.engine import _moment, _shown
+    local = datetime(2027, 1, 2, 19, 42, 10).astimezone()
+    stamp = local.timestamp()
+    spec = spec_of(readings=[
+        {"id": "at", "path": "t", "time": "unix", "show": "%H:%M"},
+        {"id": "day", "path": "ms", "time": "unix_ms", "show": "%d %b %Y"},
+        {"id": "iso", "path": "iso", "time": "iso", "show": "%Y-%m-%d %H:%M"},
+        {"id": "dotnet", "path": "dotnet", "time": "iso", "show": "%Y"},
+        {"id": "none", "path": "zero", "time": "unix"},
+        {"id": "junk", "path": "junk", "time": "iso"}])
+    got = {s.id: s for s in extract(spec, spec.readings, {"status": {
+        "t": stamp, "ms": int(stamp * 1000), "iso": local.isoformat(),
+        "dotnet": "2027-01-02T12:29:44.8464228Z", "zero": 0, "junk": "soon"}})}
+    assert got["/thing/at"].text == "19:42" and got["/thing/at"].value == stamp
+    assert got["/thing/day"].text == "02 Jan 2027"
+    assert got["/thing/iso"].text == "2027-01-02 19:42"
+    assert got["/thing/dotnet"].text == "2027"
+    # A moment that is no moment is absent, never 1970.
+    assert "/thing/none" not in got and "/thing/junk" not in got
+
+    now = datetime(2027, 1, 2, 12, 0, tzinfo=timezone.utc)
+    at = lambda s: _shown(datetime.fromtimestamp(now.timestamp() + s, tz=timezone.utc), "relative", now)
+    assert [at(10), at(-300), at(3 * 3600), at(-26 * 3600), at(9 * 86400)] == \
+        ["now", "5 min ago", "in 3 h", "26 h ago", "in 9 d"]
+    assert _moment("unix", "not a number") is None
+
+
+def test_show_only_takes_letters_that_mean_the_same_everywhere():
+    with pytest.raises(Exception, match="%-"):
+        spec_of(readings=[{"id": "x", "path": "x", "time": "unix", "show": "%-d %b"}])
+    spec_of(readings=[{"id": "x", "path": "x", "time": "unix", "show": "relative"}])
+
+
+def test_a_picture_may_come_from_an_image_host_the_spec_names(tmp_path):
+    shot = tmp_path / "p.png"
+    shot.write_bytes(b"x")
+    spec = _film_spec(picture_hosts=["cdn.example.com", "*.images.example.org"], readings=[
+        {"id": "busy", "from": "now", "path": "busy"},
+        {"id": "a", "from": "now", "path": "a", "kind": "picture", "url": "{raw}"},
+        {"id": "b", "from": "now", "path": "b", "kind": "picture", "url": "{raw}"},
+        {"id": "c", "from": "now", "path": "c", "kind": "picture", "url": "{raw}"},
+        {"id": "d", "from": "now", "path": "d", "kind": "picture", "url": "http://{host}{raw}"},
+        {"id": "e", "from": "now", "path": "e", "kind": "picture", "url": "{raw}"}])
+    asked = []
+    src = SpecSource(spec=spec, values={"host": "10.0.0.5"}, transport=lambda *a: _answer({
+        "busy": 1, "a": "https://cdn.example.com/x/1.jpg?w=2",
+        "b": "https://eu.images.example.org/2.png",
+        "c": "https://cdn.example.com.evil.test/3.png",
+        "d": "/Artwork?service=x&id=4",
+        "e": "https://images.example.org.evil.test/5.png"}))
+    src._download = lambda url: asked.append(url) or (str(shot), 1.0)
+    got = [s.id for s in src.probe().sensors]
+    assert asked == ["https://cdn.example.com/x/1.jpg?w=2", "https://eu.images.example.org/2.png",
+                     "http://10.0.0.5/Artwork?service=x&id=4"]
+    assert "/thing/c" not in got and "/thing/e" not in got
+
+
+def test_a_picture_host_has_to_be_a_host_name():
+    for bad in ("*", "*.com", "http://cdn.example.com", "cdn.example.com/x", "*cdn.example.com"):
+        with pytest.raises(Exception, match="host name"):
+            spec_of(picture_hosts=[bad])
+
+
+def test_a_reading_can_be_worked_out_from_others():
+    spec = spec_of(readings=[
+        {"id": "pos", "path": "pos"}, {"id": "length", "path": "len"},
+        {"id": "percent", "calc": "pos / length * 100", "round": 0, "unit": "%"},
+        {"id": "left", "calc": "max(length - pos, 0)"},
+        {"id": "twice", "calc": "percent * 2"}])
+    got = {s.id: s for s in extract(spec, spec.readings, {"status": {"pos": 47, "len": 136}})}
+    assert got["/thing/percent"].value == 35.0 and got["/thing/percent"].unit == "%"
+    assert got["/thing/left"].value == 89.0 and got["/thing/twice"].value == 70.0
+    # Nothing to divide by, or a reading that is not there: absent, not 0.
+    got = {s.id for s in extract(spec, spec.readings, {"status": {"pos": 47, "len": 0}})}
+    assert "/thing/percent" not in got and "/thing/twice" not in got and "/thing/left" in got
+    got = {s.id for s in extract(spec, spec.readings, {"status": {"len": 136}})}
+    assert got == {"/thing/length"}
+    assert not specs.check(specs.Spec.model_validate({**spec.model_dump(by_alias=True),
+                                                      "recorded": {"status": {"pos": 47, "len": 136}}}))
+
+
+@pytest.mark.parametrize("calc, why", [
+    ("__import__('os').system('x')", "min, max and abs"),
+    ("pos.real", "\\+ - \\* /"),
+    ("pos ** 99", "\\+ - \\* /"),
+    ("'a' * 9", "numbers"),
+    ("pos +", "cannot be read|can be read"),
+    ("nothing + 1", "not a reading"),
+    ("[pos][0]", "\\+ - \\* /"),
+    ("pos if pos else 1", "\\+ - \\* /"),
+])
+def test_a_calc_is_only_ever_arithmetic(calc, why):
+    with pytest.raises(Exception, match=why):
+        spec_of(readings=[{"id": "pos", "path": "pos"}, {"id": "out", "calc": calc}])
+
+
+def test_a_calc_reading_has_no_path():
+    with pytest.raises(Exception, match="no path"):
+        spec_of(readings=[{"id": "pos", "path": "pos"}, {"id": "out", "calc": "pos", "path": "x"}])

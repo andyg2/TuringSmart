@@ -155,6 +155,36 @@ class Poll(_Strict):
     at_least: int = Field(default=1, ge=1, le=86400)
 
 
+# The date and time letters that mean the same on every system.
+_SHOW = "aAbBdHIjmMpSyY%"
+_CALC_CALLS = ("min", "max", "abs")
+
+
+def calc_names(expr: str) -> set[str]:
+    """The readings a calc names, after checking it is only arithmetic."""
+    import ast
+    try:
+        tree = ast.parse(expr.strip(), mode="eval")
+    except SyntaxError as e:
+        raise ValueError(f"calc is not a sum that can be read: {e.msg}") from e
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name):
+            if node.id not in _CALC_CALLS:
+                names.add(node.id)
+        elif isinstance(node, ast.Call):
+            if not (isinstance(node.func, ast.Name) and node.func.id in _CALC_CALLS) \
+                    or node.keywords:
+                raise ValueError("calc may only call min, max and abs")
+        elif isinstance(node, ast.Constant):
+            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
+                raise ValueError("calc may only hold numbers and reading ids")
+        elif not isinstance(node, (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Load,
+                                   ast.Add, ast.Sub, ast.Mult, ast.Div, ast.USub, ast.UAdd)):
+            raise ValueError("calc may only use + - * / and brackets")
+    return names
+
+
 class Reading(_Strict):
     """One reading, or one per item of a list with `each`."""
 
@@ -184,11 +214,32 @@ class Reading(_Strict):
     # typed in or one the spec's requests already name. Without `url`, the
     # value itself must already be a file on this machine.
     url: str | None = None
+    # The value is a moment: seconds or milliseconds since 1970, or an ISO
+    # date and time. `show` says how to write it, in this machine's own time
+    # zone: a pattern such as "%H:%M" or "%d %b", or "relative" for "in 3 h"
+    # and "5 min ago". The reading is then a word.
+    time: Literal["unix", "unix_ms", "iso"] | None = None
+    show: str = "%Y-%m-%d %H:%M"
+    # A sum worked out from other readings of this source, by their ids:
+    # "position_min / length_min * 100". + - * / and brackets, and min, max,
+    # abs. It has no path. Absent when any reading it names is absent.
+    calc: str | None = None
 
     @model_validator(mode="after")
     def _url_is_for_pictures(self):
         if self.url is not None and self.kind != "picture":
             raise ValueError("url is only for a reading whose kind is picture")
+        if self.time is not None:
+            if self.kind == "picture":
+                raise ValueError("a picture cannot be a time")
+            bad = [c for c in re.findall(r"%(.?)", self.show) if c not in _SHOW]
+            if self.show != "relative" and bad:
+                raise ValueError(f"show uses %{bad[0]}, which is not one of "
+                                 f"{' '.join('%' + c for c in _SHOW)}")
+        if self.calc is not None:
+            if self.path or self.each or self.kind != "number":
+                raise ValueError("a calc reading is a number with no path and no each")
+            calc_names(self.calc)
         return self
 
     @field_validator("map", mode="before")
@@ -237,6 +288,19 @@ class Spec(_Strict):
     readings: list[Reading] = Field(default_factory=list)
     # Example answers, by request id, for the checker and the preview.
     recorded: dict[str, Any] = Field(default_factory=dict)
+    # Where this source's pictures may also come from: a vendor's image host
+    # that is not the one its requests go to. "cdn.example.com", or
+    # "*.example.com" for any host under it. Nothing secret is ever sent there.
+    picture_hosts: list[str] = Field(default_factory=list)
+
+    @field_validator("picture_hosts")
+    @classmethod
+    def _hosts(cls, v: list[str]) -> list[str]:
+        for h in v:
+            if not re.fullmatch(r"(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+", h):
+                raise ValueError(f"{h!r} is not a host name: write cdn.example.com "
+                                 f"or *.example.com")
+        return v
 
     @field_validator("spec")
     @classmethod
@@ -279,6 +343,12 @@ class Spec(_Strict):
                     if src not in reqs:
                         raise ValueError(f"reading {r.id} is from {src!r}, which "
                                          f"is not a request")
+                ids = {r.id for r in m.readings or self.readings if not r.each}
+                for r in m.readings or self.readings:
+                    if r.calc is not None:
+                        for n in calc_names(r.calc) - ids:
+                            raise ValueError(f"reading {r.id} works from {n!r}, "
+                                             f"which is not a reading")
                 if self.probe and self.probe not in reqs:
                     raise ValueError(f"probe {self.probe!r} is not a request")
         if not any(m.readings for m in self.methods()) and not self.readings:
