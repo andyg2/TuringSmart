@@ -1,0 +1,23 @@
+spec: turingsmart-source/1
+id: chess-com
+name: Chess.com player
+prefix: chesscom
+category: Games
+brand: Chess.com
+aliases: [chess, rating, elo]
+hint: A Chess.com player's ratings and their record at rapid chess. No account needed.
+settings:
+  - {key: username, label: Username, required: true}
+poll: {every: 600, at_least: 120}
+requests:
+  stats: {url: "https://api.chess.com/pub/player/{username}/stats"}
+readings:
+  - {id: rapid, path: chess_rapid.last.rating, name: Rapid rating, sample: 1524}
+  - {id: blitz, path: chess_blitz.last.rating, name: Blitz rating, sample: 1410}
+  - {id: bullet, path: chess_bullet.last.rating, name: Bullet rating, sample: 1288}
+  - {id: best, path: chess_rapid.best.rating, name: Best rapid rating, sample: 1602}
+  - {id: wins, path: chess_rapid.record.win, name: Rapid wins, sample: 842}
+  - {id: losses, path: chess_rapid.record.loss, name: Rapid losses, sample: 790}
+  - {id: draws, path: chess_rapid.record.draw, name: Rapid draws, sample: 61}
+recorded:
+  stats: {"chess_rapid": {"last": {"rating": 1524}, "best": {"rating": 1602}, "record": {"win": 842, "loss": 790, "draw": 61}}, "chess_blitz": {"last": {"rating": 1410}}, "chess_bullet": {"last": {"rating": 1288}}}

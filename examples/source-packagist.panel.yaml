@@ -1,0 +1,40 @@
+meta:
+  name: PHP package downloads (Packagist)
+  category: Developer
+  description: >
+    How many million times one Composer package has been installed in all,
+    with its installs today and this month and how many people have starred it.
+    Add the "PHP package downloads (Packagist)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#21170f"
+
+layers:
+  - {id: head, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 64}, fill: "#f28d1a"}
+  - {id: title, type: text, at: {x: 20, y: 14}, text: Packagist, font: roboto/Roboto-Black.ttf, size: 24, fill: "#21170f"}
+  - {id: subtitle, type: text, at: {x: 20, y: 42}, text: The PHP package repository, font: roboto/Roboto-Medium.ttf, size: 11, fill: "#5c3608"}
+  - {id: php-pill, type: rect, at: {x: 300, y: 32, anchor: right}, size: {w: 52, h: 26}, radius: 13, fill: "#21170f"}
+  - {id: php, type: text, at: {x: 274, y: 32, anchor: center}, text: PHP, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#f28d1a"}
+
+  - {id: total-label, type: text, at: {x: 160, y: 88, anchor: top}, text: INSTALLS IN ALL, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#f28d1a"}
+  - {id: total, type: text, at: {x: 160, y: 146, anchor: center}, bind: /packagist1/total_m, format: '{value:,.1f}', font: roboto/Roboto-Light.ttf, size: 84, fill: "#ffffff"}
+  - {id: total-unit, type: text, at: {x: 160, y: 192, anchor: top}, text: million, font: roboto/Roboto-Regular.ttf, size: 14, fill: "#9c8570"}
+
+  - {id: day-card, type: rect, at: {x: 16, y: 232}, size: {w: 138, h: 104}, radius: 12, fill: "#2e2117"}
+  - {id: day-label, type: text, at: {x: 30, y: 246}, text: TODAY, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#9c8570"}
+  - {id: day, type: text, at: {x: 30, y: 264}, bind: /packagist1/daily, format: '{value:,.0f}', font: roboto/Roboto-Regular.ttf, size: 28, fill: "#ffffff"}
+  - {id: day-bar, type: bar, bind: /packagist1/daily, min: 0, max: 250000, at: {x: 30, y: 314}, size: {w: 110, h: 5}, radius: 2.5, track: "#45321f", fill: "#f28d1a"}
+
+  - {id: month-card, type: rect, at: {x: 166, y: 232}, size: {w: 138, h: 104}, radius: 12, fill: "#2e2117"}
+  - {id: month-label, type: text, at: {x: 180, y: 246}, text: THIS MONTH, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#9c8570"}
+  - {id: month, type: text, at: {x: 180, y: 264}, bind: /packagist1/monthly_m, format: '{value:,.2f} M', font: roboto/Roboto-Regular.ttf, size: 28, fill: "#ffffff"}
+  - {id: month-bar, type: bar, bind: /packagist1/monthly_m, min: 0, max: 7.5, at: {x: 180, y: 314}, size: {w: 110, h: 5}, radius: 2.5, track: "#45321f", fill: "#ffc078"}
+
+  - {id: stars-card, type: rect, at: {x: 16, y: 348}, size: {w: 288, h: 76}, radius: 12, fill: "#2e2117"}
+  - {id: stars-label, type: text, at: {x: 30, y: 364}, text: STARS, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#9c8570"}
+  - {id: stars-note, type: text, at: {x: 30, y: 392}, text: people who marked it, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#6e5c4c"}
+  - {id: stars, type: text, at: {x: 288, y: 386, anchor: right}, bind: /packagist1/favers, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 38, fill: "#ffc078"}
+
+  - {id: foot, type: text, at: {x: 160, y: 448, anchor: top}, text: packagist.org, font: roboto-mono/RobotoMono-Regular.ttf, size: 10, fill: "#6e5c4c"}

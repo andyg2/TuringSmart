@@ -1,0 +1,92 @@
+meta:
+  name: Spaceflight news
+  category: Space
+  description: >
+    The newest spaceflight headline set large, with who published it, and
+    the headline before it underneath.
+    Add the "Spaceflight news" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0a12"
+
+layers:
+  - id: masthead
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 44}
+    fill: "#e8452c"
+
+  - id: title
+    type: text
+    at: {x: 16, y: 14}
+    text: SPACEFLIGHT NEWS
+    font: roboto/Roboto-Black.ttf
+    size: 15
+    fill: "#ffffff"
+
+  - id: clock
+    type: text
+    at: {x: 304, y: 15, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#ffd9d2"
+
+  - id: newest-label
+    type: text
+    at: {x: 16, y: 62}
+    text: NEWEST
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#e8452c"
+
+  - id: headline
+    type: text
+    at: {x: 16, y: 82}
+    bind: /spacenews1/headline
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 32
+    fill: "#ffffff"
+    width: 288
+    max_lines: 5
+    line_height: 1.18
+
+  - id: site
+    type: text
+    at: {x: 304, y: 60, anchor: top-right}
+    bind: /spacenews1/site
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 13
+    fill: "#ff9b8a"
+
+  - id: earlier-card
+    type: rect
+    at: {x: 12, y: 300}
+    size: {w: 296, h: 166}
+    radius: 12
+    fill: "#161624"
+
+  - id: earlier-label
+    type: text
+    at: {x: 28, y: 316}
+    text: BEFORE THAT
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7d7d9c"
+
+  - id: earlier
+    type: text
+    at: {x: 28, y: 340}
+    bind: /spacenews1/earlier
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 21
+    fill: "#c9c9de"
+    width: 264
+    max_lines: 4
+    line_height: 1.3

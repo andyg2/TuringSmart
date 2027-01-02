@@ -1,0 +1,18 @@
+spec: turingsmart-source/1
+id: coinbase
+name: Coinbase price
+category: Money
+brand: Coinbase
+aliases: [crypto, bitcoin, btc, eth, spot]
+hint: The going price of a coin on Coinbase, in the currency you choose. No account. A pair is written like BTC-USD.
+settings:
+  - {key: pair, label: Pair, default: BTC-USD, required: true}
+poll: {every: 60, at_least: 10}
+requests:
+  spot: {url: "https://api.coinbase.com/v2/prices/{pair}/spot"}
+readings:
+  - {id: price, path: data.amount, name: Price, round: 2, sample: 64878.12, moves: true}
+  - {id: coin, path: data.base, kind: word, name: Coin, sample: BTC}
+  - {id: currency, path: data.currency, kind: word, name: Currency, sample: USD}
+recorded:
+  spot: {"data": {"amount": "64878.12", "base": "BTC", "currency": "USD"}}

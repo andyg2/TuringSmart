@@ -1,0 +1,16 @@
+spec: turingsmart-source/1
+id: zenquotes
+name: Quote of the day
+prefix: quote
+category: Clock and calendar
+brand: ZenQuotes
+aliases: [quote, saying, inspiration, daily]
+hint: One quotation a day and who said it, from ZenQuotes. No account.
+poll: {every: 21600, at_least: 3600}
+requests:
+  today: {url: "https://zenquotes.io/api/today"}
+readings:
+  - {id: text, path: "[0].q", kind: word, name: Quote, sample: Well begun is half done.}
+  - {id: author, path: "[0].a", kind: word, name: Who said it, sample: Aristotle}
+recorded:
+  today: [{"q": "Well begun is half done.", "a": "Aristotle", "h": ""}]

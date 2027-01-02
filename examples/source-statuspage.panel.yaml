@@ -1,0 +1,196 @@
+meta:
+  name: Service status page
+  category: Network
+  description: >
+    Whether a service says it is working: its name, the status line from its
+    public status page and the level, with the card turning amber or red when
+    there is trouble, and when the page was last updated.
+    Add the "Service status page" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b1210"
+
+layers:
+  - id: kicker
+    type: text
+    at: {x: 16, y: 16}
+    text: SERVICE STATUS
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#5f8a78"
+
+  - id: clock
+    type: text
+    at: {x: 304, y: 15, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#5f8a78"
+
+  - id: service
+    type: text
+    at: {x: 16, y: 40}
+    bind: /status1/service
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 40
+    fill: "#ffffff"
+    width: 288
+    max_lines: 1
+
+  - id: card
+    type: rect
+    at: {x: 12, y: 106}
+    size: {w: 296, h: 216}
+    radius: 18
+    fill: "#113326"
+    rules:
+      - {bind: /status1/level, equals: critical, fill: "#4a1319"}
+      - {bind: /status1/level, equals: major, fill: "#4a2412"}
+      - {bind: /status1/level, equals: minor, fill: "#453610"}
+      - {bind: /status1/level, equals: maintenance, fill: "#12304a"}
+
+  - id: lamp-glow
+    type: rect
+    at: {x: 30, y: 126}
+    size: {w: 44, h: 44}
+    radius: 22
+    fill: "#34d39933"
+    rules:
+      - {bind: /status1/level, equals: critical, fill: "#ff5c6c33"}
+      - {bind: /status1/level, equals: major, fill: "#ff8a3d33"}
+      - {bind: /status1/level, equals: minor, fill: "#fbbf2433"}
+      - {bind: /status1/level, equals: maintenance, fill: "#60a5fa33"}
+
+  - id: lamp
+    type: rect
+    at: {x: 40, y: 136}
+    size: {w: 24, h: 24}
+    radius: 12
+    fill: "#34d399"
+    rules:
+      - {bind: /status1/level, equals: critical, fill: "#ff5c6c"}
+      - {bind: /status1/level, equals: major, fill: "#ff8a3d"}
+      - {bind: /status1/level, equals: minor, fill: "#fbbf24"}
+      - {bind: /status1/level, equals: maintenance, fill: "#60a5fa"}
+
+  - id: now-label
+    type: text
+    at: {x: 88, y: 141}
+    text: RIGHT NOW
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#9fd8c0"
+
+  - id: state
+    type: text
+    at: {x: 30, y: 186}
+    bind: /status1/state
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 30
+    fill: "#ffffff"
+    width: 260
+    max_lines: 3
+    line_height: 1.2
+
+  - id: level-label
+    type: text
+    at: {x: 16, y: 346}
+    text: LEVEL
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5f8a78"
+
+  - id: level
+    type: text
+    at: {x: 304, y: 338, anchor: top-right}
+    bind: /status1/level
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 20
+    fill: "#34d399"
+    rules:
+      - {equals: critical, fill: "#ff5c6c"}
+      - {equals: major, fill: "#ff8a3d"}
+      - {equals: minor, fill: "#fbbf24"}
+      - {equals: maintenance, fill: "#60a5fa"}
+
+  - id: scale-1
+    type: rect
+    at: {x: 16, y: 374}
+    size: {w: 66, h: 8}
+    radius: 4
+    fill: "#34d399"
+
+  - id: scale-2
+    type: rect
+    at: {x: 90, y: 374}
+    size: {w: 66, h: 8}
+    radius: 4
+    fill: "#1b2a25"
+    rules:
+      - {bind: /status1/level, equals: critical, fill: "#fbbf24"}
+      - {bind: /status1/level, equals: major, fill: "#fbbf24"}
+      - {bind: /status1/level, equals: minor, fill: "#fbbf24"}
+
+  - id: scale-3
+    type: rect
+    at: {x: 164, y: 374}
+    size: {w: 66, h: 8}
+    radius: 4
+    fill: "#1b2a25"
+    rules:
+      - {bind: /status1/level, equals: critical, fill: "#ff8a3d"}
+      - {bind: /status1/level, equals: major, fill: "#ff8a3d"}
+
+  - id: scale-4
+    type: rect
+    at: {x: 238, y: 374}
+    size: {w: 66, h: 8}
+    radius: 4
+    fill: "#1b2a25"
+    rules:
+      - {bind: /status1/level, equals: critical, fill: "#ff5c6c"}
+
+  - id: scale-lo
+    type: text
+    at: {x: 16, y: 388}
+    text: none
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#456356"
+
+  - id: scale-hi
+    type: text
+    at: {x: 304, y: 388, anchor: top-right}
+    text: critical
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#456356"
+
+  - id: foot-rule
+    type: rect
+    at: {x: 16, y: 422}
+    size: {w: 288, h: 1}
+    fill: "#1b2a25"
+
+  - id: updated-label
+    type: text
+    at: {x: 16, y: 436}
+    text: PAGE UPDATED
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5f8a78"
+
+  - id: updated
+    type: text
+    at: {x: 304, y: 434, anchor: top-right}
+    bind: /status1/updated
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 12
+    fill: "#9fb8ad"

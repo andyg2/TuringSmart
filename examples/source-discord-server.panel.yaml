@@ -1,0 +1,131 @@
+meta:
+  name: Discord server
+  category: Social
+  description: >
+    One Discord server at a glance: its name, how many members are online
+    right now on a dial and a graph, and how many members it has in all.
+    Add the "Discord server" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#1e1f22"
+
+layers:
+  - id: banner
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 104}
+    fill:
+      type: linear
+      angle: 30
+      stops:
+        - {at: 0.0, color: "#5865f2"}
+        - {at: 1.0, color: "#7b5cf0"}
+
+  - id: service
+    type: text
+    at: {x: 20, y: 16}
+    text: DISCORD SERVER
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#dfe2ff"
+
+  - id: name
+    type: text
+    at: {x: 20, y: 40}
+    bind: /discord1/name
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 38
+    fill: "#ffffff"
+    width: 280
+    max_lines: 1
+
+  - id: online-dial
+    type: radial
+    bind: /discord1/online
+    min: 0
+    max: 5000
+    at: {x: 160, y: 218}
+    radius: 88
+    thickness: 12
+    start: 135
+    sweep: 270
+    cap: round
+    track: "#2b2d31"
+    fill: "#23a55a"
+
+  - id: online-dot
+    type: rect
+    at: {x: 129, y: 174}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#23a55a"
+
+  - id: online-label
+    type: text
+    at: {x: 146, y: 173}
+    text: ONLINE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#23a55a"
+
+  - id: online
+    type: text
+    at: {x: 160, y: 220, anchor: center}
+    bind: /discord1/online
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 52
+    fill: "#ffffff"
+
+  - id: online-sub
+    type: text
+    at: {x: 160, y: 262, anchor: center}
+    text: right now
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#949ba4"
+
+  - id: members-card
+    type: rect
+    at: {x: 12, y: 326}
+    size: {w: 296, h: 140}
+    radius: 14
+    fill: "#2b2d31"
+
+  - id: members-label
+    type: text
+    at: {x: 28, y: 342}
+    text: MEMBERS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#949ba4"
+
+  - id: members
+    type: text
+    at: {x: 28, y: 358}
+    bind: /discord1/members
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 36
+    fill: "#ffffff"
+
+  - id: graph-label
+    type: text
+    at: {x: 292, y: 342, anchor: top-right}
+    text: ONLINE OVER TIME
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#949ba4"
+
+  - id: online-graph
+    type: linegraph
+    bind: /discord1/online
+    autoscale: true
+    at: {x: 28, y: 408}
+    size: {w: 264, h: 44}
+    history: 90
+    stroke: {width: 2, fill: "#23a55a", cap: round, join: round}
+    under: "#23a55a22"

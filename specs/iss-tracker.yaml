@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: iss-tracker
+name: Space station tracker
+prefix: iss
+category: Space
+brand: Where the ISS at
+aliases: [iss, space station, orbit, satellite]
+hint: Where the International Space Station is right now, how high and how fast. No account.
+poll: {every: 10, at_least: 2}
+requests:
+  iss: {url: "https://api.wheretheiss.at/v1/satellites/25544"}
+readings:
+  - {id: latitude, path: latitude, name: Latitude, round: 2, unit: "°", sample: 19.39, moves: true}
+  - {id: longitude, path: longitude, name: Longitude, round: 2, unit: "°", sample: -65.67, moves: true}
+  - {id: altitude, path: altitude, name: Height, round: 1, unit: " km", sample: 418.6}
+  - {id: speed, path: velocity, name: Speed, round: 0, unit: " km/h", sample: 27580}
+  - {id: light, path: visibility, kind: word, name: In sunlight or shadow, sample: daylight}
+recorded:
+  iss: {"name": "iss", "id": 25544, "latitude": 19.3912, "longitude": -65.6734, "altitude": 418.62, "velocity": 27580.3, "visibility": "daylight"}

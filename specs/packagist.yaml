@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: packagist
+name: PHP package downloads (Packagist)
+category: Developer
+brand: Packagist
+aliases: [php, composer, package, downloads]
+hint: How many times a Composer package has been installed, by day, month and in all. No account.
+settings:
+  - {key: vendor, label: Vendor, placeholder: monolog, required: true}
+  - {key: package, label: Package, placeholder: monolog, required: true}
+poll: {every: 3600, at_least: 900}
+requests:
+  pkg: {url: "https://packagist.org/packages/{vendor}/{package}.json"}
+readings:
+  - {id: daily, path: package.downloads.daily, name: Installs today, sample: 184220}
+  - {id: monthly_m, path: package.downloads.monthly, name: Installs this month, scale: 0.000001, round: 2, unit: " M", sample: 5.84}
+  - {id: total_m, path: package.downloads.total, name: Installs in all, scale: 0.000001, round: 1, unit: " M", sample: 612.4}
+  - {id: favers, path: package.favers, name: Stars, sample: 21040}
+recorded:
+  pkg: {"package": {"name": "monolog/monolog", "downloads": {"total": 612400000, "monthly": 5840000, "daily": 184220}, "favers": 21040}}

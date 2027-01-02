@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: rubygems
+name: Ruby gem downloads (RubyGems)
+prefix: gem
+category: Developer
+brand: RubyGems
+aliases: [ruby, gem, downloads]
+hint: How many times a Ruby gem has been downloaded, and its newest version. No account.
+settings:
+  - {key: gem, label: Gem, placeholder: rake, required: true}
+poll: {every: 3600, at_least: 900}
+requests:
+  gem: {url: "https://rubygems.org/api/v1/gems/{gem}.json"}
+readings:
+  - {id: downloads_m, path: downloads, name: Downloads in all, scale: 0.000001, round: 1, unit: " M", sample: 940.2}
+  - {id: version_downloads, path: version_downloads, name: Downloads of this version, sample: 812400}
+  - {id: version, path: version, kind: word, name: Newest version, sample: 13.2.1}
+recorded:
+  gem: {"name": "rake", "downloads": 940200000, "version": "13.2.1", "version_downloads": 812400}

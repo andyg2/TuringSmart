@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: discord-server
+name: Discord server
+prefix: discord
+category: Social
+brand: Discord
+aliases: [discord, members, online, community, guild]
+hint: How many members a Discord server has and how many are online, read from an invite that does not expire. Give only the code at the end of the invite link.
+settings:
+  - {key: invite, label: Invite code, placeholder: abc123, required: true}
+poll: {every: 300, at_least: 60}
+requests:
+  invite: {url: "https://discord.com/api/v10/invites/{invite}", query: {with_counts: "true"}}
+readings:
+  - {id: members, path: approximate_member_count, name: Members, sample: 18420}
+  - {id: online, path: approximate_presence_count, name: Online now, sample: 2140, moves: true}
+  - {id: name, path: guild.name, kind: word, name: Server, sample: Makers}
+recorded:
+  invite: {"code": "abc123", "guild": {"id": "1", "name": "Makers"}, "approximate_member_count": 18420, "approximate_presence_count": 2140}

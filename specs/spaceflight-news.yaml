@@ -1,0 +1,17 @@
+spec: turingsmart-source/1
+id: spaceflight-news
+name: Spaceflight news
+prefix: spacenews
+category: Space
+brand: Spaceflight News
+aliases: [space, rockets, nasa, headlines, news]
+hint: The newest spaceflight headline and where it was published. No account.
+poll: {every: 900, at_least: 300}
+requests:
+  news: {url: "https://api.spaceflightnewsapi.net/v4/articles/", query: {limit: "2"}}
+readings:
+  - {id: headline, path: "results[0].title", kind: word, name: Newest headline, sample: Crew returns after six months in orbit}
+  - {id: site, path: "results[0].news_site", kind: word, name: Published by, sample: SpaceNews}
+  - {id: earlier, path: "results[1].title", kind: word, name: The one before, sample: New launch window set for lunar lander}
+recorded:
+  news: {"count": 2, "results": [{"id": 1, "title": "Crew returns after six months in orbit", "news_site": "SpaceNews"}, {"id": 2, "title": "New launch window set for lunar lander", "news_site": "NASASpaceflight"}]}

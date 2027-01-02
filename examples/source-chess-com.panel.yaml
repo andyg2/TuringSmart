@@ -1,0 +1,53 @@
+meta:
+  name: Chess.com player
+  category: Games
+  description: >
+    A chess player's rapid rating in large figures, measured against their
+    best, with blitz and bullet beside it and their wins, losses and draws.
+    Add the "Chess.com player" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#302e2b"
+
+layers:
+  - {id: head, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 52}, fill: "#262522"}
+  - {id: pawn-base, type: rect, at: {x: 20, y: 34}, size: {w: 22, h: 7}, radius: 2, fill: "#81b64c"}
+  - {id: pawn-body, type: rect, at: {x: 26, y: 22}, size: {w: 10, h: 14}, radius: 2, fill: "#81b64c"}
+  - {id: pawn-head, type: rect, at: {x: 24, y: 11}, size: {w: 14, h: 14}, radius: 7, fill: "#81b64c"}
+  - {id: title, type: text, at: {x: 54, y: 26, anchor: left}, text: Chess.com, font: roboto/Roboto-Black.ttf, size: 18, fill: "#ffffff"}
+  - {id: subtitle, type: text, at: {x: 300, y: 26, anchor: right}, text: rapid, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#989795"}
+
+  - {id: rapid, type: text, at: {x: 160, y: 112, anchor: center}, bind: /chesscom1/rapid, format: '{value:.0f}', font: roboto/Roboto-Bold.ttf, size: 88, fill: "#ffffff"}
+  - {id: rapid-bar, type: bar, bind: /chesscom1/rapid, min: 1000, max: 1602, at: {x: 20, y: 170}, size: {w: 280, h: 8}, radius: 4, track: "#454340", fill: "#81b64c"}
+  - {id: rapid-label, type: text, at: {x: 20, y: 186}, text: RAPID RATING, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#81b64c"}
+  - {id: best, type: text, at: {x: 300, y: 186, anchor: top-right}, bind: /chesscom1/best, format: 'best {value:.0f}', font: roboto/Roboto-Medium.ttf, size: 11, fill: "#c3c2c0"}
+
+  - {id: blitz-card, type: rect, at: {x: 16, y: 220}, size: {w: 138, h: 84}, radius: 10, fill: "#3c3a37"}
+  - {id: blitz-label, type: text, at: {x: 30, y: 234}, text: BLITZ, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#989795"}
+  - {id: blitz, type: text, at: {x: 30, y: 252}, bind: /chesscom1/blitz, format: '{value:.0f}', font: roboto/Roboto-Medium.ttf, size: 34, fill: "#f7c631"}
+
+  - {id: bullet-card, type: rect, at: {x: 166, y: 220}, size: {w: 138, h: 84}, radius: 10, fill: "#3c3a37"}
+  - {id: bullet-label, type: text, at: {x: 180, y: 234}, text: BULLET, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#989795"}
+  - {id: bullet, type: text, at: {x: 180, y: 252}, bind: /chesscom1/bullet, format: '{value:.0f}', font: roboto/Roboto-Medium.ttf, size: 34, fill: "#e58f2a"}
+
+  - {id: record-label, type: text, at: {x: 20, y: 326}, text: RAPID RECORD, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#989795"}
+
+  - {id: win-card, type: rect, at: {x: 16, y: 346}, size: {w: 90, h: 84}, radius: 10, fill: "#81b64c"}
+  - {id: wins, type: text, at: {x: 61, y: 380, anchor: center}, bind: /chesscom1/wins, format: '{value:,.0f}', font: roboto/Roboto-Bold.ttf, size: 30, fill: "#1f2b12"}
+  - {id: wins-label, type: text, at: {x: 61, y: 404, anchor: top}, text: WON, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#33471d"}
+
+  - {id: draw-card, type: rect, at: {x: 115, y: 346}, size: {w: 90, h: 84}, radius: 10, fill: "#55534f"}
+  - {id: draws, type: text, at: {x: 160, y: 380, anchor: center}, bind: /chesscom1/draws, format: '{value:,.0f}', font: roboto/Roboto-Bold.ttf, size: 30, fill: "#ffffff"}
+  - {id: draws-label, type: text, at: {x: 160, y: 404, anchor: top}, text: DRAWN, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#c3c2c0"}
+
+  - {id: loss-card, type: rect, at: {x: 214, y: 346}, size: {w: 90, h: 84}, radius: 10, fill: "#b23330"}
+  - {id: losses, type: text, at: {x: 259, y: 380, anchor: center}, bind: /chesscom1/losses, format: '{value:,.0f}', font: roboto/Roboto-Bold.ttf, size: 30, fill: "#ffffff"}
+  - {id: losses-label, type: text, at: {x: 259, y: 404, anchor: top}, text: LOST, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#f3c6c4"}
+
+  - {id: foot-1, type: rect, at: {x: 0, y: 456}, size: {w: 320, h: 24}, fill: "#739552"}
+  - {id: foot-2, type: rect, at: {x: 0, y: 456}, size: {w: 40, h: 24}, fill: "#ebecd0"}
+  - {id: foot-3, type: rect, at: {x: 80, y: 456}, size: {w: 40, h: 24}, fill: "#ebecd0"}
+  - {id: foot-4, type: rect, at: {x: 160, y: 456}, size: {w: 40, h: 24}, fill: "#ebecd0"}
+  - {id: foot-5, type: rect, at: {x: 240, y: 456}, size: {w: 40, h: 24}, fill: "#ebecd0"}

@@ -1,0 +1,16 @@
+spec: turingsmart-source/1
+id: fear-greed
+name: Crypto fear and greed index
+prefix: feargreed
+category: Money
+brand: alternative.me
+aliases: [bitcoin, sentiment, market mood, crypto]
+hint: One number from 0 to 100 for the mood of the crypto market, from alternative.me. No account.
+poll: {every: 3600, at_least: 600}
+requests:
+  index: {url: "https://api.alternative.me/fng/"}
+readings:
+  - {id: value, path: "data[0].value", name: Index, sample: 62}
+  - {id: mood, path: "data[0].value_classification", kind: word, name: Mood, sample: Greed}
+recorded:
+  index: {"name": "Fear and Greed Index", "data": [{"value": "62", "value_classification": "Greed", "timestamp": "1798848000"}]}

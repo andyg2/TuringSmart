@@ -1,0 +1,152 @@
+meta:
+  name: Hacker News account
+  category: Social
+  description: >
+    The karma of one Hacker News account, large under the orange bar, with
+    the account's name and a bar measuring the karma against ten thousand.
+    Add the "Hacker News account" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#f6f6ef"
+
+layers:
+  - id: bar
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 48}
+    fill: "#ff6600"
+
+  - id: logo-box
+    type: rect
+    at: {x: 14, y: 11}
+    size: {w: 26, h: 26}
+    fill: "#ff6600"
+    stroke: {width: 2, fill: "#ffffff"}
+
+  - id: logo
+    type: text
+    at: {x: 27, y: 24, anchor: center}
+    text: Y
+    font: roboto/Roboto-Bold.ttf
+    size: 18
+    fill: "#ffffff"
+
+  - id: service
+    type: text
+    at: {x: 52, y: 16}
+    text: Hacker News
+    font: roboto/Roboto-Bold.ttf
+    size: 16
+    fill: "#1a1a1a"
+
+  - id: clock
+    type: text
+    at: {x: 304, y: 17, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#3d1a00"
+
+  - id: user-label
+    type: text
+    at: {x: 20, y: 70}
+    text: user
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 13
+    fill: "#828282"
+
+  - id: name
+    type: text
+    at: {x: 20, y: 88}
+    bind: /hn1/name
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Bold.ttf
+    size: 34
+    fill: "#1a1a1a"
+    width: 280
+    max_lines: 1
+
+  - id: rule
+    type: rect
+    at: {x: 20, y: 146}
+    size: {w: 280, h: 2}
+    fill: "#ff6600"
+
+  - id: karma-label
+    type: text
+    at: {x: 20, y: 164}
+    text: karma
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 13
+    fill: "#828282"
+
+  - id: karma
+    type: text
+    at: {x: 18, y: 176}
+    bind: /hn1/karma
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Black.ttf
+    size: 92
+    fill: "#ff6600"
+
+  - id: goal-card
+    type: rect
+    at: {x: 12, y: 316}
+    size: {w: 296, h: 112}
+    radius: 6
+    fill: "#ffffff"
+    stroke: {width: 1, fill: "#e0e0d6"}
+
+  - id: goal-label
+    type: text
+    at: {x: 26, y: 332}
+    text: on the way to 10,000
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 12
+    fill: "#828282"
+
+  - id: goal-bar
+    type: bar
+    at: {x: 26, y: 362}
+    size: {w: 268, h: 18}
+    radius: 3
+    bind: /hn1/karma
+    min: 0
+    max: 10000
+    track: "#ecece2"
+    fill: "#ff6600"
+
+  - id: goal-lo
+    type: text
+    at: {x: 26, y: 392}
+    text: "0"
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 11
+    fill: "#828282"
+
+  - id: goal-mid
+    type: text
+    at: {x: 160, y: 392, anchor: top}
+    text: 5,000
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 11
+    fill: "#828282"
+
+  - id: goal-hi
+    type: text
+    at: {x: 294, y: 392, anchor: top-right}
+    text: 10,000
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 11
+    fill: "#828282"
+
+  - id: foot
+    type: text
+    at: {x: 160, y: 446, anchor: top}
+    text: news.ycombinator.com
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 11
+    fill: "#a8a89c"

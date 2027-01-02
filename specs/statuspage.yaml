@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: statuspage
+name: Service status page
+prefix: status
+category: Network
+brand: Statuspage
+aliases: [status, outage, incident, uptime, is it down]
+hint: Whether a service says it is working, read from its public status page. Works with any page run on Statuspage, such as www.githubstatus.com.
+settings:
+  - {key: host, label: Address of the status page, placeholder: www.githubstatus.com, required: true}
+poll: {every: 300, at_least: 60}
+requests:
+  status: {url: "https://{host}/api/v2/status.json"}
+readings:
+  - {id: state, path: status.description, kind: word, name: Status, sample: All Systems Operational}
+  - {id: level, path: status.indicator, kind: word, name: Level, sample: none}
+  - {id: service, path: page.name, kind: word, name: Service, sample: GitHub}
+  - {id: updated, path: page.updated_at, kind: word, name: Last updated, sample: "2027-01-02T09:41:12Z"}
+recorded:
+  status: {"page": {"id": "abc", "name": "GitHub", "url": "https://www.githubstatus.com", "updated_at": "2027-01-02T09:41:12Z"}, "status": {"indicator": "none", "description": "All Systems Operational"}}

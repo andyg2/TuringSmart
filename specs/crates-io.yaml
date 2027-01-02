@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: crates-io
+name: Rust crate downloads (crates.io)
+prefix: crates
+category: Developer
+brand: crates.io
+aliases: [rust, cargo, crate, downloads]
+hint: How many times a Rust crate has been downloaded, and its newest version. No account.
+settings:
+  - {key: crate, label: Crate, placeholder: serde, required: true}
+poll: {every: 3600, at_least: 900}
+requests:
+  crate: {url: "https://crates.io/api/v1/crates/{crate}"}
+readings:
+  - {id: downloads_m, path: crate.downloads, name: Downloads in all, scale: 0.000001, round: 1, unit: " M", sample: 412.6}
+  - {id: recent_m, path: crate.recent_downloads, name: Downloads in 90 days, scale: 0.000001, round: 1, unit: " M", sample: 38.4}
+  - {id: version, path: crate.max_version, kind: word, name: Newest version, sample: 1.0.217}
+  - {id: updated, path: crate.updated_at, kind: word, name: Last updated, sample: "2026-12-28T17:02:11Z"}
+recorded:
+  crate: {"crate": {"id": "serde", "name": "serde", "downloads": 412600000, "recent_downloads": 38400000, "max_version": "1.0.217", "updated_at": "2026-12-28T17:02:11Z"}}
