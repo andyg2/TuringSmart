@@ -1,0 +1,192 @@
+meta:
+  name: OpenWeatherMap
+  category: Weather
+  description: >
+    The weather in one place: temperature and what it feels like, the sky in
+    words, then humidity, wind and pressure as three tiles.
+    Add the "Weather (OpenWeatherMap)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#e8663f"}
+      - {at: 0.55, color: "#8a3a3a"}
+      - {at: 1.0, color: "#241a2c"}
+
+layers:
+  - id: place
+    type: text
+    at: {x: 20, y: 22}
+    bind: /owm1/place
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 24
+    width: 280
+    max_lines: 1
+    fill: "#ffffff"
+
+  - id: conditions
+    type: text
+    at: {x: 20, y: 54}
+    bind: /owm1/description
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 16
+    width: 280
+    max_lines: 1
+    fill: "#ffe3d6"
+
+  - id: temp
+    type: text
+    at: {x: 20, y: 92}
+    bind: /owm1/temperature
+    format: '{value:.0f}°'
+    font: roboto/Roboto-Thin.ttf
+    size: 128
+    fill: "#ffffff"
+
+  - id: feels
+    type: text
+    at: {x: 22, y: 236}
+    bind: /owm1/feels_like
+    format: 'feels like {value:.0f}°C'
+    font: roboto/Roboto-Medium.ttf
+    size: 15
+    fill: "#ffe3d6"
+
+  - id: temp-graph
+    type: linegraph
+    at: {x: 20, y: 264}
+    size: {w: 280, h: 40}
+    bind: /owm1/temperature
+    min: 0
+    max: 25
+    history: 120
+    stroke: {width: 2, fill: "#ffffffcc", cap: round, join: round}
+    under: "#ffffff18"
+
+  - id: hum-card
+    type: rect
+    at: {x: 12, y: 322}
+    size: {w: 94, h: 146}
+    radius: 12
+    fill: "#00000040"
+
+  - id: hum-label
+    type: text
+    at: {x: 59, y: 336, anchor: top}
+    text: HUMIDITY
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#e0b7ad"
+
+  - id: hum-ring
+    type: radial
+    at: {x: 59, y: 396}
+    radius: 32
+    thickness: 6
+    start: -90
+    sweep: 360
+    cap: round
+    bind: /owm1/humidity
+    track: "#ffffff1c"
+    fill: "#7dd3fc"
+    text: {font: roboto/Roboto-Medium.ttf, size: 17, fill: "#ffffff", format: '{value:.0f}%'}
+
+  - id: hum-note
+    type: text
+    at: {x: 59, y: 442, anchor: top}
+    text: of saturation
+    font: roboto/Roboto-Regular.ttf
+    size: 9
+    fill: "#a88a90"
+
+  - id: wind-card
+    type: rect
+    at: {x: 113, y: 322}
+    size: {w: 94, h: 146}
+    radius: 12
+    fill: "#00000040"
+
+  - id: wind-label
+    type: text
+    at: {x: 160, y: 336, anchor: top}
+    text: WIND
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#e0b7ad"
+
+  - id: wind
+    type: text
+    at: {x: 160, y: 396, anchor: center}
+    bind: /owm1/wind
+    format: '{value:.1f}'
+    font: roboto/Roboto-Light.ttf
+    size: 36
+    fill: "#ffffff"
+
+  - id: wind-unit
+    type: text
+    at: {x: 160, y: 422, anchor: top}
+    text: m/s
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#e0b7ad"
+
+  - id: wind-bar
+    type: bar
+    at: {x: 125, y: 448}
+    size: {w: 70, h: 4}
+    radius: 2
+    bind: /owm1/wind
+    min: 0
+    max: 20
+    track: "#ffffff1c"
+    fill: "#ffd166"
+
+  - id: pres-card
+    type: rect
+    at: {x: 214, y: 322}
+    size: {w: 94, h: 146}
+    radius: 12
+    fill: "#00000040"
+
+  - id: pres-label
+    type: text
+    at: {x: 261, y: 336, anchor: top}
+    text: PRESSURE
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#e0b7ad"
+
+  - id: pressure
+    type: text
+    at: {x: 261, y: 396, anchor: center}
+    bind: /owm1/pressure
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 32
+    fill: "#ffffff"
+
+  - id: pres-unit
+    type: text
+    at: {x: 261, y: 422, anchor: top}
+    text: hPa
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#e0b7ad"
+
+  - id: pres-bar
+    type: bar
+    at: {x: 226, y: 448}
+    size: {w: 70, h: 4}
+    radius: 2
+    bind: /owm1/pressure
+    min: 970
+    max: 1050
+    track: "#ffffff1c"
+    fill: "#c4b5fd"

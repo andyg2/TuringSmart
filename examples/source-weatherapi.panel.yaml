@@ -1,0 +1,203 @@
+meta:
+  name: WeatherAPI.com
+  category: Weather
+  description: >
+    The weather where you are: the temperature large with what it feels like
+    and the sky in words, a trace of the temperature, then wind, humidity and
+    the UV index in a row along the bottom.
+
+    Add the WeatherAPI.com source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#1b3a63"}
+      - {at: 0.55, color: "#10223d"}
+      - {at: 1.0, color: "#0a1322"}
+
+layers:
+  - id: place
+    type: text
+    at: {x: 20, y: 20}
+    bind: /weatherapi1/place
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 22
+    width: 200
+    max_lines: 1
+    fill: "#ffffff"
+
+  - id: day
+    type: text
+    at: {x: 20, y: 50}
+    bind: date.day
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#8fb0d6"
+
+  - id: clock
+    type: text
+    at: {x: 300, y: 24, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 16
+    fill: "#8fb0d6"
+
+  # --- the temperature
+  - id: temperature
+    type: text
+    at: {x: 18, y: 84}
+    bind: /weatherapi1/temperature
+    format: '{value:.0f}°'
+    font: roboto/Roboto-Thin.ttf
+    size: 112
+    fill: "#ffffff"
+
+  - id: feels-label
+    type: text
+    at: {x: 300, y: 122, anchor: top-right}
+    text: FEELS LIKE
+    font: roboto/Roboto-Bold.ttf
+    size: 9
+    fill: "#8fb0d6"
+
+  - id: feels
+    type: text
+    at: {x: 300, y: 138, anchor: top-right}
+    bind: /weatherapi1/feels_like
+    format: '{value:.0f}°C'
+    font: roboto/Roboto-Regular.ttf
+    size: 26
+    fill: "#ffd166"
+
+  - id: condition
+    type: text
+    at: {x: 20, y: 216}
+    bind: /weatherapi1/condition
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 19
+    width: 280
+    max_lines: 1
+    fill: "#dbe9fb"
+
+  - id: temp-graph
+    type: linegraph
+    bind: /weatherapi1/temperature
+    min: 2
+    max: 12
+    at: {x: 0, y: 252}
+    size: {w: 320, h: 70}
+    history: 120
+    stroke: {width: 2, fill: "#ffd166", cap: round, join: round}
+    under: "#ffd16618"
+
+  # --- three tiles
+  - id: wind-tile
+    type: rect
+    at: {x: 12, y: 340}
+    size: {w: 94, h: 126}
+    radius: 12
+    fill: "#ffffff12"
+
+  - id: wind-label
+    type: text
+    at: {x: 59, y: 354, anchor: top}
+    text: WIND
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8fb0d6"
+
+  - id: wind
+    type: text
+    at: {x: 59, y: 400, anchor: center}
+    bind: /weatherapi1/wind
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 40
+    fill: "#ffffff"
+
+  - id: wind-unit
+    type: text
+    at: {x: 59, y: 434, anchor: top}
+    text: km/h
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#8fb0d6"
+
+  - id: hum-tile
+    type: rect
+    at: {x: 113, y: 340}
+    size: {w: 94, h: 126}
+    radius: 12
+    fill: "#ffffff12"
+
+  - id: hum-label
+    type: text
+    at: {x: 160, y: 354, anchor: top}
+    text: HUMIDITY
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8fb0d6"
+
+  - id: hum-ring
+    type: radial
+    bind: /weatherapi1/humidity
+    at: {x: 160, y: 412}
+    radius: 32
+    thickness: 6
+    start: 135
+    sweep: 270
+    cap: round
+    track: "#ffffff1a"
+    fill: "#5cc8ff"
+    text: {font: roboto/Roboto-Bold.ttf, size: 17, fill: "#ffffff", format: '{value:.0f}%'}
+
+  - id: uv-tile
+    type: rect
+    at: {x: 214, y: 340}
+    size: {w: 94, h: 126}
+    radius: 12
+    fill: "#ffffff12"
+
+  - id: uv-label
+    type: text
+    at: {x: 261, y: 354, anchor: top}
+    text: UV INDEX
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8fb0d6"
+
+  - id: uv
+    type: text
+    at: {x: 261, y: 400, anchor: center}
+    bind: /weatherapi1/uv
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 40
+    fill: "#7ce0a4"
+    rules:
+      - {above: 7, fill: "#ff6b6b"}
+      - {above: 5, fill: "#ff9f43"}
+      - {above: 2, fill: "#ffd166"}
+
+  - id: uv-bar
+    type: bar
+    bind: /weatherapi1/uv
+    min: 0
+    max: 11
+    at: {x: 230, y: 438}
+    size: {w: 62, h: 6}
+    radius: 3
+    track: "#ffffff1a"
+    fill: "#7ce0a4"
+    rules:
+      - {above: 7, fill: "#ff6b6b"}
+      - {above: 5, fill: "#ff9f43"}
+      - {above: 2, fill: "#ffd166"}

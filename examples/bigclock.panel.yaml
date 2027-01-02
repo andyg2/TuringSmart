@@ -1,5 +1,6 @@
 meta:
   name: Big clock
+  category: Clock and calendar
   description: >
     Readable from the other side of the room. Everything else on the panel is
     deliberately too small to read from there, because a clock you have to pick

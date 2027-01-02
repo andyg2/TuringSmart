@@ -1,0 +1,49 @@
+meta:
+  name: Minecraft server
+  category: Games
+  description: >
+    Whether the server is up and how full it is: players online against the
+    slots it has, as a number, a bar and a line over time, with the game
+    version underneath.
+    Add the "Minecraft server" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#1c1410"
+
+layers:
+  - {id: grass, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 40}, fill: "#5d9b3a"}
+  - {id: grass-dark-1, type: rect, at: {x: 40, y: 0}, size: {w: 40, h: 40}, fill: "#4f8a30"}
+  - {id: grass-dark-2, type: rect, at: {x: 160, y: 0}, size: {w: 40, h: 40}, fill: "#4f8a30"}
+  - {id: grass-dark-3, type: rect, at: {x: 240, y: 0}, size: {w: 40, h: 40}, fill: "#68a843"}
+  - {id: grass-edge-1, type: rect, at: {x: 0, y: 40}, size: {w: 40, h: 10}, fill: "#4f8a30"}
+  - {id: grass-edge-2, type: rect, at: {x: 120, y: 40}, size: {w: 40, h: 10}, fill: "#5d9b3a"}
+  - {id: grass-edge-3, type: rect, at: {x: 200, y: 40}, size: {w: 80, h: 10}, fill: "#4f8a30"}
+
+  - {id: title, type: text, at: {x: 16, y: 20, anchor: left}, text: MINECRAFT, font: jetbrains-mono/JetBrainsMono-ExtraBold.ttf, size: 16, fill: "#14260c"}
+
+  - {id: status-pill, type: rect, at: {x: 252, y: 10}, size: {w: 56, h: 20}, fill: "#14260c"}
+  - {id: status, type: text, at: {x: 280, y: 20, anchor: center}, bind: /minecraft1/online, format: '{value}', size: 12, fill: "#9be36a", rules: [{equals: down, fill: "#ff6b5e"}]}
+
+  - {id: players, type: text, at: {x: 168, y: 196, anchor: bottom-right}, bind: /minecraft1/players, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-ExtraBold.ttf, size: 96, fill: "#ffffff"}
+  - {id: slots, type: text, at: {x: 178, y: 180, anchor: bottom-left}, bind: /minecraft1/slots, format: '/ {value:.0f}', size: 30, fill: "#a08a76"}
+  - {id: players-label, type: text, at: {x: 160, y: 204, anchor: top}, text: PLAYERS ONLINE, size: 12, fill: "#9be36a"}
+
+  - {id: players-bar, type: bar, bind: /minecraft1/players, min: 0, max: 40, at: {x: 20, y: 236}, size: {w: 280, h: 18}, track: "#2e221a", fill: "#5d9b3a"}
+
+  - {id: graph-card, type: rect, at: {x: 20, y: 278}, size: {w: 280, h: 126}, fill: "#251b15", stroke: {width: 2, fill: "#3a2b20"}}
+  - {id: graph-label, type: text, at: {x: 32, y: 290}, text: PLAYERS OVER TIME, size: 9, fill: "#a08a76"}
+  - id: players-graph
+    type: linegraph
+    bind: /minecraft1/players
+    min: 0
+    max: 40
+    at: {x: 32, y: 310}
+    size: {w: 256, h: 82}
+    history: 90
+    stroke: {width: 2, fill: "#9be36a", cap: square, join: miter}
+    under: "#9be36a1c"
+
+  - {id: version-label, type: text, at: {x: 20, y: 432}, text: VERSION, size: 10, fill: "#a08a76"}
+  - {id: version, type: text, at: {x: 300, y: 426, anchor: top-right}, bind: /minecraft1/version, format: '{value}', size: 20, fill: "#ffffff"}

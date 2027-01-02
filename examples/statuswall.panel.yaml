@@ -1,5 +1,6 @@
 meta:
   name: Status wall
+  category: Developer
   description: >
     Is everything up? One tile per address, green while it answers and red the
     moment it does not, with how long it took. The header turns into a red

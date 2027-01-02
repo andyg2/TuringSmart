@@ -1,0 +1,164 @@
+meta:
+  name: Tautulli (Plex activity)
+  category: Media
+  description: >
+    Who is watching your Plex server: what the first stream is playing, how
+    many streams are open, how many of them the server is transcoding, and the
+    bandwidth they are using between them.
+
+    Add the Tautulli (Plex activity) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#101010"
+
+layers:
+  - id: top-glow
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 210}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#3a2a06"}
+        - {at: 1.0, color: "#101010"}
+
+  - id: accent
+    type: rect
+    at: {x: 18, y: 20}
+    size: {w: 4, h: 18}
+    radius: 2
+    fill: "#e5a00d"
+
+  - id: title
+    type: text
+    at: {x: 30, y: 20}
+    text: PLEX ACTIVITY
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#f5f5f5"
+
+  - id: clock
+    type: text
+    at: {x: 302, y: 21, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    size: 13
+    fill: "#7a6a45"
+
+  - id: playing-label
+    type: text
+    at: {x: 18, y: 66}
+    text: NOW STREAMING
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#e5a00d"
+
+  - id: stream-title
+    type: text
+    at: {x: 18, y: 86}
+    bind: /tautulli1/title
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 26
+    width: 284
+    max_lines: 3
+    line_height: 1.15
+    fill: "#ffffff"
+
+  # --- two counts side by side
+  - id: streams-card
+    type: rect
+    at: {x: 12, y: 214}
+    size: {w: 144, h: 104}
+    radius: 12
+    fill: "#1b1b1b"
+
+  - id: streams
+    type: text
+    at: {x: 28, y: 226}
+    bind: /tautulli1/streams
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 50
+    fill: "#e5a00d"
+
+  - id: streams-label
+    type: text
+    at: {x: 28, y: 290}
+    text: STREAMS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a8a8a"
+
+  - id: trans-card
+    type: rect
+    at: {x: 164, y: 214}
+    size: {w: 144, h: 104}
+    radius: 12
+    fill: "#1b1b1b"
+
+  - id: transcodes
+    type: text
+    at: {x: 180, y: 226}
+    bind: /tautulli1/transcodes
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 50
+    fill: "#f5f5f5"
+    rules:
+      - {above: 2, fill: "#ff6b57"}
+
+  - id: trans-label
+    type: text
+    at: {x: 180, y: 290}
+    text: TRANSCODING
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a8a8a"
+
+  # --- bandwidth
+  - id: band-card
+    type: rect
+    at: {x: 12, y: 328}
+    size: {w: 296, h: 138}
+    radius: 12
+    fill: "#1b1b1b"
+
+  - id: band-label
+    type: text
+    at: {x: 28, y: 342}
+    text: BANDWIDTH
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a8a8a"
+
+  - id: bandwidth
+    type: text
+    at: {x: 28, y: 358}
+    bind: /tautulli1/bandwidth
+    format: '{value:.1f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 30
+    fill: "#ffffff"
+
+  - id: band-unit
+    type: text
+    at: {x: 292, y: 370, anchor: top-right}
+    text: Mbit/s
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#8a8a8a"
+
+  - id: band-graph
+    type: linegraph
+    bind: /tautulli1/bandwidth
+    min: 0
+    max: 30
+    at: {x: 12, y: 402}
+    size: {w: 296, h: 64}
+    history: 90
+    stroke: {width: 2, fill: "#e5a00d", cap: round, join: round}
+    under: "#e5a00d24"

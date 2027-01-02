@@ -1,0 +1,166 @@
+meta:
+  name: YouTube channel
+  category: Social
+  description: >
+    A channel's three public numbers: subscribers large, with total views and
+    the number of videos underneath, and a bar toward the next subscriber
+    milestone.
+
+    Add the YouTube channel source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0f0f0f"
+
+layers:
+  - id: top-glow
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 250}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#3d0a0a"}
+        - {at: 1.0, color: "#0f0f0f"}
+
+  # --- a play button
+  - id: play-badge
+    type: rect
+    at: {x: 20, y: 22}
+    size: {w: 44, h: 30}
+    radius: 9
+    fill: "#ff0033"
+
+  - id: play-mark
+    type: text
+    at: {x: 43, y: 37, anchor: center}
+    text: ">"
+    font: roboto/Roboto-Black.ttf
+    size: 20
+    fill: "#ffffff"
+
+  - id: title
+    type: text
+    at: {x: 74, y: 37, anchor: left}
+    text: YOUR CHANNEL
+    font: roboto/Roboto-Bold.ttf
+    size: 16
+    fill: "#ffffff"
+
+  - id: clock
+    type: text
+    at: {x: 300, y: 37, anchor: right}
+    bind: date.hour
+    format: '{value}'
+    size: 13
+    fill: "#7a4a4a"
+
+  # --- subscribers
+  - id: subs-label
+    type: text
+    at: {x: 160, y: 96, anchor: top}
+    text: SUBSCRIBERS
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#ff6b81"
+
+  - id: subscribers
+    type: text
+    at: {x: 160, y: 160, anchor: center}
+    bind: /youtube1/subscribers
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 78
+    fill: "#ffffff"
+
+  - id: goal-bar
+    type: bar
+    bind: /youtube1/subscribers
+    min: 10000
+    max: 15000
+    at: {x: 30, y: 224}
+    size: {w: 260, h: 8}
+    radius: 4
+    track: "#262626"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#b3001f"}
+        - {at: 1.0, color: "#ff3355"}
+
+  - id: goal-from
+    type: text
+    at: {x: 30, y: 240}
+    text: 10,000
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#6e6e6e"
+
+  - id: goal-to
+    type: text
+    at: {x: 290, y: 240, anchor: top-right}
+    text: next stop 15,000
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#6e6e6e"
+
+  # --- views
+  - id: views-card
+    type: rect
+    at: {x: 12, y: 280}
+    size: {w: 296, h: 92}
+    radius: 14
+    fill: "#1a1a1a"
+
+  - id: views-label
+    type: text
+    at: {x: 28, y: 296}
+    text: VIEWS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a8a8a"
+
+  - id: views
+    type: text
+    at: {x: 28, y: 314}
+    bind: /youtube1/views
+    format: '{value:,.0f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 36
+    fill: "#ffffff"
+
+  # --- videos
+  - id: videos-card
+    type: rect
+    at: {x: 12, y: 382}
+    size: {w: 296, h: 82}
+    radius: 14
+    fill: "#1a1a1a"
+
+  - id: videos-label
+    type: text
+    at: {x: 28, y: 398}
+    text: VIDEOS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a8a8a"
+
+  - id: videos
+    type: text
+    at: {x: 28, y: 414}
+    bind: /youtube1/videos
+    format: '{value:.0f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 34
+    fill: "#ffffff"
+
+  - id: videos-note
+    type: text
+    at: {x: 292, y: 432, anchor: top-right}
+    text: published
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#6e6e6e"

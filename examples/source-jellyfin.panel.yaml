@@ -1,0 +1,58 @@
+meta:
+  name: Jellyfin
+  category: Media
+  description: >
+    What the media server is playing right now and how many people are
+    watching, above the size of the film and episode library.
+    Add the "Jellyfin media server" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0d0b1a"
+
+layers:
+  - id: glow
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 480}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#4a2490"}
+        - {at: 0.45, color: "#0d0b1a"}
+        - {at: 1.0, color: "#0d0b1a"}
+
+  - {id: title, type: text, at: {x: 20, y: 18}, text: JELLYFIN, font: roboto/Roboto-Bold.ttf, size: 15, fill: "#d9ccff"}
+  - {id: version, type: text, at: {x: 300, y: 20, anchor: top-right}, bind: /jellyfin1/version, format: 'v{value}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#9a8bc9"}
+
+  - {id: playing-label, type: text, at: {x: 20, y: 58}, text: NOW PLAYING, size: 10, fill: "#00a4dc"}
+  - id: playing
+    type: text
+    at: {x: 20, y: 76}
+    bind: /jellyfin1/playing
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 30
+    width: 280
+    max_lines: 2
+    line_height: 1.15
+    fill: "#ffffff"
+
+  - {id: sessions-card, type: rect, at: {x: 16, y: 166}, size: {w: 288, h: 88}, radius: 14, fill: "#1a1630"}
+  - {id: sessions-accent, type: rect, at: {x: 16, y: 180}, size: {w: 4, h: 60}, radius: 2, fill: "#00a4dc"}
+  - {id: sessions, type: text, at: {x: 40, y: 210, anchor: left}, bind: /jellyfin1/active, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 54, fill: "#00a4dc"}
+  - {id: sessions-label, type: text, at: {x: 110, y: 190}, text: ACTIVE SESSIONS, font: roboto/Roboto-Bold.ttf, size: 13, fill: "#e6e0ff"}
+  - {id: sessions-note, type: text, at: {x: 110, y: 212}, text: watching right now, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8578ad"}
+
+  - {id: films-card, type: rect, at: {x: 16, y: 266}, size: {w: 138, h: 112}, radius: 14, fill: "#1a1630"}
+  - {id: films-label, type: text, at: {x: 32, y: 282}, text: FILMS, size: 10, fill: "#aa5cc3"}
+  - {id: films, type: text, at: {x: 32, y: 306}, bind: /jellyfin1/movies, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 38, fill: "#ffffff"}
+
+  - {id: episodes-card, type: rect, at: {x: 166, y: 266}, size: {w: 138, h: 112}, radius: 14, fill: "#1a1630"}
+  - {id: episodes-label, type: text, at: {x: 182, y: 282}, text: EPISODES, size: 10, fill: "#aa5cc3"}
+  - {id: episodes, type: text, at: {x: 182, y: 306}, bind: /jellyfin1/episodes, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 38, fill: "#ffffff"}
+
+  - {id: clock, type: text, at: {x: 160, y: 400, anchor: top}, bind: date.hour, format: '{value}', font: roboto/Roboto-Thin.ttf, size: 36, fill: "#d9ccff"}
+  - {id: day, type: text, at: {x: 160, y: 448, anchor: top}, bind: date.day, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8578ad"}

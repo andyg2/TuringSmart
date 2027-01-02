@@ -1,0 +1,174 @@
+meta:
+  name: "Healthchecks.io"
+  category: "Network"
+  description: >
+    How many checks Healthchecks.io is watching for you. Each check is a reading
+    of its own that says up, late, down or paused, ready to add once the source
+    is connected. Add the "Healthchecks.io" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a120d"
+
+layers:
+  - id: "tick-dot"
+    type: "rect"
+    at: {x: 16, y: 16}
+    size: {w: 14, h: 14}
+    radius: 7
+    fill: "#22c55e"
+
+  - id: "title"
+    type: "text"
+    at: {x: 38, y: 14}
+    text: "Healthchecks.io"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 16
+    fill: "#eaf5ee"
+
+  - id: "ring"
+    type: "rect"
+    at: {x: 68, y: 64}
+    size: {w: 184, h: 184}
+    radius: 92
+    stroke: {width: 6, fill: "#22c55e"}
+
+  - id: "ring-fill"
+    type: "rect"
+    at: {x: 84, y: 80}
+    size: {w: 152, h: 152}
+    radius: 76
+    fill: {type: "linear", angle: 90, stops: [{at: 0, color: "#123a23"}, {at: 1, color: "#0d2417"}]}
+
+  - id: "checks"
+    type: "text"
+    at: {x: 160, y: 148, anchor: "center"}
+    bind: "/healthchecks1/checks"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 84
+    fill: "#ffffff"
+
+  - id: "checks-label"
+    type: "text"
+    at: {x: 160, y: 194, anchor: "top"}
+    text: "CHECKS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#8fd8ab"
+
+  - id: "lead"
+    type: "text"
+    at: {x: 160, y: 268, anchor: "top"}
+    text: "jobs being watched"
+    font: "roboto/Roboto-Light.ttf"
+    size: 20
+    fill: "#cfe6d7"
+
+  - id: "state-up"
+    type: "rect"
+    at: {x: 12, y: 316}
+    size: {w: 71, h: 44}
+    radius: 10
+    fill: "#111a15"
+
+  - id: "state-up-dot"
+    type: "rect"
+    at: {x: 22, y: 334}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#22c55e"
+
+  - id: "state-up-word"
+    type: "text"
+    at: {x: 36, y: 338, anchor: "left"}
+    text: "up"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#cfe6d7"
+
+  - id: "state-late"
+    type: "rect"
+    at: {x: 87, y: 316}
+    size: {w: 71, h: 44}
+    radius: 10
+    fill: "#111a15"
+
+  - id: "state-late-dot"
+    type: "rect"
+    at: {x: 97, y: 334}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#fbbf24"
+
+  - id: "state-late-word"
+    type: "text"
+    at: {x: 111, y: 338, anchor: "left"}
+    text: "late"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#cfe6d7"
+
+  - id: "state-down"
+    type: "rect"
+    at: {x: 162, y: 316}
+    size: {w: 71, h: 44}
+    radius: 10
+    fill: "#111a15"
+
+  - id: "state-down-dot"
+    type: "rect"
+    at: {x: 172, y: 334}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#ef4444"
+
+  - id: "state-down-word"
+    type: "text"
+    at: {x: 186, y: 338, anchor: "left"}
+    text: "down"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#cfe6d7"
+
+  - id: "state-paused"
+    type: "rect"
+    at: {x: 237, y: 316}
+    size: {w: 71, h: 44}
+    radius: 10
+    fill: "#111a15"
+
+  - id: "state-paused-dot"
+    type: "rect"
+    at: {x: 247, y: 334}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#64748b"
+
+  - id: "state-paused-word"
+    type: "text"
+    at: {x: 261, y: 338, anchor: "left"}
+    text: "paused"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#cfe6d7"
+
+  - id: "hint"
+    type: "text"
+    at: {x: 16, y: 380}
+    text: "Each check is a reading of its own that says up, late, down or paused. Tick the ones you want in Settings and bind them to a layer here."
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#7d9487"
+    width: 288
+    max_lines: 4
+    line_height: 1.35
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 456, anchor: "top"}
+    text: "cron jobs and backups that should have reported in"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#42564a"

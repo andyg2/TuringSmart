@@ -145,6 +145,12 @@
   <p class="hint">Each of these is a working panel. Opening one replaces what is on the
      stage, so save first if you want to keep it. Taking one apart is the quickest way
      to see how a layer is put together.</p>
+  <div class="gal-filters">
+    <input id="gallery-search" type="search" placeholder="Filter, e.g. solar, printer, weather"
+           aria-label="Filter the panels by text">
+    <select id="gallery-category" aria-label="Filter the panels by category"></select>
+    <span id="gallery-count" class="hint"></span>
+  </div>
   <div id="gallery-grid" class="gal-grid"></div>
   <div class="dlg-actions"><button id="gallery-close">Close</button></div>
 </dialog>

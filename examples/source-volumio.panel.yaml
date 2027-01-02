@@ -1,0 +1,195 @@
+meta:
+  name: Volumio music player
+  category: Media
+  description: >
+    What the Volumio player is playing: a record on the turntable, then the
+    title, artist and album, whether it is playing, how far through the track
+    it is, and the volume.
+
+    Add the Volumio music player source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#1d1410"}
+      - {at: 1.0, color: "#0c0908"}
+
+layers:
+  # --- a record, built from circles
+  - id: disc
+    type: rect
+    at: {x: 160, y: 112, anchor: center}
+    size: {w: 176, h: 176}
+    radius: 88
+    fill: "#0a0a0a"
+    stroke: {width: 1, fill: "#33261f"}
+    shadow: {blur: 20, color: "#000000aa", dy: 6}
+
+  - id: groove-a
+    type: rect
+    at: {x: 160, y: 112, anchor: center}
+    size: {w: 146, h: 146}
+    radius: 73
+    stroke: {width: 1, fill: "#1f1f1f"}
+
+  - id: groove-b
+    type: rect
+    at: {x: 160, y: 112, anchor: center}
+    size: {w: 116, h: 116}
+    radius: 58
+    stroke: {width: 1, fill: "#1f1f1f"}
+
+  - id: groove-c
+    type: rect
+    at: {x: 160, y: 112, anchor: center}
+    size: {w: 88, h: 88}
+    radius: 44
+    stroke: {width: 1, fill: "#1f1f1f"}
+
+  - id: label
+    type: rect
+    at: {x: 160, y: 112, anchor: center}
+    size: {w: 62, h: 62}
+    radius: 31
+    fill:
+      type: linear
+      angle: 45
+      stops:
+        - {at: 0.0, color: "#ff9d4d"}
+        - {at: 1.0, color: "#d9542b"}
+
+  - id: spindle
+    type: rect
+    at: {x: 160, y: 112, anchor: center}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#0c0908"
+
+  - id: state-pill
+    type: rect
+    at: {x: 302, y: 18, anchor: top-right}
+    size: {w: 72, h: 24}
+    radius: 12
+    fill: "#26201d"
+    rules:
+      - {bind: /volumio1/state, equals: Playing, fill: "#3a2415"}
+
+  - id: state
+    type: text
+    at: {x: 266, y: 30, anchor: center}
+    bind: /volumio1/state
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#8a7a70"
+    rules:
+      - {equals: Playing, fill: "#ff9d4d"}
+
+  # --- what is playing
+  - id: title
+    type: text
+    at: {x: 20, y: 222}
+    bind: /volumio1/title
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 24
+    width: 280
+    max_lines: 2
+    line_height: 1.15
+    fill: "#fff6ee"
+
+  - id: artist
+    type: text
+    at: {x: 20, y: 284}
+    bind: /volumio1/artist
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 16
+    width: 280
+    max_lines: 1
+    fill: "#ff9d4d"
+
+  - id: album
+    type: text
+    at: {x: 20, y: 308}
+    bind: /volumio1/album
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    width: 280
+    max_lines: 1
+    fill: "#8a7a70"
+
+  # --- how far through. The bar runs to the sample track's length; set its
+  # max to suit what you play, a bar cannot take its range from a reading.
+  - id: progress
+    type: bar
+    bind: /volumio1/position
+    min: 0
+    max: 288
+    at: {x: 20, y: 350}
+    size: {w: 280, h: 5}
+    radius: 2.5
+    track: "#ffffff1c"
+    fill: "#ff9d4d"
+
+  - id: position
+    type: text
+    at: {x: 20, y: 364}
+    bind: /volumio1/position
+    format: '{value:.0f} s'
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 11
+    fill: "#8a7a70"
+
+  - id: length
+    type: text
+    at: {x: 300, y: 364, anchor: top-right}
+    bind: /volumio1/length
+    format: 'of {value:.0f} s'
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 11
+    fill: "#8a7a70"
+
+  # --- volume
+  - id: vol-card
+    type: rect
+    at: {x: 12, y: 402}
+    size: {w: 296, h: 62}
+    radius: 12
+    fill: "#17110e"
+
+  - id: vol-label
+    type: text
+    at: {x: 28, y: 416}
+    text: VOLUME
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a7a70"
+
+  - id: vol-value
+    type: text
+    at: {x: 292, y: 412, anchor: top-right}
+    bind: /volumio1/volume
+    format: '{value:.0f}%'
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#fff6ee"
+
+  - id: vol-bar
+    type: bar
+    bind: /volumio1/volume
+    at: {x: 28, y: 440}
+    size: {w: 264, h: 10}
+    radius: 5
+    track: "#2a201a"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#d9542b"}
+        - {at: 1.0, color: "#ff9d4d"}

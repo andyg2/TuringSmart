@@ -1,0 +1,223 @@
+meta:
+  name: "Fronius solar inverter"
+  category: "Energy"
+  description: >
+    Where the power is going: what the roof is making, what the house is using,
+    what is flowing to or from the grid and the battery, and how self-sufficient
+    the house is right now. Add the "Fronius solar inverter" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0d0d0b"
+
+layers:
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "FRONIUS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 13
+    fill: "#c9b48a"
+
+  - id: "today"
+    type: "text"
+    at: {x: 304, y: 12, anchor: "top-right"}
+    bind: "/fronius1/energy_today"
+    format: '{value:.1f} kWh today'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#ffc94d"
+
+  - id: "sun-card"
+    type: "rect"
+    at: {x: 12, y: 42}
+    size: {w: 296, h: 150}
+    radius: 14
+    fill: {type: "linear", angle: 90, stops: [{at: 0, color: "#3b2a08"}, {at: 1, color: "#1a1408"}]}
+
+  - id: "sun-label"
+    type: "text"
+    at: {x: 28, y: 56}
+    text: "SOLAR"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#e2c98f"
+
+  - id: "sun-value"
+    type: "text"
+    at: {x: 28, y: 70}
+    bind: "/fronius1/solar"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 52
+    fill: "#fff6dd"
+
+  - id: "sun-unit"
+    type: "text"
+    at: {x: 292, y: 104, anchor: "top-right"}
+    text: "W"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 20
+    fill: "#e2c98f"
+
+  - id: "sun-graph"
+    type: "linegraph"
+    at: {x: 28, y: 136}
+    size: {w: 264, h: 44}
+    bind: "/fronius1/solar"
+    min: 0
+    max: 8000
+    history: 90
+    stroke: {width: 2, fill: "#ffc94d", cap: "round", join: "round"}
+    under: "#ffc94d22"
+    autoscale: true
+
+  - id: "house-tile"
+    type: "rect"
+    at: {x: 12, y: 204}
+    size: {w: 143, h: 100}
+    radius: 12
+    fill: "#101a24"
+
+  - id: "house-label"
+    type: "text"
+    at: {x: 26, y: 216}
+    text: "HOUSE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#7cc4ff"
+
+  - id: "house-value"
+    type: "text"
+    at: {x: 26, y: 236}
+    bind: "/fronius1/load"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 34
+    fill: "#eef5fb"
+
+  - id: "house-unit"
+    type: "text"
+    at: {x: 26, y: 278}
+    text: "W in use"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#61778c"
+
+  - id: "grid-tile"
+    type: "rect"
+    at: {x: 165, y: 204}
+    size: {w: 143, h: 100}
+    radius: 12
+    fill: "#0f2018"
+    rules: [{bind: "/fronius1/grid", above: 0, fill: "#261416"}]
+
+  - id: "grid-label"
+    type: "text"
+    at: {x: 179, y: 216}
+    text: "GRID"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#4ade80"
+    rules: [{bind: "/fronius1/grid", above: 0, fill: "#ff8a8a"}]
+
+  - id: "grid-value"
+    type: "text"
+    at: {x: 179, y: 236}
+    bind: "/fronius1/grid"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 34
+    fill: "#eef5fb"
+
+  - id: "grid-out"
+    type: "text"
+    at: {x: 179, y: 278}
+    text: "W going out"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6fae87"
+    show_when: {bind: "/fronius1/grid", below: 0}
+
+  - id: "grid-in"
+    type: "text"
+    at: {x: 179, y: 278}
+    text: "W coming in"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#c98383"
+    show_when: {bind: "/fronius1/grid", above: 0}
+
+  - id: "auto-ring"
+    type: "radial"
+    at: {x: 76, y: 386}
+    radius: 50
+    thickness: 9
+    bind: "/fronius1/autonomy"
+    min: 0
+    max: 100
+    track: "#17222b"
+    fill: "#4ade80"
+    start: 135
+    sweep: 270
+    cap: "round"
+    text: {font: "roboto/Roboto-Medium.ttf", size: 24, fill: "#eef5fb", format: "{value:.0f}%", offset: [0, -2]}
+
+  - id: "auto-label"
+    type: "text"
+    at: {x: 76, y: 446, anchor: "top"}
+    text: "SELF-SUFFICIENT"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#61778c"
+
+  - id: "batt-tile"
+    type: "rect"
+    at: {x: 165, y: 330}
+    size: {w: 143, h: 112}
+    radius: 12
+    fill: "#14161f"
+
+  - id: "batt-label"
+    type: "text"
+    at: {x: 179, y: 342}
+    text: "BATTERY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#b79cff"
+
+  - id: "batt-value"
+    type: "text"
+    at: {x: 179, y: 362}
+    bind: "/fronius1/battery"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 34
+    fill: "#eef5fb"
+
+  - id: "batt-unit"
+    type: "text"
+    at: {x: 179, y: 404}
+    text: "W"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6b6f8c"
+
+  - id: "batt-chg"
+    type: "text"
+    at: {x: 294, y: 404, anchor: "top-right"}
+    text: "charging"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#b79cff"
+    show_when: {bind: "/fronius1/battery", below: 0}
+
+  - id: "batt-dis"
+    type: "text"
+    at: {x: 294, y: 404, anchor: "top-right"}
+    text: "supplying"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#b79cff"
+    show_when: {bind: "/fronius1/battery", above: 0}

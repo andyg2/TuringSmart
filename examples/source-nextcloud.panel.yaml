@@ -1,0 +1,59 @@
+meta:
+  name: Nextcloud
+  category: Computers
+  description: >
+    A Nextcloud server in one look: the space left, how many files it holds,
+    how many people have accounts and how many are using it now, with the
+    load average drawn over time.
+    Add the "Nextcloud server" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#08141f"
+
+layers:
+  - id: header
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 156}
+    fill:
+      type: linear
+      angle: 30
+      stops:
+        - {at: 0.0, color: "#0082c9"}
+        - {at: 1.0, color: "#1cafff"}
+
+  - {id: title, type: text, at: {x: 20, y: 18}, text: NEXTCLOUD, font: roboto/Roboto-Bold.ttf, size: 14, fill: "#ffffff"}
+  - {id: version, type: text, at: {x: 300, y: 19, anchor: top-right}, bind: /nextcloud1/version, format: 'v{value}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#cfeaff"}
+
+  - {id: free, type: text, at: {x: 20, y: 48}, bind: /nextcloud1/free_gb, format: '{value:.1f}', font: roboto/Roboto-Light.ttf, size: 66, fill: "#ffffff"}
+  - {id: free-unit, type: text, at: {x: 300, y: 96, anchor: bottom-right}, text: GB, font: roboto/Roboto-Light.ttf, size: 28, fill: "#cfeaff"}
+  - {id: free-label, type: text, at: {x: 22, y: 126}, text: FREE SPACE, size: 10, fill: "#cfeaff"}
+
+  - {id: files-label, type: text, at: {x: 20, y: 186, anchor: left}, text: FILES, size: 11, fill: "#5f7d96"}
+  - {id: files, type: text, at: {x: 300, y: 186, anchor: right}, bind: /nextcloud1/files, format: '{value:,.0f}', font: roboto/Roboto-Light.ttf, size: 30, fill: "#ffffff"}
+  - {id: rule, type: rect, at: {x: 20, y: 212}, size: {w: 280, h: 1}, fill: "#152535"}
+
+  - {id: users-card, type: rect, at: {x: 16, y: 226}, size: {w: 138, h: 88}, radius: 12, fill: "#0e1f2f"}
+  - {id: users, type: text, at: {x: 32, y: 270, anchor: left}, bind: /nextcloud1/users, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 44, fill: "#ffffff"}
+  - {id: users-label, type: text, at: {x: 140, y: 270, anchor: right}, text: USERS, size: 10, fill: "#5f7d96"}
+
+  - {id: active-card, type: rect, at: {x: 166, y: 226}, size: {w: 138, h: 88}, radius: 12, fill: "#0e1f2f"}
+  - {id: active, type: text, at: {x: 182, y: 270, anchor: left}, bind: /nextcloud1/active_5min, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 44, fill: "#4ade80"}
+  - {id: active-label, type: text, at: {x: 290, y: 262, anchor: right}, text: ACTIVE, size: 10, fill: "#5f7d96"}
+  - {id: active-note, type: text, at: {x: 290, y: 278, anchor: right}, text: last 5 min, size: 9, fill: "#3f586d"}
+
+  - {id: load-label, type: text, at: {x: 20, y: 338}, text: LOAD AVERAGE, size: 10, fill: "#5f7d96"}
+  - {id: load, type: text, at: {x: 300, y: 332, anchor: top-right}, bind: /nextcloud1/load, format: '{value:.2f}', size: 18, fill: "#1cafff"}
+  - id: load-graph
+    type: linegraph
+    bind: /nextcloud1/load
+    min: 0
+    max: 1
+    at: {x: 20, y: 364}
+    size: {w: 280, h: 96}
+    history: 90
+    stroke: {width: 2, fill: "#1cafff", cap: round, join: round}
+    under: "#1cafff22"
+    baseline: "#152535"

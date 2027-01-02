@@ -1,0 +1,167 @@
+meta:
+  name: Daikin air conditioner (local adapter)
+  category: Smart home
+  description: >
+    The air conditioner as a thermostat: the room temperature in the middle of
+    a dial, what it is set to, what it is like outside, and whether it is on
+    and in which mode.
+
+    Add the Daikin air conditioner (local adapter) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#eef3f7"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 20, y: 18}
+    text: Climate
+    font: roboto/Roboto-Black.ttf
+    size: 20
+    fill: "#16324a"
+
+  - id: switched-pill
+    type: rect
+    at: {x: 300, y: 30, anchor: right}
+    size: {w: 58, h: 26}
+    radius: 13
+    fill: "#0e8fd6"
+    rules:
+      - {bind: /daikin1/switched, equals: "off", fill: "#a9b6c2"}
+
+  - id: switched
+    type: text
+    at: {x: 271, y: 30, anchor: center}
+    bind: /daikin1/switched
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#ffffff"
+
+  # --- the dial
+  - id: dial-plate
+    type: rect
+    at: {x: 160, y: 190, anchor: center}
+    size: {w: 248, h: 248}
+    radius: 124
+    fill: "#ffffff"
+    shadow: {blur: 18, color: "#16324a26", dy: 6}
+
+  - id: room-dial
+    type: radial
+    bind: /daikin1/room
+    min: 10
+    max: 35
+    at: {x: 160, y: 190}
+    radius: 106
+    thickness: 12
+    start: 135
+    sweep: 270
+    cap: round
+    track: "#e3ebf2"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#ff8a4c"}
+        - {at: 0.35, color: "#3aa8f0"}
+        - {at: 0.75, color: "#ffc83d"}
+        - {at: 1.0, color: "#ff8a4c"}
+
+  - id: room-label
+    type: text
+    at: {x: 160, y: 128, anchor: center}
+    text: ROOM
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#7f93a6"
+
+  - id: room
+    type: text
+    at: {x: 160, y: 184, anchor: center}
+    bind: /daikin1/room
+    format: '{value:.1f}°'
+    font: roboto/Roboto-Thin.ttf
+    size: 74
+    fill: "#16324a"
+
+  - id: mode
+    type: text
+    at: {x: 160, y: 244, anchor: center}
+    bind: /daikin1/mode
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 16
+    fill: "#0e8fd6"
+    rules:
+      - {equals: Heat, fill: "#e8662a"}
+
+  # --- set to, and outside
+  - id: target-card
+    type: rect
+    at: {x: 12, y: 338}
+    size: {w: 142, h: 126}
+    radius: 16
+    fill: "#ffffff"
+
+  - id: target-label
+    type: text
+    at: {x: 28, y: 354}
+    text: SET TO
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7f93a6"
+
+  - id: target
+    type: text
+    at: {x: 28, y: 372}
+    bind: /daikin1/target
+    format: '{value:.1f}°'
+    font: roboto/Roboto-Light.ttf
+    size: 38
+    fill: "#16324a"
+
+  - id: target-bar
+    type: bar
+    bind: /daikin1/target
+    min: 10
+    max: 35
+    at: {x: 28, y: 434}
+    size: {w: 110, h: 6}
+    radius: 3
+    track: "#e3ebf2"
+    fill: "#0e8fd6"
+
+  - id: outside-card
+    type: rect
+    at: {x: 166, y: 338}
+    size: {w: 142, h: 126}
+    radius: 16
+    fill: "#16324a"
+
+  - id: outside-label
+    type: text
+    at: {x: 182, y: 354}
+    text: OUTSIDE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8fb2cf"
+
+  - id: outside
+    type: text
+    at: {x: 182, y: 372}
+    bind: /daikin1/outside
+    format: '{value:.1f}°'
+    font: roboto/Roboto-Light.ttf
+    size: 38
+    fill: "#ffffff"
+
+  - id: outside-graph
+    type: linegraph
+    bind: /daikin1/outside
+    autoscale: true
+    at: {x: 182, y: 424}
+    size: {w: 110, h: 26}
+    history: 60
+    stroke: {width: 1.5, fill: "#7dd3fc", cap: round, join: round}

@@ -1,0 +1,180 @@
+meta:
+  name: "Elasticsearch or OpenSearch cluster"
+  category: "Computers"
+  description: >
+    Is the cluster healthy? The disc is green, yellow or red with the cluster's
+    own word for it, above how many nodes and shards it has and whether any
+    shard is still waiting for a node. Add the "Elasticsearch or OpenSearch
+    cluster" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b1014"
+
+layers:
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 16}
+    text: "ELASTICSEARCH"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 13
+    fill: "#7f93a6"
+
+  - id: "cluster"
+    type: "text"
+    at: {x: 304, y: 14, anchor: "top-right"}
+    bind: "/elasticsearch1/cluster"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 16
+    fill: "#e8f0f5"
+
+  - id: "halo"
+    type: "rect"
+    at: {x: 62, y: 50}
+    size: {w: 196, h: 196}
+    radius: 98
+    fill: "#0d2a20"
+    rules: [{bind: "/elasticsearch1/status", equals: "yellow", fill: "#2b230b"}, {bind: "/elasticsearch1/status", equals: "red", fill: "#2e1016"}]
+
+  - id: "disc"
+    type: "rect"
+    at: {x: 80, y: 68}
+    size: {w: 160, h: 160}
+    radius: 80
+    fill: "#12452f"
+    rules: [{bind: "/elasticsearch1/status", equals: "yellow", fill: "#4a3b0c"}, {bind: "/elasticsearch1/status", equals: "red", fill: "#541722"}]
+
+  - id: "status"
+    type: "text"
+    at: {x: 160, y: 140, anchor: "center"}
+    bind: "/elasticsearch1/status"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 44
+    fill: "#4ade80"
+    rules: [{equals: "yellow", fill: "#fbbf24"}, {equals: "red", fill: "#ff6b7d"}]
+
+  - id: "status-label"
+    type: "text"
+    at: {x: 160, y: 178, anchor: "top"}
+    text: "CLUSTER HEALTH"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#9fc7b3"
+
+  - id: "nodes-tile"
+    type: "rect"
+    at: {x: 12, y: 266}
+    size: {w: 92, h: 92}
+    radius: 10
+    fill: "#141b23"
+
+  - id: "nodes-label"
+    type: "text"
+    at: {x: 58, y: 278, anchor: "top"}
+    text: "NODES"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7f93a6"
+
+  - id: "nodes-value"
+    type: "text"
+    at: {x: 58, y: 318, anchor: "center"}
+    bind: "/elasticsearch1/nodes"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 34
+    fill: "#e8f0f5"
+
+  - id: "shards-tile"
+    type: "rect"
+    at: {x: 114, y: 266}
+    size: {w: 92, h: 92}
+    radius: 10
+    fill: "#141b23"
+
+  - id: "shards-label"
+    type: "text"
+    at: {x: 160, y: 278, anchor: "top"}
+    text: "SHARDS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7f93a6"
+
+  - id: "shards-value"
+    type: "text"
+    at: {x: 160, y: 318, anchor: "center"}
+    bind: "/elasticsearch1/shards"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 34
+    fill: "#e8f0f5"
+
+  - id: "unassigned-tile"
+    type: "rect"
+    at: {x: 216, y: 266}
+    size: {w: 92, h: 92}
+    radius: 10
+    fill: "#141b23"
+
+  - id: "unassigned-label"
+    type: "text"
+    at: {x: 262, y: 278, anchor: "top"}
+    text: "UNASSIGNED"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7f93a6"
+
+  - id: "unassigned-value"
+    type: "text"
+    at: {x: 262, y: 318, anchor: "center"}
+    bind: "/elasticsearch1/unassigned"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 34
+    fill: "#e8f0f5"
+    rules: [{above: 0, fill: "#ff6b7d"}]
+
+  - id: "verdict-card"
+    type: "rect"
+    at: {x: 12, y: 372}
+    size: {w: 296, h: 56}
+    radius: 10
+    fill: "#0f2a1f"
+    rules: [{bind: "/elasticsearch1/unassigned", above: 0, fill: "#3d1219"}]
+
+  - id: "verdict-stripe"
+    type: "rect"
+    at: {x: 12, y: 372}
+    size: {w: 6, h: 56}
+    radius: 3
+    fill: "#4ade80"
+    rules: [{bind: "/elasticsearch1/unassigned", above: 0, fill: "#ff6b7d"}]
+
+  - id: "verdict-ok"
+    type: "text"
+    at: {x: 32, y: 400, anchor: "left"}
+    text: "Every shard has a home"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#c9f2dc"
+    show_when: {bind: "/elasticsearch1/unassigned", below: 1}
+
+  - id: "verdict-bad"
+    type: "text"
+    at: {x: 32, y: 400, anchor: "left"}
+    text: "Shards waiting for a node"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#ffd0d6"
+    show_when: {bind: "/elasticsearch1/unassigned", above: 0}
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 450, anchor: "top"}
+    text: "cluster health, read every few seconds"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#4c5b6a"

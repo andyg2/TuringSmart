@@ -1,0 +1,191 @@
+meta:
+  name: "Immich photo server"
+  category: "Media"
+  description: >
+    The size of the photo library: how many photos and videos it holds, how much
+    space they take and how many people share the server. Add the "Immich photo
+    server" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c0d14"
+
+layers:
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "immich"
+    font: "roboto/Roboto-Black.ttf"
+    size: 22
+    fill: "#ffffff"
+
+  - id: "petal-0"
+    type: "rect"
+    at: {x: 236, y: 22}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#fa2921"
+
+  - id: "petal-1"
+    type: "rect"
+    at: {x: 250, y: 22}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#ed79b5"
+
+  - id: "petal-2"
+    type: "rect"
+    at: {x: 264, y: 22}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#ffb400"
+
+  - id: "petal-3"
+    type: "rect"
+    at: {x: 278, y: 22}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#1e83f7"
+
+  - id: "petal-4"
+    type: "rect"
+    at: {x: 292, y: 22}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#18c249"
+
+  - id: "hero-card"
+    type: "rect"
+    at: {x: 12, y: 56}
+    size: {w: 296, h: 170}
+    radius: 16
+    fill: "#15161f"
+
+  - id: "hero-stripe"
+    type: "rect"
+    at: {x: 28, y: 72}
+    size: {w: 264, h: 4}
+    radius: 2
+    fill: {type: "linear", angle: 0, stops: [{at: 0, color: "#fa2921"}, {at: 0.25, color: "#ed79b5"}, {at: 0.5, color: "#ffb400"}, {at: 0.75, color: "#1e83f7"}, {at: 1, color: "#18c249"}]}
+
+  - id: "photos-label"
+    type: "text"
+    at: {x: 28, y: 92}
+    text: "PHOTOS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#8b8fa8"
+
+  - id: "photos"
+    type: "text"
+    at: {x: 28, y: 108}
+    bind: "/immich1/photos"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 64
+    fill: "#ffffff"
+
+  - id: "photos-note"
+    type: "text"
+    at: {x: 28, y: 190}
+    text: "kept on your own server"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#6a6e88"
+
+  - id: "videos-tile"
+    type: "rect"
+    at: {x: 12, y: 238}
+    size: {w: 143, h: 104}
+    radius: 14
+    fill: "#15161f"
+
+  - id: "videos-label"
+    type: "text"
+    at: {x: 28, y: 252}
+    text: "VIDEOS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#ed79b5"
+
+  - id: "videos"
+    type: "text"
+    at: {x: 28, y: 272}
+    bind: "/immich1/videos"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 38
+    fill: "#ffffff"
+
+  - id: "users-tile"
+    type: "rect"
+    at: {x: 165, y: 238}
+    size: {w: 143, h: 104}
+    radius: 14
+    fill: "#15161f"
+
+  - id: "users-label"
+    type: "text"
+    at: {x: 181, y: 252}
+    text: "PEOPLE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#18c249"
+
+  - id: "users"
+    type: "text"
+    at: {x: 181, y: 272}
+    bind: "/immich1/users"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 38
+    fill: "#ffffff"
+
+  - id: "users-note"
+    type: "text"
+    at: {x: 292, y: 306, anchor: "top-right"}
+    text: "accounts"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6a6e88"
+
+  - id: "space-card"
+    type: "rect"
+    at: {x: 12, y: 354}
+    size: {w: 296, h: 92}
+    radius: 14
+    fill: "#15161f"
+
+  - id: "space-label"
+    type: "text"
+    at: {x: 28, y: 368}
+    text: "SPACE USED"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#1e83f7"
+
+  - id: "space"
+    type: "text"
+    at: {x: 28, y: 386}
+    bind: "/immich1/usage_gb"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 40
+    fill: "#ffffff"
+
+  - id: "space-unit"
+    type: "text"
+    at: {x: 292, y: 408, anchor: "top-right"}
+    text: "GB"
+    font: "roboto/Roboto-Medium.ttf"
+    size: 18
+    fill: "#8b8fa8"
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 456, anchor: "top"}
+    text: "photo and video library"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#4a4d63"

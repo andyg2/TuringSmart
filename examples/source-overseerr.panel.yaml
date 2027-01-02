@@ -1,0 +1,153 @@
+meta:
+  name: Overseerr requests
+  category: Media
+  description: >
+    Where everyone's film and series requests have got to: how many are waiting
+    for a yes, then approved, being fetched and ready to watch.
+    Add the "Overseerr or Jellyseerr" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0f1020"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: REQUESTS
+    font: roboto/Roboto-Black.ttf
+    size: 16
+    fill: "#a78bfa"
+
+  - id: total
+    type: text
+    at: {x: 302, y: 18, anchor: top-right}
+    bind: /overseerr1/total
+    format: '{value:.0f} in total'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#8b8fb5"
+
+  - id: hero-card
+    type: rect
+    at: {x: 12, y: 50}
+    size: {w: 296, h: 150}
+    radius: 16
+    fill:
+      type: linear
+      angle: 45
+      stops:
+        - {at: 0.0, color: "#4c1d95"}
+        - {at: 1.0, color: "#6d28d9"}
+
+  - id: pending
+    type: text
+    at: {x: 32, y: 56}
+    bind: /overseerr1/pending
+    format: '{value:.0f}'
+    font: roboto/Roboto-Bold.ttf
+    size: 104
+    fill: "#ffffff"
+
+  - id: pending-label-1
+    type: text
+    at: {x: 290, y: 106, anchor: top-right}
+    text: waiting for
+    font: roboto/Roboto-Light.ttf
+    size: 22
+    fill: "#e9defe"
+
+  - id: pending-label-2
+    type: text
+    at: {x: 290, y: 134, anchor: top-right}
+    text: approval
+    font: roboto/Roboto-Medium.ttf
+    size: 22
+    fill: "#fde68a"
+
+  - id: line
+    type: rect
+    at: {x: 35, y: 236}
+    size: {w: 2, h: 186}
+    fill: "#2a2c4a"
+
+  - id: dot-approved
+    type: rect
+    at: {x: 28, y: 232}
+    size: {w: 16, h: 16}
+    radius: 8
+    fill: "#a78bfa"
+
+  - id: approved-label
+    type: text
+    at: {x: 60, y: 240, anchor: left}
+    text: Approved
+    font: roboto/Roboto-Regular.ttf
+    size: 18
+    fill: "#c9cbe8"
+
+  - id: approved
+    type: text
+    at: {x: 300, y: 240, anchor: right}
+    bind: /overseerr1/approved
+    format: '{value:.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 28
+    fill: "#ffffff"
+
+  - id: dot-processing
+    type: rect
+    at: {x: 28, y: 320}
+    size: {w: 16, h: 16}
+    radius: 8
+    fill: "#38bdf8"
+
+  - id: processing-label
+    type: text
+    at: {x: 60, y: 328, anchor: left}
+    text: Being fetched
+    font: roboto/Roboto-Regular.ttf
+    size: 18
+    fill: "#c9cbe8"
+
+  - id: processing
+    type: text
+    at: {x: 300, y: 328, anchor: right}
+    bind: /overseerr1/processing
+    format: '{value:.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 28
+    fill: "#ffffff"
+
+  - id: dot-available
+    type: rect
+    at: {x: 28, y: 408}
+    size: {w: 16, h: 16}
+    radius: 8
+    fill: "#4ade80"
+
+  - id: available-label
+    type: text
+    at: {x: 60, y: 416, anchor: left}
+    text: Ready to watch
+    font: roboto/Roboto-Regular.ttf
+    size: 18
+    fill: "#c9cbe8"
+
+  - id: available
+    type: text
+    at: {x: 300, y: 416, anchor: right}
+    bind: /overseerr1/available
+    format: '{value:.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 28
+    fill: "#4ade80"
+
+  - id: foot
+    type: text
+    at: {x: 160, y: 452, anchor: top}
+    text: Overseerr / Jellyseerr
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#4a4d75"

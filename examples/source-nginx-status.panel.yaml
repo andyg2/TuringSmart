@@ -1,0 +1,145 @@
+meta:
+  name: nginx status page
+  category: Computers
+  description: >
+    How busy the web server is right now: connections open, how many of them
+    are idle keep-alives, and every request handled since it started.
+    Add the "nginx status page" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b1410"
+
+layers:
+  - id: head-band
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 46}
+    fill: "#009639"
+
+  - id: title
+    type: text
+    at: {x: 16, y: 23, anchor: left}
+    text: NGINX
+    font: roboto/Roboto-Black.ttf
+    size: 22
+    fill: "#ffffff"
+
+  - id: subtitle
+    type: text
+    at: {x: 304, y: 23, anchor: right}
+    text: stub status
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 11
+    fill: "#c9f2d8"
+
+  - id: hero-label
+    type: text
+    at: {x: 16, y: 64}
+    text: OPEN CONNECTIONS
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#6f8f7c"
+
+  - id: hero
+    type: text
+    at: {x: 16, y: 80}
+    bind: /nginx1/active
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 92
+    fill: "#eafff1"
+
+  - id: hero-note
+    type: text
+    at: {x: 304, y: 160, anchor: bottom-right}
+    text: right now
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#6f8f7c"
+
+  - id: graph-card
+    type: rect
+    at: {x: 12, y: 192}
+    size: {w: 296, h: 96}
+    radius: 10
+    fill: "#101d17"
+
+  - id: graph
+    type: linegraph
+    at: {x: 20, y: 202}
+    size: {w: 280, h: 76}
+    bind: /nginx1/active
+    min: 0
+    max: 24
+    history: 90
+    stroke: {width: 2, fill: "#2fd672", cap: round, join: round}
+    under: "#2fd67222"
+
+  - id: idle-card
+    type: rect
+    at: {x: 12, y: 300}
+    size: {w: 296, h: 64}
+    radius: 10
+    fill: "#101d17"
+
+  - id: idle-label
+    type: text
+    at: {x: 24, y: 312}
+    text: IDLE KEEP-ALIVE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6f8f7c"
+
+  - id: idle
+    type: text
+    at: {x: 296, y: 308, anchor: top-right}
+    bind: /nginx1/waiting
+    format: '{value:.0f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 22
+    fill: "#9be8b8"
+
+  - id: idle-bar
+    type: bar
+    at: {x: 24, y: 342}
+    size: {w: 272, h: 8}
+    radius: 4
+    bind: /nginx1/waiting
+    min: 0
+    max: 24
+    track: "#1a2c23"
+    fill: "#2fd672"
+
+  - id: req-card
+    type: rect
+    at: {x: 12, y: 376}
+    size: {w: 296, h: 92}
+    radius: 10
+    fill: "#0f2a1b"
+
+  - id: req-label
+    type: text
+    at: {x: 24, y: 388}
+    text: REQUESTS HANDLED
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6f8f7c"
+
+  - id: requests
+    type: text
+    at: {x: 24, y: 404}
+    bind: /nginx1/requests
+    format: '{value:,.0f}'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 34
+    fill: "#eafff1"
+
+  - id: req-note
+    type: text
+    at: {x: 24, y: 448}
+    text: since the server started
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#6f8f7c"

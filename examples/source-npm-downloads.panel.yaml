@@ -1,0 +1,123 @@
+meta:
+  name: npm package downloads
+  category: Developer
+  description: >
+    How many times one npm package was downloaded yesterday and over the last
+    week, in the registry's own red.
+    Add the "npm package downloads" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#121212"
+
+layers:
+  - id: logo-block
+    type: rect
+    at: {x: 20, y: 24}
+    size: {w: 76, h: 34}
+    fill: "#cb3837"
+
+  - id: logo
+    type: text
+    at: {x: 58, y: 41, anchor: center}
+    text: npm
+    font: roboto/Roboto-Black.ttf
+    size: 24
+    fill: "#ffffff"
+
+  - id: title
+    type: text
+    at: {x: 300, y: 41, anchor: right}
+    text: downloads
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 14
+    fill: "#8a8a8a"
+
+  - id: day-label
+    type: text
+    at: {x: 20, y: 96}
+    text: YESTERDAY
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#cb3837"
+
+  - id: day
+    type: text
+    at: {x: 20, y: 114}
+    bind: /npm1/last_day
+    format: '{value:,.0f}'
+    font: roboto-mono/RobotoMono-Bold.ttf
+    size: 76
+    fill: "#ffffff"
+
+  - id: day-bar
+    type: bar
+    at: {x: 20, y: 212}
+    size: {w: 280, h: 6}
+    radius: 3
+    bind: /npm1/last_day
+    min: 0
+    max: 6000
+    track: "#242424"
+    fill: "#cb3837"
+
+  - id: day-note
+    type: text
+    at: {x: 20, y: 226}
+    text: against a 6,000 day
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#5e5e5e"
+
+  - id: week-card
+    type: rect
+    at: {x: 20, y: 270}
+    size: {w: 280, h: 150}
+    radius: 6
+    fill: "#1c1c1c"
+    stroke: {width: 1, fill: "#2c2c2c"}
+
+  - id: week-label
+    type: text
+    at: {x: 36, y: 288}
+    text: LAST 7 DAYS
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#8a8a8a"
+
+  - id: week
+    type: text
+    at: {x: 36, y: 310}
+    bind: /npm1/last_week
+    format: '{value:,.0f}'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 50
+    fill: "#f3f3f3"
+
+  - id: week-bar
+    type: bar
+    at: {x: 36, y: 386}
+    size: {w: 248, h: 6}
+    radius: 3
+    bind: /npm1/last_week
+    min: 0
+    max: 42000
+    track: "#2a2a2a"
+    fill: "#e8615f"
+
+  - id: week-note
+    type: text
+    at: {x: 36, y: 398}
+    text: seven 6,000 days would fill it
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#5e5e5e"
+
+  - id: foot
+    type: text
+    at: {x: 160, y: 452, anchor: top}
+    text: registry.npmjs.org
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 10
+    fill: "#4a4a4a"

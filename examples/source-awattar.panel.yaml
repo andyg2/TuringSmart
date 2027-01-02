@@ -1,0 +1,178 @@
+meta:
+  name: Electricity market price (aWATTar)
+  category: Energy
+  description: >
+    When to run the dishwasher. The hourly market price of electricity now,
+    and the next two hours beside it as columns, so a cheaper hour coming up is
+    obvious at a glance. The line shows how this hour's price has moved.
+
+    Add the Electricity market price (aWATTar) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0d0f1a"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: POWER PRICE
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#e8eaff"
+
+  - id: subtitle
+    type: text
+    at: {x: 302, y: 20, anchor: top-right}
+    text: aWATTar hourly
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#6b7096"
+
+  # --- this hour
+  - id: now-label
+    type: text
+    at: {x: 18, y: 58}
+    text: THIS HOUR
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6b7096"
+
+  - id: now
+    type: text
+    at: {x: 18, y: 72}
+    bind: /awattar1/price_now
+    format: '{value:.2f}'
+    font: roboto/Roboto-Light.ttf
+    size: 72
+    fill: "#ffd54a"
+
+  - id: now-unit
+    type: text
+    at: {x: 302, y: 122, anchor: top-right}
+    text: ct/kWh
+    font: roboto/Roboto-Regular.ttf
+    size: 16
+    fill: "#9a8a4a"
+
+  - id: now-graph
+    type: linegraph
+    bind: /awattar1/price_now
+    autoscale: true
+    at: {x: 18, y: 160}
+    size: {w: 284, h: 56}
+    history: 90
+    stroke: {width: 2, fill: "#ffd54a", cap: round, join: round}
+    under: "#ffd54a18"
+
+  # --- the three hours side by side
+  - id: chart-card
+    type: rect
+    at: {x: 12, y: 232}
+    size: {w: 296, h: 236}
+    radius: 14
+    fill: "#151829"
+
+  - id: chart-label
+    type: text
+    at: {x: 28, y: 246}
+    text: COMING UP
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6b7096"
+
+  - id: chart-scale
+    type: text
+    at: {x: 292, y: 246, anchor: top-right}
+    text: columns to 30 ct
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#4c5175"
+
+  - id: col-now
+    type: bar
+    bind: /awattar1/price_now
+    min: 0
+    max: 30
+    direction: up
+    at: {x: 40, y: 272}
+    size: {w: 60, h: 130}
+    radius: 8
+    track: "#1e2238"
+    fill: "#ffd54a"
+
+  - id: col-next
+    type: bar
+    bind: /awattar1/price_next
+    min: 0
+    max: 30
+    direction: up
+    at: {x: 130, y: 272}
+    size: {w: 60, h: 130}
+    radius: 8
+    track: "#1e2238"
+    fill: "#8b9cff"
+
+  - id: col-2h
+    type: bar
+    bind: /awattar1/price_in_2h
+    min: 0
+    max: 30
+    direction: up
+    at: {x: 220, y: 272}
+    size: {w: 60, h: 130}
+    radius: 8
+    track: "#1e2238"
+    fill: "#5b6bd6"
+
+  - id: val-now
+    type: text
+    at: {x: 70, y: 412, anchor: top}
+    bind: /awattar1/price_now
+    format: '{value:.1f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#ffd54a"
+
+  - id: val-next
+    type: text
+    at: {x: 160, y: 412, anchor: top}
+    bind: /awattar1/price_next
+    format: '{value:.1f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#c3cbff"
+
+  - id: val-2h
+    type: text
+    at: {x: 250, y: 412, anchor: top}
+    bind: /awattar1/price_in_2h
+    format: '{value:.1f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#c3cbff"
+
+  - id: name-now
+    type: text
+    at: {x: 70, y: 440, anchor: top}
+    text: now
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6b7096"
+
+  - id: name-next
+    type: text
+    at: {x: 160, y: 440, anchor: top}
+    text: next hour
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6b7096"
+
+  - id: name-2h
+    type: text
+    at: {x: 250, y: 440, anchor: top}
+    text: in 2 hours
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6b7096"

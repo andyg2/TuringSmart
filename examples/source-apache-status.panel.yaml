@@ -1,0 +1,186 @@
+meta:
+  name: Apache status page
+  category: Computers
+  description: >
+    A web server at a glance, drawn like a terminal: requests a second with
+    their recent history, how many workers are busy and how many are waiting,
+    and the number of requests handled since it started.
+
+    Add the Apache status page source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b0d0b"
+
+layers:
+  - id: bar-top
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 34}
+    fill: "#161a16"
+
+  - id: dot-red
+    type: rect
+    at: {x: 12, y: 12}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#ff5f57"
+
+  - id: dot-amber
+    type: rect
+    at: {x: 28, y: 12}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#febc2e"
+
+  - id: dot-green
+    type: rect
+    at: {x: 44, y: 12}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#28c840"
+
+  - id: title
+    type: text
+    at: {x: 306, y: 17, anchor: right}
+    text: apache2 /server-status
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 11
+    fill: "#7d8a7d"
+
+  - id: prompt
+    type: text
+    at: {x: 14, y: 50}
+    text: "$ requests per second"
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 12
+    fill: "#6ea56e"
+
+  - id: rate
+    type: text
+    at: {x: 14, y: 70}
+    bind: /apache1/per_second
+    format: '{value:.2f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 64
+    fill: "#b6f09c"
+
+  - id: rate-unit
+    type: text
+    at: {x: 306, y: 118, anchor: top-right}
+    text: req/s
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 14
+    fill: "#6ea56e"
+
+  - id: rate-graph
+    type: linegraph
+    bind: /apache1/per_second
+    autoscale: true
+    at: {x: 14, y: 156}
+    size: {w: 292, h: 76}
+    history: 90
+    stroke: {width: 2, fill: "#b6f09c", cap: round, join: round}
+    under: "#b6f09c18"
+    baseline: "#263026"
+
+  # --- the workers
+  - id: workers-prompt
+    type: text
+    at: {x: 14, y: 250}
+    text: "$ workers"
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 12
+    fill: "#6ea56e"
+
+  - id: busy-box
+    type: rect
+    at: {x: 14, y: 272}
+    size: {w: 140, h: 92}
+    radius: 6
+    stroke: {width: 1, fill: "#d9a23c"}
+    fill: "#1a160c"
+
+  - id: busy-label
+    type: text
+    at: {x: 26, y: 284}
+    text: BUSY
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 11
+    fill: "#d9a23c"
+
+  - id: busy
+    type: text
+    at: {x: 26, y: 302}
+    bind: /apache1/busy
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 40
+    fill: "#ffd37a"
+
+  - id: busy-graph
+    type: linegraph
+    bind: /apache1/busy
+    autoscale: true
+    at: {x: 90, y: 310}
+    size: {w: 54, h: 36}
+    history: 40
+    stroke: {width: 1.5, fill: "#d9a23c", cap: round, join: round}
+
+  - id: idle-box
+    type: rect
+    at: {x: 166, y: 272}
+    size: {w: 140, h: 92}
+    radius: 6
+    stroke: {width: 1, fill: "#3f6b3f"}
+    fill: "#0f160f"
+
+  - id: idle-label
+    type: text
+    at: {x: 178, y: 284}
+    text: IDLE
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 11
+    fill: "#6ea56e"
+
+  - id: idle
+    type: text
+    at: {x: 178, y: 302}
+    bind: /apache1/idle
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 40
+    fill: "#b6f09c"
+
+  - id: idle-note
+    type: text
+    at: {x: 294, y: 338, anchor: top-right}
+    text: waiting
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 10
+    fill: "#4f6a4f"
+
+  # --- the running total
+  - id: total-prompt
+    type: text
+    at: {x: 14, y: 386}
+    text: "$ requests handled"
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 12
+    fill: "#6ea56e"
+
+  - id: total
+    type: text
+    at: {x: 14, y: 408}
+    bind: /apache1/total
+    format: '{value:,.0f}'
+    font: jetbrains-mono/JetBrainsMono-Medium.ttf
+    size: 32
+    fill: "#e4efe0"
+
+  - id: cursor
+    type: rect
+    at: {x: 14, y: 454}
+    size: {w: 9, h: 14}
+    fill: "#b6f09c"

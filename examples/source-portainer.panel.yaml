@@ -1,0 +1,163 @@
+meta:
+  name: Portainer
+  category: Computers
+  description: >
+    The containers in one Portainer environment: how many are running, how
+    many have stopped, whether any report unhealthy, and the images on disk.
+    Add the "Portainer" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#07141c"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: CONTAINERS
+    font: jetbrains-mono/JetBrainsMono-ExtraBold.ttf
+    size: 16
+    fill: "#13bef9"
+
+  - id: env-pill
+    type: rect
+    at: {x: 16, y: 44}
+    size: {w: 288, h: 30}
+    radius: 6
+    fill: "#0d2230"
+
+  - id: env-label
+    type: text
+    at: {x: 28, y: 59, anchor: left}
+    text: environment
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 11
+    fill: "#5f8397"
+
+  - id: env
+    type: text
+    at: {x: 292, y: 59, anchor: right}
+    bind: /portainer1/name
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#d9f4ff"
+
+  - id: ring
+    type: radial
+    at: {x: 160, y: 196}
+    radius: 96
+    thickness: 12
+    start: 135
+    sweep: 270
+    segments: 20
+    gap: 4
+    bind: /portainer1/running
+    min: 0
+    max: 20
+    track: "#0f2735"
+    fill: "#13bef9"
+
+  - id: running
+    type: text
+    at: {x: 160, y: 186, anchor: center}
+    bind: /portainer1/running
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 84
+    fill: "#ffffff"
+
+  - id: running-label
+    type: text
+    at: {x: 160, y: 240, anchor: top}
+    text: RUNNING
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 13
+    fill: "#13bef9"
+
+  - id: stopped-card
+    type: rect
+    at: {x: 12, y: 316}
+    size: {w: 94, h: 112}
+    radius: 10
+    fill: "#0d2230"
+
+  - id: stopped
+    type: text
+    at: {x: 59, y: 364, anchor: center}
+    bind: /portainer1/stopped
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 40
+    fill: "#fbbf24"
+    rules:
+      - {below: 1, fill: "#5f8397"}
+
+  - id: stopped-label
+    type: text
+    at: {x: 59, y: 398, anchor: top}
+    text: STOPPED
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 10
+    fill: "#5f8397"
+
+  - id: unhealthy-card
+    type: rect
+    at: {x: 113, y: 316}
+    size: {w: 94, h: 112}
+    radius: 10
+    fill: "#0d2230"
+    rules:
+      - {bind: /portainer1/unhealthy, above: 0, fill: "#5a1620"}
+
+  - id: unhealthy
+    type: text
+    at: {x: 160, y: 364, anchor: center}
+    bind: /portainer1/unhealthy
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 40
+    fill: "#4ade80"
+    rules:
+      - {above: 0, fill: "#ff6b7d"}
+
+  - id: unhealthy-label
+    type: text
+    at: {x: 160, y: 398, anchor: top}
+    text: UNHEALTHY
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 10
+    fill: "#5f8397"
+
+  - id: images-card
+    type: rect
+    at: {x: 214, y: 316}
+    size: {w: 94, h: 112}
+    radius: 10
+    fill: "#0d2230"
+
+  - id: images
+    type: text
+    at: {x: 261, y: 364, anchor: center}
+    bind: /portainer1/images
+    format: '{value:.0f}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 40
+    fill: "#d9f4ff"
+
+  - id: images-label
+    type: text
+    at: {x: 261, y: 398, anchor: top}
+    text: IMAGES
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 10
+    fill: "#5f8397"
+
+  - id: foot
+    type: text
+    at: {x: 160, y: 448, anchor: top}
+    text: portainer
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 10
+    fill: "#2f5266"

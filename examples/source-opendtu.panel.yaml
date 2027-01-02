@@ -1,0 +1,164 @@
+meta:
+  name: OpenDTU solar
+  category: Energy
+  description: >
+    What the balcony or roof panels are making this moment, with today's yield
+    and the lifetime total underneath.
+    Add the "OpenDTU (Hoymiles and TSUN micro inverters)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0e0d08"
+
+layers:
+  - id: glow
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 250}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#4a3500"}
+        - {at: 1.0, color: "#0e0d08"}
+
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: SOLAR
+    font: geforce/GeForce-Bold.ttf
+    size: 18
+    fill: "#ffd23f"
+
+  - id: subtitle
+    type: text
+    at: {x: 304, y: 19, anchor: top-right}
+    text: OpenDTU
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#b39b55"
+
+  - id: hero
+    type: text
+    at: {x: 160, y: 58, anchor: top}
+    bind: /opendtu1/power
+    format: '{value:.0f}'
+    font: geforce/GeForce-Bold.ttf
+    size: 96
+    fill: "#fff6d6"
+
+  - id: hero-unit
+    type: text
+    at: {x: 160, y: 166, anchor: top}
+    text: watts now
+    font: roboto/Roboto-Regular.ttf
+    size: 15
+    fill: "#b39b55"
+
+  - id: power-bar
+    type: bar
+    at: {x: 16, y: 206}
+    size: {w: 288, h: 14}
+    radius: 7
+    bind: /opendtu1/power
+    min: 0
+    max: 1600
+    track: "#262110"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#ff9f1c"}
+        - {at: 1.0, color: "#ffe066"}
+
+  - id: bar-min
+    type: text
+    at: {x: 16, y: 226}
+    text: "0"
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#6e6236"
+
+  - id: bar-max
+    type: text
+    at: {x: 304, y: 226, anchor: top-right}
+    text: 1600 W
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#6e6236"
+
+  - id: graph
+    type: linegraph
+    at: {x: 16, y: 252}
+    size: {w: 288, h: 70}
+    bind: /opendtu1/power
+    min: 0
+    max: 1600
+    history: 120
+    stroke: {width: 2, fill: "#ffd23f", cap: round, join: round}
+    under: "#ffd23f20"
+
+  - id: today-card
+    type: rect
+    at: {x: 12, y: 340}
+    size: {w: 144, h: 124}
+    radius: 12
+    fill: "#1b1809"
+
+  - id: today-label
+    type: text
+    at: {x: 26, y: 354}
+    text: TODAY
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#b39b55"
+
+  - id: today
+    type: text
+    at: {x: 26, y: 376}
+    bind: /opendtu1/yield_today
+    format: '{value:.2f}'
+    font: geforce/GeForce-Bold.ttf
+    size: 38
+    fill: "#ffd23f"
+
+  - id: today-unit
+    type: text
+    at: {x: 26, y: 430}
+    text: kWh
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#6e6236"
+
+  - id: total-card
+    type: rect
+    at: {x: 164, y: 340}
+    size: {w: 144, h: 124}
+    radius: 12
+    fill: "#1b1809"
+
+  - id: total-label
+    type: text
+    at: {x: 178, y: 354}
+    text: ALL TIME
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#b39b55"
+
+  - id: total
+    type: text
+    at: {x: 178, y: 376}
+    bind: /opendtu1/yield_total
+    format: '{value:,.0f}'
+    font: geforce/GeForce-Bold.ttf
+    size: 38
+    fill: "#fff6d6"
+
+  - id: total-unit
+    type: text
+    at: {x: 178, y: 430}
+    text: kWh
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#6e6236"

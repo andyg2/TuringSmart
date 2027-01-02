@@ -1,0 +1,59 @@
+meta:
+  name: MikroTik router
+  category: Network
+  description: >
+    How hard the router is working: processor load on a dial and over time,
+    with free memory, how long it has been up and which RouterOS it runs.
+    Add the "MikroTik router" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0e1116"
+
+layers:
+  - {id: brand, type: text, at: {x: 20, y: 18}, text: MIKROTIK, size: 11, fill: "#e0403b"}
+  - {id: board, type: text, at: {x: 20, y: 36}, bind: /mikrotik1/board, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 30, width: 280, max_lines: 1, fill: "#ffffff"}
+  - {id: version, type: text, at: {x: 20, y: 76}, bind: /mikrotik1/version, format: 'RouterOS {value}', font: roboto/Roboto-Regular.ttf, size: 13, width: 280, max_lines: 1, fill: "#7c8797"}
+
+  - {id: rule, type: rect, at: {x: 20, y: 106}, size: {w: 280, h: 1}, fill: "#1c222c"}
+
+  - id: cpu-dial
+    type: radial
+    bind: /mikrotik1/cpu
+    at: {x: 92, y: 196}
+    radius: 62
+    thickness: 12
+    start: 135
+    sweep: 270
+    cap: round
+    track: "#1a2029"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#35c2a1"}
+        - {at: 0.7, color: "#f5a524"}
+        - {at: 1.0, color: "#e0403b"}
+    text: {font: roboto/Roboto-Light.ttf, size: 38, fill: "#ffffff", format: '{value:.0f}%', offset: [0, -4]}
+  - {id: cpu-label, type: text, at: {x: 92, y: 236, anchor: top}, text: CPU, size: 10, fill: "#7c8797"}
+
+  - {id: memory-label, type: text, at: {x: 184, y: 140}, text: FREE MEMORY, size: 10, fill: "#7c8797"}
+  - {id: memory, type: text, at: {x: 184, y: 156}, bind: /mikrotik1/free_mb, format: '{value:.0f} MB', font: roboto/Roboto-Light.ttf, size: 30, fill: "#35c2a1"}
+
+  - {id: uptime-label, type: text, at: {x: 184, y: 208}, text: UPTIME, size: 10, fill: "#7c8797"}
+  - {id: uptime, type: text, at: {x: 184, y: 226}, bind: /mikrotik1/uptime, format: '{value}', font: roboto-mono/RobotoMono-Medium.ttf, size: 16, fill: "#e8edf4"}
+
+  - {id: graph-card, type: rect, at: {x: 16, y: 290}, size: {w: 288, h: 170}, radius: 12, fill: "#141920"}
+  - {id: graph-label, type: text, at: {x: 32, y: 306}, text: PROCESSOR LOAD, size: 10, fill: "#7c8797"}
+  - {id: graph-value, type: text, at: {x: 288, y: 304, anchor: top-right}, bind: /mikrotik1/cpu, format: '{value:.0f}%', size: 13, fill: "#35c2a1"}
+  - id: cpu-graph
+    type: linegraph
+    bind: /mikrotik1/cpu
+    min: 0
+    max: 40
+    at: {x: 32, y: 334}
+    size: {w: 256, h: 110}
+    history: 90
+    stroke: {width: 2, fill: "#35c2a1", cap: round, join: round}
+    under: "#35c2a11f"
+    baseline: "#232a35"

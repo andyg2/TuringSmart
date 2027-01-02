@@ -1,0 +1,150 @@
+meta:
+  name: Sonarr
+  category: Media
+  description: >
+    The series library on a little television: the number of episodes in the
+    download queue on the screen, and how many are still missing underneath
+    with a bar that empties as they arrive.
+
+    Needs the Sonarr source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a1017"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: SONARR
+    font: roboto/Roboto-Black.ttf
+    size: 17
+    fill: "#35c5f4"
+
+  - id: subtitle
+    type: text
+    at: {x: 304, y: 19, anchor: top-right}
+    text: series
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#62788f"
+
+  # --- the television
+  - id: tv-body
+    type: rect
+    at: {x: 20, y: 52}
+    size: {w: 280, h: 204}
+    radius: 18
+    fill: "#1a2634"
+    shadow: {blur: 20, color: "#35c5f433"}
+
+  - id: tv-screen
+    type: rect
+    at: {x: 32, y: 64}
+    size: {w: 256, h: 180}
+    radius: 10
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#0e3a52"}
+        - {at: 1.0, color: "#071a26"}
+
+  - id: queue
+    type: text
+    at: {x: 160, y: 136, anchor: center}
+    bind: /sonarr1/queue
+    format: '{value:.0f}'
+    font: roboto/Roboto-Thin.ttf
+    size: 112
+    fill: "#eaf9ff"
+
+  - id: queue-label
+    type: text
+    at: {x: 160, y: 218, anchor: center}
+    text: EPISODES IN THE QUEUE
+    font: roboto/Roboto-Bold.ttf
+    size: 12
+    fill: "#35c5f4"
+
+  - id: tv-neck
+    type: rect
+    at: {x: 148, y: 256}
+    size: {w: 24, h: 14}
+    fill: "#1a2634"
+
+  - id: tv-foot
+    type: rect
+    at: {x: 104, y: 268}
+    size: {w: 112, h: 8}
+    radius: 4
+    fill: "#1a2634"
+
+  # --- missing
+  - id: missing-card
+    type: rect
+    at: {x: 12, y: 296}
+    size: {w: 296, h: 128}
+    radius: 14
+    fill: "#111a25"
+
+  - id: missing-label
+    type: text
+    at: {x: 28, y: 312}
+    text: MISSING EPISODES
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#62788f"
+
+  - id: missing
+    type: text
+    at: {x: 28, y: 330}
+    bind: /sonarr1/missing
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 50
+    fill: "#ffb454"
+    rules:
+      - {below: 1, fill: "#4ade80"}
+
+  - id: missing-note
+    type: text
+    at: {x: 292, y: 358, anchor: top-right}
+    text: still wanted
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#8fa5bb"
+
+  - id: missing-bar
+    type: bar
+    bind: /sonarr1/missing
+    min: 0
+    max: 30
+    at: {x: 28, y: 398}
+    size: {w: 264, h: 8}
+    radius: 4
+    track: "#0a1017"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#ffb454"}
+        - {at: 1.0, color: "#ff7a59"}
+
+  - id: version-label
+    type: text
+    at: {x: 16, y: 444}
+    text: Sonarr version
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#4f6378"
+
+  - id: version
+    type: text
+    at: {x: 304, y: 444, anchor: top-right}
+    bind: /sonarr1/version
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 12
+    fill: "#8fa5bb"

@@ -1,5 +1,6 @@
 meta:
   name: Inbox
+  category: Messages
   description: >
     Messages sent to your own Telegram bot, on the desk. The newest fills the
     middle, wrapped to fit, with the three before it underneath. Send the bot

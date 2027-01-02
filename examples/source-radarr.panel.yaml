@@ -1,0 +1,126 @@
+meta:
+  name: Radarr
+  category: Media
+  description: >
+    The film library at a glance, laid out like a strip of film: how many
+    films are in the download queue and how many are still missing.
+
+    Needs the Radarr source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0d0c0a"
+
+layers:
+  # --- the two edges of a film strip, with sprocket holes
+  - id: strip-left
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 30, h: 480}
+    fill: "#2a261d"
+
+  - id: strip-right
+    type: rect
+    at: {x: 290, y: 0}
+    size: {w: 30, h: 480}
+    fill: "#2a261d"
+
+  - {id: hole-l1, type: rect, at: {x: 8, y: 20}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-l2, type: rect, at: {x: 8, y: 80}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-l3, type: rect, at: {x: 8, y: 140}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-l4, type: rect, at: {x: 8, y: 200}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-l5, type: rect, at: {x: 8, y: 260}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-l6, type: rect, at: {x: 8, y: 320}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-l7, type: rect, at: {x: 8, y: 380}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-l8, type: rect, at: {x: 8, y: 440}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-r1, type: rect, at: {x: 298, y: 20}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-r2, type: rect, at: {x: 298, y: 80}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-r3, type: rect, at: {x: 298, y: 140}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-r4, type: rect, at: {x: 298, y: 200}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-r5, type: rect, at: {x: 298, y: 260}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-r6, type: rect, at: {x: 298, y: 320}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-r7, type: rect, at: {x: 298, y: 380}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+  - {id: hole-r8, type: rect, at: {x: 298, y: 440}, size: {w: 14, h: 20}, radius: 3, fill: "#0d0c0a"}
+
+  - id: title
+    type: text
+    at: {x: 160, y: 18, anchor: top}
+    text: RADARR
+    font: roboto/Roboto-Black.ttf
+    size: 20
+    fill: "#ffc230"
+
+  - id: subtitle
+    type: text
+    at: {x: 160, y: 46, anchor: top}
+    text: films
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#8c8371"
+
+  # --- frame one: the queue
+  - id: queue-frame
+    type: rect
+    at: {x: 42, y: 76}
+    size: {w: 236, h: 170}
+    radius: 8
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#3a2c08"}
+        - {at: 1.0, color: "#1f1808"}
+
+  - id: queue
+    type: text
+    at: {x: 160, y: 146, anchor: center}
+    bind: /radarr1/queue
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 96
+    fill: "#ffc230"
+
+  - id: queue-label
+    type: text
+    at: {x: 160, y: 218, anchor: center}
+    text: IN THE QUEUE
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#d9c79a"
+
+  # --- frame two: what is missing
+  - id: missing-frame
+    type: rect
+    at: {x: 42, y: 258}
+    size: {w: 236, h: 170}
+    radius: 8
+    fill: "#191713"
+
+  - id: missing
+    type: text
+    at: {x: 160, y: 328, anchor: center}
+    bind: /radarr1/missing
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 96
+    fill: "#f3ead6"
+    rules:
+      - {below: 1, fill: "#4ade80"}
+
+  - id: missing-label
+    type: text
+    at: {x: 160, y: 400, anchor: center}
+    text: MISSING FILMS
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#8c8371"
+
+  - id: version
+    type: text
+    at: {x: 160, y: 452, anchor: center}
+    bind: /radarr1/version
+    format: 'version {value}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 11
+    fill: "#6b6455"

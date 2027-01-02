@@ -1,0 +1,173 @@
+meta:
+  name: Air quality (Airly)
+  category: Weather
+  description: >
+    The air outside, from the nearest Airly sensor: the air quality index and
+    what it means in words, how it has moved, and the two dust readings as bars
+    against the levels where they start to matter.
+
+    Add the Air quality (Airly) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a1220"
+
+layers:
+  - id: sky
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 230}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#1b4a6b"}
+        - {at: 1.0, color: "#0a1220"}
+
+  - id: title
+    type: text
+    at: {x: 20, y: 18}
+    text: AIR OUTSIDE
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#bfe0f5"
+
+  - id: temp
+    type: text
+    at: {x: 300, y: 14, anchor: top-right}
+    bind: /airly1/temperature
+    format: '{value:.0f}°C'
+    font: roboto/Roboto-Light.ttf
+    size: 22
+    fill: "#ffffff"
+
+  - id: index
+    type: text
+    at: {x: 20, y: 54}
+    bind: /airly1/index
+    format: '{value:.0f}'
+    font: roboto/Roboto-Thin.ttf
+    size: 104
+    fill: "#ffffff"
+
+  - id: index-label
+    type: text
+    at: {x: 300, y: 112, anchor: top-right}
+    text: AIRLY CAQI
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7fb0cf"
+
+  - id: index-scale
+    type: text
+    at: {x: 300, y: 128, anchor: top-right}
+    text: lower is cleaner
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#7fb0cf"
+
+  - id: level
+    type: text
+    at: {x: 20, y: 176}
+    bind: /airly1/level
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 18
+    width: 280
+    max_lines: 2
+    fill: "#86efac"
+    rules:
+      - {bind: /airly1/index, above: 75, fill: "#ff8a8a"}
+      - {bind: /airly1/index, above: 50, fill: "#fbbf24"}
+
+  - id: index-graph
+    type: linegraph
+    bind: /airly1/index
+    autoscale: true
+    at: {x: 20, y: 218}
+    size: {w: 280, h: 78}
+    history: 90
+    stroke: {width: 2, fill: "#7dd3fc", cap: round, join: round}
+    under: "#7dd3fc1a"
+
+  - id: rule
+    type: rect
+    at: {x: 20, y: 312}
+    size: {w: 280, h: 1}
+    fill: "#1c2a40"
+
+  # --- the dust behind the index
+  - id: pm25-label
+    type: text
+    at: {x: 20, y: 330}
+    text: PM2.5  fine dust
+    font: roboto/Roboto-Medium.ttf
+    size: 12
+    fill: "#8da3bf"
+
+  - id: pm25
+    type: text
+    at: {x: 300, y: 326, anchor: top-right}
+    bind: /airly1/pm25
+    format: '{value:.1f} ug/m3'
+    font: roboto/Roboto-Medium.ttf
+    size: 16
+    fill: "#eaf2ff"
+
+  - id: pm25-bar
+    type: bar
+    bind: /airly1/pm25
+    min: 0
+    max: 50
+    at: {x: 20, y: 352}
+    size: {w: 280, h: 12}
+    radius: 6
+    track: "#162236"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#34d399"}
+        - {at: 1.0, color: "#7dd3fc"}
+
+  - id: pm10-label
+    type: text
+    at: {x: 20, y: 390}
+    text: PM10  coarse dust
+    font: roboto/Roboto-Medium.ttf
+    size: 12
+    fill: "#8da3bf"
+
+  - id: pm10
+    type: text
+    at: {x: 300, y: 386, anchor: top-right}
+    bind: /airly1/pm10
+    format: '{value:.1f} ug/m3'
+    font: roboto/Roboto-Medium.ttf
+    size: 16
+    fill: "#eaf2ff"
+
+  - id: pm10-bar
+    type: bar
+    bind: /airly1/pm10
+    min: 0
+    max: 100
+    at: {x: 20, y: 412}
+    size: {w: 280, h: 12}
+    radius: 6
+    track: "#162236"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#34d399"}
+        - {at: 1.0, color: "#7dd3fc"}
+
+  - id: foot
+    type: text
+    at: {x: 160, y: 448, anchor: top}
+    text: measured by the nearest Airly sensor
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    fill: "#4d6079"

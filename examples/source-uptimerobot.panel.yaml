@@ -1,0 +1,143 @@
+meta:
+  name: UptimeRobot monitors
+  category: Network
+  description: >
+    How many monitors UptimeRobot is watching for you, under a clock, as a
+    starting point. Each monitor's own state is a reading named after the
+    monitor, so tick the ones you want and bind a line to each.
+
+    Add the UptimeRobot monitors source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#0d1a14"}
+      - {at: 1.0, color: "#080c0a"}
+
+layers:
+  - id: dot
+    type: rect
+    at: {x: 18, y: 22}
+    size: {w: 12, h: 12}
+    radius: 6
+    fill: "#3bd671"
+    shadow: {blur: 10, color: "#3bd671aa"}
+
+  - id: title
+    type: text
+    at: {x: 38, y: 19}
+    text: UPTIMEROBOT
+    font: roboto/Roboto-Bold.ttf
+    size: 16
+    fill: "#eafff2"
+
+  - id: day
+    type: text
+    at: {x: 302, y: 22, anchor: top-right}
+    bind: date.day
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#5b7466"
+
+  - id: clock
+    type: text
+    at: {x: 160, y: 66, anchor: top}
+    bind: date.hour
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Light.ttf
+    size: 44
+    fill: "#eafff2"
+
+  # --- the count, inside three rings like a radar
+  - id: ring-outer
+    type: rect
+    at: {x: 160, y: 262, anchor: center}
+    size: {w: 236, h: 236}
+    radius: 118
+    stroke: {width: 1, fill: "#14301f"}
+
+  - id: ring-mid
+    type: rect
+    at: {x: 160, y: 262, anchor: center}
+    size: {w: 188, h: 188}
+    radius: 94
+    stroke: {width: 1, fill: "#1b4a2e"}
+
+  - id: ring-inner
+    type: rect
+    at: {x: 160, y: 262, anchor: center}
+    size: {w: 140, h: 140}
+    radius: 70
+    fill: "#0f2419"
+    stroke: {width: 3, fill: "#3bd671"}
+    shadow: {blur: 24, color: "#3bd67144"}
+
+  - id: monitors
+    type: text
+    at: {x: 160, y: 252, anchor: center}
+    bind: /uptimerobot1/monitors
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 68
+    fill: "#ffffff"
+
+  - id: monitors-label
+    type: text
+    at: {x: 160, y: 300, anchor: center}
+    text: MONITORS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7fd6a0"
+
+  - id: blip-a
+    type: rect
+    at: {x: 236, y: 186, anchor: center}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#3bd671"
+
+  - id: blip-b
+    type: rect
+    at: {x: 72, y: 306, anchor: center}
+    size: {w: 6, h: 6}
+    radius: 3
+    fill: "#3bd671"
+
+  - id: blip-c
+    type: rect
+    at: {x: 98, y: 178, anchor: center}
+    size: {w: 6, h: 6}
+    radius: 3
+    fill: "#2a8f4f"
+
+  # --- what to do next
+  - id: hint-card
+    type: rect
+    at: {x: 12, y: 400}
+    size: {w: 296, h: 66}
+    radius: 12
+    fill: "#0f1a14"
+
+  - id: hint-title
+    type: text
+    at: {x: 28, y: 412}
+    text: WATCHING FOR YOU
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7fd6a0"
+
+  - id: hint
+    type: text
+    at: {x: 28, y: 428}
+    text: Each monitor is a reading of its own. Tick one in Settings to show its state here.
+    font: roboto/Roboto-Regular.ttf
+    size: 10
+    width: 266
+    max_lines: 2
+    line_height: 1.25
+    fill: "#5b7466"

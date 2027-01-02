@@ -1,5 +1,6 @@
 meta:
   name: Markets
+  category: Money
   description: >
     Four coins, each with its price, the change since the day opened and a
     line of the last few minutes. The change is green going up and red going

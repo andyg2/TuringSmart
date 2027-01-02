@@ -602,6 +602,10 @@ button.mini:hover { color: var(--fg); border-color: var(--accent); }
 
 /* Gallery ----------------------------------------------------------------- */
 #gallery-dialog { width: min(900px, 94vw); }
+.gal-filters { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.gal-filters input { flex: 1; min-width: 0; }
+.gal-filters select { flex: none; max-width: 40%; }
+.gal-filters .hint { flex: none; margin: 0; white-space: nowrap; }
 .gal-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));

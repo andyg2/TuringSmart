@@ -1,0 +1,169 @@
+meta:
+  name: "FRITZ!Box smart home (DECT plugs and thermostats)"
+  category: "Smart home"
+  description: >
+    How many smart plugs and thermostats the FRITZ!Box has paired. Each device
+    brings its own power, energy and temperature readings, which you add once
+    the source is connected. Add the "FRITZ!Box smart home (DECT plugs and
+    thermostats)" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a1018"
+
+layers:
+  - id: "band"
+    type: "rect"
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 56}
+    fill: "#e2001a"
+
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 28, anchor: "left"}
+    text: "FRITZ!Box"
+    font: "roboto/Roboto-Black.ttf"
+    size: 22
+    fill: "#ffffff"
+
+  - id: "sub"
+    type: "text"
+    at: {x: 304, y: 28, anchor: "right"}
+    text: "SMART HOME"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#ffd5da"
+
+  - id: "hero-card"
+    type: "rect"
+    at: {x: 12, y: 72}
+    size: {w: 296, h: 208}
+    radius: 16
+    fill: {type: "linear", angle: 90, stops: [{at: 0, color: "#14283c"}, {at: 1, color: "#0e1824"}]}
+
+  - id: "devices"
+    type: "text"
+    at: {x: 160, y: 156, anchor: "center"}
+    bind: "/fritz1/devices"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 110
+    fill: "#ffffff"
+
+  - id: "devices-label"
+    type: "text"
+    at: {x: 160, y: 232, anchor: "top"}
+    text: "DEVICES PAIRED"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 13
+    fill: "#8fc1ec"
+
+  - id: "devices-note"
+    type: "text"
+    at: {x: 160, y: 252, anchor: "top"}
+    text: "plugs and thermostats on DECT"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#5f7a94"
+
+  - id: "kind0-tile"
+    type: "rect"
+    at: {x: 12, y: 296}
+    size: {w: 92, h: 72}
+    radius: 10
+    fill: "#111a24"
+
+  - id: "kind0-dot"
+    type: "rect"
+    at: {x: 24, y: 310}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#ffd166"
+
+  - id: "kind0-label"
+    type: "text"
+    at: {x: 38, y: 308}
+    text: "POWER"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#dfe9f3"
+
+  - id: "kind0-note"
+    type: "text"
+    at: {x: 24, y: 334}
+    text: "watts now"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6e8296"
+
+  - id: "kind1-tile"
+    type: "rect"
+    at: {x: 114, y: 296}
+    size: {w: 92, h: 72}
+    radius: 10
+    fill: "#111a24"
+
+  - id: "kind1-dot"
+    type: "rect"
+    at: {x: 126, y: 310}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#4ade80"
+
+  - id: "kind1-label"
+    type: "text"
+    at: {x: 140, y: 308}
+    text: "ENERGY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#dfe9f3"
+
+  - id: "kind1-note"
+    type: "text"
+    at: {x: 126, y: 334}
+    text: "kWh so far"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6e8296"
+
+  - id: "kind2-tile"
+    type: "rect"
+    at: {x: 216, y: 296}
+    size: {w: 92, h: 72}
+    radius: 10
+    fill: "#111a24"
+
+  - id: "kind2-dot"
+    type: "rect"
+    at: {x: 228, y: 310}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#7cc4ff"
+
+  - id: "kind2-label"
+    type: "text"
+    at: {x: 242, y: 308}
+    text: "TEMP"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#dfe9f3"
+
+  - id: "kind2-note"
+    type: "text"
+    at: {x: 228, y: 334}
+    text: "at the device"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6e8296"
+
+  - id: "hint"
+    type: "text"
+    at: {x: 16, y: 388}
+    text: "Every device brings its own power, energy and temperature. Tick the ones you want in Settings and bind them to a layer here."
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#8596a8"
+    width: 288
+    max_lines: 4
+    line_height: 1.35

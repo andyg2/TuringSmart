@@ -1,0 +1,133 @@
+meta:
+  name: "Frigate NVR"
+  category: "Smart home"
+  description: >
+    How many cameras Frigate is watching, how long it has been running and which
+    version it is. Each camera's frame rate is a reading of its own, ready to
+    add once the source is connected. Add the "Frigate NVR" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0d12"
+
+layers:
+  - id: "rec-dot"
+    type: "rect"
+    at: {x: 16, y: 18}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#ef4444"
+
+  - id: "title"
+    type: "text"
+    at: {x: 34, y: 14}
+    text: "FRIGATE"
+    font: "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: 14
+    fill: "#e6edf5"
+
+  - id: "version"
+    type: "text"
+    at: {x: 304, y: 16, anchor: "top-right"}
+    bind: "/frigate1/version"
+    format: 'v{value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 11
+    fill: "#5b6b7d"
+
+  - id: "lens-outer"
+    type: "rect"
+    at: {x: 50, y: 56}
+    size: {w: 220, h: 220}
+    radius: 110
+    fill: "#0f1620"
+    stroke: {width: 2, fill: "#1c2836"}
+
+  - id: "lens-mid"
+    type: "rect"
+    at: {x: 74, y: 80}
+    size: {w: 172, h: 172}
+    radius: 86
+    fill: "#111c2b"
+    stroke: {width: 2, fill: "#24405f"}
+
+  - id: "lens-inner"
+    type: "rect"
+    at: {x: 98, y: 104}
+    size: {w: 124, h: 124}
+    radius: 62
+    fill: {type: "linear", angle: 90, stops: [{at: 0, color: "#1b3a66"}, {at: 1, color: "#0f2038"}]}
+
+  - id: "cameras"
+    type: "text"
+    at: {x: 160, y: 162, anchor: "center"}
+    bind: "/frigate1/cameras"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 64
+    fill: "#ffffff"
+
+  - id: "cameras-label"
+    type: "text"
+    at: {x: 160, y: 292, anchor: "top"}
+    text: "CAMERAS WATCHING"
+    font: "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: 12
+    fill: "#9fb4cc"
+
+  - id: "up-card"
+    type: "rect"
+    at: {x: 12, y: 332}
+    size: {w: 296, h: 84}
+    radius: 12
+    fill: "#111820"
+
+  - id: "up-label"
+    type: "text"
+    at: {x: 28, y: 346}
+    text: "RUNNING FOR"
+    font: "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: 9
+    fill: "#5b6b7d"
+
+  - id: "up-value"
+    type: "text"
+    at: {x: 28, y: 364}
+    bind: "/frigate1/uptime_hours"
+    format: '{value:.0f} h'
+    font: "roboto/Roboto-Light.ttf"
+    size: 34
+    fill: "#e6edf5"
+
+  - id: "up-note"
+    type: "text"
+    at: {x: 292, y: 374, anchor: "top-right"}
+    text: "since the last"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#5b6b7d"
+
+  - id: "up-note2"
+    type: "text"
+    at: {x: 292, y: 389, anchor: "top-right"}
+    text: "restart"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#5b6b7d"
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 434, anchor: "top"}
+    text: "each camera's frame rate is its own reading:"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#4b5968"
+
+  - id: "foot2"
+    type: "text"
+    at: {x: 160, y: 450, anchor: "top"}
+    text: "tick them in Settings to add them here"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#4b5968"

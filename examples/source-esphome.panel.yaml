@@ -1,0 +1,104 @@
+meta:
+  name: "ESPHome sensor (web server)"
+  category: "Smart home"
+  description: >
+    One sensor from an ESPHome device, large enough to read across the room,
+    with a trace of where it has been. Add the "ESPHome sensor (web server)"
+    source in Settings, once for each sensor.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0d1117"
+
+layers:
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "ESPHOME"
+    font: "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: 13
+    fill: "#2dd4bf"
+
+  - id: "sub"
+    type: "text"
+    at: {x: 304, y: 15, anchor: "top-right"}
+    text: "SENSOR"
+    font: "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: 11
+    fill: "#4b5a68"
+
+  - id: "rule"
+    type: "rect"
+    at: {x: 16, y: 38}
+    size: {w: 288, h: 1}
+    fill: "#1b242e"
+
+  - id: "state"
+    type: "text"
+    at: {x: 160, y: 128, anchor: "center"}
+    bind: "/esphome1/state"
+    format: '{value}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 68
+    fill: "#f1f7fb"
+
+  - id: "state-note"
+    type: "text"
+    at: {x: 160, y: 178, anchor: "top"}
+    text: "as the device shows it"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#6a7b8c"
+
+  - id: "graph-card"
+    type: "rect"
+    at: {x: 12, y: 226}
+    size: {w: 296, h: 176}
+    radius: 12
+    fill: "#121922"
+
+  - id: "graph-label"
+    type: "text"
+    at: {x: 28, y: 240}
+    text: "RECENT"
+    font: "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: 10
+    fill: "#6a7b8c"
+
+  - id: "graph-value"
+    type: "text"
+    at: {x: 292, y: 238, anchor: "top-right"}
+    bind: "/esphome1/value"
+    format: '{value:.1f}'
+    font: "jetbrains-mono/JetBrainsMono-Bold.ttf"
+    size: 14
+    fill: "#2dd4bf"
+
+  - id: "graph"
+    type: "linegraph"
+    at: {x: 28, y: 268}
+    size: {w: 264, h: 118}
+    bind: "/esphome1/value"
+    min: 0
+    max: 100
+    history: 120
+    stroke: {width: 2, fill: "#2dd4bf", cap: "round", join: "round"}
+    under: "#2dd4bf22"
+    autoscale: true
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 428, anchor: "top"}
+    text: "one reading from the device's own web server"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#4b5a68"
+
+  - id: "foot2"
+    type: "text"
+    at: {x: 160, y: 446, anchor: "top"}
+    text: "add the source again for each sensor you want"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#4b5a68"

@@ -1,0 +1,168 @@
+meta:
+  name: Sunrise and sunset
+  category: Weather
+  description: >
+    The sun's day as an arc across the sky: sunrise at one foot, sunset at the
+    other, and the hours of daylight in the middle, with a strip underneath
+    showing how much of the 24 hours is light. Times are in UTC.
+
+    Needs the Sunrise and sunset source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#1a1f4a"}
+      - {at: 0.42, color: "#7a3b5e"}
+      - {at: 0.62, color: "#e8824a"}
+      - {at: 0.64, color: "#141021"}
+      - {at: 1.0, color: "#0b0915"}
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: SUN
+    font: roboto/Roboto-Black.ttf
+    size: 16
+    fill: "#ffd9a8"
+
+  - id: day
+    type: text
+    at: {x: 304, y: 18, anchor: top-right}
+    bind: date.day
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#c9b3d6"
+
+  # --- the arc: how much of the day is light
+  - id: sun-arc
+    type: radial
+    bind: /sun1/day_hours
+    min: 0
+    max: 24
+    at: {x: 160, y: 300}
+    radius: 128
+    thickness: 6
+    start: 180
+    sweep: 180
+    cap: round
+    track: "#ffffff30"
+    fill: "#ffd166"
+
+  - id: sun-disc
+    type: rect
+    at: {x: 160, y: 300, anchor: center}
+    size: {w: 92, h: 92}
+    radius: 46
+    fill: "#ffd166"
+    shadow: {blur: 30, color: "#ffb347aa"}
+
+  - id: horizon-cover
+    type: rect
+    at: {x: 0, y: 300}
+    size: {w: 320, h: 180}
+    fill: "#100d1c"
+
+  - id: horizon
+    type: rect
+    at: {x: 0, y: 299}
+    size: {w: 320, h: 2}
+    fill: "#ffb34788"
+
+  - id: hours
+    type: text
+    at: {x: 160, y: 108, anchor: center}
+    bind: /sun1/day_hours
+    format: '{value:.1f}'
+    font: roboto/Roboto-Thin.ttf
+    size: 72
+    fill: "#fff6e6"
+
+  - id: hours-label
+    type: text
+    at: {x: 160, y: 156, anchor: center}
+    text: hours of daylight
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#ffe2b8"
+
+  # --- the two times, at the feet of the arc
+  - id: rise-label
+    type: text
+    at: {x: 20, y: 318}
+    text: SUNRISE
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#ffb347"
+
+  - id: sunrise
+    type: text
+    at: {x: 18, y: 334}
+    bind: /sun1/sunrise
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 44
+    fill: "#fff6e6"
+
+  - id: set-label
+    type: text
+    at: {x: 300, y: 318, anchor: top-right}
+    text: SUNSET
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#c084fc"
+
+  - id: sunset
+    type: text
+    at: {x: 302, y: 334, anchor: top-right}
+    bind: /sun1/sunset
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 44
+    fill: "#fff6e6"
+
+  # --- light against dark over 24 hours
+  - id: strip-label-day
+    type: text
+    at: {x: 20, y: 404}
+    text: LIGHT
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#ffd166"
+
+  - id: strip-label-night
+    type: text
+    at: {x: 300, y: 404, anchor: top-right}
+    text: DARK
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7c74b8"
+
+  - id: strip
+    type: bar
+    bind: /sun1/day_hours
+    min: 0
+    max: 24
+    at: {x: 20, y: 422}
+    size: {w: 280, h: 14}
+    radius: 7
+    track: "#2b2752"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#ff8a3d"}
+        - {at: 1.0, color: "#ffd166"}
+
+  - id: note
+    type: text
+    at: {x: 160, y: 452, anchor: top}
+    text: times in UTC
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6c6690"

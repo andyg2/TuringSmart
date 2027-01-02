@@ -1,5 +1,6 @@
 meta:
   name: World clocks
+  category: Clock and calendar
   description: >
     Four cities at a glance, each with its own time, day and offset from UTC.
     The dial on the left runs round once a day, and a city's time dims while

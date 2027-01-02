@@ -27,6 +27,8 @@ class Meta(Base):
     name: str = "Untitled"
     author: str = ""
     description: str = ""
+    # What the gallery files an example under, such as "Energy" or "Media".
+    category: str = Field(default="", max_length=40)
 
 
 class Canvas(Base):

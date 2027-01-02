@@ -1,0 +1,199 @@
+meta:
+  name: Proxmox VE node
+  category: Computers
+  description: >
+    One Proxmox node: processor and memory as a pair of dials, the load
+    average over time, how many guests it carries and how long it has been up.
+    Add the "Proxmox VE node" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#121212"
+
+layers:
+  - id: head
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 4}
+    fill: "#e57000"
+
+  - id: title
+    type: text
+    at: {x: 16, y: 18}
+    text: PROXMOX
+    font: roboto/Roboto-Black.ttf
+    size: 18
+    fill: "#f2f2f2"
+
+  - id: subtitle
+    type: text
+    at: {x: 304, y: 22, anchor: top-right}
+    text: VE node
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#e57000"
+
+  - id: cpu-dial
+    type: radial
+    at: {x: 86, y: 124}
+    radius: 58
+    thickness: 10
+    start: 135
+    sweep: 270
+    cap: round
+    bind: /proxmox1/cpu
+    min: 0
+    max: 100
+    track: "#242424"
+    fill: "#e57000"
+    rules:
+      - {above: 85, fill: "#ef4444"}
+    text: {font: roboto/Roboto-Light.ttf, size: 32, fill: "#ffffff", format: '{value:.0f}%', offset: [0, -4]}
+
+  - id: cpu-label
+    type: text
+    at: {x: 86, y: 146, anchor: top}
+    text: CPU
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8c8c8c"
+
+  - id: mem-dial
+    type: radial
+    at: {x: 234, y: 124}
+    radius: 58
+    thickness: 10
+    start: 135
+    sweep: 270
+    cap: round
+    bind: /proxmox1/memory_used
+    min: 0
+    max: 67.3
+    track: "#242424"
+    fill: "#3b9dd9"
+    text: {font: roboto/Roboto-Light.ttf, size: 32, fill: "#ffffff", format: '{value:.0f}', offset: [0, -4]}
+
+  - id: mem-label
+    type: text
+    at: {x: 234, y: 146, anchor: top}
+    text: GB USED
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8c8c8c"
+
+  - id: mem-total
+    type: text
+    at: {x: 234, y: 192, anchor: top}
+    bind: /proxmox1/memory_total
+    format: 'of {value:.1f} GB'
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#8c8c8c"
+
+  - id: cpu-note
+    type: text
+    at: {x: 86, y: 192, anchor: top}
+    text: processor load
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#8c8c8c"
+
+  - id: load-card
+    type: rect
+    at: {x: 12, y: 226}
+    size: {w: 296, h: 112}
+    radius: 10
+    fill: "#1b1b1b"
+
+  - id: load-label
+    type: text
+    at: {x: 24, y: 238}
+    text: LOAD AVERAGE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8c8c8c"
+
+  - id: load
+    type: text
+    at: {x: 296, y: 234, anchor: top-right}
+    bind: /proxmox1/load
+    format: '{value:.2f}'
+    font: roboto-mono/RobotoMono-Medium.ttf
+    size: 22
+    fill: "#ffb366"
+
+  - id: load-graph
+    type: linegraph
+    at: {x: 24, y: 270}
+    size: {w: 272, h: 58}
+    bind: /proxmox1/load
+    min: 0
+    max: 4
+    history: 120
+    stroke: {width: 2, fill: "#e57000", cap: round, join: round}
+    under: "#e5700020"
+
+  - id: guests-card
+    type: rect
+    at: {x: 12, y: 350}
+    size: {w: 144, h: 118}
+    radius: 10
+    fill: "#1b1b1b"
+
+  - id: guests-label
+    type: text
+    at: {x: 24, y: 362}
+    text: GUESTS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8c8c8c"
+
+  - id: guests
+    type: text
+    at: {x: 24, y: 380}
+    bind: /proxmox1/guests
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 52
+    fill: "#ffffff"
+
+  - id: guests-note
+    type: text
+    at: {x: 24, y: 442}
+    text: virtual machines
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6a6a6a"
+
+  - id: up-card
+    type: rect
+    at: {x: 164, y: 350}
+    size: {w: 144, h: 118}
+    radius: 10
+    fill: "#1b1b1b"
+
+  - id: up-label
+    type: text
+    at: {x: 176, y: 362}
+    text: UP FOR
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8c8c8c"
+
+  - id: uptime
+    type: text
+    at: {x: 176, y: 380}
+    bind: /proxmox1/uptime_days
+    format: '{value:.1f}'
+    font: roboto/Roboto-Light.ttf
+    size: 52
+    fill: "#e57000"
+
+  - id: up-note
+    type: text
+    at: {x: 176, y: 442}
+    text: days
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6a6a6a"

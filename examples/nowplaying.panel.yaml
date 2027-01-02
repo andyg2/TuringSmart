@@ -1,5 +1,6 @@
 meta:
   name: Now playing
+  category: Media
   description: >
     Whatever this PC is playing: Spotify, a browser tab, any player that shows
     in the Windows volume flyout. The cover fills the top, with the title,

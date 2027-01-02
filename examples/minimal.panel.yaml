@@ -1,6 +1,7 @@
 turingsmart: 1
 meta:
   name: Minimal
+  category: This PC
   author: andyg2
   description: >
     Four readings, nothing else. Built to be legible from across a desk: big

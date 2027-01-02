@@ -1,0 +1,202 @@
+meta:
+  name: SolarEdge monitoring
+  category: Energy
+  description: >
+    A SolarEdge site: the power it is making now as a sun-coloured dial, then
+    the energy made today, this month and since it was installed.
+
+    Needs the SolarEdge monitoring source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#2a1204"}
+      - {at: 0.5, color: "#140b06"}
+      - {at: 1.0, color: "#0c0908"}
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: SolarEdge
+    font: roboto/Roboto-Bold.ttf
+    size: 18
+    fill: "#fff1dc"
+
+  - id: clock
+    type: text
+    at: {x: 304, y: 19, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#8a6a4a"
+
+  - id: power-dial
+    type: radial
+    bind: /solaredge1/power
+    min: 0
+    max: 6
+    at: {x: 160, y: 166}
+    radius: 104
+    thickness: 18
+    start: 180
+    sweep: 180
+    cap: round
+    track: "#2e1d10"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#ff5e1f"}
+        - {at: 1.0, color: "#ffd23f"}
+
+  - id: power
+    type: text
+    at: {x: 160, y: 128, anchor: center}
+    bind: /solaredge1/power
+    format: '{value:.2f}'
+    font: roboto/Roboto-Light.ttf
+    size: 62
+    fill: "#fff6e6"
+
+  - id: power-unit
+    type: text
+    at: {x: 160, y: 172, anchor: center}
+    text: kW now
+    font: roboto/Roboto-Medium.ttf
+    size: 15
+    fill: "#ffb347"
+
+  - id: dial-min
+    type: text
+    at: {x: 56, y: 190, anchor: top}
+    text: "0"
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#8a6a4a"
+
+  - id: dial-max
+    type: text
+    at: {x: 264, y: 190, anchor: top}
+    text: 6 kW
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#8a6a4a"
+
+  - id: power-graph
+    type: linegraph
+    bind: /solaredge1/power
+    min: 2.8
+    max: 4
+    at: {x: 16, y: 214}
+    size: {w: 288, h: 46}
+    history: 90
+    stroke: {width: 2, fill: "#ffb347", cap: round, join: round}
+    under: "#ffb3471f"
+
+  # --- today, the wide card
+  - id: today-card
+    type: rect
+    at: {x: 12, y: 274}
+    size: {w: 296, h: 88}
+    radius: 14
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#ff7a1a"}
+        - {at: 1.0, color: "#ffc233"}
+
+  - id: today-label
+    type: text
+    at: {x: 28, y: 288}
+    text: TODAY
+    font: roboto/Roboto-Black.ttf
+    size: 12
+    fill: "#4a2205"
+
+  - id: today
+    type: text
+    at: {x: 28, y: 304}
+    bind: /solaredge1/today
+    format: '{value:.1f}'
+    font: roboto/Roboto-Bold.ttf
+    size: 44
+    fill: "#1f0e02"
+
+  - id: today-unit
+    type: text
+    at: {x: 292, y: 326, anchor: top-right}
+    text: kWh
+    font: roboto/Roboto-Medium.ttf
+    size: 20
+    fill: "#4a2205"
+
+  - id: month-card
+    type: rect
+    at: {x: 12, y: 372}
+    size: {w: 144, h: 96}
+    radius: 14
+    fill: "#1e140d"
+
+  - id: month-label
+    type: text
+    at: {x: 26, y: 386}
+    text: THIS MONTH
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#a07c56"
+
+  - id: month
+    type: text
+    at: {x: 26, y: 404}
+    bind: /solaredge1/month
+    format: '{value:.0f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 32
+    fill: "#ffd9a0"
+
+  - id: month-unit
+    type: text
+    at: {x: 26, y: 442}
+    text: kWh
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#a07c56"
+
+  - id: total-card
+    type: rect
+    at: {x: 164, y: 372}
+    size: {w: 144, h: 96}
+    radius: 14
+    fill: "#1e140d"
+
+  - id: total-label
+    type: text
+    at: {x: 178, y: 386}
+    text: IN TOTAL
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#a07c56"
+
+  - id: total
+    type: text
+    at: {x: 178, y: 404}
+    bind: /solaredge1/total
+    format: '{value:.2f}'
+    font: roboto/Roboto-Regular.ttf
+    size: 32
+    fill: "#ffd9a0"
+
+  - id: total-unit
+    type: text
+    at: {x: 178, y: 442}
+    text: MWh
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#a07c56"

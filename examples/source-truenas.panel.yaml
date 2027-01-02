@@ -1,0 +1,165 @@
+meta:
+  name: TrueNAS
+  category: Computers
+  description: >
+    The NAS in one look: how hard it is working as a dial with a trace under
+    it, how many days it has been up, which version it runs, and an alerts
+    tile that turns amber when something wants attention.
+
+    Add the TrueNAS source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0e14"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: TRUENAS
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 17
+    fill: "#e8f2fb"
+
+  - id: version
+    type: text
+    at: {x: 18, y: 44}
+    bind: /truenas1/version
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Regular.ttf
+    size: 11
+    width: 284
+    max_lines: 1
+    fill: "#4f9fd8"
+
+  - id: clock
+    type: text
+    at: {x: 302, y: 20, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    size: 13
+    fill: "#36475a"
+
+  # --- load, as a dial
+  - id: load-dial
+    type: radial
+    bind: /truenas1/load
+    min: 0
+    max: 4
+    at: {x: 160, y: 164}
+    radius: 76
+    thickness: 14
+    start: 150
+    sweep: 240
+    cap: round
+    track: "#141c27"
+    fill:
+      type: sweep
+      stops:
+        - {at: 0.0, color: "#31b5ff"}
+        - {at: 0.6, color: "#31b5ff"}
+        - {at: 1.0, color: "#ff8a4c"}
+
+  - id: load
+    type: text
+    at: {x: 160, y: 156, anchor: center}
+    bind: /truenas1/load
+    format: '{value:.2f}'
+    font: roboto/Roboto-Light.ttf
+    size: 48
+    fill: "#ffffff"
+
+  - id: load-label
+    type: text
+    at: {x: 160, y: 192, anchor: top}
+    text: LOAD AVERAGE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5f7387"
+
+  - id: load-graph
+    type: linegraph
+    bind: /truenas1/load
+    min: 0
+    max: 2
+    at: {x: 18, y: 250}
+    size: {w: 284, h: 50}
+    history: 90
+    stroke: {width: 2, fill: "#31b5ff", cap: round, join: round}
+    under: "#31b5ff1c"
+
+  - id: rule
+    type: rect
+    at: {x: 18, y: 316}
+    size: {w: 284, h: 1}
+    fill: "#18212d"
+
+  # --- uptime and alerts
+  - id: up-card
+    type: rect
+    at: {x: 12, y: 334}
+    size: {w: 168, h: 130}
+    radius: 14
+    fill: "#111823"
+
+  - id: up-label
+    type: text
+    at: {x: 28, y: 350}
+    text: UPTIME
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5f7387"
+
+  - id: uptime
+    type: text
+    at: {x: 28, y: 368}
+    bind: /truenas1/uptime_days
+    format: '{value:.1f}'
+    font: roboto/Roboto-Light.ttf
+    size: 48
+    fill: "#e8f2fb"
+
+  - id: up-unit
+    type: text
+    at: {x: 28, y: 430}
+    text: days without a restart
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#5f7387"
+
+  - id: alert-card
+    type: rect
+    at: {x: 188, y: 334}
+    size: {w: 120, h: 130}
+    radius: 14
+    fill: "#123d2a"
+    rules:
+      - {bind: /truenas1/alerts, above: 0, fill: "#4a3508"}
+
+  - id: alert-label
+    type: text
+    at: {x: 248, y: 350, anchor: top}
+    text: ALERTS
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#d6e2ef"
+
+  - id: alerts
+    type: text
+    at: {x: 248, y: 400, anchor: center}
+    bind: /truenas1/alerts
+    format: '{value:.0f}'
+    font: roboto/Roboto-Bold.ttf
+    size: 52
+    fill: "#4ade80"
+    rules:
+      - {above: 0, fill: "#fbbf24"}
+
+  - id: alert-note
+    type: text
+    at: {x: 248, y: 436, anchor: top}
+    text: to look at
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#d6e2ef"

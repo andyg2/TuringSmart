@@ -1,0 +1,141 @@
+meta:
+  name: Steam friend status
+  category: Games
+  description: >
+    One Steam friend, like a card in the friends list: their name, whether
+    they are online, and the game they are playing in large type.
+
+    Needs the Steam friend status source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#1b2838"}
+      - {at: 1.0, color: "#0e141b"}
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: STEAM
+    font: roboto/Roboto-Black.ttf
+    size: 16
+    fill: "#66c0f4"
+
+  - id: subtitle
+    type: text
+    at: {x: 304, y: 18, anchor: top-right}
+    text: friends
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#5f7a91"
+
+  # --- the avatar, with the frame Steam puts round someone who is in a game
+  - id: avatar-frame
+    type: rect
+    at: {x: 160, y: 118, anchor: center}
+    size: {w: 124, h: 124}
+    radius: 14
+    fill: "#a3cf06"
+    shadow: {blur: 22, color: "#a3cf0655"}
+    rules:
+      - {bind: /steam1/status, equals: Offline, fill: "#4b5663"}
+      - {bind: /steam1/game, equals: "", fill: "#66c0f4"}
+
+  - id: avatar
+    type: rect
+    at: {x: 160, y: 118, anchor: center}
+    size: {w: 112, h: 112}
+    radius: 10
+    fill:
+      type: linear
+      angle: 45
+      stops:
+        - {at: 0.0, color: "#2a475e"}
+        - {at: 1.0, color: "#3f6f8f"}
+
+  - id: avatar-head
+    type: rect
+    at: {x: 160, y: 100, anchor: center}
+    size: {w: 40, h: 40}
+    radius: 20
+    fill: "#c7d5e0"
+
+  - id: avatar-body
+    type: rect
+    at: {x: 160, y: 152, anchor: center}
+    size: {w: 72, h: 44}
+    radius: 20
+    fill: "#c7d5e0"
+
+  - id: name
+    type: text
+    at: {x: 160, y: 198, anchor: top}
+    bind: /steam1/name
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 30
+    width: 288
+    max_lines: 1
+    align: center
+    fill: "#ffffff"
+
+  - id: status
+    type: text
+    at: {x: 160, y: 240, anchor: top}
+    bind: /steam1/status
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 16
+    fill: "#66c0f4"
+    rules:
+      - {equals: Offline, fill: "#6b7784"}
+      - {equals: Away, fill: "#e0b24a"}
+
+  # --- what they are playing
+  - id: game-card
+    type: rect
+    at: {x: 12, y: 288}
+    size: {w: 296, h: 116}
+    radius: 14
+    fill: "#16202d"
+    stroke: {width: 1, fill: "#a3cf0644"}
+
+  - id: game-edge
+    type: rect
+    at: {x: 12, y: 306}
+    size: {w: 4, h: 80}
+    fill: "#a3cf06"
+
+  - id: game-label
+    type: text
+    at: {x: 32, y: 304}
+    text: NOW PLAYING
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#a3cf06"
+
+  - id: game
+    type: text
+    at: {x: 32, y: 328}
+    bind: /steam1/game
+    format: '{value}'
+    font: roboto/Roboto-Light.ttf
+    size: 28
+    width: 260
+    max_lines: 2
+    line_height: 1.15
+    fill: "#e8f5c8"
+
+  - id: clock
+    type: text
+    at: {x: 160, y: 442, anchor: center}
+    bind: date.hour
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Light.ttf
+    size: 24
+    fill: "#5f7a91"

@@ -1,0 +1,174 @@
+meta:
+  name: Tailscale network
+  category: Network
+  description: >
+    How many devices are on your tailnet, drawn as the hub of a small mesh,
+    with the device at the end of the list named underneath.
+
+    Add the Tailscale network source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#0d1526"}
+      - {at: 1.0, color: "#070a12"}
+
+layers:
+  - id: title
+    type: text
+    at: {x: 20, y: 20}
+    text: TAILSCALE
+    font: roboto/Roboto-Bold.ttf
+    size: 16
+    fill: "#e8eefc"
+
+  - id: subtitle
+    type: text
+    at: {x: 20, y: 42}
+    text: your private network
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6f7f9c"
+
+  - id: clock
+    type: text
+    at: {x: 300, y: 21, anchor: top-right}
+    bind: date.hour
+    format: '{value}'
+    size: 13
+    fill: "#3d4a66"
+
+  # --- the mesh: spokes first, so the nodes sit on top of them
+  - id: spoke-h
+    type: rect
+    at: {x: 62, y: 201}
+    size: {w: 196, h: 2}
+    fill: "#24324f"
+
+  - id: spoke-v
+    type: rect
+    at: {x: 159, y: 104}
+    size: {w: 2, h: 196}
+    fill: "#24324f"
+
+  - id: orbit
+    type: rect
+    at: {x: 160, y: 202, anchor: center}
+    size: {w: 196, h: 196}
+    radius: 98
+    stroke: {width: 1, fill: "#1b2740"}
+
+  - id: node-n
+    type: rect
+    at: {x: 160, y: 104, anchor: center}
+    size: {w: 18, h: 18}
+    radius: 9
+    fill: "#5b8cff"
+
+  - id: node-e
+    type: rect
+    at: {x: 258, y: 202, anchor: center}
+    size: {w: 14, h: 14}
+    radius: 7
+    fill: "#4ade80"
+
+  - id: node-s
+    type: rect
+    at: {x: 160, y: 300, anchor: center}
+    size: {w: 18, h: 18}
+    radius: 9
+    fill: "#4ade80"
+
+  - id: node-w
+    type: rect
+    at: {x: 62, y: 202, anchor: center}
+    size: {w: 14, h: 14}
+    radius: 7
+    fill: "#5b8cff"
+
+  - id: node-ne
+    type: rect
+    at: {x: 229, y: 133, anchor: center}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#34466b"
+
+  - id: node-sw
+    type: rect
+    at: {x: 91, y: 271, anchor: center}
+    size: {w: 10, h: 10}
+    radius: 5
+    fill: "#34466b"
+
+  - id: hub
+    type: rect
+    at: {x: 160, y: 202, anchor: center}
+    size: {w: 128, h: 128}
+    radius: 64
+    fill: "#111b30"
+    stroke: {width: 3, fill: "#5b8cff"}
+    shadow: {blur: 22, color: "#5b8cff55"}
+
+  - id: devices
+    type: text
+    at: {x: 160, y: 192, anchor: center}
+    bind: /tailscale1/devices
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 62
+    fill: "#ffffff"
+
+  - id: devices-label
+    type: text
+    at: {x: 160, y: 236, anchor: center}
+    text: DEVICES
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8ea3cc"
+
+  # --- the last device in the list
+  - id: newest-card
+    type: rect
+    at: {x: 20, y: 344}
+    size: {w: 280, h: 84}
+    radius: 12
+    fill: "#111a2c"
+
+  - id: newest-dot
+    type: rect
+    at: {x: 36, y: 362}
+    size: {w: 8, h: 8}
+    radius: 4
+    fill: "#4ade80"
+
+  - id: newest-label
+    type: text
+    at: {x: 52, y: 359}
+    text: LAST IN THE LIST
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6f7f9c"
+
+  - id: newest
+    type: text
+    at: {x: 36, y: 382}
+    bind: /tailscale1/newest
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Bold.ttf
+    size: 24
+    width: 250
+    max_lines: 1
+    fill: "#e8eefc"
+
+  - id: day
+    type: text
+    at: {x: 160, y: 450, anchor: top}
+    bind: date.day
+    format: '{value}'
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#3d4a66"

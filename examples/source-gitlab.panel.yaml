@@ -1,0 +1,169 @@
+meta:
+  name: "GitLab project"
+  category: "Developer"
+  description: >
+    A GitLab project by name, with its stars, its forks and how many issues are
+    open. Add the "GitLab project" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#171321"
+
+layers:
+  - id: "top"
+    type: "rect"
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 132}
+    fill: {type: "linear", angle: 90, stops: [{at: 0, color: "#2a1c4a"}, {at: 1, color: "#171321"}]}
+
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "GITLAB PROJECT"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#9c8fc0"
+
+  - id: "name"
+    type: "text"
+    at: {x: 16, y: 40}
+    bind: "/gitlab1/name"
+    format: '{value}'
+    font: "roboto/Roboto-Black.ttf"
+    size: 40
+    fill: "#ffffff"
+    width: 288
+    max_lines: 1
+
+  - id: "accent"
+    type: "rect"
+    at: {x: 16, y: 100}
+    size: {w: 56, h: 4}
+    radius: 2
+    fill: "#fc6d26"
+
+  - id: "stars-row"
+    type: "rect"
+    at: {x: 12, y: 146}
+    size: {w: 296, h: 92}
+    radius: 12
+    fill: "#1f1a2e"
+
+  - id: "stars-stripe"
+    type: "rect"
+    at: {x: 12, y: 146}
+    size: {w: 5, h: 92}
+    radius: 2.5
+    fill: "#fca326"
+
+  - id: "stars-label"
+    type: "text"
+    at: {x: 32, y: 170}
+    text: "Stars"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 16
+    fill: "#efeaf9"
+
+  - id: "stars-note"
+    type: "text"
+    at: {x: 32, y: 196}
+    text: "people following along"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#7d7496"
+
+  - id: "stars-value"
+    type: "text"
+    at: {x: 292, y: 192, anchor: "right"}
+    bind: "/gitlab1/stars"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 42
+    fill: "#fca326"
+
+  - id: "forks-row"
+    type: "rect"
+    at: {x: 12, y: 248}
+    size: {w: 296, h: 92}
+    radius: 12
+    fill: "#1f1a2e"
+
+  - id: "forks-stripe"
+    type: "rect"
+    at: {x: 12, y: 248}
+    size: {w: 5, h: 92}
+    radius: 2.5
+    fill: "#a989f5"
+
+  - id: "forks-label"
+    type: "text"
+    at: {x: 32, y: 272}
+    text: "Forks"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 16
+    fill: "#efeaf9"
+
+  - id: "forks-note"
+    type: "text"
+    at: {x: 32, y: 298}
+    text: "copies taken to build on"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#7d7496"
+
+  - id: "forks-value"
+    type: "text"
+    at: {x: 292, y: 294, anchor: "right"}
+    bind: "/gitlab1/forks"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 42
+    fill: "#a989f5"
+
+  - id: "issues-row"
+    type: "rect"
+    at: {x: 12, y: 350}
+    size: {w: 296, h: 92}
+    radius: 12
+    fill: "#1f1a2e"
+
+  - id: "issues-stripe"
+    type: "rect"
+    at: {x: 12, y: 350}
+    size: {w: 5, h: 92}
+    radius: 2.5
+    fill: "#fc6d26"
+
+  - id: "issues-label"
+    type: "text"
+    at: {x: 32, y: 374}
+    text: "Open issues"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 16
+    fill: "#efeaf9"
+
+  - id: "issues-note"
+    type: "text"
+    at: {x: 32, y: 400}
+    text: "waiting for someone"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#7d7496"
+
+  - id: "issues-value"
+    type: "text"
+    at: {x: 292, y: 396, anchor: "right"}
+    bind: "/gitlab1/issues"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 42
+    fill: "#fc6d26"
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 456, anchor: "top"}
+    text: "one project on GitLab"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#564d6e"

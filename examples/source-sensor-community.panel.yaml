@@ -1,0 +1,191 @@
+meta:
+  name: Sensor.Community air sensor
+  category: Weather
+  description: >
+    The air outside, from a Sensor.Community particle sensor: fine dust
+    (PM2.5) and coarse dust (PM10) as two dials that turn amber and red as
+    the air gets worse, each with its trace, and when the sensor last measured.
+
+    Needs the Sensor.Community air sensor source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#07110f"
+
+layers:
+  - id: haze
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 240}
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#0f3a32"}
+        - {at: 1.0, color: "#07110f"}
+
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: AIR QUALITY
+    font: roboto/Roboto-Black.ttf
+    size: 16
+    fill: "#5eead4"
+
+  - id: subtitle
+    type: text
+    at: {x: 16, y: 38}
+    text: particles, micrograms per cubic metre
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6f9c93"
+
+  # --- PM2.5, the one that matters most, so the larger dial
+  - id: pm25-ring
+    type: radial
+    bind: /airrohr1/pm25
+    min: 0
+    max: 50
+    at: {x: 98, y: 154}
+    radius: 70
+    thickness: 14
+    start: 135
+    sweep: 270
+    cap: round
+    track: "#14302b"
+    fill: "#34d399"
+    rules:
+      - {above: 35, fill: "#f87171"}
+      - {above: 15, fill: "#fbbf24"}
+
+  - id: pm25
+    type: text
+    at: {x: 98, y: 146, anchor: center}
+    bind: /airrohr1/pm25
+    format: '{value:.1f}'
+    font: roboto/Roboto-Light.ttf
+    size: 46
+    fill: "#f0fffb"
+
+  - id: pm25-label
+    type: text
+    at: {x: 98, y: 184, anchor: center}
+    text: PM2.5
+    font: roboto/Roboto-Bold.ttf
+    size: 13
+    fill: "#5eead4"
+
+  - id: pm25-note
+    type: text
+    at: {x: 98, y: 224, anchor: center}
+    text: fine dust
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6f9c93"
+
+  # --- PM10, smaller and to the right
+  - id: pm10-ring
+    type: radial
+    bind: /airrohr1/pm10
+    min: 0
+    max: 100
+    at: {x: 250, y: 176}
+    radius: 48
+    thickness: 9
+    start: 135
+    sweep: 270
+    cap: round
+    track: "#14302b"
+    fill: "#38bdf8"
+    rules:
+      - {above: 50, fill: "#f87171"}
+      - {above: 25, fill: "#fbbf24"}
+
+  - id: pm10
+    type: text
+    at: {x: 250, y: 171, anchor: center}
+    bind: /airrohr1/pm10
+    format: '{value:.1f}'
+    font: roboto/Roboto-Light.ttf
+    size: 28
+    fill: "#f0fffb"
+
+  - id: pm10-label
+    type: text
+    at: {x: 250, y: 196, anchor: center}
+    text: PM10
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#7dd3fc"
+
+  - id: pm10-note
+    type: text
+    at: {x: 250, y: 224, anchor: center}
+    text: coarse dust
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#6f9c93"
+
+  # --- the traces
+  - id: trace-card
+    type: rect
+    at: {x: 12, y: 252}
+    size: {w: 296, h: 158}
+    radius: 12
+    fill: "#0c1b18"
+
+  - id: trace25-label
+    type: text
+    at: {x: 26, y: 264}
+    text: PM2.5
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#34d399"
+
+  - id: trace25
+    type: linegraph
+    bind: /airrohr1/pm25
+    min: 5
+    max: 12
+    at: {x: 26, y: 280}
+    size: {w: 268, h: 48}
+    history: 90
+    stroke: {width: 2, fill: "#34d399", cap: round, join: round}
+    under: "#34d3991c"
+
+  - id: trace10-label
+    type: text
+    at: {x: 26, y: 336}
+    text: PM10
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#38bdf8"
+
+  - id: trace10
+    type: linegraph
+    bind: /airrohr1/pm10
+    min: 10
+    max: 20
+    at: {x: 26, y: 352}
+    size: {w: 268, h: 48}
+    history: 90
+    stroke: {width: 2, fill: "#38bdf8", cap: round, join: round}
+    under: "#38bdf81c"
+
+  - id: measured-label
+    type: text
+    at: {x: 16, y: 426}
+    text: MEASURED AT (UTC)
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#6f9c93"
+
+  - id: measured
+    type: text
+    at: {x: 16, y: 442}
+    bind: /airrohr1/measured
+    format: '{value}'
+    font: roboto-mono/RobotoMono-Regular.ttf
+    size: 16
+    fill: "#c9ede6"

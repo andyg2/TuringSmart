@@ -1,0 +1,223 @@
+meta:
+  name: Awair air monitor (local)
+  category: Smart home
+  description: >
+    The Awair score as a half dial, out of 100, above the five readings that
+    make it up, each with a bar showing how far into its range it has got.
+
+    Add the Awair air monitor (local) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#f3efe6"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 20, y: 18}
+    text: Awair
+    font: roboto/Roboto-Black.ttf
+    size: 20
+    fill: "#2b2a27"
+
+  - id: subtitle
+    type: text
+    at: {x: 300, y: 24, anchor: top-right}
+    text: air in this room
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#8a857a"
+
+  # --- the score
+  - id: score-dial
+    type: radial
+    bind: /awair1/score
+    min: 0
+    max: 100
+    at: {x: 160, y: 166}
+    radius: 98
+    thickness: 16
+    start: 180
+    sweep: 180
+    cap: round
+    track: "#e2dccd"
+    fill: "#3fa66b"
+    rules:
+      - {below: 60, fill: "#d9534f"}
+      - {below: 80, fill: "#e0a030"}
+
+  - id: score
+    type: text
+    at: {x: 160, y: 128, anchor: center}
+    bind: /awair1/score
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 72
+    fill: "#2b2a27"
+
+  - id: score-label
+    type: text
+    at: {x: 160, y: 168, anchor: top}
+    text: AWAIR SCORE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8a857a"
+
+  # --- what goes into it
+  - id: list-card
+    type: rect
+    at: {x: 12, y: 204}
+    size: {w: 296, h: 262}
+    radius: 16
+    fill: "#ffffff"
+    shadow: {blur: 12, color: "#00000018", dy: 3}
+
+  - id: co2-name
+    type: text
+    at: {x: 28, y: 222}
+    text: CO2
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#2b2a27"
+
+  - id: co2
+    type: text
+    at: {x: 292, y: 222, anchor: top-right}
+    bind: /awair1/co2
+    format: '{value:.0f} ppm'
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#55524a"
+
+  - id: co2-bar
+    type: bar
+    bind: /awair1/co2
+    min: 400
+    max: 2000
+    at: {x: 28, y: 244}
+    size: {w: 264, h: 6}
+    radius: 3
+    track: "#ece7da"
+    fill: "#3fa66b"
+    rules:
+      - {above: 1500, fill: "#d9534f"}
+      - {above: 1000, fill: "#e0a030"}
+
+  - id: pm-name
+    type: text
+    at: {x: 28, y: 270}
+    text: Fine dust
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#2b2a27"
+
+  - id: pm
+    type: text
+    at: {x: 292, y: 270, anchor: top-right}
+    bind: /awair1/pm25
+    format: '{value:.0f} ug/m3'
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#55524a"
+
+  - id: pm-bar
+    type: bar
+    bind: /awair1/pm25
+    min: 0
+    max: 55
+    at: {x: 28, y: 292}
+    size: {w: 264, h: 6}
+    radius: 3
+    track: "#ece7da"
+    fill: "#3fa66b"
+    rules:
+      - {above: 35, fill: "#d9534f"}
+      - {above: 15, fill: "#e0a030"}
+
+  - id: voc-name
+    type: text
+    at: {x: 28, y: 318}
+    text: Chemicals
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#2b2a27"
+
+  - id: voc
+    type: text
+    at: {x: 292, y: 318, anchor: top-right}
+    bind: /awair1/voc
+    format: '{value:.0f} ppb'
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#55524a"
+
+  - id: voc-bar
+    type: bar
+    bind: /awair1/voc
+    min: 0
+    max: 3000
+    at: {x: 28, y: 340}
+    size: {w: 264, h: 6}
+    radius: 3
+    track: "#ece7da"
+    fill: "#3fa66b"
+    rules:
+      - {above: 1000, fill: "#d9534f"}
+      - {above: 333, fill: "#e0a030"}
+
+  - id: temp-name
+    type: text
+    at: {x: 28, y: 366}
+    text: Temperature
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#2b2a27"
+
+  - id: temp
+    type: text
+    at: {x: 292, y: 366, anchor: top-right}
+    bind: /awair1/temperature
+    format: '{value:.1f} °C'
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#55524a"
+
+  - id: temp-bar
+    type: bar
+    bind: /awair1/temperature
+    min: 10
+    max: 35
+    at: {x: 28, y: 388}
+    size: {w: 264, h: 6}
+    radius: 3
+    track: "#ece7da"
+    fill: "#e08a3c"
+
+  - id: hum-name
+    type: text
+    at: {x: 28, y: 414}
+    text: Humidity
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#2b2a27"
+
+  - id: hum
+    type: text
+    at: {x: 292, y: 414, anchor: top-right}
+    bind: /awair1/humidity
+    format: '{value:.0f}%'
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#55524a"
+
+  - id: hum-bar
+    type: bar
+    bind: /awair1/humidity
+    min: 0
+    max: 100
+    at: {x: 28, y: 436}
+    size: {w: 264, h: 6}
+    radius: 3
+    track: "#ece7da"
+    fill: "#4a90d9"

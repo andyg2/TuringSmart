@@ -1,0 +1,181 @@
+meta:
+  name: "FRITZ!Box internet traffic"
+  category: "Network"
+  description: >
+    What the line is carrying right now, download above upload, each with its
+    own trace, and how much has gone each way in total. Add the "FRITZ!Box
+    internet traffic" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#08111b"
+
+layers:
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "FRITZ!Box"
+    font: "roboto/Roboto-Black.ttf"
+    size: 18
+    fill: "#ffffff"
+
+  - id: "sub"
+    type: "text"
+    at: {x: 304, y: 18, anchor: "top-right"}
+    text: "INTERNET"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#5d7189"
+
+  - id: "dn-label"
+    type: "text"
+    at: {x: 16, y: 56}
+    text: "DOWNLOAD"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#38bdf8"
+
+  - id: "dn-value"
+    type: "text"
+    at: {x: 16, y: 70}
+    bind: "/fritznet1/download"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 58
+    fill: "#f2f8fd"
+
+  - id: "dn-unit"
+    type: "text"
+    at: {x: 304, y: 112, anchor: "top-right"}
+    text: "Mbit/s"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 13
+    fill: "#5d7189"
+
+  - id: "dn-graph"
+    type: "linegraph"
+    at: {x: 16, y: 142}
+    size: {w: 288, h: 64}
+    bind: "/fritznet1/download"
+    min: 0
+    max: 100
+    history: 90
+    stroke: {width: 2, fill: "#38bdf8", cap: "round", join: "round"}
+    under: "#38bdf822"
+    autoscale: true
+
+  - id: "rule"
+    type: "rect"
+    at: {x: 16, y: 222}
+    size: {w: 288, h: 1}
+    fill: "#172433"
+
+  - id: "up-label"
+    type: "text"
+    at: {x: 16, y: 236}
+    text: "UPLOAD"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#f472b6"
+
+  - id: "up-value"
+    type: "text"
+    at: {x: 16, y: 250}
+    bind: "/fritznet1/upload"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 40
+    fill: "#f2f8fd"
+
+  - id: "up-unit"
+    type: "text"
+    at: {x: 304, y: 276, anchor: "top-right"}
+    text: "Mbit/s"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 13
+    fill: "#5d7189"
+
+  - id: "up-graph"
+    type: "linegraph"
+    at: {x: 16, y: 304}
+    size: {w: 288, h: 44}
+    bind: "/fritznet1/upload"
+    min: 0
+    max: 40
+    history: 90
+    stroke: {width: 2, fill: "#f472b6", cap: "round", join: "round"}
+    under: "#f472b622"
+    autoscale: true
+
+  - id: "tot-dn-tile"
+    type: "rect"
+    at: {x: 12, y: 368}
+    size: {w: 143, h: 80}
+    radius: 10
+    fill: "#0f1b28"
+
+  - id: "tot-dn-label"
+    type: "text"
+    at: {x: 26, y: 380}
+    text: "DOWNLOADED"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#5d7189"
+
+  - id: "tot-dn-value"
+    type: "text"
+    at: {x: 26, y: 398}
+    bind: "/fritznet1/downloaded_gb"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 28
+    fill: "#38bdf8"
+
+  - id: "tot-dn-unit"
+    type: "text"
+    at: {x: 141, y: 408, anchor: "top-right"}
+    text: "GB"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#5d7189"
+
+  - id: "tot-up-tile"
+    type: "rect"
+    at: {x: 165, y: 368}
+    size: {w: 143, h: 80}
+    radius: 10
+    fill: "#0f1b28"
+
+  - id: "tot-up-label"
+    type: "text"
+    at: {x: 179, y: 380}
+    text: "UPLOADED"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#5d7189"
+
+  - id: "tot-up-value"
+    type: "text"
+    at: {x: 179, y: 398}
+    bind: "/fritznet1/uploaded_gb"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 28
+    fill: "#f472b6"
+
+  - id: "tot-up-unit"
+    type: "text"
+    at: {x: 294, y: 408, anchor: "top-right"}
+    text: "GB"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#5d7189"
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 458, anchor: "top"}
+    text: "totals since the router last restarted"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#3f5066"

@@ -1,13 +1,14 @@
 meta:
   name: Welcome
+  category: Network
   description: >
     For a guest room or a front desk: the time, a greeting, and the Wi-Fi as a
-    QR code a phone camera offers to join. Change the network name and
-    password in the QR layer's text. The latest headlines scroll along the
-    bottom.
+    QR code a phone camera offers to join. The latest headlines scroll along
+    the bottom.
 
-    The QR code and the clock need nothing connected. Add a News feed source
-    for the ticker.
+    The clock needs nothing connected. Add a Guest Wi-Fi source in Settings
+    for the code, which keeps the password there and out of the panel, and
+    a News feed source for the ticker.
 
 canvas:
   size: 3.5"

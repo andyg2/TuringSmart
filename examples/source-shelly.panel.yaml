@@ -1,0 +1,229 @@
+meta:
+  name: Shelly plug or relay
+  category: Smart home
+  description: >
+    What one Shelly plug is drawing: watts large with a trace, then voltage
+    and current, the energy it has metered in total, whether it is switched
+    on, how warm the device is and how good its Wi-Fi signal is.
+
+    Needs the Shelly plug or relay (Gen2 and later) source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0f1a"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 16, y: 16}
+    text: SHELLY
+    font: roboto/Roboto-Black.ttf
+    size: 16
+    fill: "#4c9bff"
+
+  - id: switch-pill
+    type: rect
+    at: {x: 244, y: 11}
+    size: {w: 62, h: 26}
+    radius: 13
+    fill: "#3a4660"
+    rules:
+      - {bind: /shelly1/switched_on, equals: "on", fill: "#1f9d55"}
+
+  - id: switched
+    type: text
+    at: {x: 275, y: 24, anchor: center}
+    bind: /shelly1/switched_on
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 14
+    fill: "#ffffff"
+
+  - id: power-label
+    type: text
+    at: {x: 16, y: 52}
+    text: POWER
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#7387a8"
+
+  - id: power
+    type: text
+    at: {x: 14, y: 64}
+    bind: /shelly1/power
+    format: '{value:.1f}'
+    font: roboto/Roboto-Light.ttf
+    size: 78
+    fill: "#ffffff"
+
+  - id: power-unit
+    type: text
+    at: {x: 304, y: 122, anchor: top-right}
+    text: W
+    font: roboto/Roboto-Light.ttf
+    size: 30
+    fill: "#4c9bff"
+
+  - id: power-graph
+    type: linegraph
+    bind: /shelly1/power
+    min: 36
+    max: 50
+    at: {x: 16, y: 164}
+    size: {w: 288, h: 66}
+    history: 90
+    stroke: {width: 2.5, fill: "#4c9bff", cap: round, join: round}
+    under: "#4c9bff26"
+    baseline: "#1c2a44"
+
+  # --- volts and amps
+  - id: volt-card
+    type: rect
+    at: {x: 12, y: 244}
+    size: {w: 144, h: 78}
+    radius: 12
+    fill: "#121a2b"
+
+  - id: volt-label
+    type: text
+    at: {x: 26, y: 256}
+    text: VOLTAGE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7387a8"
+
+  - id: voltage
+    type: text
+    at: {x: 26, y: 274}
+    bind: /shelly1/voltage
+    format: '{value:.1f} V'
+    font: roboto/Roboto-Regular.ttf
+    size: 28
+    fill: "#ffd166"
+
+  - id: amp-card
+    type: rect
+    at: {x: 164, y: 244}
+    size: {w: 144, h: 78}
+    radius: 12
+    fill: "#121a2b"
+
+  - id: amp-label
+    type: text
+    at: {x: 178, y: 256}
+    text: CURRENT
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7387a8"
+
+  - id: current
+    type: text
+    at: {x: 178, y: 274}
+    bind: /shelly1/current
+    format: '{value:.2f} A'
+    font: roboto/Roboto-Regular.ttf
+    size: 28
+    fill: "#7ee0c3"
+
+  # --- energy in total
+  - id: energy-card
+    type: rect
+    at: {x: 12, y: 330}
+    size: {w: 296, h: 64}
+    radius: 12
+    fill: "#121a2b"
+
+  - id: energy-label
+    type: text
+    at: {x: 26, y: 362, anchor: left}
+    text: ENERGY IN TOTAL
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7387a8"
+
+  - id: energy
+    type: text
+    at: {x: 294, y: 362, anchor: right}
+    bind: /shelly1/energy
+    format: '{value:.1f} kWh'
+    font: roboto/Roboto-Regular.ttf
+    size: 26
+    fill: "#ffffff"
+
+  # --- the device itself
+  - id: temp-label
+    type: text
+    at: {x: 16, y: 410}
+    text: DEVICE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7387a8"
+
+  - id: temperature
+    type: text
+    at: {x: 142, y: 407, anchor: top-right}
+    bind: /shelly1/temperature
+    format: '{value:.0f}°C'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#ff9d66"
+
+  - id: temp-bar
+    type: bar
+    bind: /shelly1/temperature
+    min: 20
+    max: 90
+    at: {x: 16, y: 432}
+    size: {w: 126, h: 8}
+    radius: 4
+    track: "#1a2336"
+    fill: "#ff9d66"
+    rules:
+      - {above: 75, fill: "#ff5a6a"}
+
+  - id: temp-note
+    type: text
+    at: {x: 16, y: 450}
+    text: temperature
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#4f5f7c"
+
+  - id: wifi-label
+    type: text
+    at: {x: 178, y: 410}
+    text: WI-FI
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#7387a8"
+
+  - id: wifi
+    type: text
+    at: {x: 304, y: 407, anchor: top-right}
+    bind: /shelly1/wifi_rssi
+    format: '{value:.0f} dBm'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#4c9bff"
+
+  - id: wifi-bar
+    type: bar
+    bind: /shelly1/wifi_rssi
+    min: -90
+    max: -30
+    at: {x: 178, y: 432}
+    size: {w: 126, h: 8}
+    radius: 4
+    track: "#1a2336"
+    fill: "#4c9bff"
+    rules:
+      - {below: -75, fill: "#ff5a6a"}
+
+  - id: wifi-note
+    type: text
+    at: {x: 178, y: 450}
+    text: signal
+    font: roboto/Roboto-Regular.ttf
+    size: 11
+    fill: "#4f5f7c"

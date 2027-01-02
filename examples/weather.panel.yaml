@@ -1,5 +1,6 @@
 meta:
   name: Weather and desk
+  category: Weather
   description: >
     The weather beside the room it is being read in. Nothing here moves fast,
     so the panel is almost free to keep on screen: only the minute and the

@@ -4,9 +4,42 @@
  *  the fastest way to learn what this editor can do is to open something that
  *  already works and take it apart. */
 import { api } from "./api.js";
+import { categories, matches } from "./galleryfilter.js";
 
 const dialog = document.getElementById("gallery-dialog");
 const grid = document.getElementById("gallery-grid");
+const search = document.getElementById("gallery-search");
+const category = document.getElementById("gallery-category");
+const count = document.getElementById("gallery-count");
+
+// Each card with the panel it shows, so filtering hides cards rather than
+// rebuilding them: a rebuilt card would fetch its preview again.
+let cards = [];
+
+function applyFilter() {
+  let shown = 0;
+  for (const { el, ex } of cards) {
+    const keep = matches(ex, search.value, category.value);
+    el.classList.toggle("hidden", !keep);
+    if (keep) shown += 1;
+  }
+  count.textContent = shown === cards.length
+    ? `${cards.length} panels` : `${shown} of ${cards.length} panels`;
+}
+
+function fillCategories(examples) {
+  category.textContent = "";
+  const all = document.createElement("option");
+  all.value = "";
+  all.textContent = "All categories";
+  category.appendChild(all);
+  for (const c of categories(examples)) {
+    const opt = document.createElement("option");
+    opt.value = c.name;
+    opt.textContent = `${c.name} (${c.count})`;
+    category.appendChild(opt);
+  }
+}
 
 let resolveChoice = null;
 
@@ -33,7 +66,8 @@ function card(ex) {
 
   const meta = document.createElement("span");
   meta.className = "gal-meta";
-  meta.textContent = `${ex.size || ""} \u00b7 ${ex.layers} layers`;
+  meta.textContent = [ex.category, ex.size, `${ex.layers} layers`]
+    .filter(Boolean).join(" \u00b7 ");
 
   body.append(h, d, meta);
 
@@ -64,6 +98,9 @@ export function pickExample() {
   return new Promise((resolve) => {
     resolveChoice = resolve;
     grid.textContent = "";
+    cards = [];
+    search.value = "";
+    count.textContent = "";
     const loading = document.createElement("p");
     loading.className = "lib-empty";
     loading.textContent = "rendering previews...";
@@ -73,7 +110,12 @@ export function pickExample() {
     api.examples()
       .then((d) => {
         grid.textContent = "";
-        (d.examples || []).forEach((ex) => grid.appendChild(card(ex)));
+        const examples = d.examples || [];
+        fillCategories(examples);
+        cards = examples.map((ex) => ({ el: card(ex), ex }));
+        cards.forEach((c) => grid.appendChild(c.el));
+        applyFilter();
+        search.focus();
       })
       .catch((err) => { loading.textContent = err.message; });
   });
@@ -82,6 +124,8 @@ export function pickExample() {
 export function initGallery() {
   document.getElementById("gallery-close")
     .addEventListener("click", () => dialog.close());
+  search.addEventListener("input", applyFilter);
+  category.addEventListener("change", applyFilter);
   dialog.addEventListener("close", () => {
     const done = resolveChoice;
     resolveChoice = null;

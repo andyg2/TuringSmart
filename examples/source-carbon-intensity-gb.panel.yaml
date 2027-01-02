@@ -1,0 +1,216 @@
+meta:
+  name: Grid carbon intensity (Great Britain)
+  category: Energy
+  description: >
+    How clean the electricity is right now in Great Britain: grams of carbon
+    dioxide per unit, the level in a word that changes colour with it, and how
+    much of the power is coming from wind, solar, gas and nuclear.
+
+    Add the Grid carbon intensity (Great Britain) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b1410"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: GRID CARBON
+    font: roboto/Roboto-Bold.ttf
+    size: 15
+    fill: "#d7efe0"
+
+  - id: region
+    type: text
+    at: {x: 302, y: 20, anchor: top-right}
+    text: Great Britain
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#5f8270"
+
+  # --- the figure and its level
+  - id: level-pill
+    type: rect
+    at: {x: 302, y: 84, anchor: right}
+    size: {w: 104, h: 30}
+    radius: 15
+    fill: "#5a4a12"
+    rules:
+      - {bind: /carbon1/level, equals: very low, fill: "#14532d"}
+      - {bind: /carbon1/level, equals: low, fill: "#14532d"}
+      - {bind: /carbon1/level, equals: high, fill: "#6b1a24"}
+      - {bind: /carbon1/level, equals: very high, fill: "#6b1a24"}
+
+  - id: level
+    type: text
+    at: {x: 250, y: 84, anchor: center}
+    bind: /carbon1/level
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 14
+    fill: "#fcd34d"
+    rules:
+      - {equals: very low, fill: "#86efac"}
+      - {equals: low, fill: "#86efac"}
+      - {equals: high, fill: "#ffb4bd"}
+      - {equals: very high, fill: "#ffb4bd"}
+
+  - id: forecast
+    type: text
+    at: {x: 18, y: 52}
+    bind: /carbon1/forecast
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 76
+    fill: "#fcd34d"
+    rules:
+      - {below: 120, fill: "#4ade80"}
+      - {above: 200, fill: "#ff6b7d"}
+
+  - id: forecast-unit
+    type: text
+    at: {x: 20, y: 138}
+    text: grams of CO2 per kWh
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#5f8270"
+
+  - id: forecast-graph
+    type: linegraph
+    bind: /carbon1/forecast
+    autoscale: true
+    at: {x: 18, y: 164}
+    size: {w: 284, h: 52}
+    history: 90
+    stroke: {width: 2, fill: "#9fd8b8", cap: round, join: round}
+    under: "#9fd8b818"
+
+  # --- where the power is coming from
+  - id: mix-card
+    type: rect
+    at: {x: 12, y: 232}
+    size: {w: 296, h: 236}
+    radius: 14
+    fill: "#101d17"
+
+  - id: mix-label
+    type: text
+    at: {x: 28, y: 246}
+    text: WHERE IT COMES FROM
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5f8270"
+
+  - id: wind-name
+    type: text
+    at: {x: 28, y: 272}
+    text: Wind
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#d7efe0"
+
+  - id: wind
+    type: text
+    at: {x: 292, y: 272, anchor: top-right}
+    bind: /carbon1/wind
+    format: '{value:.1f}%'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#5eead4"
+
+  - id: wind-bar
+    type: bar
+    bind: /carbon1/wind
+    min: 0
+    max: 60
+    at: {x: 28, y: 294}
+    size: {w: 264, h: 10}
+    radius: 5
+    track: "#182a22"
+    fill: "#5eead4"
+
+  - id: solar-name
+    type: text
+    at: {x: 28, y: 320}
+    text: Solar
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#d7efe0"
+
+  - id: solar
+    type: text
+    at: {x: 292, y: 320, anchor: top-right}
+    bind: /carbon1/solar
+    format: '{value:.1f}%'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#fcd34d"
+
+  - id: solar-bar
+    type: bar
+    bind: /carbon1/solar
+    min: 0
+    max: 60
+    at: {x: 28, y: 342}
+    size: {w: 264, h: 10}
+    radius: 5
+    track: "#182a22"
+    fill: "#fcd34d"
+
+  - id: gas-name
+    type: text
+    at: {x: 28, y: 368}
+    text: Gas
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#d7efe0"
+
+  - id: gas
+    type: text
+    at: {x: 292, y: 368, anchor: top-right}
+    bind: /carbon1/gas
+    format: '{value:.1f}%'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#fb923c"
+
+  - id: gas-bar
+    type: bar
+    bind: /carbon1/gas
+    min: 0
+    max: 60
+    at: {x: 28, y: 390}
+    size: {w: 264, h: 10}
+    radius: 5
+    track: "#182a22"
+    fill: "#fb923c"
+
+  - id: nuclear-name
+    type: text
+    at: {x: 28, y: 416}
+    text: Nuclear
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#d7efe0"
+
+  - id: nuclear
+    type: text
+    at: {x: 292, y: 416, anchor: top-right}
+    bind: /carbon1/nuclear
+    format: '{value:.1f}%'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#a78bfa"
+
+  - id: nuclear-bar
+    type: bar
+    bind: /carbon1/nuclear
+    min: 0
+    max: 60
+    at: {x: 28, y: 438}
+    size: {w: 264, h: 10}
+    radius: 5
+    track: "#182a22"
+    fill: "#a78bfa"

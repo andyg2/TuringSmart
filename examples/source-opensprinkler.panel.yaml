@@ -1,0 +1,178 @@
+meta:
+  name: OpenSprinkler
+  category: Smart home
+  description: >
+    Whether the garden will be watered: the watering level the weather has set,
+    and whether watering is enabled, delayed for rain or held off by the rain
+    sensor. Add the "OpenSprinkler" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#08130f"
+
+layers:
+  - id: title
+    type: text
+    at: {x: 18, y: 18}
+    text: Garden
+    font: roboto/Roboto-Medium.ttf
+    size: 26
+    fill: "#e8fff3"
+
+  - id: subtitle
+    type: text
+    at: {x: 18, y: 52}
+    text: OPENSPRINKLER
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#5c8f78"
+
+  - id: level-ring
+    type: radial
+    at: {x: 226, y: 112}
+    radius: 70
+    thickness: 14
+    start: -90
+    sweep: 360
+    cap: round
+    bind: /opensprinkler1/water_level
+    min: 0
+    max: 100
+    track: "#10241c"
+    fill: "#38bdf8"
+
+  - id: level
+    type: text
+    at: {x: 226, y: 104, anchor: center}
+    bind: /opensprinkler1/water_level
+    format: '{value:.0f}%'
+    font: roboto/Roboto-Light.ttf
+    size: 40
+    fill: "#e8fff3"
+
+  - id: level-label
+    type: text
+    at: {x: 226, y: 130, anchor: top}
+    text: WATERING LEVEL
+    font: roboto/Roboto-Bold.ttf
+    size: 8
+    fill: "#5c8f78"
+
+  - id: boards
+    type: text
+    at: {x: 18, y: 112}
+    bind: /opensprinkler1/stations
+    format: '{value:.0f}'
+    font: roboto/Roboto-Light.ttf
+    size: 48
+    fill: "#7ee0a8"
+
+  - id: boards-label
+    type: text
+    at: {x: 18, y: 168}
+    text: station board
+    font: roboto/Roboto-Regular.ttf
+    size: 12
+    fill: "#5c8f78"
+
+  - id: row1
+    type: rect
+    at: {x: 12, y: 220}
+    size: {w: 296, h: 72}
+    radius: 12
+    fill: "#0f2219"
+
+  - id: row1-stripe
+    type: rect
+    at: {x: 12, y: 232}
+    size: {w: 4, h: 48}
+    radius: 2
+    fill: "#34d399"
+    rules:
+      - {bind: /opensprinkler1/enabled, equals: disabled, fill: "#f87171"}
+
+  - id: row1-label
+    type: text
+    at: {x: 30, y: 256, anchor: left}
+    text: Watering
+    font: roboto/Roboto-Regular.ttf
+    size: 17
+    fill: "#b9d8c8"
+
+  - id: enabled
+    type: text
+    at: {x: 294, y: 256, anchor: right}
+    bind: /opensprinkler1/enabled
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 20
+    fill: "#34d399"
+    rules:
+      - {equals: disabled, fill: "#f87171"}
+
+  - id: row2
+    type: rect
+    at: {x: 12, y: 300}
+    size: {w: 296, h: 72}
+    radius: 12
+    fill: "#0f2219"
+
+  - id: row2-stripe
+    type: rect
+    at: {x: 12, y: 312}
+    size: {w: 4, h: 48}
+    radius: 2
+    fill: "#38bdf8"
+
+  - id: row2-label
+    type: text
+    at: {x: 30, y: 336, anchor: left}
+    text: Rain delay
+    font: roboto/Roboto-Regular.ttf
+    size: 17
+    fill: "#b9d8c8"
+
+  - id: rain-delay
+    type: text
+    at: {x: 294, y: 336, anchor: right}
+    bind: /opensprinkler1/rain_delay
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 20
+    fill: "#38bdf8"
+    rules:
+      - {equals: "off", fill: "#8aa79a"}
+
+  - id: row3
+    type: rect
+    at: {x: 12, y: 380}
+    size: {w: 296, h: 72}
+    radius: 12
+    fill: "#0f2219"
+
+  - id: row3-stripe
+    type: rect
+    at: {x: 12, y: 392}
+    size: {w: 4, h: 48}
+    radius: 2
+    fill: "#fbbf24"
+
+  - id: row3-label
+    type: text
+    at: {x: 30, y: 416, anchor: left}
+    text: Rain sensor
+    font: roboto/Roboto-Regular.ttf
+    size: 17
+    fill: "#b9d8c8"
+
+  - id: rain-sensor
+    type: text
+    at: {x: 294, y: 416, anchor: right}
+    bind: /opensprinkler1/rain_sensor
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 20
+    fill: "#38bdf8"
+    rules:
+      - {equals: dry, fill: "#fbbf24"}
