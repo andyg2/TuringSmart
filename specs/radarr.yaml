@@ -4,22 +4,90 @@ name: Radarr
 category: Media / Servers
 brand: Radarr
 aliases: [films, downloads, arr]
-hint: How many films are downloading and how many are missing, from Radarr. The API key is in Settings, General.
+hint: How many films are downloading and how many are missing or could be better, what the first download is and how far along, the last thing that happened, what is due in the next two days, free disk space, health warnings and whether an update is waiting, from Radarr. The API key is in Settings, General. Covers are not shown, because Radarr only serves them with the key.
 settings:
   - {key: host, label: Address, default: "localhost:7878", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 60, at_least: 10}
 requests:
-  queue: {url: "http://{host}/api/v3/queue", query: {pageSize: "1"}}
+  queue: {url: "http://{host}/api/v3/queue", query: {pageSize: "1", includeMovie: "true"}}
   missing: {url: "http://{host}/api/v3/wanted/missing", query: {pageSize: "1"}}
   status: {url: "http://{host}/api/v3/system/status"}
+  cutoff: {url: "http://{host}/api/v3/wanted/cutoff", query: {pageSize: "1"}, optional: true}
+  queue_status: {url: "http://{host}/api/v3/queue/status", optional: true}
+  history: {url: "http://{host}/api/v3/history", query: {pageSize: "1", sortKey: date, sortDirection: descending}, optional: true}
+  calendar: {url: "http://{host}/api/v3/calendar", optional: true}
+  disk: {url: "http://{host}/api/v3/diskspace", optional: true}
+  folders: {url: "http://{host}/api/v3/rootfolder", optional: true}
+  health: {url: "http://{host}/api/v3/health", optional: true}
+  update: {url: "http://{host}/api/v3/update", optional: true}
 probe: status
 readings:
   - {id: queue, from: queue, path: totalRecords, name: In the queue, sample: 3}
   - {id: missing, from: missing, path: totalRecords, name: Missing films, sample: 12}
   - {id: version, from: status, path: version, kind: word, name: Version, sample: 5.11.0.9244}
+  - {id: downloading, from: queue, path: "records[0].title", kind: word, name: First download, sample: "Arrival.2016.1080p.BluRay.x264-GROUP"}
+  - {id: downloading_film, from: queue, path: "records[0].movie.title", kind: word, name: Film being downloaded, sample: Arrival}
+  - {id: downloading_year, from: queue, path: "records[0].movie.year", name: Its year, sample: 2016}
+  - {id: downloading_synopsis, from: queue, path: "records[0].movie.overview", kind: word, name: Its synopsis, sample: "A linguist is asked to find a way to talk to visitors whose ships have appeared around the world."}
+  - {id: downloading_length, from: queue, path: "records[0].movie.runtime", name: Its length, unit: " min", sample: 116}
+  - {id: downloading_status, from: queue, path: "records[0].status", kind: word, name: Its status, map: {downloading: Downloading, queued: Queued, paused: Paused, completed: Downloaded, delay: Delayed, warning: Warning, failed: Failed, downloadClientUnavailable: Download client is not answering}, sample: Downloading}
+  - {id: downloading_step, from: queue, path: "records[0].trackedDownloadState", kind: word, name: Where it has got to, map: {downloading: Downloading, importPending: Waiting to be imported, importing: Importing, imported: Imported, failedPending: Failing, failed: Failed, ignored: Ignored}, sample: Downloading}
+  - {id: downloading_health, from: queue, path: "records[0].trackedDownloadStatus", kind: word, name: Whether it is going well, map: {ok: OK, warning: Warning, error: Error}, sample: OK}
+  - {id: downloading_size, from: queue, path: "records[0].size", name: Its size, scale: 0.000000001, round: 2, unit: " GB", sample: 11.2}
+  - {id: downloading_left, from: queue, path: "records[0].sizeleft", name: Left to download, scale: 0.000000001, round: 2, unit: " GB", sample: 4.1, moves: true}
+  - {id: downloading_time_left, from: queue, path: "records[0].timeleft", kind: word, name: Time left, sample: "00:12:40"}
+  - {id: downloading_done_at, from: queue, path: "records[0].estimatedCompletionTime", kind: word, name: When it should finish, sample: "2027-01-02T20:14:40Z"}
+  - {id: downloading_quality, from: queue, path: "records[0].quality.quality.name", kind: word, name: Its quality, sample: Bluray-1080p}
+  - {id: downloading_client, from: queue, path: "records[0].downloadClient", kind: word, name: Download client, sample: qBittorrent}
+  - {id: downloading_protocol, from: queue, path: "records[0].protocol", kind: word, name: Torrent or usenet, map: {torrent: Torrent, usenet: Usenet}, sample: Torrent}
+  - {id: downloading_indexer, from: queue, path: "records[0].indexer", kind: word, name: Where it was found, sample: Example Indexer}
+  - {id: downloading_error, from: queue, path: "records[0].errorMessage", kind: word, name: What went wrong with it, sample: ""}
+  - {id: missing_first, from: missing, path: "records[0].title", kind: word, name: A missing film, sample: "The Long Road"}
+  - {id: missing_first_year, from: missing, path: "records[0].year", name: Its year, sample: 2027}
+  - {id: missing_first_studio, from: missing, path: "records[0].studio", kind: word, name: Its studio, sample: Example Pictures}
+  - {id: could_be_better, from: cutoff, path: totalRecords, name: Films that could be better quality, sample: 4}
+  - {id: queue_errors, from: queue_status, path: errors, kind: word, name: Queue has errors, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: queue_warnings, from: queue_status, path: warnings, kind: word, name: Queue has warnings, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: queue_unknown, from: queue_status, path: unknownCount, name: Downloads it does not recognise, sample: 0}
+  - {id: last_event, from: history, path: "records[0].eventType", kind: word, name: Last thing that happened, map: {grabbed: Grabbed, downloadFolderImported: Imported, downloadFailed: Download failed, movieFileDeleted: File deleted, movieFolderImported: Imported, movieFileRenamed: File renamed, downloadIgnored: Download ignored}, sample: Imported}
+  - {id: last_event_title, from: history, path: "records[0].sourceTitle", kind: word, name: What it happened to, sample: "Dune.Part.Two.2024.1080p.BluRay.x264-GROUP"}
+  - {id: last_event_at, from: history, path: "records[0].date", kind: word, name: When it happened, sample: "2027-01-02T18:05:11Z"}
+  - {id: last_event_quality, from: history, path: "records[0].quality.quality.name", kind: word, name: Its quality, sample: Bluray-1080p}
+  - {id: events, from: history, path: totalRecords, name: Events in the history, sample: 2841}
+  - {id: due, from: calendar, path: "#", name: Due in the next two days, sample: 1}
+  - {id: due_first, from: calendar, path: "[0].title", kind: word, name: First one due, sample: "The Quiet Harbour"}
+  - {id: due_first_year, from: calendar, path: "[0].year", name: Its year, sample: 2026}
+  - {id: due_first_cinema, from: calendar, path: "[0].inCinemas", kind: word, name: When it reached cinemas, sample: "2026-10-16T00:00:00Z"}
+  - {id: due_first_digital, from: calendar, path: "[0].digitalRelease", kind: word, name: When it comes out to stream, sample: "2027-01-03T00:00:00Z"}
+  - {id: due_first_have, from: calendar, path: "[0].hasFile", kind: word, name: Already have it, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: disk_free, from: disk, path: "[0].freeSpace", name: Free disk space, scale: 0.000000001, round: 1, unit: " GB", sample: 812.4}
+  - {id: disk_total, from: disk, path: "[0].totalSpace", name: Disk size, scale: 0.000000001, round: 1, unit: " GB", sample: 4000.0}
+  - {id: disk_path, from: disk, path: "[0].path", kind: word, name: Disk, sample: /data}
+  - {id: folder, from: folders, path: "[0].path", kind: word, name: Library folder, sample: /data/films}
+  - {id: folder_free, from: folders, path: "[0].freeSpace", name: Free space in the library folder, scale: 0.000000001, round: 1, unit: " GB", sample: 812.4}
+  - {id: folders, from: folders, path: "#", name: Library folders, sample: 1}
+  - {id: health_problems, from: health, path: "#", name: Health warnings, sample: 1}
+  - {id: health_first, from: health, path: "[0].message", kind: word, name: First health warning, sample: "Indexers unavailable due to failures - Example Indexer"}
+  - {id: health_level, from: health, path: "[0].type", kind: word, name: How serious it is, map: {ok: OK, notice: Notice, warning: Warning, error: Error}, sample: Warning}
+  - {id: update, from: update, path: "[0].installed", kind: word, name: Update waiting, map: {"true": "no", "false": "yes"}, sample: "no"}
+  - {id: version_latest, from: update, path: "[0].version", kind: word, name: Newest version, sample: 5.11.0.9244}
+  - {id: app, from: status, path: appName, kind: word, name: Program, sample: Radarr}
+  - {id: instance, from: status, path: instanceName, kind: word, name: Instance name, sample: Radarr}
+  - {id: branch, from: status, path: branch, kind: word, name: Release branch, sample: master}
+  - {id: system, from: status, path: osName, kind: word, name: System it runs on, sample: debian}
+  - {id: docker, from: status, path: isDocker, kind: word, name: Runs in Docker, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: started_at, from: status, path: startTime, kind: word, name: Started at, sample: "2026-12-28T06:00:12Z"}
 recorded:
-  queue: {"page": 1, "pageSize": 1, "totalRecords": 3, "records": []}
-  missing: {"page": 1, "pageSize": 1, "totalRecords": 12, "records": []}
-  status: {"appName": "Radarr", "version": "5.11.0.9244", "osName": "debian"}
+  queue: {"page": 1, "pageSize": 1, "totalRecords": 3, "records": [{"id": 1412, "movieId": 88, "title": "Arrival.2016.1080p.BluRay.x264-GROUP", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "errorMessage": "", "size": 11200000000, "sizeleft": 4100000000, "timeleft": "00:12:40", "estimatedCompletionTime": "2027-01-02T20:14:40Z", "protocol": "torrent", "downloadClient": "qBittorrent", "indexer": "Example Indexer", "quality": {"quality": {"id": 7, "name": "Bluray-1080p", "resolution": 1080}}, "movie": {"id": 88, "title": "Arrival", "year": 2016, "runtime": 116, "overview": "A linguist is asked to find a way to talk to visitors whose ships have appeared around the world.", "studio": "Paramount"}}]}
+  missing: {"page": 1, "pageSize": 1, "totalRecords": 12, "records": [{"id": 140, "title": "The Long Road", "year": 2027, "studio": "Example Pictures", "monitored": true, "hasFile": false, "status": "released"}]}
+  status: {"appName": "Radarr", "instanceName": "Radarr", "version": "5.11.0.9244", "branch": "master", "osName": "debian", "isDocker": true, "startTime": "2026-12-28T06:00:12Z", "runtimeVersion": "8.0.11", "databaseType": "sqLite", "authentication": "forms"}
+  cutoff: {"page": 1, "pageSize": 1, "totalRecords": 4, "records": []}
+  queue_status: {"totalCount": 3, "count": 3, "unknownCount": 0, "errors": false, "warnings": false, "unknownErrors": false, "unknownWarnings": false}
+  history: {"page": 1, "pageSize": 1, "sortKey": "date", "sortDirection": "descending", "totalRecords": 2841, "records": [{"id": 2841, "movieId": 71, "sourceTitle": "Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "eventType": "downloadFolderImported", "date": "2027-01-02T18:05:11Z", "quality": {"quality": {"id": 7, "name": "Bluray-1080p"}}}]}
+  calendar: [{"id": 151, "title": "The Quiet Harbour", "year": 2026, "inCinemas": "2026-10-16T00:00:00Z", "digitalRelease": "2027-01-03T00:00:00Z", "hasFile": false, "monitored": true, "status": "inCinemas"}]
+  disk: [{"path": "/data", "label": "", "freeSpace": 812400000000, "totalSpace": 4000000000000}]
+  folders: [{"id": 1, "path": "/data/films", "accessible": true, "freeSpace": 812400000000}]
+  health: [{"source": "IndexerStatusCheck", "type": "warning", "message": "Indexers unavailable due to failures - Example Indexer", "wikiUrl": "https://wiki.servarr.com/"}]
+  update: [{"version": "5.11.0.9244", "branch": "master", "releaseDate": "2026-12-20T10:00:00Z", "installed": true, "installable": false, "latest": true}]

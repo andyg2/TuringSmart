@@ -4,7 +4,7 @@ name: PHP package downloads (Packagist)
 category: Developer
 brand: Packagist
 aliases: [php, composer, package, downloads]
-hint: How many times a Composer package has been installed, by day, month and in all. No account.
+hint: How many times a Composer package has been installed, by day, month and in all, with its stars, forks, open issues, how many packages depend on it, its description and its maintainer. No account.
 settings:
   - {key: vendor, label: Vendor, placeholder: monolog, required: true}
   - {key: package, label: Package, placeholder: monolog, required: true}
@@ -16,5 +16,22 @@ readings:
   - {id: monthly_m, path: package.downloads.monthly, name: Installs this month, scale: 0.000001, round: 2, unit: " M", sample: 5.84}
   - {id: total_m, path: package.downloads.total, name: Installs in all, scale: 0.000001, round: 1, unit: " M", sample: 612.4}
   - {id: favers, path: package.favers, name: Stars, sample: 21040}
+  - {id: monthly, path: package.downloads.monthly, name: Installs this month (exact), sample: 5840000}
+  - {id: total, path: package.downloads.total, name: Installs in all (exact), sample: 612400000}
+  - {id: name, path: package.name, kind: word, name: Package, sample: monolog/monolog}
+  - {id: description, path: package.description, kind: word, name: Description, sample: "Sends your logs to files, sockets, inboxes, databases and various web services"}
+  - {id: type, path: package.type, kind: word, name: Kind of package, sample: library}
+  - {id: language, path: package.language, kind: word, name: Language, sample: PHP}
+  - {id: repository, path: package.repository, kind: word, name: Repository, sample: "https://github.com/Seldaek/monolog"}
+  - {id: created, path: package.time, kind: word, name: First published, sample: "2011-09-27T00:35:19+00:00"}
+  - {id: maintainer, path: "package.maintainers[0].name", kind: word, name: Maintainer, sample: Seldaek}
+  - {id: maintainers, path: "package.maintainers.#", name: Maintainers, sample: 1}
+  - {id: versions, path: "package.versions.#", name: Versions published, sample: 3}
+  - {id: github_stars, path: package.github_stars, name: Stars on GitHub, sample: 21394}
+  - {id: github_watchers, path: package.github_watchers, name: Watchers on GitHub, sample: 300}
+  - {id: github_forks, path: package.github_forks, name: Forks on GitHub, sample: 1939}
+  - {id: github_open_issues, path: package.github_open_issues, name: Open issues on GitHub, sample: 53}
+  - {id: dependents, path: package.dependents, name: Packages that depend on it, sample: 8711}
+  - {id: suggesters, path: package.suggesters, name: Packages that suggest it, sample: 727}
 recorded:
-  pkg: {"package": {"name": "monolog/monolog", "downloads": {"total": 612400000, "monthly": 5840000, "daily": 184220}, "favers": 21040}}
+  pkg: {"package": {"name": "monolog/monolog", "description": "Sends your logs to files, sockets, inboxes, databases and various web services", "time": "2011-09-27T00:35:19+00:00", "maintainers": [{"name": "Seldaek", "avatar_url": "https://www.gravatar.com/avatar/b69782e1d7f426ef78f61d159c466a53?d=identicon"}], "versions": {"dev-main": {"name": "monolog/monolog", "version": "dev-main"}, "3.14.0": {"name": "monolog/monolog", "version": "3.14.0"}, "3.13.0": {"name": "monolog/monolog", "version": "3.13.0"}}, "type": "library", "repository": "https://github.com/Seldaek/monolog", "github_stars": 21394, "github_watchers": 300, "github_forks": 1939, "github_open_issues": 53, "language": "PHP", "dependents": 8711, "suggesters": 727, "downloads": {"total": 612400000, "monthly": 5840000, "daily": 184220}, "favers": 21040}}

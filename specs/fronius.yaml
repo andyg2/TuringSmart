@@ -4,18 +4,73 @@ name: Fronius solar inverter
 category: Energy / Solar
 brand: Fronius
 aliases: [fronius symo, fronius gen24, solar api, pv inverter]
-hint: Solar power, the house's load, what goes to or comes from the grid and the battery, from a Fronius inverter's own Solar API. Switch on "Solar API" in the inverter's web page first. No sign-in.
+hint: Solar power, the house's load, what goes to or comes from the grid and the battery, energy for the day, year and lifetime, the inverter's own volts, amps and state, the smart meter phase by phase and the battery's charge and temperature, from a Fronius inverter's own Solar API. Switch on "Solar API" in the inverter's web page first. No sign-in.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.80, required: true}
 poll: {every: 10, at_least: 2}
 requests:
   flow: {url: "http://{host}/solar_api/v1/GetPowerFlowRealtimeData.fcgi"}
+  inverter: {url: "http://{host}/solar_api/v1/GetInverterRealtimeData.cgi", query: {Scope: Device, DeviceId: "1", DataCollection: CommonInverterData}, optional: true}
+  meter: {url: "http://{host}/solar_api/v1/GetMeterRealtimeData.cgi", query: {Scope: System}, optional: true}
+  storage: {url: "http://{host}/solar_api/v1/GetStorageRealtimeData.cgi", query: {Scope: System}, optional: true}
+  info: {url: "http://{host}/solar_api/v1/GetInverterInfo.cgi", optional: true}
+probe: flow
 readings:
   - {id: solar, path: Body.Data.Site.P_PV, name: Solar power, round: 0, unit: " W", sample: 3480, moves: true}
   - {id: load, path: Body.Data.Site.P_Load, name: House load, scale: -1, round: 0, unit: " W", sample: 1120, moves: true}
   - {id: grid, path: Body.Data.Site.P_Grid, name: From the grid (negative is to it), round: 0, unit: " W", sample: -2360, moves: true}
-  - {id: battery, path: Body.Data.Site.P_Akku, name: Battery (negative is charging), round: 0, unit: " W", sample: 0}
+  - {id: battery, path: Body.Data.Site.P_Akku, name: Battery (negative is charging), round: 0, unit: " W", sample: -250}
   - {id: autonomy, path: Body.Data.Site.rel_Autonomy, name: Self-sufficiency, round: 0, unit: "%", sample: 100}
   - {id: energy_today, path: Body.Data.Site.E_Day, name: Energy today, scale: 0.001, round: 2, unit: " kWh", sample: 14.6}
+  - {id: self_use, path: Body.Data.Site.rel_SelfConsumption, name: Share of solar used at home, round: 0, unit: "%", sample: 32}
+  - {id: energy_year, path: Body.Data.Site.E_Year, name: Energy this year, scale: 0.001, round: 0, unit: " kWh", sample: 4212}
+  - {id: energy_total, path: Body.Data.Site.E_Total, name: Energy in total, scale: 0.000001, round: 2, unit: " MWh", sample: 18.45}
+  - {id: mode, path: Body.Data.Site.Mode, kind: word, name: Metering mode, sample: bidirectional}
+  - {id: meter_at, path: Body.Data.Site.Meter_Location, kind: word, name: Where the meter sits, sample: grid}
+  - {id: backup, path: Body.Data.Site.BackupMode, kind: word, name: Running on backup power, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: battery_standby, path: Body.Data.Site.BatteryStandby, kind: word, name: Battery on standby, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: inverter_power, path: Body.Data.Inverters.1.P, name: Inverter output, round: 0, unit: " W", sample: 3610, moves: true}
+  - {id: battery_percent, path: Body.Data.Inverters.1.SOC, name: Battery charge, round: 0, unit: "%", sample: 64}
+  - {id: battery_mode, path: Body.Data.Inverters.1.Battery_Mode, kind: word, name: Battery mode, sample: normal}
+  - {id: ac_power, from: inverter, path: Body.Data.PAC.Value, name: AC power, round: 0, unit: " W", sample: 3610, moves: true}
+  - {id: ac_voltage, from: inverter, path: Body.Data.UAC.Value, name: AC voltage, round: 1, unit: " V", sample: 231.4}
+  - {id: ac_current, from: inverter, path: Body.Data.IAC.Value, name: AC current, round: 2, unit: " A", sample: 15.62, moves: true}
+  - {id: ac_frequency, from: inverter, path: Body.Data.FAC.Value, name: Mains frequency, round: 2, unit: " Hz", sample: 49.98}
+  - {id: dc_voltage, from: inverter, path: Body.Data.UDC.Value, name: String voltage, round: 1, unit: " V", sample: 412.6}
+  - {id: dc_current, from: inverter, path: Body.Data.IDC.Value, name: String current, round: 2, unit: " A", sample: 4.61, moves: true}
+  - {id: dc_voltage_2, from: inverter, path: Body.Data.UDC_2.Value, name: Second string voltage, round: 1, unit: " V", sample: 398.2}
+  - {id: dc_current_2, from: inverter, path: Body.Data.IDC_2.Value, name: Second string current, round: 2, unit: " A", sample: 4.02, moves: true}
+  - {id: inverter_today, from: inverter, path: Body.Data.DAY_ENERGY.Value, name: Inverter energy today, scale: 0.001, round: 2, unit: " kWh", sample: 14.6}
+  - {id: inverter_year, from: inverter, path: Body.Data.YEAR_ENERGY.Value, name: Inverter energy this year, scale: 0.001, round: 0, unit: " kWh", sample: 4212}
+  - {id: inverter_total, from: inverter, path: Body.Data.TOTAL_ENERGY.Value, name: Inverter energy in total, scale: 0.000001, round: 2, unit: " MWh", sample: 18.45}
+  - {id: state, from: inverter, path: Body.Data.DeviceStatus.StatusCode, kind: word, name: Inverter state, map: {"0": Starting, "1": Starting, "2": Starting, "3": Starting, "4": Starting, "5": Starting, "6": Starting, "7": Running, "8": Standby, "9": Boot loading, "10": Error}, sample: Running}
+  - {id: error_code, from: inverter, path: Body.Data.DeviceStatus.ErrorCode, name: Inverter error code, sample: 0}
+  - {id: meter_power, from: meter, path: Body.Data.0.PowerReal_P_Sum, name: Power at the meter, round: 0, unit: " W", sample: -2360, moves: true}
+  - {id: meter_power_l1, from: meter, path: Body.Data.0.PowerReal_P_Phase_1, name: Power at the meter on phase 1, round: 0, unit: " W", sample: -810, moves: true}
+  - {id: meter_power_l2, from: meter, path: Body.Data.0.PowerReal_P_Phase_2, name: Power at the meter on phase 2, round: 0, unit: " W", sample: -760, moves: true}
+  - {id: meter_power_l3, from: meter, path: Body.Data.0.PowerReal_P_Phase_3, name: Power at the meter on phase 3, round: 0, unit: " W", sample: -790, moves: true}
+  - {id: meter_voltage_l1, from: meter, path: Body.Data.0.Voltage_AC_Phase_1, name: Voltage on phase 1, round: 1, unit: " V", sample: 231.4}
+  - {id: meter_voltage_l2, from: meter, path: Body.Data.0.Voltage_AC_Phase_2, name: Voltage on phase 2, round: 1, unit: " V", sample: 230.8}
+  - {id: meter_voltage_l3, from: meter, path: Body.Data.0.Voltage_AC_Phase_3, name: Voltage on phase 3, round: 1, unit: " V", sample: 232.1}
+  - {id: meter_current_l1, from: meter, path: Body.Data.0.Current_AC_Phase_1, name: Current on phase 1, round: 2, unit: " A", sample: 3.52, moves: true}
+  - {id: meter_current_l2, from: meter, path: Body.Data.0.Current_AC_Phase_2, name: Current on phase 2, round: 2, unit: " A", sample: 3.31, moves: true}
+  - {id: meter_current_l3, from: meter, path: Body.Data.0.Current_AC_Phase_3, name: Current on phase 3, round: 2, unit: " A", sample: 3.42, moves: true}
+  - {id: meter_frequency, from: meter, path: Body.Data.0.Frequency_Phase_Average, name: Frequency at the meter, round: 2, unit: " Hz", sample: 49.98}
+  - {id: bought_kwh, from: meter, path: Body.Data.0.EnergyReal_WAC_Sum_Consumed, name: Bought from the grid in total, scale: 0.001, round: 0, unit: " kWh", sample: 6120}
+  - {id: sold_kwh, from: meter, path: Body.Data.0.EnergyReal_WAC_Sum_Produced, name: Sold to the grid in total, scale: 0.001, round: 0, unit: " kWh", sample: 11840}
+  - {id: meter_model, from: meter, path: Body.Data.0.Details.Model, kind: word, name: Meter model, sample: Smart Meter 63A}
+  - {id: storage_percent, from: storage, path: Body.Data.0.Controller.StateOfCharge_Relative, name: Battery charge from the battery itself, round: 1, unit: "%", sample: 64}
+  - {id: storage_temperature, from: storage, path: Body.Data.0.Controller.Temperature_Cell, name: Battery temperature, round: 1, unit: " C", sample: 24.5}
+  - {id: storage_voltage, from: storage, path: Body.Data.0.Controller.Voltage_DC, name: Battery voltage, round: 1, unit: " V", sample: 51.8}
+  - {id: storage_current, from: storage, path: Body.Data.0.Controller.Current_DC, name: Battery current, round: 2, unit: " A", sample: 4.83, moves: true}
+  - {id: storage_capacity, from: storage, path: Body.Data.0.Controller.Capacity_Maximum, name: Battery capacity now, scale: 0.001, round: 2, unit: " kWh", sample: 9.42}
+  - {id: storage_designed, from: storage, path: Body.Data.0.Controller.DesignedCapacity, name: Battery capacity when new, scale: 0.001, round: 2, unit: " kWh", sample: 9.6}
+  - {id: storage_model, from: storage, path: Body.Data.0.Controller.Details.Model, kind: word, name: Battery model, sample: BYD Battery-Box Premium HV}
+  - {id: inverter_name, from: info, path: Body.Data.1.CustomName, kind: word, name: Inverter name, sample: Roof}
+  - {id: peak_power, from: info, path: Body.Data.1.PVPower, name: Panels fitted, scale: 0.001, round: 2, unit: " kWp", sample: 6.4}
 recorded:
-  flow: {"Body": {"Data": {"Site": {"Mode": "meter", "P_Akku": -250.0, "P_Grid": -2360.5, "P_Load": -1120.2, "P_PV": 3480.7, "E_Day": 14600.0, "E_Total": 18450000.0, "rel_Autonomy": 100.0}, "Version": "12"}}, "Head": {"Status": {"Code": 0}}}
+  flow: {"Body": {"Data": {"Inverters": {"1": {"Battery_Mode": "normal", "DT": 1, "E_Day": 14600.0, "E_Total": 18450000.0, "E_Year": 4212000.0, "P": 3610, "SOC": 64.0}}, "Site": {"BackupMode": false, "BatteryStandby": false, "E_Day": 14600.0, "E_Total": 18450000.0, "E_Year": 4212000.0, "Meter_Location": "grid", "Mode": "bidirectional", "P_Akku": -250.0, "P_Grid": -2360.5, "P_Load": -1120.2, "P_PV": 3480.7, "rel_Autonomy": 100.0, "rel_SelfConsumption": 32.2}, "Version": "12"}}, "Head": {"RequestArguments": {}, "Status": {"Code": 0, "Reason": "", "UserMessage": ""}, "Timestamp": "2027-01-02T12:14:05+00:00"}}
+  inverter: {"Body": {"Data": {"DAY_ENERGY": {"Unit": "Wh", "Value": 14600.0}, "DeviceStatus": {"ErrorCode": 0, "InverterState": "Running", "StatusCode": 7}, "FAC": {"Unit": "Hz", "Value": 49.98}, "IAC": {"Unit": "A", "Value": 15.62}, "IDC": {"Unit": "A", "Value": 4.61}, "IDC_2": {"Unit": "A", "Value": 4.02}, "PAC": {"Unit": "W", "Value": 3610.0}, "TOTAL_ENERGY": {"Unit": "Wh", "Value": 18450000.0}, "UAC": {"Unit": "V", "Value": 231.4}, "UDC": {"Unit": "V", "Value": 412.6}, "UDC_2": {"Unit": "V", "Value": 398.2}, "YEAR_ENERGY": {"Unit": "Wh", "Value": 4212000.0}}}, "Head": {"RequestArguments": {"DataCollection": "CommonInverterData", "DeviceId": "1", "Scope": "Device"}, "Status": {"Code": 0, "Reason": "", "UserMessage": ""}, "Timestamp": "2027-01-02T12:14:05+00:00"}}
+  meter: {"Body": {"Data": {"0": {"Current_AC_Phase_1": 3.52, "Current_AC_Phase_2": 3.31, "Current_AC_Phase_3": 3.42, "Details": {"Manufacturer": "Fronius", "Model": "Smart Meter 63A", "Serial": "00000000"}, "Enable": 1, "EnergyReal_WAC_Sum_Consumed": 6120000.0, "EnergyReal_WAC_Sum_Produced": 11840000.0, "Frequency_Phase_Average": 49.98, "Meter_Location_Current": 0, "PowerReal_P_Phase_1": -810.2, "PowerReal_P_Phase_2": -760.1, "PowerReal_P_Phase_3": -790.2, "PowerReal_P_Sum": -2360.5, "Visible": 1, "Voltage_AC_Phase_1": 231.4, "Voltage_AC_Phase_2": 230.8, "Voltage_AC_Phase_3": 232.1}}}, "Head": {"RequestArguments": {"Scope": "System"}, "Status": {"Code": 0, "Reason": "", "UserMessage": ""}, "Timestamp": "2027-01-02T12:14:05+00:00"}}
+  storage: {"Body": {"Data": {"0": {"Controller": {"Capacity_Maximum": 9420.0, "Current_DC": 4.83, "DesignedCapacity": 9600.0, "Details": {"Manufacturer": "BYD", "Model": "BYD Battery-Box Premium HV", "Serial": "00000000"}, "Enable": 1, "StateOfCharge_Relative": 64.0, "Status_BatteryCell": 3.0, "Temperature_Cell": 24.5, "TimeStamp": 1798892045, "Voltage_DC": 51.8}, "Modules": []}}}, "Head": {"RequestArguments": {"Scope": "System"}, "Status": {"Code": 0, "Reason": "", "UserMessage": ""}, "Timestamp": "2027-01-02T12:14:05+00:00"}}
+  info: {"Body": {"Data": {"1": {"CustomName": "Roof", "DT": 1, "ErrorCode": 0, "InverterState": "Running", "PVPower": 6400, "Show": 1, "StatusCode": 7, "UniqueID": "000000"}}}, "Head": {"RequestArguments": {}, "Status": {"Code": 0, "Reason": "", "UserMessage": ""}, "Timestamp": "2027-01-02T12:14:05+00:00"}}

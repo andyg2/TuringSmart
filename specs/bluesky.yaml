@@ -4,16 +4,41 @@ name: Bluesky account
 category: Social
 brand: Bluesky
 aliases: [bsky, followers, social, atproto]
-hint: Followers, following and posts for any public Bluesky account. No sign-in. The handle looks like name.bsky.social.
+hint: Followers, following and posts for any public Bluesky account, its name and description, and the newest post on its feed with its likes, reposts and replies. No sign-in. The handle looks like name.bsky.social.
 settings:
   - {key: handle, label: Handle, placeholder: bsky.app, required: true}
 poll: {every: 900, at_least: 120}
 requests:
   profile: {url: "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile", query: {actor: "{handle}"}}
+  feed: {url: "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed", query: {actor: "{handle}", limit: "3", filter: posts_no_replies}, optional: true}
+probe: profile
 readings:
   - {id: followers, path: followersCount, name: Followers, sample: 3482}
   - {id: following, path: followsCount, name: Following, sample: 291}
   - {id: posts, path: postsCount, name: Posts, sample: 1206}
   - {id: name, path: displayName, kind: word, name: Name, sample: Sam}
+  - {id: handle, path: handle, kind: word, name: Handle, sample: sam.bsky.social}
+  - {id: description, path: description, kind: word, name: Description, sample: Writes about bread and bicycles.}
+  - {id: joined, path: createdAt, kind: word, name: Joined (UTC), sample: "2023-04-12T04:53:57.057Z"}
+  - {id: lists, path: associated.lists, name: Lists made, sample: 2}
+  - {id: feeds, path: associated.feedgens, name: Feeds made, sample: 1}
+  - {id: starter_packs, path: associated.starterPacks, name: Starter packs made, sample: 1}
+  - {id: verified, path: verification.verifiedStatus, kind: word, name: Verified, map: {valid: "yes", none: "no", invalid: "no"}, sample: "no"}
+  - {id: last_post, from: feed, path: "feed[0].post.record.text", kind: word, name: Newest post, sample: First loaf of the year is out of the oven.}
+  - {id: last_post_at, from: feed, path: "feed[0].post.record.createdAt", kind: word, name: Newest post written (UTC), sample: "2027-01-02T09:14:30.120Z"}
+  - {id: last_post_by, from: feed, path: "feed[0].post.author.displayName", kind: word, name: Newest post written by, sample: Sam}
+  - {id: last_post_by_handle, from: feed, path: "feed[0].post.author.handle", kind: word, name: Newest post written by (handle), sample: sam.bsky.social}
+  - {id: last_post_likes, from: feed, path: "feed[0].post.likeCount", name: Newest post likes, sample: 58, moves: true}
+  - {id: last_post_reposts, from: feed, path: "feed[0].post.repostCount", name: Newest post reposts, sample: 7}
+  - {id: last_post_replies, from: feed, path: "feed[0].post.replyCount", name: Newest post replies, sample: 4}
+  - {id: last_post_quotes, from: feed, path: "feed[0].post.quoteCount", name: Newest post quotes, sample: 1}
+  - {id: last_post_bookmarks, from: feed, path: "feed[0].post.bookmarkCount", name: Newest post bookmarks, sample: 3}
+  - {id: last_post_link_title, from: feed, path: "feed[0].post.embed.external.title", kind: word, name: Newest post links to, sample: Sourdough for beginners}
+  - {id: last_post_link, from: feed, path: "feed[0].post.embed.external.uri", kind: word, name: Newest post link address, sample: "https://example.org/sourdough"}
+  - {id: post2, from: feed, path: "feed[1].post.record.text", kind: word, name: Post before that, sample: Rode out to the coast and back. Legs are gone.}
+  - {id: post2_likes, from: feed, path: "feed[1].post.likeCount", name: Post before that likes, sample: 112}
+  - {id: post3, from: feed, path: "feed[2].post.record.text", kind: word, name: Third newest post, sample: Happy new year to everyone who kept a starter alive.}
+  - {id: post3_likes, from: feed, path: "feed[2].post.likeCount", name: Third newest post likes, sample: 240}
 recorded:
-  profile: {"did": "did:plc:example", "handle": "sam.bsky.social", "displayName": "Sam", "followersCount": 3482, "followsCount": 291, "postsCount": 1206}
+  profile: {"did": "did:plc:example", "handle": "sam.bsky.social", "displayName": "Sam", "avatar": "https://cdn.bsky.app/img/avatar/plain/did:plc:example/bafkreiexample", "associated": {"lists": 2, "feedgens": 1, "starterPacks": 1, "labeler": false}, "labels": [], "createdAt": "2023-04-12T04:53:57.057Z", "verification": {"verifications": [], "verifiedStatus": "none", "trustedVerifierStatus": "none"}, "description": "Writes about bread and bicycles.", "indexedAt": "2026-12-10T19:41:59.347Z", "followersCount": 3482, "followsCount": 291, "postsCount": 1206}
+  feed: {"feed": [{"post": {"uri": "at://did:plc:example/app.bsky.feed.post/3n5ze6isd6s2o", "cid": "bafyreiexample1", "author": {"did": "did:plc:example", "handle": "sam.bsky.social", "displayName": "Sam"}, "record": {"$type": "app.bsky.feed.post", "createdAt": "2027-01-02T09:14:30.120Z", "langs": ["en"], "text": "First loaf of the year is out of the oven."}, "embed": {"$type": "app.bsky.embed.external#view", "external": {"uri": "https://example.org/sourdough", "title": "Sourdough for beginners", "description": "Flour, water, salt and patience.", "thumb": "https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:example/bafkreiexample2"}}, "bookmarkCount": 3, "replyCount": 4, "repostCount": 7, "likeCount": 58, "quoteCount": 1, "indexedAt": "2027-01-02T09:14:31.000Z", "labels": []}}, {"post": {"uri": "at://did:plc:example/app.bsky.feed.post/3n5ze6isd6s2n", "cid": "bafyreiexample3", "author": {"did": "did:plc:example", "handle": "sam.bsky.social", "displayName": "Sam"}, "record": {"$type": "app.bsky.feed.post", "createdAt": "2027-01-01T16:40:02.000Z", "langs": ["en"], "text": "Rode out to the coast and back. Legs are gone."}, "bookmarkCount": 0, "replyCount": 9, "repostCount": 3, "likeCount": 112, "quoteCount": 0, "indexedAt": "2027-01-01T16:40:03.000Z", "labels": []}}, {"post": {"uri": "at://did:plc:example/app.bsky.feed.post/3n5ze6isd6s2m", "cid": "bafyreiexample4", "author": {"did": "did:plc:example", "handle": "sam.bsky.social", "displayName": "Sam"}, "record": {"$type": "app.bsky.feed.post", "createdAt": "2027-01-01T00:02:11.000Z", "langs": ["en"], "text": "Happy new year to everyone who kept a starter alive."}, "bookmarkCount": 1, "replyCount": 12, "repostCount": 21, "likeCount": 240, "quoteCount": 2, "indexedAt": "2027-01-01T00:02:12.000Z", "labels": []}}]}

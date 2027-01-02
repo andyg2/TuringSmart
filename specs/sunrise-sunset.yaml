@@ -3,17 +3,36 @@ id: sunrise-sunset
 name: Sunrise and sunset
 prefix: sun
 category: Weather / Sky
-aliases: [daylight, twilight, day length]
-hint: Today's sunrise, sunset and day length for one place, in UTC, from sunrise-sunset.org. No account and no key. The coordinates are sent to that service.
+aliases: [daylight, twilight, day length, dawn, dusk, solar noon]
+hint: Today's sunrise, sunset, solar noon, day length and the three kinds of dawn and dusk for one place, and tomorrow's sunrise and sunset, from sunrise-sunset.org. Times are in UTC unless you name a time zone such as Europe/London. No account and no key. The coordinates are sent to that service.
 settings:
   - {key: lat, label: Latitude, placeholder: "51.5", required: true}
   - {key: lng, label: Longitude, placeholder: "-0.13", required: true}
+  - {key: tzid, label: Time zone, default: UTC, placeholder: Europe/London, hint: "The zone the times are given in, by its name in the tz database, such as Europe/London or America/New_York."}
 poll: {every: 3600, at_least: 600}
 requests:
-  today: {url: "https://api.sunrise-sunset.org/json", query: {lat: "{lat}", lng: "{lng}", formatted: "0"}}
+  today: {url: "https://api.sunrise-sunset.org/json", query: {lat: "{lat}", lng: "{lng}", formatted: "0", tzid: "{tzid}"}}
+  tomorrow: {url: "https://api.sunrise-sunset.org/json", query: {lat: "{lat}", lng: "{lng}", formatted: "0", tzid: "{tzid}", date: tomorrow}, optional: true}
 readings:
-  - {id: sunrise, path: results.sunrise, kind: word, match: "T(\\d\\d:\\d\\d)", name: Sunrise (UTC), sample: "08:05"}
-  - {id: sunset, path: results.sunset, kind: word, match: "T(\\d\\d:\\d\\d)", name: Sunset (UTC), sample: "16:03"}
+  - {id: sunrise, path: results.sunrise, kind: word, match: "T(\\d\\d:\\d\\d)", name: Sunrise, sample: "08:05"}
+  - {id: sunset, path: results.sunset, kind: word, match: "T(\\d\\d:\\d\\d)", name: Sunset, sample: "16:03"}
   - {id: day_hours, path: results.day_length, name: Day length, scale: 0.000277778, round: 1, unit: " h", sample: 7.9}
+  - {id: solar_noon, path: results.solar_noon, kind: word, match: "T(\\d\\d:\\d\\d)", name: Solar noon, sample: "12:04"}
+  - {id: day_minutes, path: results.day_length, name: Day length in minutes, scale: 0.0166667, round: 0, unit: " min", sample: 477}
+  - {id: first_light, path: results.civil_twilight_begin, kind: word, match: "T(\\d\\d:\\d\\d)", name: First light (civil dawn), sample: "07:26"}
+  - {id: last_light, path: results.civil_twilight_end, kind: word, match: "T(\\d\\d:\\d\\d)", name: Last light (civil dusk), sample: "16:42"}
+  - {id: nautical_dawn, path: results.nautical_twilight_begin, kind: word, match: "T(\\d\\d:\\d\\d)", name: Nautical dawn, sample: "06:43"}
+  - {id: nautical_dusk, path: results.nautical_twilight_end, kind: word, match: "T(\\d\\d:\\d\\d)", name: Nautical dusk, sample: "17:25"}
+  - {id: astronomical_dawn, path: results.astronomical_twilight_begin, kind: word, match: "T(\\d\\d:\\d\\d)", name: Astronomical dawn, sample: "06:02"}
+  - {id: astronomical_dusk, path: results.astronomical_twilight_end, kind: word, match: "T(\\d\\d:\\d\\d)", name: Astronomical dusk, sample: "18:06"}
+  - {id: date, path: results.sunrise, kind: word, match: "^(\\d\\d\\d\\d-\\d\\d-\\d\\d)", name: Date, sample: "2027-01-02"}
+  - {id: time_zone, path: tzid, kind: word, name: Time zone, sample: UTC}
+  - {id: sunrise_tomorrow, from: tomorrow, path: results.sunrise, kind: word, match: "T(\\d\\d:\\d\\d)", name: Sunrise tomorrow, sample: "08:05"}
+  - {id: sunset_tomorrow, from: tomorrow, path: results.sunset, kind: word, match: "T(\\d\\d:\\d\\d)", name: Sunset tomorrow, sample: "16:04"}
+  - {id: first_light_tomorrow, from: tomorrow, path: results.civil_twilight_begin, kind: word, match: "T(\\d\\d:\\d\\d)", name: First light tomorrow, sample: "07:26"}
+  - {id: last_light_tomorrow, from: tomorrow, path: results.civil_twilight_end, kind: word, match: "T(\\d\\d:\\d\\d)", name: Last light tomorrow, sample: "16:43"}
+  - {id: day_hours_tomorrow, from: tomorrow, path: results.day_length, name: Day length tomorrow, scale: 0.000277778, round: 1, unit: " h", sample: 8.0}
+  - {id: day_minutes_tomorrow, from: tomorrow, path: results.day_length, name: Day length tomorrow in minutes, scale: 0.0166667, round: 0, unit: " min", sample: 479}
 recorded:
-  today: {"results": {"sunrise": "2027-01-02T08:05:49+00:00", "sunset": "2027-01-02T16:03:03+00:00", "solar_noon": "2027-01-02T12:04:26+00:00", "day_length": 28634}, "status": "OK"}
+  today: {"results": {"sunrise": "2027-01-02T08:05:49+00:00", "sunset": "2027-01-02T16:03:03+00:00", "solar_noon": "2027-01-02T12:04:26+00:00", "day_length": 28634, "civil_twilight_begin": "2027-01-02T07:26:08+00:00", "civil_twilight_end": "2027-01-02T16:42:45+00:00", "nautical_twilight_begin": "2027-01-02T06:43:16+00:00", "nautical_twilight_end": "2027-01-02T17:25:36+00:00", "astronomical_twilight_begin": "2027-01-02T06:02:41+00:00", "astronomical_twilight_end": "2027-01-02T18:06:11+00:00"}, "status": "OK", "tzid": "UTC"}
+  tomorrow: {"results": {"sunrise": "2027-01-03T08:05:38+00:00", "sunset": "2027-01-03T16:04:09+00:00", "solar_noon": "2027-01-03T12:04:54+00:00", "day_length": 28711, "civil_twilight_begin": "2027-01-03T07:26:01+00:00", "civil_twilight_end": "2027-01-03T16:43:46+00:00", "nautical_twilight_begin": "2027-01-03T06:43:14+00:00", "nautical_twilight_end": "2027-01-03T17:26:34+00:00", "astronomical_twilight_begin": "2027-01-03T06:02:40+00:00", "astronomical_twilight_end": "2027-01-03T18:07:08+00:00"}, "status": "OK", "tzid": "UTC"}

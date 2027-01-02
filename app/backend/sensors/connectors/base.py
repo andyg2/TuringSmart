@@ -75,7 +75,9 @@ class Connector(Protocol):
 # "3,5 GHz". The decimal separator follows the machine's locale, so a German or
 # Filipino machine writes a comma where this one writes a dot. Reading that as a
 # thousands separator would turn 41.0 degrees into 410.
-_NUM = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
+# A number may be written with nothing before the point: Apache prints a load
+# of 0.00734 as ".00734", which used to be read as 734.
+_NUM = re.compile(r"[-+]?(?:\d+(?:[.,]\d+)?|[.,]\d+)")
 
 
 def parse_number(text: object) -> float | None:

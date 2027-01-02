@@ -4,15 +4,59 @@ name: Tailscale network
 category: Network
 brand: Tailscale
 aliases: [vpn, tailnet, wireguard]
-hint: How many devices are in your Tailscale network. Make an API access token in the admin console under Settings, Keys. Tokens expire after at most 90 days.
+hint: How many devices and people are in your Tailscale network, and for each device its address, system, version, when it was last seen, when its key runs out and whether an update is waiting, with the network's DNS and approval settings. Make an API access token in the admin console under Settings, Keys. Tokens expire after at most 90 days.
 settings:
   - {key: token, label: API access token, secret: true, required: true}
 auth: {type: bearer, value: "{token}"}
 poll: {every: 600, at_least: 60}
 requests:
   devices: {url: "https://api.tailscale.com/api/v2/tailnet/-/devices"}
+  users: {url: "https://api.tailscale.com/api/v2/tailnet/-/users", optional: true}
+  dns: {url: "https://api.tailscale.com/api/v2/tailnet/-/dns/preferences", optional: true}
+  nameservers: {url: "https://api.tailscale.com/api/v2/tailnet/-/dns/nameservers", optional: true}
+  settings: {url: "https://api.tailscale.com/api/v2/tailnet/-/settings", optional: true}
 readings:
   - {id: devices, path: "devices.#", name: Devices, sample: 9}
   - {id: newest, path: "devices[-1].hostname", kind: word, name: Last in the list, sample: nas}
+  - {id: newest_os, path: "devices[-1].os", kind: word, name: Last in the list runs, sample: linux}
+  - {id: newest_ip, path: "devices[-1].addresses[0]", kind: word, name: Last in the list's address, sample: 100.101.102.104}
+  - {id: newest_seen, path: "devices[-1].lastSeen", kind: word, name: Last in the list was seen, sample: "2027-01-02T11:00:00Z"}
+  - {id: newest_added, path: "devices[-1].created", kind: word, name: Last in the list was added, sample: "2026-11-20T18:02:11Z"}
+  - {id: device1, path: "devices[0].hostname", kind: word, name: Device 1, sample: laptop}
+  - {id: device1_os, path: "devices[0].os", kind: word, name: Device 1 runs, sample: windows}
+  - {id: device1_ip, path: "devices[0].addresses[0]", kind: word, name: Device 1 address, sample: 100.101.102.103}
+  - {id: device1_seen, path: "devices[0].lastSeen", kind: word, name: Device 1 last seen, sample: "2027-01-02T10:00:00Z"}
+  - {id: device1_version, path: "devices[0].clientVersion", kind: word, match: "^([0-9.]+)", name: Device 1 version, sample: 1.78.1}
+  - {id: device1_update, path: "devices[0].updateAvailable", kind: word, name: Device 1 update waiting, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: device1_expires, path: "devices[0].expires", kind: word, name: Device 1 key runs out, sample: "2027-05-19T18:02:11Z"}
+  - {id: device1_user, path: "devices[0].user", kind: word, name: Device 1 belongs to, sample: sam@example.com}
+  - {id: device1_name, path: "devices[0].name", kind: word, name: Device 1 full name, sample: laptop.tail1234.ts.net}
+  - {id: device1_connected, path: "devices[0].connectedToControl", kind: word, name: Device 1 online, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: "{item.hostname} seen", each: devices, path: lastSeen, kind: word, name: "{item.hostname} last seen"}
+  - {id: "{item.hostname} online", each: devices, path: connectedToControl, kind: word, name: "{item.hostname} online", map: {"true": "yes", "false": "no"}}
+  - {id: "{item.hostname} ip", each: devices, path: "addresses[0]", kind: word, name: "{item.hostname} address"}
+  - {id: "{item.hostname} os", each: devices, path: os, kind: word, name: "{item.hostname} runs"}
+  - {id: "{item.hostname} version", each: devices, path: clientVersion, kind: word, match: "^([0-9.]+)", name: "{item.hostname} version"}
+  - {id: "{item.hostname} update", each: devices, path: updateAvailable, kind: word, name: "{item.hostname} update waiting", map: {"true": "yes", "false": "no"}}
+  - {id: "{item.hostname} expires", each: devices, path: expires, kind: word, name: "{item.hostname} key runs out"}
+  - {id: users, from: users, path: "users.#", name: People, sample: 3}
+  - {id: user1, from: users, path: "users[0].displayName", kind: word, name: Person 1, sample: Sam Carter}
+  - {id: user1_login, from: users, path: "users[0].loginName", kind: word, name: Person 1 signs in as, sample: sam@example.com}
+  - {id: user1_role, from: users, path: "users[0].role", kind: word, name: Person 1 role, sample: owner}
+  - {id: user1_devices, from: users, path: "users[0].deviceCount", name: Person 1 devices, sample: 6}
+  - {id: user1_connected, from: users, path: "users[0].currentlyConnected", kind: word, name: Person 1 connected, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: user1_seen, from: users, path: "users[0].lastSeen", kind: word, name: Person 1 last seen, sample: "2027-01-02T11:00:00Z"}
+  - {id: magic_dns, from: dns, path: magicDNS, kind: word, name: MagicDNS, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: nameservers, from: nameservers, path: "dns.#", name: Name servers, sample: 2}
+  - {id: nameserver1, from: nameservers, path: "dns[0]", kind: word, name: First name server, sample: 1.1.1.1}
+  - {id: key_days, from: settings, path: devicesKeyDurationDays, name: Days a device key lasts, sample: 180}
+  - {id: device_approval, from: settings, path: devicesApprovalOn, kind: word, name: Devices need approval, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: auto_updates, from: settings, path: devicesAutoUpdatesOn, kind: word, name: Devices update themselves, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: user_approval, from: settings, path: usersApprovalOn, kind: word, name: People need approval, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: flow_logging, from: settings, path: networkFlowLoggingOn, kind: word, name: Network flow logging, map: {"true": "on", "false": "off"}, sample: "off"}
 recorded:
-  devices: {"devices": [{"hostname": "laptop", "os": "windows", "lastSeen": "2027-01-02T10:00:00Z"}, {"hostname": "nas", "os": "linux", "lastSeen": "2027-01-02T11:00:00Z"}]}
+  devices: {"devices": [{"addresses": ["100.101.102.103", "fd7a:115c:a1e0::1"], "id": "12345678901", "nodeId": "nAbCdEfG1CNTRL", "user": "sam@example.com", "name": "laptop.tail1234.ts.net", "hostname": "laptop", "clientVersion": "1.78.1-t1a2b3c4d5", "updateAvailable": false, "os": "windows", "created": "2026-11-20T18:02:11Z", "connectedToControl": true, "lastSeen": "2027-01-02T10:00:00Z", "keyExpiryDisabled": false, "expires": "2027-05-19T18:02:11Z", "authorized": true, "isExternal": false, "blocksIncomingConnections": false, "tailnetLockError": "", "tailnetLockKey": ""}, {"addresses": ["100.101.102.104", "fd7a:115c:a1e0::2"], "id": "12345678902", "nodeId": "nHiJkLmN2CNTRL", "user": "sam@example.com", "name": "nas.tail1234.ts.net", "hostname": "nas", "clientVersion": "1.78.1-t1a2b3c4d5", "updateAvailable": false, "os": "linux", "created": "2026-11-20T18:02:11Z", "connectedToControl": true, "lastSeen": "2027-01-02T11:00:00Z", "keyExpiryDisabled": true, "expires": "0001-01-01T00:00:00Z", "authorized": true, "isExternal": false, "blocksIncomingConnections": false, "tailnetLockError": "", "tailnetLockKey": ""}]}
+  users: {"users": [{"id": "uAbCdEf1CNTRL", "displayName": "Sam Carter", "loginName": "sam@example.com", "profilePicUrl": "", "tailnetId": "12345", "created": "2026-03-01T09:00:00Z", "type": "member", "role": "owner", "status": "active", "deviceCount": 6, "lastSeen": "2027-01-02T11:00:00Z", "currentlyConnected": true}]}
+  dns: {"magicDNS": true}
+  nameservers: {"dns": ["1.1.1.1", "8.8.8.8"]}
+  settings: {"devicesApprovalOn": false, "devicesAutoUpdatesOn": true, "devicesKeyDurationDays": 180, "usersApprovalOn": false, "usersRoleAllowedToJoinExternalTailnets": "admin", "networkFlowLoggingOn": false, "regionalRoutingOn": false, "postureIdentityCollectionOn": false}

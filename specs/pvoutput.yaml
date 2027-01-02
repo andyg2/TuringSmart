@@ -4,17 +4,46 @@ name: PVOutput
 category: Energy / Solar
 brand: PVOutput
 aliases: [solar, pv, inverter, generation]
-hint: The latest solar power and today's energy that your system reported to PVOutput. The API key and system ID are under Settings, API Settings.
+hint: The latest solar power, today's energy, what the house is using, temperature and voltage that your system reported to PVOutput, with its all-time totals, best day and what the system is made of. The API key and system ID are under Settings, API Settings.
 settings:
   - {key: system, label: System ID, placeholder: "12345", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {header: X-Pvoutput-Apikey}}
-poll: {every: 300, at_least: 60}
+poll: {every: 300, at_least: 180}
 requests:
   status: {url: "https://pvoutput.org/service/r2/getstatus.jsp", headers: {X-Pvoutput-SystemId: "{system}"}, parse: text}
+  statistic: {url: "https://pvoutput.org/service/r2/getstatistic.jsp", headers: {X-Pvoutput-SystemId: "{system}"}, parse: text, optional: true}
+  system: {url: "https://pvoutput.org/service/r2/getsystem.jsp", headers: {X-Pvoutput-SystemId: "{system}"}, parse: text, optional: true}
+probe: status
 readings:
   - {id: today, match: "^\\d+,[\\d:]+,(\\d+)", name: Today, scale: 0.001, round: 1, unit: " kWh", sample: 12.4}
   - {id: power, match: "^\\d+,[\\d:]+,\\d+,(\\d+)", name: Power now, unit: " W", sample: 2840, moves: true}
   - {id: time, match: "^\\d+,([\\d:]+)", kind: word, name: Reported at, sample: "11:00"}
+  - {id: date, match: "^(\\d+),", kind: word, name: Reported on, sample: "20270102"}
+  - {id: used_today, match: "^(?:[^,]*,){4}(\\d+)", name: Used today, scale: 0.001, round: 1, unit: " kWh", sample: 6.9}
+  - {id: using, match: "^(?:[^,]*,){5}(\\d+)", name: Using now, unit: " W", sample: 740, moves: true}
+  - {id: efficiency, match: "^(?:[^,]*,){6}([\\d.]+)", name: Power for each kW of panels, round: 3, unit: " kW/kW", sample: 0.516, moves: true}
+  - {id: temperature, match: "^(?:[^,]*,){7}(-?[\\d.]+)", name: Temperature, round: 1, unit: " C", sample: 21.5, moves: true}
+  - {id: voltage, match: "^(?:[^,]*,){8}([\\d.]+)", name: Voltage, round: 1, unit: " V", sample: 238.4, moves: true}
+  - {id: total, from: statistic, match: "^(\\d+)", name: Generated in all, scale: 0.000001, round: 2, unit: " MWh", sample: 24.68}
+  - {id: exported, from: statistic, match: "^(?:[^,]*,){1}(\\d+)", name: Exported in all, scale: 0.000001, round: 2, unit: " MWh", sample: 11.02}
+  - {id: average_day, from: statistic, match: "^(?:[^,]*,){2}(\\d+)", name: Average day, scale: 0.001, round: 1, unit: " kWh", sample: 18.2}
+  - {id: worst_day, from: statistic, match: "^(?:[^,]*,){3}(\\d+)", name: Worst day, scale: 0.001, round: 1, unit: " kWh", sample: 2.0}
+  - {id: best_day, from: statistic, match: "^(?:[^,]*,){4}(\\d+)", name: Best day, scale: 0.001, round: 1, unit: " kWh", sample: 31.4}
+  - {id: average_efficiency, from: statistic, match: "^(?:[^,]*,){5}([\\d.]+)", name: Average energy for each kW of panels, round: 2, unit: " kWh/kW", sample: 3.36}
+  - {id: days_recorded, from: statistic, match: "^(?:[^,]*,){6}(\\d+)", name: Days recorded, sample: 1356}
+  - {id: first_day, from: statistic, match: "^(?:[^,]*,){7}(\\d+)", kind: word, name: First day recorded, sample: "20230417"}
+  - {id: record_efficiency, from: statistic, match: "^(?:[^,]*,){9}([\\d.]+)", name: Best energy for each kW of panels, round: 2, unit: " kWh/kW", sample: 5.71}
+  - {id: record_day, from: statistic, match: "^(?:[^,]*,){10}(\\d+)", kind: word, name: Date of the best day, sample: "20260621"}
+  - {id: system_name, from: system, match: "^([^,]+)", kind: word, name: System name, sample: Home roof}
+  - {id: system_size, from: system, match: "^(?:[^,]*,){1}(\\d+)", name: System size, scale: 0.001, round: 2, unit: " kW", sample: 5.5}
+  - {id: panels, from: system, match: "^(?:[^,]*,){3}(\\d+)", name: Panels, sample: 14}
+  - {id: panel_power, from: system, match: "^(?:[^,]*,){4}(\\d+)", name: Power of one panel, unit: " W", sample: 393}
+  - {id: panel_brand, from: system, match: "^(?:[^,]*,){5}([^,]+)", kind: word, name: Panel make, sample: REC}
+  - {id: inverter_brand, from: system, match: "^(?:[^,]*,){8}([^,]+)", kind: word, name: Inverter make, sample: Fronius}
+  - {id: orientation, from: system, match: "^(?:[^,]*,){9}([^,]+)", kind: word, name: Panels face, sample: S}
+  - {id: tilt, from: system, match: "^(?:[^,]*,){10}([\\d.]+)", name: Panel tilt, unit: "°", sample: 30}
 recorded:
-  status: "20270102,11:00,12400,2840,NaN,NaN,0.516,NaN,238.4"
+  status: "20270102,11:00,12400,2840,6900,740,0.516,21.5,238.4"
+  statistic: "24680000,11020000,18200,2000,31400,3.358,1356,20230417,20270101,5.709,20260621"
+  system: "Home roof,5500,2199,14,393,REC,1,5000,Fronius,S,30.0,No,20230401,-33.907725,151.026108,5;;0"

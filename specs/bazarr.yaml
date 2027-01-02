@@ -4,7 +4,7 @@ name: Bazarr
 category: Media / Servers
 brand: Bazarr
 aliases: [subtitles, arr]
-hint: How many episodes and films are still missing subtitles, from Bazarr. The API key is in Settings, General.
+hint: How many episodes and films are still missing subtitles and which is next, the newest subtitle fetched, providers in trouble, health issues, and the versions of Bazarr, Sonarr and Radarr. The API key is in Settings, General.
 settings:
   - {key: host, label: Address, default: "localhost:6767", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
@@ -12,9 +12,63 @@ auth: {type: key, send: {header: X-API-KEY}}
 poll: {every: 120, at_least: 15}
 requests:
   badges: {url: "http://{host}/api/badges"}
+  status: {url: "http://{host}/api/system/status", optional: true}
+  health: {url: "http://{host}/api/system/health", optional: true}
+  providers: {url: "http://{host}/api/providers", optional: true}
+  wanted_episodes: {url: "http://{host}/api/episodes/wanted", query: {start: "0", length: "1"}, optional: true}
+  wanted_movies: {url: "http://{host}/api/movies/wanted", query: {start: "0", length: "1"}, optional: true}
+  history_episodes: {url: "http://{host}/api/episodes/history", query: {start: "0", length: "1"}, optional: true}
+  history_movies: {url: "http://{host}/api/movies/history", query: {start: "0", length: "1"}, optional: true}
+probe: badges
 readings:
   - {id: episodes, path: episodes, name: Episodes missing subtitles, sample: 14}
   - {id: movies, path: movies, name: Films missing subtitles, sample: 3}
-  - {id: providers, path: providers, name: Providers throttled, sample: 0}
+  - {id: providers, path: providers, name: Providers throttled, sample: 1}
+  - {id: health_issues, path: status, name: Health issues, sample: 1}
+  - {id: announcements, path: announcements, name: Announcements, sample: 0}
+  - {id: sonarr_link, path: sonarr_signalr, kind: word, name: Link to Sonarr, map: {LIVE: Live, DOWN: Down, "OFF": "Off", "": Live}, sample: Live}
+  - {id: radarr_link, path: radarr_signalr, kind: word, name: Link to Radarr, map: {LIVE: Live, DOWN: Down, "OFF": "Off", "": Live}, sample: Live}
+  - {id: version, from: status, path: data.bazarr_version, kind: word, name: Version, sample: 1.5.1}
+  - {id: sonarr_version, from: status, path: data.sonarr_version, kind: word, name: Sonarr version, sample: 4.0.11.2680}
+  - {id: radarr_version, from: status, path: data.radarr_version, kind: word, name: Radarr version, sample: 5.16.3.9541}
+  - {id: package, from: status, path: data.package_version, kind: word, name: Package, sample: v1.5.1-ls288 by linuxserver.io}
+  - {id: system, from: status, path: data.operating_system, kind: word, name: Running on, sample: Linux-6.8.0-51-generic-x86_64-with}
+  - {id: python_version, from: status, path: data.python_version, kind: word, name: Python version, sample: 3.12.8}
+  - {id: database, from: status, path: data.database_engine, kind: word, name: Database, sample: SQLite 3.47.1}
+  - {id: timezone, from: status, path: data.timezone, kind: word, name: Time zone, sample: Europe/London}
+  - {id: health_issue, from: health, path: "data[0].issue", kind: word, name: First health issue, sample: Sonarr path mapping is not set up for /tv}
+  - {id: health_issue_about, from: health, path: "data[0].object", kind: word, name: First health issue is about, sample: Sonarr}
+  - {id: provider_name, from: providers, path: "data[0].name", kind: word, name: Provider in trouble, sample: opensubtitlescom}
+  - {id: provider_status, from: providers, path: "data[0].status", kind: word, name: What is wrong with it, sample: TooManyRequests}
+  - {id: provider_retry, from: providers, path: "data[0].retry", kind: word, name: When it is tried again, sample: in 42 minutes}
+  - {id: wanted_series, from: wanted_episodes, path: "data[0].seriesTitle", kind: word, name: Next episode wanted (series), sample: Slow Horses}
+  - {id: wanted_episode, from: wanted_episodes, path: "data[0].episode_number", kind: word, name: Next episode wanted (number), sample: 4x02}
+  - {id: wanted_episode_title, from: wanted_episodes, path: "data[0].episodeTitle", kind: word, name: Next episode wanted (title), sample: A Stranger Comes to Town}
+  - {id: wanted_episode_language, from: wanted_episodes, path: "data[0].missing_subtitles[0].name", kind: word, name: Next episode wanted (language), sample: English}
+  - {id: wanted_movie, from: wanted_movies, path: "data[0].title", kind: word, name: Next film wanted, sample: The Matrix}
+  - {id: wanted_movie_language, from: wanted_movies, path: "data[0].missing_subtitles[0].name", kind: word, name: Next film wanted (language), sample: English}
+  - {id: last_series, from: history_episodes, path: "data[0].seriesTitle", kind: word, name: Newest episode subtitle (series), sample: Severance}
+  - {id: last_episode, from: history_episodes, path: "data[0].episode_number", kind: word, name: Newest episode subtitle (number), sample: 2x01}
+  - {id: last_episode_title, from: history_episodes, path: "data[0].episodeTitle", kind: word, name: Newest episode subtitle (title), sample: "Hello, Ms. Cobel"}
+  - {id: last_episode_what, from: history_episodes, path: "data[0].description", kind: word, name: Newest episode subtitle (what happened), sample: English subtitles downloaded from opensubtitlescom with a score of 96.39%.}
+  - {id: last_episode_language, from: history_episodes, path: "data[0].language.name", kind: word, name: Newest episode subtitle (language), sample: English}
+  - {id: last_episode_provider, from: history_episodes, path: "data[0].provider", kind: word, name: Newest episode subtitle (provider), sample: opensubtitlescom}
+  - {id: last_episode_score, from: history_episodes, path: "data[0].score", kind: word, name: Newest episode subtitle (score), sample: 96.39%}
+  - {id: last_episode_when, from: history_episodes, path: "data[0].timestamp", kind: word, name: Newest episode subtitle (when), sample: 3 hours ago}
+  - {id: episode_events, from: history_episodes, path: total, name: Episode subtitle events in all, sample: 4210}
+  - {id: last_movie, from: history_movies, path: "data[0].title", kind: word, name: Newest film subtitle, sample: Dune}
+  - {id: last_movie_what, from: history_movies, path: "data[0].description", kind: word, name: Newest film subtitle (what happened), sample: English subtitles downloaded from subdl with a score of 91.67%.}
+  - {id: last_movie_language, from: history_movies, path: "data[0].language.name", kind: word, name: Newest film subtitle (language), sample: English}
+  - {id: last_movie_provider, from: history_movies, path: "data[0].provider", kind: word, name: Newest film subtitle (provider), sample: subdl}
+  - {id: last_movie_score, from: history_movies, path: "data[0].score", kind: word, name: Newest film subtitle (score), sample: 91.67%}
+  - {id: last_movie_when, from: history_movies, path: "data[0].timestamp", kind: word, name: Newest film subtitle (when), sample: 2 days ago}
+  - {id: movie_events, from: history_movies, path: total, name: Film subtitle events in all, sample: 612}
 recorded:
-  badges: {"episodes": 14, "movies": 3, "providers": 0, "status": 0, "sonarr_signalr": "LIVE", "radarr_signalr": "LIVE"}
+  badges: {"episodes": 14, "movies": 3, "providers": 1, "status": 1, "sonarr_signalr": "LIVE", "radarr_signalr": "LIVE", "announcements": 0}
+  status: {"data": {"bazarr_version": "1.5.1", "package_version": "v1.5.1-ls288 by linuxserver.io", "sonarr_version": "4.0.11.2680", "radarr_version": "5.16.3.9541", "operating_system": "Linux-6.8.0-51-generic-x86_64-with", "python_version": "3.12.8", "database_engine": "SQLite 3.47.1", "database_migration": "4274a5dfc4ad", "bazarr_directory": "/app/bazarr/bin", "bazarr_config_directory": "/config", "start_time": 1798800000.0, "timezone": "Europe/London", "cpu_cores": 4}}
+  health: {"data": [{"object": "Sonarr", "issue": "Sonarr path mapping is not set up for /tv"}]}
+  providers: {"data": [{"name": "opensubtitlescom", "status": "TooManyRequests", "retry": "in 42 minutes"}]}
+  wanted_episodes: {"data": [{"seriesTitle": "Slow Horses", "episode_number": "4x02", "episodeTitle": "A Stranger Comes to Town", "missing_subtitles": [{"name": "English", "code2": "en", "code3": "eng", "forced": false, "hi": false}], "sonarrSeriesId": 12, "sonarrEpisodeId": 844, "sceneName": null, "tags": [], "seriesType": "standard"}], "total": 14}
+  wanted_movies: {"data": [{"title": "The Matrix", "missing_subtitles": [{"name": "English", "code2": "en", "code3": "eng", "forced": false, "hi": false}], "radarrId": 31, "sceneName": null, "tags": []}], "total": 3}
+  history_episodes: {"data": [{"seriesTitle": "Severance", "monitored": true, "episode_number": "2x01", "episodeTitle": "Hello, Ms. Cobel", "timestamp": "3 hours ago", "subs_id": "7512288", "description": "English subtitles downloaded from opensubtitlescom with a score of 96.39%.", "sonarrSeriesId": 9, "language": {"name": "English", "code2": "en", "code3": "eng"}, "score": "96.39%", "tags": [], "action": 1, "subtitles_path": "/tv/Severance/Season 2/Severance - S02E01.en.srt", "sonarrEpisodeId": 702, "provider": "opensubtitlescom", "upgradable": false, "parsed_timestamp": "01/02/27 07:40:11", "blacklisted": false, "matches": [], "dont_matches": []}], "total": 4210}
+  history_movies: {"data": [{"action": 1, "title": "Dune", "timestamp": "2 days ago", "description": "English subtitles downloaded from subdl with a score of 91.67%.", "radarrId": 18, "monitored": true, "path": "/movies/Dune (2021)/Dune.mkv", "language": {"name": "English", "code2": "en", "code3": "eng"}, "tags": [], "score": "91.67%", "subs_id": "3310442", "provider": "subdl", "subtitles_path": "/movies/Dune (2021)/Dune.en.srt", "upgradable": false, "parsed_timestamp": "12/31/26 18:02:40", "blacklisted": false, "matches": [], "dont_matches": []}], "total": 612}

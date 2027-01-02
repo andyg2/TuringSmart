@@ -4,18 +4,48 @@ name: Gotify messages
 category: Messages
 brand: Gotify
 aliases: [notifications, push, alerts]
-hint: The newest message on a Gotify server, with its title and priority. Give a client token (Clients, in the Gotify web page), not an application token.
+hint: The three newest messages on a Gotify server with their titles and priorities, how many are waiting, each application with its picture and when it last sent, and the server's version and health. Give a client token (Clients, in the Gotify web page), not an application token.
 settings:
   - {key: host, label: Address, placeholder: "192.168.1.20:8080", required: true}
   - {key: token, label: Client token, secret: true, required: true}
 auth: {type: key, value: "{token}", send: {header: X-Gotify-Key}}
 poll: {every: 15, at_least: 3}
 requests:
-  latest: {url: "http://{host}/message", query: {limit: "1"}}
+  latest: {url: "http://{host}/message", query: {limit: "100"}}
+  apps: {url: "http://{host}/application", optional: true}
+  clients: {url: "http://{host}/client", optional: true}
+  version: {url: "http://{host}/version", optional: true}
+  health: {url: "http://{host}/health", optional: true}
+probe: latest
 readings:
   - {id: title, path: "messages[0].title", kind: word, name: Title, sample: Backup finished}
   - {id: message, path: "messages[0].message", kind: word, name: Message, sample: Nightly backup took 14 minutes}
   - {id: priority, path: "messages[0].priority", name: Priority, sample: 5}
   - {id: sent, path: "messages[0].date", kind: word, name: Sent at, sample: "2027-01-02T03:14:00Z"}
+  - {id: app_id, path: "messages[0].appid", name: Number of the application that sent it, sample: 2}
+  - {id: number, path: "messages[0].id", name: Number of the newest message, sample: 412}
+  - {id: waiting, path: "messages.#", name: Messages waiting (up to 100), sample: 3}
+  - {id: title2, path: "messages[1].title", kind: word, name: Second newest title, sample: Disk space}
+  - {id: message2, path: "messages[1].message", kind: word, name: Second newest message, sample: The media disk is 91% full}
+  - {id: priority2, path: "messages[1].priority", name: Second newest priority, sample: 8}
+  - {id: sent2, path: "messages[1].date", kind: word, name: Second newest sent at, sample: "2027-01-01T22:40:11Z"}
+  - {id: title3, path: "messages[2].title", kind: word, name: Third newest title, sample: Door}
+  - {id: message3, path: "messages[2].message", kind: word, name: Third newest message, sample: The back door was opened}
+  - {id: priority3, path: "messages[2].priority", name: Third newest priority, sample: 2}
+  - {id: sent3, path: "messages[2].date", kind: word, name: Third newest sent at, sample: "2027-01-01T18:02:45Z"}
+  - {id: apps, from: apps, path: "#", name: Applications, sample: 2}
+  - {id: "{item.name}_last_used", name: "{item.name} last sent", from: apps, each: ".", path: lastUsed, kind: word}
+  - {id: "{item.name}_about", name: "{item.name} description", from: apps, each: ".", path: description, kind: word}
+  - {id: "{item.name}_priority", name: "{item.name} usual priority", from: apps, each: ".", path: defaultPriority}
+  - {id: "{item.name}_picture", name: "{item.name} picture", from: apps, each: ".", path: image, match: "^image/(.+)$", kind: picture, url: "http://{host}/image/{value}"}
+  - {id: clients, from: clients, path: "#", name: Clients, sample: 3}
+  - {id: version, from: version, path: version, kind: word, name: Server version, sample: 2.6.1}
+  - {id: built, from: version, path: buildDate, kind: word, name: Server built, sample: "2026-09-14T10:11:12Z"}
+  - {id: health, from: health, path: health, kind: word, name: Server health, map: {green: Healthy, orange: Degraded, red: Failing}, sample: Healthy}
+  - {id: database, from: health, path: database, kind: word, name: Database health, map: {green: Healthy, orange: Degraded, red: Failing}, sample: Healthy}
 recorded:
-  latest: {"messages": [{"id": 412, "appid": 2, "title": "Backup finished", "message": "Nightly backup took 14 minutes", "priority": 5, "date": "2027-01-02T03:14:00Z"}], "paging": {"size": 1, "limit": 1, "since": 411}}
+  latest: {"messages": [{"id": 412, "appid": 2, "title": "Backup finished", "message": "Nightly backup took 14 minutes", "priority": 5, "date": "2027-01-02T03:14:00Z"}, {"id": 411, "appid": 1, "title": "Disk space", "message": "The media disk is 91% full", "priority": 8, "date": "2027-01-01T22:40:11Z"}, {"id": 410, "appid": 1, "title": "Door", "message": "The back door was opened", "priority": 2, "date": "2027-01-01T18:02:45Z"}], "paging": {"size": 3, "limit": 100, "since": 0}}
+  apps: [{"id": 1, "token": "", "name": "House", "description": "Sensors and doors", "internal": false, "image": "image/house.png", "defaultPriority": 4, "lastUsed": "2027-01-01T22:40:11Z"}, {"id": 2, "token": "", "name": "Backup", "description": "Nightly backup job", "internal": false, "image": "image/backup.png", "defaultPriority": 5, "lastUsed": "2027-01-02T03:14:00Z"}]
+  clients: [{"id": 1, "token": "", "name": "Phone", "lastUsed": "2027-01-02T08:00:00Z"}, {"id": 2, "token": "", "name": "Browser", "lastUsed": "2027-01-02T09:12:30Z"}, {"id": 3, "token": "", "name": "Status screen", "lastUsed": "2027-01-02T12:00:00Z"}]
+  version: {"version": "2.6.1", "commit": "ae9e3a2", "buildDate": "2026-09-14T10:11:12Z"}
+  health: {"health": "green", "database": "green"}

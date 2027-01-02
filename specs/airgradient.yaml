@@ -4,17 +4,50 @@ name: AirGradient monitor
 category: Smart home / Air quality
 brand: AirGradient
 aliases: [co2, air quality, pm2.5, indoor air]
-hint: CO2, fine dust, temperature and humidity from an AirGradient ONE or Open Air, through its local API. No sign-in.
+hint: CO2, fine dust in every size, particle counts, VOC and NOx, temperature and humidity (raw and corrected), Wi-Fi signal and how the monitor is set up, from an AirGradient ONE or Open Air through its local API. No sign-in.
 settings:
   - {key: host, label: Address, placeholder: airgradient_84fce612f5b8.local, required: true}
 poll: {every: 30, at_least: 5}
 requests:
   current: {url: "http://{host}/measures/current"}
+  config: {url: "http://{host}/config", optional: true}
+probe: current
 readings:
   - {id: co2, path: rco2, name: CO2, unit: " ppm", sample: 612, moves: true}
   - {id: pm25, path: pm02, name: PM2.5, unit: " ug/m3", sample: 6, moves: true}
   - {id: temperature, path: atmp, name: Temperature, round: 1, unit: " C", sample: 22.4, moves: true}
   - {id: humidity, path: rhum, name: Humidity, round: 0, unit: "%", sample: 44, moves: true}
   - {id: voc, path: tvocIndex, name: VOC index, sample: 98}
+  - {id: nox, path: noxIndex, name: NOx index, sample: 1}
+  - {id: pm1, path: pm01, name: PM1, unit: " ug/m3", sample: 3, moves: true}
+  - {id: pm10, path: pm10, name: PM10, unit: " ug/m3", sample: 7, moves: true}
+  - {id: pm25_corrected, path: pm02Compensated, name: PM2.5 corrected, round: 1, unit: " ug/m3", sample: 5.2, moves: true}
+  - {id: pm1_standard, path: pm01Standard, name: PM1 (standard particle), unit: " ug/m3", sample: 3}
+  - {id: pm25_standard, path: pm02Standard, name: PM2.5 (standard particle), unit: " ug/m3", sample: 6}
+  - {id: pm10_standard, path: pm10Standard, name: PM10 (standard particle), unit: " ug/m3", sample: 7}
+  - {id: particles_03, path: pm003Count, name: Particles over 0.3 um, unit: " /dL", sample: 442, moves: true}
+  - {id: particles_05, path: pm005Count, name: Particles over 0.5 um, unit: " /dL", sample: 128, moves: true}
+  - {id: particles_10, path: pm01Count, name: Particles over 1 um, unit: " /dL", sample: 21, moves: true}
+  - {id: particles_25, path: pm02Count, name: Particles over 2.5 um, unit: " /dL", sample: 2}
+  - {id: temperature_corrected, path: atmpCompensated, name: Temperature corrected, round: 1, unit: " C", sample: 21.6, moves: true}
+  - {id: humidity_corrected, path: rhumCompensated, name: Humidity corrected, round: 0, unit: "%", sample: 47, moves: true}
+  - {id: voc_raw, path: tvocRaw, name: VOC raw, sample: 33051}
+  - {id: nox_raw, path: noxRaw, name: NOx raw, sample: 16307}
+  - {id: wifi_signal, path: wifi, name: Wi-Fi signal, unit: " dBm", sample: -52}
+  - {id: measurements, path: boot, name: Measurements since restart, sample: 1284}
+  - {id: serial, path: serialno, kind: word, name: Serial number, sample: 84fce612f5b8}
+  - {id: firmware, path: firmware, kind: word, name: Firmware, sample: 3.1.3}
+  - {id: model, path: model, kind: word, name: Model, sample: I-9PSL}
+  - {id: led_mode, path: ledMode, kind: word, name: LED bar shows, map: {pm: Fine dust, co2: CO2, "off": "Off"}, sample: CO2}
+  - {id: country, from: config, path: country, kind: word, name: Country, sample: GB}
+  - {id: pm_standard, from: config, path: pmStandard, kind: word, name: Fine dust shown as, map: {ugm3: ug/m3, us-aqi: US AQI}, sample: ug/m3}
+  - {id: temperature_unit, from: config, path: temperatureUnit, kind: word, name: Temperature shown in, map: {c: Celsius, f: Fahrenheit}, sample: Celsius}
+  - {id: led_brightness, from: config, path: ledBarBrightness, name: LED bar brightness, unit: "%", sample: 100}
+  - {id: display_brightness, from: config, path: displayBrightness, name: Display brightness, unit: "%", sample: 100}
+  - {id: co2_calibration_days, from: config, path: abcDays, name: CO2 self-calibration period, unit: " days", sample: 7}
+  - {id: controlled_by, from: config, path: configurationControl, kind: word, name: Settings controlled by, sample: local}
+  - {id: offline_mode, from: config, path: offlineMode, kind: word, name: Offline mode, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: cloud_upload, from: config, path: postDataToAirGradient, kind: word, name: Sends data to AirGradient, map: {"true": "yes", "false": "no"}, sample: "yes"}
 recorded:
-  current: {"wifi": -52, "serialno": "84fce612f5b8", "rco2": 612, "pm01": 3, "pm02": 6, "pm10": 7, "atmp": 22.4, "rhum": 44, "tvocIndex": 98, "noxIndex": 1}
+  current: {"wifi": -52, "serialno": "84fce612f5b8", "rco2": 612, "pm01": 3, "pm02": 6, "pm10": 7, "pm02Compensated": 5.2, "pm01Standard": 3, "pm02Standard": 6, "pm10Standard": 7, "pm003Count": 442, "pm005Count": 128, "pm01Count": 21, "pm02Count": 2, "atmp": 22.4, "atmpCompensated": 21.6, "rhum": 44, "rhumCompensated": 47, "tvocIndex": 98, "tvocRaw": 33051, "noxIndex": 1, "noxRaw": 16307, "boot": 1284, "bootCount": 1284, "ledMode": "co2", "firmware": "3.1.3", "model": "I-9PSL"}
+  config: {"country": "GB", "pmStandard": "ugm3", "ledBarMode": "co2", "abcDays": 7, "tvocLearningOffset": 12, "noxLearningOffset": 12, "mqttBrokerUrl": "", "httpDomain": "", "temperatureUnit": "c", "configurationControl": "local", "postDataToAirGradient": true, "ledBarBrightness": 100, "displayBrightness": 100, "offlineMode": false, "model": "I-9PSL", "monitorDisplayCompensatedValues": true}

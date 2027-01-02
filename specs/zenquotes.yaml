@@ -5,12 +5,19 @@ prefix: quote
 category: Clock and calendar
 brand: ZenQuotes
 aliases: [quote, saying, inspiration, daily]
-hint: One quotation a day and who said it, from ZenQuotes. No account.
+hint: One quotation a day, who said it and their picture, and a second quotation picked at random each time it is read, from ZenQuotes. No account.
 poll: {every: 21600, at_least: 3600}
 requests:
   today: {url: "https://zenquotes.io/api/today"}
+  random: {url: "https://zenquotes.io/api/random", optional: true}
+probe: today
 readings:
   - {id: text, path: "[0].q", kind: word, name: Quote, sample: Well begun is half done.}
   - {id: author, path: "[0].a", kind: word, name: Who said it, sample: Aristotle}
+  - {id: author_picture, path: "[0].i", match: "/img/([^/?#]+)$", kind: picture, url: "https://zenquotes.io/img/{value}", name: Picture of who said it, sample: person1.png}
+  - {id: date, path: "[0].date", kind: word, name: The day it is for, sample: "2027-01-02"}
+  - {id: random_text, from: random, path: "[0].q", kind: word, name: Another quote, sample: "The less people know, the more stubbornly they know it."}
+  - {id: random_author, from: random, path: "[0].a", kind: word, name: Who said the other quote, sample: Osho}
 recorded:
-  today: [{"q": "Well begun is half done.", "a": "Aristotle", "h": ""}]
+  today: [{"q": "Well begun is half done.", "a": "Aristotle", "i": "https://zenquotes.io/img/aristotle.jpg", "h": "<blockquote>&ldquo;Well begun is half done.&rdquo; &mdash; <footer>Aristotle</footer></blockquote>", "date": "2027-01-02"}]
+  random: [{"q": "The less people know, the more stubbornly they know it.", "a": "Osho", "h": "<blockquote>&ldquo;The less people know, the more stubbornly they know it.&rdquo; &mdash; <footer>Osho</footer></blockquote>"}]

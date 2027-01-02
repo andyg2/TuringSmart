@@ -4,7 +4,7 @@ name: OpenSprinkler
 category: Smart home / Garden
 brand: OpenSprinkler
 aliases: [irrigation, sprinkler, watering, garden]
-hint: Whether watering is enabled, the rain delay, the rain sensor and today's watering level, from an OpenSprinkler controller. Give the device password.
+hint: Whether watering is enabled, which stations are running, the rain delay and sensors, today's watering level, the last run, what is queued, the programs, the current drawn, flow, sunrise and sunset and the firmware, from an OpenSprinkler controller. Give the device password.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.180, required: true}
   - {key: password, label: Device password, secret: true, required: true}
@@ -12,6 +12,9 @@ poll: {every: 30, at_least: 5}
 requests:
   state: {url: "http://{host}/jc", query: {pw: "{password|md5}"}}
   options: {url: "http://{host}/jo", query: {pw: "{password|md5}"}}
+  stations: {url: "http://{host}/js", query: {pw: "{password|md5}"}, optional: true}
+  names: {url: "http://{host}/jn", query: {pw: "{password|md5}"}, optional: true}
+  programs: {url: "http://{host}/jp", query: {pw: "{password|md5}"}, optional: true}
 probe: state
 readings:
   - {id: enabled, from: state, path: en, kind: word, name: Watering, map: {"1": enabled, "0": disabled}, sample: enabled}
@@ -19,6 +22,63 @@ readings:
   - {id: rain_sensor, from: state, path: rs, kind: word, name: Rain sensor, map: {"1": wet, "0": dry}, sample: dry}
   - {id: stations, from: state, path: nbrd, name: Station boards, sample: 1}
   - {id: water_level, from: options, path: wl, name: Watering level, unit: "%", sample: 85}
+  - {id: sensor1, from: state, path: sn1, kind: word, name: Sensor 1, map: {"1": active, "0": clear}, sample: clear}
+  - {id: sensor2, from: state, path: sn2, kind: word, name: Sensor 2, map: {"1": active, "0": clear}, sample: clear}
+  - {id: rain_delay_until, from: state, path: rdst, name: Rain delay ends (device time in seconds), sample: 0}
+  - {id: device_time, from: state, path: devt, name: Device time (seconds), sample: 1798886400}
+  - {id: sunrise_minute, from: state, path: sunrise, name: Sunrise (minutes after midnight), unit: " min", sample: 486}
+  - {id: sunset_minute, from: state, path: sunset, name: Sunset (minutes after midnight), unit: " min", sample: 962}
+  - {id: sunrise_hour, from: state, path: sunrise, name: Sunrise (hour of the day), scale: 0.0166667, round: 2, unit: " h", sample: 8.1}
+  - {id: sunset_hour, from: state, path: sunset, name: Sunset (hour of the day), scale: 0.0166667, round: 2, unit: " h", sample: 16.03}
+  - {id: paused, from: state, path: pq, kind: word, name: Queue paused, map: {"1": "yes", "0": "no"}, sample: "no"}
+  - {id: pause_left, from: state, path: pt, name: Pause time left, unit: " s", sample: 0}
+  - {id: queued, from: state, path: nq, name: Stations queued or running, sample: 1}
+  - {id: current, from: state, path: curr, name: Current drawn by the valves, unit: " mA", sample: 212, moves: true}
+  - {id: flow_count, from: state, path: flcrt, name: Flow pulses in the last window, sample: 42, moves: true}
+  - {id: flow_window, from: state, path: flwrt, name: Length of the flow window, unit: " s", sample: 30}
+  - {id: wifi_signal, from: state, path: RSSI, name: Wi-Fi signal, unit: " dBm", sample: -58, moves: true}
+  - {id: location, from: state, path: loc, kind: word, name: Location set on the device, sample: "51.5,-0.12"}
+  - {id: weather_error, from: state, path: wterr, name: Weather lookup error code (0 is fine), sample: 0}
+  - {id: last_weather_check, from: state, path: lswc, name: Last good weather lookup (device time in seconds), sample: 1798884000}
+  - {id: started_at, from: state, path: lupt, name: Powered up at (device time in seconds), sample: 1798300800}
+  - {id: reboot_cause, from: state, path: lrbtc, kind: word, name: Why it last restarted, map: {"0": none, "1": factory reset, "2": button, "3": reset to access point, "4": timer, "5": web request, "6": Wi-Fi set up, "7": firmware update, "8": weather lookup failed, "9": network failed, "10": time sync, "11": program, "99": power on}, sample: power on}
+  - {id: last_run_station, from: state, path: "lrun[0]", name: Station that ran last (counted from 0), sample: 2}
+  - {id: last_run_program, from: state, path: "lrun[1]", name: Program that ran it (99 manual and 254 run once), sample: 1}
+  - {id: last_run_minutes, from: state, path: "lrun[2]", name: How long the last run was, scale: 0.0166667, round: 1, unit: " min", sample: 10}
+  - {id: last_run_ended, from: state, path: "lrun[3]", name: When the last run ended (device time in seconds), sample: 1798869000}
+  - {id: station_count, from: stations, path: nstations, name: Stations, sample: 8}
+  - {id: station1_running, from: stations, path: "sn[0]", kind: word, name: Station 1 running, map: {"1": "on", "0": "off"}, sample: "off"}
+  - {id: station2_running, from: stations, path: "sn[1]", kind: word, name: Station 2 running, map: {"1": "on", "0": "off"}, sample: "on"}
+  - {id: station3_running, from: stations, path: "sn[2]", kind: word, name: Station 3 running, map: {"1": "on", "0": "off"}, sample: "off"}
+  - {id: station4_running, from: stations, path: "sn[3]", kind: word, name: Station 4 running, map: {"1": "on", "0": "off"}, sample: "off"}
+  - {id: station5_running, from: stations, path: "sn[4]", kind: word, name: Station 5 running, map: {"1": "on", "0": "off"}, sample: "off"}
+  - {id: station6_running, from: stations, path: "sn[5]", kind: word, name: Station 6 running, map: {"1": "on", "0": "off"}, sample: "off"}
+  - {id: station7_running, from: stations, path: "sn[6]", kind: word, name: Station 7 running, map: {"1": "on", "0": "off"}, sample: "off"}
+  - {id: station8_running, from: stations, path: "sn[7]", kind: word, name: Station 8 running, map: {"1": "on", "0": "off"}, sample: "off"}
+  - {id: station1_name, from: names, path: "snames[0]", kind: word, name: Station 1 name, sample: Front lawn}
+  - {id: station2_name, from: names, path: "snames[1]", kind: word, name: Station 2 name, sample: Back lawn}
+  - {id: station3_name, from: names, path: "snames[2]", kind: word, name: Station 3 name, sample: Vegetable beds}
+  - {id: station4_name, from: names, path: "snames[3]", kind: word, name: Station 4 name, sample: Flower border}
+  - {id: station5_name, from: names, path: "snames[4]", kind: word, name: Station 5 name, sample: Greenhouse}
+  - {id: station6_name, from: names, path: "snames[5]", kind: word, name: Station 6 name, sample: Hedge}
+  - {id: station7_name, from: names, path: "snames[6]", kind: word, name: Station 7 name, sample: S07}
+  - {id: station8_name, from: names, path: "snames[7]", kind: word, name: Station 8 name, sample: S08}
+  - {id: programs, from: programs, path: nprogs, name: Programs, sample: 3}
+  - {id: program1_name, from: programs, path: "pd[0][5]", kind: word, name: Program 1 name, sample: Morning lawns}
+  - {id: program2_name, from: programs, path: "pd[1][5]", kind: word, name: Program 2 name, sample: Evening beds}
+  - {id: program3_name, from: programs, path: "pd[2][5]", kind: word, name: Program 3 name, sample: Greenhouse mist}
+  - {id: firmware, from: options, path: fwv, name: Firmware version, sample: 220}
+  - {id: firmware_minor, from: options, path: fwm, name: Firmware minor version, sample: 3}
+  - {id: hardware, from: options, path: hwv, name: Hardware version, sample: 32}
+  - {id: expansion_boards, from: options, path: ext, name: Expansion boards, sample: 0}
+  - {id: expansion_found, from: options, path: dexp, name: Expansion boards found, sample: 0}
+  - {id: master_station, from: options, path: mas, name: Master station (0 is none), sample: 0}
+  - {id: weather_method, from: options, path: uwt, kind: word, name: How the watering level is set, map: {"0": Manual, "1": Zimmerman, "2": Rain delay from weather, "3": Evapotranspiration, "4": Monthly}, sample: Zimmerman}
+  - {id: station_delay, from: options, path: sdt, name: Delay between stations, unit: " s", sample: 0}
+  - {id: logging, from: options, path: lg, kind: word, name: Logging, map: {"1": "on", "0": "off"}, sample: "on"}
 recorded:
-  state: {"devt": 1798886400, "nbrd": 1, "en": 1, "rd": 0, "rs": 0, "rdst": 0, "loc": "51.5,-0.12"}
-  options: {"fwv": 220, "tz": 48, "wl": 85, "ext": 0}
+  state: {"devt": 1798886400, "nbrd": 1, "en": 1, "sn1": 0, "sn2": 0, "rs": 0, "rd": 0, "rdst": 0, "sunrise": 486, "sunset": 962, "eip": 1408237060, "lwc": 1798884000, "lswc": 1798884000, "lupt": 1798300800, "lrbtc": 99, "lrun": [2, 1, 600, 1798869000], "pq": 0, "pt": 0, "nq": 1, "RSSI": -58, "mac": "AA:BB:CC:DD:EE:FF", "loc": "51.5,-0.12", "jsp": "https://ui.opensprinkler.com/js", "wsp": "weather.opensprinkler.com", "wto": {}, "ifkey": "", "wtdata": {"wp": "Manual"}, "wterr": 0, "curr": 212, "flcrt": 42, "flwrt": 30, "sbits": [2, 0], "ps": [[0, 0, 0, 0], [1, 420, 1798886100, 1], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]}
+  options: {"fwv": 220, "tz": 48, "ntp": 1, "dhcp": 1, "hp0": 80, "hp1": 0, "hwv": 32, "ext": 0, "sdt": 0, "mas": 0, "mton": 0, "mtof": 0, "wl": 85, "den": 1, "ipas": 0, "devid": 0, "uwt": 1, "lg": 1, "mas2": 0, "fwm": 3, "dexp": 0, "mexp": 24, "hwt": 172}
+  stations: {"sn": [0, 1, 0, 0, 0, 0, 0, 0], "nstations": 8}
+  names: {"masop": [255], "masop2": [0], "ignore_rain": [0], "ignore_sn1": [0], "ignore_sn2": [0], "stn_dis": [192], "stn_seq": [255], "stn_spe": [0], "snames": ["Front lawn", "Back lawn", "Vegetable beds", "Flower border", "Greenhouse", "Hedge", "S07", "S08"], "maxlen": 32}
+  programs: {"nprogs": 3, "nboards": 1, "mnp": 40, "mnst": 4, "pnsize": 32, "pd": [[3, 127, 0, [360, 0, 0, 0], [600, 600, 0, 0, 0, 0, 0, 0], "Morning lawns", [0, 33, 415]], [3, 127, 0, [1140, 0, 0, 0], [0, 0, 420, 420, 0, 0, 0, 0], "Evening beds", [0, 33, 415]], [1, 127, 0, [720, 0, 0, 0], [0, 0, 0, 0, 120, 0, 0, 0], "Greenhouse mist", [0, 33, 415]]]}

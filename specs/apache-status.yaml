@@ -5,7 +5,7 @@ prefix: apache
 category: Computers / Servers
 brand: Apache
 aliases: [web server, httpd, mod_status]
-hint: Busy workers and requests a second, from an Apache server's mod_status page. Give the address of server-status; "?auto" is added for you.
+hint: Busy and idle workers, requests and traffic a second, totals since the restart, connections, load, processor time, uptime and version, from an Apache server's mod_status page. Give the address of server-status; "?auto" is added for you.
 settings:
   - {key: host, label: Address of server-status, placeholder: "192.168.1.20/server-status", required: true}
 poll: {every: 10, at_least: 2}
@@ -16,5 +16,30 @@ readings:
   - {id: idle, match: "IdleWorkers:\\s*(\\d+)", name: Idle workers, sample: 45}
   - {id: per_second, match: "ReqPerSec:\\s*([\\d.]+)", name: Requests a second, round: 2, sample: 1.84, moves: true}
   - {id: total, match: "Total Accesses:\\s*(\\d+)", name: Requests handled, sample: 512044}
+  - {id: bytes_per_second, match: "BytesPerSec:\\s*([\\d.]+)", name: Traffic a second, scale: 0.001, round: 1, unit: " kB/s", sample: 29.9, moves: true}
+  - {id: bytes_per_request, match: "BytesPerReq:\\s*([\\d.]+)", name: Average size of an answer, scale: 0.001, round: 1, unit: " kB", sample: 16.2}
+  - {id: ms_per_request, match: "DurationPerReq:\\s*([\\d.]+)", name: Average time for a request, round: 2, unit: " ms", sample: 2.99, moves: true}
+  - {id: total_gb, match: "Total kBytes:\\s*(\\d+)", name: Data sent, scale: 0.00000095367432, round: 2, unit: " GB", sample: 7.74}
+  - {id: total_duration_s, match: "Total Duration:\\s*(\\d+)", name: Time spent on requests, scale: 0.001, round: 0, unit: " s", sample: 1532}
+  - {id: graceful, match: "GracefulWorkers:\\s*(\\d+)", name: Workers finishing up, sample: 0}
+  - {id: processes, match: "Processes:\\s*(\\d+)", name: Processes, sample: 2}
+  - {id: stopping, match: "Stopping:\\s*(\\d+)", name: Processes stopping, sample: 0}
+  - {id: connections, match: "ConnsTotal:\\s*(\\d+)", name: Connections, sample: 7, moves: true}
+  - {id: connections_writing, match: "ConnsAsyncWriting:\\s*(\\d+)", name: Connections being written to, sample: 0}
+  - {id: connections_keepalive, match: "ConnsAsyncKeepAlive:\\s*(\\d+)", name: Connections kept alive, sample: 2}
+  - {id: connections_closing, match: "ConnsAsyncClosing:\\s*(\\d+)", name: Connections closing, sample: 0}
+  - {id: load_1, match: "Load1:\\s*([\\d.]+)", name: Load over 1 minute, round: 2, sample: 0.12, moves: true}
+  - {id: load_5, match: "Load5:\\s*([\\d.]+)", name: Load over 5 minutes, round: 2, sample: 0.1}
+  - {id: load_15, match: "Load15:\\s*([\\d.]+)", name: Load over 15 minutes, round: 2, sample: 0.09}
+  - {id: cpu_user_s, match: "CPUUser:\\s*([\\d.]+)", name: Processor time in Apache, round: 1, unit: " s", sample: 12.4}
+  - {id: cpu_system_s, match: "CPUSystem:\\s*([\\d.]+)", name: Processor time in the system, round: 1, unit: " s", sample: 8.0}
+  - {id: uptime_hours, match: "ServerUptimeSeconds:\\s*(\\d+)", name: Running for, scale: 0.00027777778, round: 1, unit: " h", sample: 77.3}
+  - {id: uptime, match: "ServerUptime:\\s*([^\\r\\n]+)", kind: word, name: Running for (in words), sample: 3 days 5 hours 20 minutes 12 seconds}
+  - {id: restarted, match: "RestartTime:\\s*([^\\r\\n]+)", kind: word, name: Last restarted, sample: "Wednesday, 30-Dec-2026 05:19:48 UTC"}
+  - {id: server_time, match: "CurrentTime:\\s*([^\\r\\n]+)", kind: word, name: Time on the server, sample: "Saturday, 02-Jan-2027 10:40:00 UTC"}
+  - {id: version, match: "ServerVersion:\\s*([^\\r\\n]+)", kind: word, name: Version, sample: Apache/2.4.58 (Ubuntu)}
+  - {id: mpm, match: "ServerMPM:\\s*([^\\r\\n]+)", kind: word, name: Worker model, sample: event}
+  - {id: config_generation, match: "ParentServerConfigGeneration:\\s*(\\d+)", name: Settings generation, sample: 1}
+  - {id: tls_cache_entries, match: "CacheIndexesInUse:\\s*(\\d+)", name: TLS sessions cached, sample: 214}
 recorded:
-  status: "Total Accesses: 512044\nTotal kBytes: 8120442\nUptime: 278412\nReqPerSec: 1.84\nBytesPerSec: 29866.1\nBusyWorkers: 5\nIdleWorkers: 45\n"
+  status: "192.168.1.20\nServerVersion: Apache/2.4.58 (Ubuntu)\nServerMPM: event\nServer Built: 2024-04-18T15:13:41\nCurrentTime: Saturday, 02-Jan-2027 10:40:00 UTC\nRestartTime: Wednesday, 30-Dec-2026 05:19:48 UTC\nParentServerConfigGeneration: 1\nParentServerMPMGeneration: 0\nServerUptimeSeconds: 278412\nServerUptime: 3 days 5 hours 20 minutes 12 seconds\nLoad1: 0.12\nLoad5: 0.10\nLoad15: 0.09\nTotal Accesses: 512044\nTotal kBytes: 8120442\nTotal Duration: 1532012\nCPUUser: 12.41\nCPUSystem: 8.03\nCPUChildrenUser: 0\nCPUChildrenSystem: 0\nCPULoad: .00734\nUptime: 278412\nReqPerSec: 1.84\nBytesPerSec: 29866.1\nBytesPerReq: 16239.6\nDurationPerReq: 2.99195\nBusyWorkers: 5\nGracefulWorkers: 0\nIdleWorkers: 45\nProcesses: 2\nStopping: 0\nConnsTotal: 7\nConnsAsyncWriting: 0\nConnsAsyncKeepAlive: 2\nConnsAsyncClosing: 0\nCacheType: SHMCB\nCacheSharedMemory: 512000\nCacheCurrentEntries: 214\nCacheSubcaches: 32\nCacheIndexesPerSubcaches: 88\nCacheIndexesInUse: 214\nScoreboard: _W__K_____W____W___W_____\n"

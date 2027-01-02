@@ -4,7 +4,7 @@ name: Overseerr or Jellyseerr
 category: Media / Servers
 brand: Overseerr
 aliases: [jellyseerr, requests, plex requests]
-hint: How many media requests are waiting for approval, approved and available, from Overseerr or Jellyseerr. The API key is in Settings, General.
+hint: How many media requests are waiting for approval, approved, declined and available, the newest request with who asked and what for, open issues, and the version and whether an update is waiting, from Overseerr or Jellyseerr. The API key is in Settings, General.
 settings:
   - {key: host, label: Address, default: "localhost:5055", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
@@ -12,11 +12,72 @@ auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 60, at_least: 10}
 requests:
   count: {url: "http://{host}/api/v1/request/count"}
+  status: {url: "http://{host}/api/v1/status", optional: true}
+  issues: {url: "http://{host}/api/v1/issue/count", optional: true}
+  about: {url: "http://{host}/api/v1/settings/about", optional: true}
+  latest: {url: "http://{host}/api/v1/request", query: {take: "10", skip: "0", sort: added}, optional: true}
+  waiting: {url: "http://{host}/api/v1/request", query: {take: "1", skip: "0", sort: added, filter: pending}, optional: true}
+  latest_movie: {url: "http://{host}/api/v1/movie/{latest.results[type=movie].media.tmdbId}", optional: true}
+  latest_tv: {url: "http://{host}/api/v1/tv/{latest.results[type=tv].media.tmdbId}", optional: true}
+  users: {url: "http://{host}/api/v1/user", query: {take: "1", skip: "0"}, optional: true}
+probe: count
 readings:
   - {id: pending, path: pending, name: Waiting for approval, sample: 2}
   - {id: approved, path: approved, name: Approved, sample: 14}
   - {id: processing, path: processing, name: Being fetched, sample: 3}
   - {id: available, path: available, name: Available, sample: 182}
   - {id: total, path: total, name: Requests in total, sample: 201}
+  - {id: declined, path: declined, name: Declined, sample: 3}
+  - {id: movie_requests, path: movie, name: Requests for films, sample: 120}
+  - {id: tv_requests, path: tv, name: Requests for series, sample: 81}
+  - {id: version, from: status, path: version, kind: word, name: Version, sample: 1.33.2}
+  - {id: update, from: status, path: updateAvailable, kind: word, name: Update waiting, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: commits_behind, from: status, path: commitsBehind, name: Versions behind, sample: 0}
+  - {id: restart, from: status, path: restartRequired, kind: word, name: Restart needed, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: issues_open, from: issues, path: open, name: Open issues, sample: 2}
+  - {id: issues_closed, from: issues, path: closed, name: Closed issues, sample: 17}
+  - {id: issues_total, from: issues, path: total, name: Issues in all, sample: 19}
+  - {id: issues_video, from: issues, path: video, name: Video issues, sample: 9}
+  - {id: issues_audio, from: issues, path: audio, name: Audio issues, sample: 4}
+  - {id: issues_subtitles, from: issues, path: subtitles, name: Subtitle issues, sample: 5}
+  - {id: issues_other, from: issues, path: others, name: Other issues, sample: 1}
+  - {id: media_items, from: about, path: totalMediaItems, name: Titles it knows about, sample: 640}
+  - {id: timezone, from: about, path: tz, kind: word, name: Time zone, sample: Europe/London}
+  - {id: users, from: users, path: pageInfo.results, name: Users, sample: 6}
+  - {id: latest_type, from: latest, path: "results[0].type", kind: word, name: Newest request is for a, map: {movie: Film, tv: Series}, sample: Film}
+  - {id: latest_status, from: latest, path: "results[0].status", kind: word, name: Newest request, map: {"1": Waiting for approval, "2": Approved, "3": Declined}, sample: Approved}
+  - {id: latest_media_status, from: latest, path: "results[0].media.status", kind: word, name: Newest request's title is, map: {"1": Unknown, "2": Pending, "3": Being fetched, "4": Partly available, "5": Available}, sample: Being fetched}
+  - {id: latest_by, from: latest, path: "results[0].requestedBy.displayName", kind: word, name: Newest request is from, sample: sam}
+  - {id: latest_at, from: latest, path: "results[0].createdAt", kind: word, name: Newest request was made at, sample: "2027-01-02T09:14:31.000Z"}
+  - {id: latest_4k, from: latest, path: "results[0].is4k", kind: word, name: Newest request is for 4K, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: latest_by_requests, from: latest, path: "results[0].requestedBy.requestCount", name: Requests that person has made, sample: 34}
+  - {id: waiting_by, from: waiting, path: "results[0].requestedBy.displayName", kind: word, name: Newest request awaiting approval is from, sample: alex}
+  - {id: waiting_type, from: waiting, path: "results[0].type", kind: word, name: Newest request awaiting approval is for a, map: {movie: Film, tv: Series}, sample: Series}
+  - {id: waiting_at, from: waiting, path: "results[0].createdAt", kind: word, name: Newest request awaiting approval was made at, sample: "2027-01-01T20:02:11.000Z"}
+  - {id: movie_title, from: latest_movie, path: title, kind: word, name: Newest film requested, sample: The Matrix}
+  - {id: movie_released, from: latest_movie, path: releaseDate, kind: word, name: Its release date, sample: "1999-03-31"}
+  - {id: movie_tagline, from: latest_movie, path: tagline, kind: word, name: Its tagline, sample: Free your mind.}
+  - {id: movie_synopsis, from: latest_movie, path: overview, kind: word, name: Its synopsis, sample: "A hacker learns that the world he lives in is a simulation, and joins the few who are fighting to wake everyone else up."}
+  - {id: movie_rating, from: latest_movie, path: voteAverage, name: Its rating out of ten, round: 1, sample: 8.2}
+  - {id: movie_length, from: latest_movie, path: runtime, name: Its length, unit: " min", sample: 136}
+  - {id: movie_genre, from: latest_movie, path: "genres[0].name", kind: word, name: Its genre, sample: Action}
+  - {id: movie_status, from: latest_movie, path: mediaInfo.status, kind: word, name: The film is, map: {"1": Unknown, "2": Pending, "3": Being fetched, "4": Partly available, "5": Available}, sample: Being fetched}
+  - {id: tv_title, from: latest_tv, path: name, kind: word, name: Newest series requested, sample: Severance}
+  - {id: tv_first_aired, from: latest_tv, path: firstAirDate, kind: word, name: It first aired, sample: "2022-02-17"}
+  - {id: tv_tagline, from: latest_tv, path: tagline, kind: word, name: Its tagline, sample: We're all just people.}
+  - {id: tv_synopsis, from: latest_tv, path: overview, kind: word, name: Its synopsis, sample: "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives."}
+  - {id: tv_rating, from: latest_tv, path: voteAverage, name: Its rating out of ten, round: 1, sample: 8.4}
+  - {id: tv_episodes, from: latest_tv, path: numberOfEpisodes, name: Its episodes, sample: 19}
+  - {id: tv_network, from: latest_tv, path: "networks[0].name", kind: word, name: Its network, sample: Apple TV+}
+  - {id: tv_state, from: latest_tv, path: status, kind: word, name: Whether it is still being made, sample: Returning Series}
+  - {id: tv_status, from: latest_tv, path: mediaInfo.status, kind: word, name: The series is, map: {"1": Unknown, "2": Pending, "3": Being fetched, "4": Partly available, "5": Available}, sample: Pending}
 recorded:
   count: {"total": 201, "movie": 120, "tv": 81, "pending": 2, "approved": 14, "declined": 3, "processing": 3, "available": 182}
+  status: {"version": "1.33.2", "commitTag": "v1.33.2", "updateAvailable": false, "commitsBehind": 0, "restartRequired": false}
+  issues: {"total": 19, "video": 9, "audio": 4, "subtitles": 5, "others": 1, "open": 2, "closed": 17}
+  about: {"version": "1.33.2", "totalRequests": 201, "totalMediaItems": 640, "tz": "Europe/London", "appDataPath": "/app/config"}
+  latest: {"pageInfo": {"pages": 21, "pageSize": 10, "results": 201, "page": 1}, "results": [{"id": 201, "status": 2, "createdAt": "2027-01-02T09:14:31.000Z", "updatedAt": "2027-01-02T09:14:31.000Z", "type": "movie", "is4k": false, "serverId": 0, "profileId": 4, "rootFolder": "/movies", "media": {"id": 640, "mediaType": "movie", "tmdbId": 603, "tvdbId": null, "status": 3, "createdAt": "2027-01-02T09:14:31.000Z", "updatedAt": "2027-01-02T09:14:31.000Z"}, "requestedBy": {"id": 2, "email": "sam@example.com", "username": "sam", "plexUsername": "sam", "userType": 1, "avatar": "/avatarproxy/2", "displayName": "sam", "requestCount": 34, "createdAt": "2026-03-01T10:00:00.000Z", "updatedAt": "2026-12-30T10:00:00.000Z"}, "modifiedBy": {"id": 1, "displayName": "admin"}}, {"id": 200, "status": 1, "createdAt": "2027-01-01T20:02:11.000Z", "updatedAt": "2027-01-01T20:02:11.000Z", "type": "tv", "is4k": false, "media": {"id": 639, "mediaType": "tv", "tmdbId": 95396, "tvdbId": 371980, "status": 2, "createdAt": "2027-01-01T20:02:11.000Z", "updatedAt": "2027-01-01T20:02:11.000Z"}, "requestedBy": {"id": 3, "username": "alex", "userType": 1, "avatar": "/avatarproxy/3", "displayName": "alex", "requestCount": 12}}]}
+  waiting: {"pageInfo": {"pages": 2, "pageSize": 1, "results": 2, "page": 1}, "results": [{"id": 200, "status": 1, "createdAt": "2027-01-01T20:02:11.000Z", "updatedAt": "2027-01-01T20:02:11.000Z", "type": "tv", "is4k": false, "media": {"id": 639, "mediaType": "tv", "tmdbId": 95396, "tvdbId": 371980, "status": 2}, "requestedBy": {"id": 3, "username": "alex", "userType": 1, "avatar": "/avatarproxy/3", "displayName": "alex", "requestCount": 12}}]}
+  latest_movie: {"id": 603, "imdbId": "tt0133093", "adult": false, "backdropPath": "/backdrop.jpg", "posterPath": "/poster.jpg", "genres": [{"id": 28, "name": "Action"}, {"id": 878, "name": "Science Fiction"}], "originalLanguage": "en", "originalTitle": "The Matrix", "overview": "A hacker learns that the world he lives in is a simulation, and joins the few who are fighting to wake everyone else up.", "popularity": 92.4, "releaseDate": "1999-03-31", "runtime": 136, "status": "Released", "tagline": "Free your mind.", "title": "The Matrix", "voteAverage": 8.2, "voteCount": 26210, "mediaInfo": {"id": 640, "mediaType": "movie", "tmdbId": 603, "status": 3}}
+  latest_tv: {"id": 95396, "backdropPath": "/backdrop.jpg", "posterPath": "/poster.jpg", "firstAirDate": "2022-02-17", "genres": [{"id": 18, "name": "Drama"}], "inProduction": true, "lastAirDate": "2025-03-20", "name": "Severance", "networks": [{"id": 2552, "name": "Apple TV+"}], "numberOfEpisodes": 19, "numberOfSeason": 2, "originalLanguage": "en", "originalName": "Severance", "overview": "Mark leads a team of office workers whose memories have been surgically divided between their work and personal lives.", "popularity": 88.1, "status": "Returning Series", "tagline": "We're all just people.", "type": "Scripted", "voteAverage": 8.4, "voteCount": 3120, "mediaInfo": {"id": 639, "mediaType": "tv", "tmdbId": 95396, "status": 2}}
+  users: {"pageInfo": {"pages": 6, "pageSize": 1, "results": 6, "page": 1}, "results": [{"id": 1, "email": "admin@example.com", "username": "admin", "userType": 1, "displayName": "admin", "requestCount": 40}]}

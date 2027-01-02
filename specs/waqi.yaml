@@ -4,7 +4,7 @@ name: World Air Quality Index
 category: Weather / Air quality
 brand: WAQI
 aliases: [aqi, air quality, pollution, pm2.5, aqicn]
-hint: The air quality index for a city or station, from the World Air Quality Index project. Needs a free token from aqicn.org/data-platform/token.
+hint: The air quality index for a city or station with each pollutant it measures, the weather at the station, and the forecast for fine dust, ozone and UV over the next days, from the World Air Quality Index project. Needs a free token from aqicn.org/data-platform/token.
 settings:
   - {key: city, label: City or station, placeholder: london, required: true}
   - {key: token, label: Token, secret: true, required: true}
@@ -18,5 +18,53 @@ readings:
   - {id: pm10, path: data.iaqi.pm10.v, name: PM10 index, sample: 18}
   - {id: main, path: data.dominentpol, kind: word, name: Main pollutant, sample: pm25}
   - {id: station, path: data.city.name, kind: word, name: Station, sample: London}
+  - {id: no2, path: data.iaqi.no2.v, name: Nitrogen dioxide index, round: 1, sample: 12.4}
+  - {id: o3, path: data.iaqi.o3.v, name: Ozone index, round: 1, sample: 21.6}
+  - {id: so2, path: data.iaqi.so2.v, name: Sulphur dioxide index, round: 1, sample: 1.6}
+  - {id: co, path: data.iaqi.co.v, name: Carbon monoxide index, round: 1, sample: 2.3}
+  - {id: temperature, path: data.iaqi.t.v, name: Temperature at the station, round: 1, unit: " C", sample: 6.4, moves: true}
+  - {id: humidity, path: data.iaqi.h.v, name: Humidity at the station, round: 0, unit: "%", sample: 81}
+  - {id: pressure, path: data.iaqi.p.v, name: Air pressure at the station, round: 0, unit: " hPa", sample: 1018}
+  - {id: wind, path: data.iaqi.w.v, name: Wind at the station, round: 1, unit: " m/s", sample: 3.6, moves: true}
+  - {id: gust, path: data.iaqi.wg.v, name: Gusts at the station, round: 1, unit: " m/s", sample: 8.2, moves: true}
+  - {id: dew_point, path: data.iaqi.dew.v, name: Dew point at the station, round: 1, unit: " C", sample: 3.3}
+  - {id: measured, path: data.time.s, kind: word, name: Measured at, sample: "2027-01-02 12:00:00"}
+  - {id: measured_iso, path: data.time.iso, kind: word, name: Measured at with its time zone, sample: "2027-01-02T12:00:00+00:00"}
+  - {id: time_zone, path: data.time.tz, kind: word, name: Time zone of the station, sample: "+00:00"}
+  - {id: latitude, path: "data.city.geo[0]", name: Latitude, round: 4, sample: 51.5074}
+  - {id: longitude, path: "data.city.geo[1]", name: Longitude, round: 4, sample: -0.1278}
+  - {id: station_number, path: data.idx, name: Station number, sample: 5724}
+  - {id: page, path: data.city.url, kind: word, name: Page for the station, sample: "https://aqicn.org/city/london"}
+  - {id: credit, path: "data.attributions[0].name", kind: word, name: Who measured it, sample: UK-AIR air quality information resource}
+  - {id: forecast1_date, path: "data.forecast.daily.pm25[2].day", kind: word, name: Date of forecast day 1, sample: "2027-01-02"}
+  - {id: pm25_forecast1, path: "data.forecast.daily.pm25[2].avg", name: PM2.5 on forecast day 1, sample: 44}
+  - {id: pm25_forecast1_max, path: "data.forecast.daily.pm25[2].max", name: PM2.5 at its worst on forecast day 1, sample: 61}
+  - {id: pm25_forecast1_min, path: "data.forecast.daily.pm25[2].min", name: PM2.5 at its best on forecast day 1, sample: 30}
+  - {id: pm10_forecast1, path: "data.forecast.daily.pm10[2].avg", name: PM10 on forecast day 1, sample: 19}
+  - {id: pm10_forecast1_max, path: "data.forecast.daily.pm10[2].max", name: PM10 at its worst on forecast day 1, sample: 27}
+  - {id: o3_forecast1, path: "data.forecast.daily.o3[2].avg", name: Ozone on forecast day 1, sample: 21}
+  - {id: o3_forecast1_max, path: "data.forecast.daily.o3[2].max", name: Ozone at its worst on forecast day 1, sample: 29}
+  - {id: forecast2_date, path: "data.forecast.daily.pm25[3].day", kind: word, name: Date of forecast day 2, sample: "2027-01-03"}
+  - {id: pm25_forecast2, path: "data.forecast.daily.pm25[3].avg", name: PM2.5 on forecast day 2, sample: 52}
+  - {id: pm25_forecast2_max, path: "data.forecast.daily.pm25[3].max", name: PM2.5 at its worst on forecast day 2, sample: 70}
+  - {id: pm25_forecast2_min, path: "data.forecast.daily.pm25[3].min", name: PM2.5 at its best on forecast day 2, sample: 34}
+  - {id: pm10_forecast2, path: "data.forecast.daily.pm10[3].avg", name: PM10 on forecast day 2, sample: 23}
+  - {id: pm10_forecast2_max, path: "data.forecast.daily.pm10[3].max", name: PM10 at its worst on forecast day 2, sample: 33}
+  - {id: o3_forecast2, path: "data.forecast.daily.o3[3].avg", name: Ozone on forecast day 2, sample: 18}
+  - {id: o3_forecast2_max, path: "data.forecast.daily.o3[3].max", name: Ozone at its worst on forecast day 2, sample: 26}
+  - {id: forecast3_date, path: "data.forecast.daily.pm25[4].day", kind: word, name: Date of forecast day 3, sample: "2027-01-04"}
+  - {id: pm25_forecast3, path: "data.forecast.daily.pm25[4].avg", name: PM2.5 on forecast day 3, sample: 47}
+  - {id: pm25_forecast3_max, path: "data.forecast.daily.pm25[4].max", name: PM2.5 at its worst on forecast day 3, sample: 66}
+  - {id: pm25_forecast3_min, path: "data.forecast.daily.pm25[4].min", name: PM2.5 at its best on forecast day 3, sample: 25}
+  - {id: pm10_forecast3, path: "data.forecast.daily.pm10[4].avg", name: PM10 on forecast day 3, sample: 21}
+  - {id: pm10_forecast3_max, path: "data.forecast.daily.pm10[4].max", name: PM10 at its worst on forecast day 3, sample: 30}
+  - {id: o3_forecast3, path: "data.forecast.daily.o3[4].avg", name: Ozone on forecast day 3, sample: 19}
+  - {id: o3_forecast3_max, path: "data.forecast.daily.o3[4].max", name: Ozone at its worst on forecast day 3, sample: 27}
+  - {id: uv_forecast1_date, path: "data.forecast.daily.uvi[0].day", kind: word, name: Date of UV forecast day 1, sample: "2027-01-02"}
+  - {id: uv_forecast1, path: "data.forecast.daily.uvi[0].max", name: Highest UV index on UV forecast day 1, sample: 1}
+  - {id: uv_forecast2_date, path: "data.forecast.daily.uvi[1].day", kind: word, name: Date of UV forecast day 2, sample: "2027-01-03"}
+  - {id: uv_forecast2, path: "data.forecast.daily.uvi[1].max", name: Highest UV index on UV forecast day 2, sample: 1}
+  - {id: uv_forecast3_date, path: "data.forecast.daily.uvi[2].day", kind: word, name: Date of UV forecast day 3, sample: "2027-01-04"}
+  - {id: uv_forecast3, path: "data.forecast.daily.uvi[2].max", name: Highest UV index on UV forecast day 3, sample: 1}
 recorded:
-  feed: {"status": "ok", "data": {"aqi": 42, "idx": 5724, "city": {"name": "London"}, "dominentpol": "pm25", "iaqi": {"pm25": {"v": 42}, "pm10": {"v": 18}, "no2": {"v": 12.4}}}}
+  feed: {"status": "ok", "data": {"aqi": 42, "idx": 5724, "attributions": [{"url": "http://uk-air.defra.gov.uk/", "name": "UK-AIR air quality information resource"}, {"url": "https://waqi.info/", "name": "World Air Quality Index Project"}], "city": {"geo": [51.5073509, -0.1277583], "name": "London", "url": "https://aqicn.org/city/london", "location": ""}, "dominentpol": "pm25", "iaqi": {"co": {"v": 2.3}, "dew": {"v": 3.3}, "h": {"v": 81}, "no2": {"v": 12.4}, "o3": {"v": 21.6}, "p": {"v": 1018}, "pm10": {"v": 18}, "pm25": {"v": 42}, "so2": {"v": 1.6}, "t": {"v": 6.4}, "w": {"v": 3.6}, "wg": {"v": 8.2}}, "time": {"s": "2027-01-02 12:00:00", "tz": "+00:00", "v": 1798891200, "iso": "2027-01-02T12:00:00+00:00"}, "forecast": {"daily": {"o3": [{"avg": 20, "day": "2026-12-31", "max": 20, "min": 20}, {"avg": 22, "day": "2027-01-01", "max": 28, "min": 14}, {"avg": 21, "day": "2027-01-02", "max": 29, "min": 12}, {"avg": 18, "day": "2027-01-03", "max": 26, "min": 9}, {"avg": 19, "day": "2027-01-04", "max": 27, "min": 10}, {"avg": 24, "day": "2027-01-05", "max": 31, "min": 15}, {"avg": 23, "day": "2027-01-06", "max": 30, "min": 13}], "pm10": [{"avg": 17, "day": "2026-12-31", "max": 17, "min": 17}, {"avg": 15, "day": "2027-01-01", "max": 24, "min": 8}, {"avg": 19, "day": "2027-01-02", "max": 27, "min": 11}, {"avg": 23, "day": "2027-01-03", "max": 33, "min": 14}, {"avg": 21, "day": "2027-01-04", "max": 30, "min": 10}, {"avg": 14, "day": "2027-01-05", "max": 22, "min": 7}, {"avg": 16, "day": "2027-01-06", "max": 25, "min": 8}], "pm25": [{"avg": 38, "day": "2026-12-31", "max": 38, "min": 38}, {"avg": 35, "day": "2027-01-01", "max": 52, "min": 21}, {"avg": 44, "day": "2027-01-02", "max": 61, "min": 30}, {"avg": 52, "day": "2027-01-03", "max": 70, "min": 34}, {"avg": 47, "day": "2027-01-04", "max": 66, "min": 25}, {"avg": 31, "day": "2027-01-05", "max": 49, "min": 17}, {"avg": 36, "day": "2027-01-06", "max": 55, "min": 20}], "uvi": [{"avg": 0, "day": "2027-01-02", "max": 1, "min": 0}, {"avg": 0, "day": "2027-01-03", "max": 1, "min": 0}, {"avg": 0, "day": "2027-01-04", "max": 1, "min": 0}, {"avg": 0, "day": "2027-01-05", "max": 1, "min": 0}, {"avg": 0, "day": "2027-01-06", "max": 1, "min": 0}]}}, "debug": {"sync": "2027-01-02T22:00:54+09:00"}}}

@@ -4,14 +4,14 @@ name: Nextcloud server
 category: Computers / Servers
 brand: Nextcloud
 aliases: [cloud storage, owncloud, homelab]
-hint: Free space, how many people are active and the server's load, from Nextcloud's server information app. Set a token with "occ config:app:set serverinfo token --value yourtoken" and give it here.
+hint: Free space, memory, load, how many people are active, files, shares, apps waiting for an update and the web server, PHP and database behind it, from Nextcloud's server information app. Set a token with "occ config:app:set serverinfo token --value yourtoken" and give it here.
 settings:
   - {key: host, label: Address, placeholder: cloud.example.com, required: true}
   - {key: token, label: Monitoring token, secret: true, required: true}
 auth: {type: key, value: "{token}", send: {header: NC-Token}}
 poll: {every: 60, at_least: 30}
 requests:
-  info: {url: "https://{host}/ocs/v2.php/apps/serverinfo/api/v1/info", query: {format: json}}
+  info: {url: "https://{host}/ocs/v2.php/apps/serverinfo/api/v1/info", query: {format: json, skipApps: "false", skipUpdate: "false"}}
 readings:
   - {id: free_gb, path: ocs.data.nextcloud.system.freespace, name: Free space, scale: 0.000000001, round: 1, unit: " GB", sample: 412.6}
   - {id: files, path: ocs.data.nextcloud.storage.num_files, name: Files, sample: 184220}
@@ -19,5 +19,41 @@ readings:
   - {id: active_5min, path: ocs.data.activeUsers.last5minutes, name: Active in the last 5 minutes, sample: 2}
   - {id: load, path: "ocs.data.nextcloud.system.cpuload[0]", name: Load average, round: 2, sample: 0.42, moves: true}
   - {id: version, path: ocs.data.nextcloud.system.version, kind: word, name: Version, sample: 29.0.4.1}
+  - {id: active_1h, path: ocs.data.activeUsers.last1hour, name: Active in the last hour, sample: 3}
+  - {id: active_24h, path: ocs.data.activeUsers.last24hours, name: Active in the last day, sample: 5}
+  - {id: active_7d, path: ocs.data.activeUsers.last7days, name: Active in the last week, sample: 5}
+  - {id: active_1m, path: ocs.data.activeUsers.last1month, name: Active in the last month, sample: 6}
+  - {id: load_5min, path: "ocs.data.nextcloud.system.cpuload[1]", name: Load average over 5 minutes, round: 2, sample: 0.38}
+  - {id: load_15min, path: "ocs.data.nextcloud.system.cpuload[2]", name: Load average over 15 minutes, round: 2, sample: 0.35}
+  - {id: cores, path: ocs.data.nextcloud.system.cpunum, name: Processor cores, sample: 4}
+  - {id: memory_gb, path: ocs.data.nextcloud.system.mem_total, name: Memory fitted, scale: 0.000001, round: 1, unit: " GB", sample: 16.4}
+  - {id: memory_free_gb, path: ocs.data.nextcloud.system.mem_free, name: Memory free, scale: 0.000001, round: 1, unit: " GB", sample: 8.1, moves: true}
+  - {id: swap_gb, path: ocs.data.nextcloud.system.swap_total, name: Swap space, scale: 0.000001, round: 1, unit: " GB", sample: 2.1}
+  - {id: swap_free_gb, path: ocs.data.nextcloud.system.swap_free, name: Swap free, scale: 0.000001, round: 1, unit: " GB", sample: 2.0}
+  - {id: apps, path: ocs.data.nextcloud.system.apps.num_installed, name: Apps installed, sample: 52}
+  - {id: app_updates, path: ocs.data.nextcloud.system.apps.num_updates_available, name: Apps waiting for an update, sample: 3}
+  - {id: update, path: ocs.data.nextcloud.system.update.available, kind: word, name: Server update waiting, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: update_version, path: ocs.data.nextcloud.system.update.available_version, kind: word, name: Version waiting, sample: 29.0.5.1}
+  - {id: debug, path: ocs.data.nextcloud.system.debug, kind: word, name: Debug mode, map: {"true": "on", "false": "off", "yes": "on", "no": "off"}, sample: "off"}
+  - {id: storages, path: ocs.data.nextcloud.storage.num_storages, name: Storages, sample: 9}
+  - {id: storages_local, path: ocs.data.nextcloud.storage.num_storages_local, name: Local storages, sample: 2}
+  - {id: storages_home, path: ocs.data.nextcloud.storage.num_storages_home, name: Home storages, sample: 6}
+  - {id: storages_other, path: ocs.data.nextcloud.storage.num_storages_other, name: Other storages, sample: 1}
+  - {id: shares, path: ocs.data.nextcloud.shares.num_shares, name: Shares, sample: 41}
+  - {id: shares_user, path: ocs.data.nextcloud.shares.num_shares_user, name: Shares with people, sample: 18}
+  - {id: shares_group, path: ocs.data.nextcloud.shares.num_shares_groups, name: Shares with groups, sample: 4}
+  - {id: shares_link, path: ocs.data.nextcloud.shares.num_shares_link, name: Shares by link, sample: 15}
+  - {id: shares_link_open, path: ocs.data.nextcloud.shares.num_shares_link_no_password, name: Link shares with no password, sample: 11}
+  - {id: shares_mail, path: ocs.data.nextcloud.shares.num_shares_mail, name: Shares by email, sample: 3}
+  - {id: shares_room, path: ocs.data.nextcloud.shares.num_shares_room, name: Shares in Talk rooms, sample: 1}
+  - {id: federated_sent, path: ocs.data.nextcloud.shares.num_fed_shares_sent, name: Shares sent to other servers, sample: 2}
+  - {id: federated_received, path: ocs.data.nextcloud.shares.num_fed_shares_received, name: Shares received from other servers, sample: 1}
+  - {id: webserver, path: ocs.data.server.webserver, kind: word, name: Web server, sample: Apache/2.4.62 (Debian)}
+  - {id: php, path: ocs.data.server.php.version, kind: word, name: PHP version, sample: 8.3.14}
+  - {id: php_memory_mb, path: ocs.data.server.php.memory_limit, name: PHP memory limit, scale: 0.00000095367432, round: 0, unit: " MB", sample: 512}
+  - {id: upload_limit_mb, path: ocs.data.server.php.upload_max_filesize, name: Largest upload allowed, scale: 0.00000095367432, round: 0, unit: " MB", sample: 2048}
+  - {id: database, path: ocs.data.server.database.type, kind: word, name: Database, sample: mysql}
+  - {id: database_version, path: ocs.data.server.database.version, kind: word, name: Database version, sample: 10.11.6}
+  - {id: database_mb, path: ocs.data.server.database.size, name: Database size, scale: 0.000001, round: 0, unit: " MB", sample: 284}
 recorded:
-  info: {"ocs": {"meta": {"status": "ok", "statuscode": 200}, "data": {"nextcloud": {"system": {"version": "29.0.4.1", "freespace": 412600000000, "cpuload": [0.42, 0.38, 0.35], "mem_total": 16384000, "mem_free": 8120000}, "storage": {"num_users": 6, "num_files": 184220}}, "activeUsers": {"last5minutes": 2, "last1hour": 3, "last24hours": 5}}}}
+  info: {"ocs": {"meta": {"status": "ok", "statuscode": 200, "message": "OK"}, "data": {"nextcloud": {"system": {"version": "29.0.4.1", "theme": "", "enable_avatars": "yes", "enable_previews": "yes", "memcache.local": "\\OC\\Memcache\\APCu", "memcache.distributed": "none", "filelocking.enabled": "yes", "memcache.locking": "\\OC\\Memcache\\Redis", "debug": "no", "freespace": 412600000000, "update": {"lastupdatedat": 1798880112, "available": true, "available_version": "29.0.5.1"}, "apps": {"num_installed": 52, "num_updates_available": 3, "app_updates": {"calendar": "4.7.16", "contacts": "6.0.1", "notes": "4.10.1"}}, "cpuload": [0.42, 0.38, 0.35], "cpunum": 4, "mem_total": 16384000, "mem_free": 8120000, "swap_total": 2097148, "swap_free": 2031612}, "storage": {"num_users": 6, "num_files": 184220, "num_storages": 9, "num_storages_local": 2, "num_storages_home": 6, "num_storages_other": 1}, "shares": {"num_shares": 41, "num_shares_user": 18, "num_shares_groups": 4, "num_shares_link": 15, "num_shares_mail": 3, "num_shares_room": 1, "num_shares_link_no_password": 11, "num_fed_shares_sent": 2, "num_fed_shares_received": 1, "permissions_3_1": "12", "permissions_0_31": "9"}}, "server": {"webserver": "Apache/2.4.62 (Debian)", "php": {"version": "8.3.14", "memory_limit": 536870912, "max_execution_time": 3600, "upload_max_filesize": 2147483648}, "database": {"type": "mysql", "version": "10.11.6", "size": 284000000}}, "activeUsers": {"last5minutes": 2, "last1hour": 3, "last24hours": 5, "last7days": 5, "last1month": 6, "last3months": 6, "last6months": 6, "lastyear": 6}}}}

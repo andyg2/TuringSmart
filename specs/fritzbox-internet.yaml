@@ -5,7 +5,7 @@ prefix: fritznet
 category: Network / Router
 brand: AVM
 aliases: [fritz, router, bandwidth, download speed, upload speed, tr-064]
-hint: How fast the internet connection is moving right now, and how much it has carried, from a FRITZ!Box's own status service. Needs "Transmit status information over UPnP" switched on (Home Network, Network, Network Settings). No sign-in.
+hint: How fast the internet connection is moving right now and how much it has carried, the speed the line was sold at, whether it is connected and for how long, and the public address, from a FRITZ!Box's own status service. Needs "Transmit status information over UPnP" switched on (Home Network, Network, Network Settings). No sign-in.
 settings:
   - {key: host, label: Address, default: fritz.box, required: true}
 poll: {every: 5, at_least: 2}
@@ -17,10 +17,54 @@ requests:
     content_type: "text/xml; charset=utf-8"
     body: '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetAddonInfos xmlns:u="urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1"/></s:Body></s:Envelope>'
     parse: xml
+  link:
+    method: POST
+    url: "http://{host}:49000/igdupnp/control/WANCommonIFC1"
+    headers: {SOAPACTION: "urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1#GetCommonLinkProperties"}
+    content_type: "text/xml; charset=utf-8"
+    body: '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetCommonLinkProperties xmlns:u="urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1"/></s:Body></s:Envelope>'
+    parse: xml
+    optional: true
+  status:
+    method: POST
+    url: "http://{host}:49000/igdupnp/control/WANIPConn1"
+    headers: {SOAPACTION: "urn:schemas-upnp-org:service:WANIPConnection:1#GetStatusInfo"}
+    content_type: "text/xml; charset=utf-8"
+    body: '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetStatusInfo xmlns:u="urn:schemas-upnp-org:service:WANIPConnection:1"/></s:Body></s:Envelope>'
+    parse: xml
+    optional: true
+  address:
+    method: POST
+    url: "http://{host}:49000/igdupnp/control/WANIPConn1"
+    headers: {SOAPACTION: "urn:schemas-upnp-org:service:WANIPConnection:1#GetExternalIPAddress"}
+    content_type: "text/xml; charset=utf-8"
+    body: '<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetExternalIPAddress xmlns:u="urn:schemas-upnp-org:service:WANIPConnection:1"/></s:Body></s:Envelope>'
+    parse: xml
+    optional: true
+probe: traffic
 readings:
   - {id: download, path: Envelope.Body.GetAddonInfosResponse.NewByteReceiveRate, name: Download now, scale: 0.000008, round: 2, unit: " Mbit/s", sample: 18.4, moves: true}
   - {id: upload, path: Envelope.Body.GetAddonInfosResponse.NewByteSendRate, name: Upload now, scale: 0.000008, round: 2, unit: " Mbit/s", sample: 2.1, moves: true}
   - {id: downloaded_gb, path: Envelope.Body.GetAddonInfosResponse.NewX_AVM_DE_TotalBytesReceived64, name: Downloaded in total, scale: 0.000000001, round: 1, unit: " GB", sample: 812.4}
   - {id: uploaded_gb, path: Envelope.Body.GetAddonInfosResponse.NewX_AVM_DE_TotalBytesSent64, name: Uploaded in total, scale: 0.000000001, round: 1, unit: " GB", sample: 96.3}
+  - {id: download_kbyte, path: Envelope.Body.GetAddonInfosResponse.NewByteReceiveRate, name: Download now in kilobytes, scale: 0.001, round: 0, unit: " kB/s", sample: 2300, moves: true}
+  - {id: upload_kbyte, path: Envelope.Body.GetAddonInfosResponse.NewByteSendRate, name: Upload now in kilobytes, scale: 0.001, round: 0, unit: " kB/s", sample: 263, moves: true}
+  - {id: packets_down, path: Envelope.Body.GetAddonInfosResponse.NewPacketReceiveRate, name: Packets in a second, unit: " /s", sample: 1840, moves: true}
+  - {id: packets_up, path: Envelope.Body.GetAddonInfosResponse.NewPacketSendRate, name: Packets out a second, unit: " /s", sample: 620, moves: true}
+  - {id: dns1, path: Envelope.Body.GetAddonInfosResponse.NewDNSServer1, kind: word, name: First name server, sample: 198.51.100.53}
+  - {id: dns2, path: Envelope.Body.GetAddonInfosResponse.NewDNSServer2, kind: word, name: Second name server, sample: 198.51.100.54}
+  - {id: idle_disconnect, path: Envelope.Body.GetAddonInfosResponse.NewIdleDisconnectTime, name: Hangs up after idle for, unit: " s", sample: 0}
+  - {id: line_down, from: link, path: Envelope.Body.GetCommonLinkPropertiesResponse.NewLayer1DownstreamMaxBitRate, name: Line speed down, scale: 0.000001, round: 1, unit: " Mbit/s", sample: 108.5}
+  - {id: line_up, from: link, path: Envelope.Body.GetCommonLinkPropertiesResponse.NewLayer1UpstreamMaxBitRate, name: Line speed up, scale: 0.000001, round: 1, unit: " Mbit/s", sample: 42.3}
+  - {id: access, from: link, path: Envelope.Body.GetCommonLinkPropertiesResponse.NewWANAccessType, kind: word, name: Kind of line, sample: DSL}
+  - {id: link, from: link, path: Envelope.Body.GetCommonLinkPropertiesResponse.NewPhysicalLinkStatus, kind: word, name: Line, sample: Up}
+  - {id: connection, from: status, path: Envelope.Body.GetStatusInfoResponse.NewConnectionStatus, kind: word, name: Internet connection, map: {Connected: Connected, Connecting: Connecting, Disconnected: Disconnected, Disconnecting: Disconnecting, Unconfigured: Not set up}, sample: Connected}
+  - {id: uptime_hours, from: status, path: Envelope.Body.GetStatusInfoResponse.NewUptime, name: Connected for, scale: 0.000277778, round: 1, unit: " h", sample: 71.5}
+  - {id: uptime_days, from: status, path: Envelope.Body.GetStatusInfoResponse.NewUptime, name: Connected for in days, scale: 0.0000115741, round: 1, unit: " d", sample: 3}
+  - {id: last_error, from: status, path: Envelope.Body.GetStatusInfoResponse.NewLastConnectionError, kind: word, name: Last connection fault, sample: ERROR_NONE}
+  - {id: public_ip, from: address, path: Envelope.Body.GetExternalIPAddressResponse.NewExternalIPAddress, kind: word, name: Public address, sample: 203.0.113.42}
 recorded:
-  traffic: '<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetAddonInfosResponse xmlns:u="urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1"><NewByteSendRate>262500</NewByteSendRate><NewByteReceiveRate>2300000</NewByteReceiveRate><NewPacketSendRate>0</NewPacketSendRate><NewPacketReceiveRate>0</NewPacketReceiveRate><NewTotalBytesSent>1826741</NewTotalBytesSent><NewTotalBytesReceived>3182741</NewTotalBytesReceived><NewX_AVM_DE_TotalBytesSent64>96300000000</NewX_AVM_DE_TotalBytesSent64><NewX_AVM_DE_TotalBytesReceived64>812400000000</NewX_AVM_DE_TotalBytesReceived64></u:GetAddonInfosResponse></s:Body></s:Envelope>'
+  traffic: '<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetAddonInfosResponse xmlns:u="urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1"><NewByteSendRate>262500</NewByteSendRate><NewByteReceiveRate>2300000</NewByteReceiveRate><NewPacketSendRate>620</NewPacketSendRate><NewPacketReceiveRate>1840</NewPacketReceiveRate><NewTotalBytesSent>1826741</NewTotalBytesSent><NewTotalBytesReceived>3182741</NewTotalBytesReceived><NewAutoDisconnectTime>0</NewAutoDisconnectTime><NewIdleDisconnectTime>0</NewIdleDisconnectTime><NewDNSServer1>198.51.100.53</NewDNSServer1><NewDNSServer2>198.51.100.54</NewDNSServer2><NewVoipDNSServer1>198.51.100.53</NewVoipDNSServer1><NewVoipDNSServer2>198.51.100.54</NewVoipDNSServer2><NewUpnpControlEnabled>0</NewUpnpControlEnabled><NewRoutedBridgedModeBoth>1</NewRoutedBridgedModeBoth><NewX_AVM_DE_TotalBytesSent64>96300000000</NewX_AVM_DE_TotalBytesSent64><NewX_AVM_DE_TotalBytesReceived64>812400000000</NewX_AVM_DE_TotalBytesReceived64></u:GetAddonInfosResponse></s:Body></s:Envelope>'
+  link: '<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetCommonLinkPropertiesResponse xmlns:u="urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1"><NewWANAccessType>DSL</NewWANAccessType><NewLayer1UpstreamMaxBitRate>42300000</NewLayer1UpstreamMaxBitRate><NewLayer1DownstreamMaxBitRate>108500000</NewLayer1DownstreamMaxBitRate><NewPhysicalLinkStatus>Up</NewPhysicalLinkStatus></u:GetCommonLinkPropertiesResponse></s:Body></s:Envelope>'
+  status: '<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetStatusInfoResponse xmlns:u="urn:schemas-upnp-org:service:WANIPConnection:1"><NewConnectionStatus>Connected</NewConnectionStatus><NewLastConnectionError>ERROR_NONE</NewLastConnectionError><NewUptime>257400</NewUptime></u:GetStatusInfoResponse></s:Body></s:Envelope>'
+  address: '<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:GetExternalIPAddressResponse xmlns:u="urn:schemas-upnp-org:service:WANIPConnection:1"><NewExternalIPAddress>203.0.113.42</NewExternalIPAddress></u:GetExternalIPAddressResponse></s:Body></s:Envelope>'

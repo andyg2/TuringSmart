@@ -5,14 +5,29 @@ prefix: hn
 category: Social
 brand: Hacker News
 aliases: [hn, karma, ycombinator]
-hint: The karma of a Hacker News account. No sign-in. The username is case sensitive.
+hint: The karma of a Hacker News account, what it says about itself, how much it has posted, and its newest story or comment with its score and replies. No sign-in. The username is case sensitive.
 settings:
   - {key: username, label: Username, required: true}
 poll: {every: 1800, at_least: 300}
 requests:
   user: {url: "https://hacker-news.firebaseio.com/v0/user/{username}.json"}
+  newest: {url: "https://hacker-news.firebaseio.com/v0/item/{user.submitted.0}.json", optional: true}
+probe: user
 readings:
   - {id: karma, path: karma, name: Karma, sample: 4812}
   - {id: name, path: id, kind: word, name: Account, sample: sam}
+  - {id: about, path: about, kind: word, name: About, sample: Builds small things for small screens.}
+  - {id: joined, path: created, name: Joined (Unix time), sample: 1400000000}
+  - {id: posts, path: "submitted.#", name: Stories and comments posted, sample: 3}
+  - {id: newest_id, path: "submitted[0]", name: Number of the newest post, sample: 39667625}
+  - {id: newest_kind, from: newest, path: type, kind: word, name: Newest post is a, map: {story: Story, comment: Comment, job: Job, poll: Poll, pollopt: Poll option}, sample: Story}
+  - {id: newest_title, from: newest, path: title, kind: word, name: Newest post's title, sample: A status screen that reads anything}
+  - {id: newest_text, from: newest, path: text, kind: word, name: Newest post's text, sample: I wrote this over the holidays.}
+  - {id: newest_link, from: newest, path: url, kind: word, name: Newest post's link, sample: "https://example.org/status-screen"}
+  - {id: newest_score, from: newest, path: score, name: Newest post's points, sample: 128, moves: true}
+  - {id: newest_comments, from: newest, path: descendants, name: Comments on the newest post, sample: 41}
+  - {id: newest_replies, from: newest, path: "kids.#", name: Direct replies to the newest post, sample: 2}
+  - {id: newest_at, from: newest, path: time, name: Newest post made (Unix time), sample: 1798880000}
 recorded:
-  user: {"id": "sam", "created": 1400000000, "karma": 4812}
+  user: {"about": "Builds small things for small screens.", "created": 1400000000, "id": "sam", "karma": 4812, "submitted": [39667625, 37278578, 37278345]}
+  newest: {"by": "sam", "descendants": 41, "id": 39667625, "kids": [39667811, 39668020], "score": 128, "text": "I wrote this over the holidays.", "time": 1798880000, "title": "A status screen that reads anything", "type": "story", "url": "https://example.org/status-screen"}

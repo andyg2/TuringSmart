@@ -4,16 +4,51 @@ name: Nightscout glucose
 category: Health
 brand: Nightscout
 aliases: [cgm, blood sugar, diabetes, libre, dexcom]
-hint: The latest glucose value and its trend from your own Nightscout site. Give an access token with the "readable" role (Admin Tools, Subjects) if the site is not open.
+hint: The latest glucose value, its trend and change, insulin and carbs on board, pump and uploader batteries, the ages of the cannula and sensor, and the site's target range, from your own Nightscout site. Give an access token with the "readable" role (Admin Tools, Subjects) if the site is not open.
 settings:
   - {key: host, label: Site address, placeholder: mysite.example.com, required: true}
   - {key: token, label: Access token, secret: true}
 poll: {every: 60, at_least: 30}
 requests:
   current: {url: "https://{host}/api/v1/entries/current.json", query: {token: "{token}"}}
+  properties: {url: "https://{host}/api/v2/properties", query: {token: "{token}"}, optional: true}
+  status: {url: "https://{host}/api/v1/status.json", query: {token: "{token}"}, optional: true}
+probe: current
 readings:
   - {id: glucose, path: "[0].sgv", name: Glucose, unit: " mg/dL", sample: 112, moves: true}
   - {id: trend, path: "[0].direction", kind: word, name: Trend, map: {Flat: Steady, FortyFiveUp: Rising slowly, SingleUp: Rising, DoubleUp: Rising fast, FortyFiveDown: Falling slowly, SingleDown: Falling, DoubleDown: Falling fast}, sample: Steady}
   - {id: measured, path: "[0].dateString", kind: word, name: Measured at, sample: "2027-01-02T10:40:00.000Z"}
+  - {id: glucose_mmol, path: "[0].sgv", name: Glucose in mmol/L, scale: 0.0555, round: 1, unit: " mmol/L", sample: 6.2, moves: true}
+  - {id: device, path: "[0].device", kind: word, name: Measured by, sample: xDrip-DexcomG6}
+  - {id: noise, path: "[0].noise", name: Signal noise level, sample: 1}
+  - {id: trend_arrow, from: properties, path: direction.label, kind: word, name: Trend arrow, sample: "→"}
+  - {id: delta, from: properties, path: delta.mgdl, name: Change since the last reading, unit: " mg/dL", sample: -2}
+  - {id: delta_display, from: properties, path: delta.display, kind: word, name: Change as the site shows it, sample: "-2"}
+  - {id: delta_minutes, from: properties, path: delta.elapsedMins, name: Minutes between the last two readings, round: 0, unit: " min", sample: 5}
+  - {id: glucose_mean, from: properties, path: bgnow.mean, name: Glucose averaged over the last readings, unit: " mg/dL", sample: 112}
+  - {id: iob, from: properties, path: iob.iob, name: Insulin on board, round: 2, unit: " U", sample: 1.25, moves: true}
+  - {id: iob_display, from: properties, path: iob.displayLine, kind: word, name: Insulin on board as the site shows it, sample: "IOB: 1.25U"}
+  - {id: cob, from: properties, path: cob.cob, name: Carbs on board, round: 0, unit: " g", sample: 18}
+  - {id: basal, from: properties, path: basal.display, kind: word, name: Basal rate, sample: "T: 0.800U"}
+  - {id: uploader_battery, from: properties, path: upbat.level, name: Uploader battery, unit: "%", sample: 85}
+  - {id: pump_battery, from: properties, path: pump.data.battery.value, name: Pump battery, unit: "%", sample: 75}
+  - {id: pump_reservoir, from: properties, path: pump.data.reservoir.value, name: Insulin left in the pump, round: 1, unit: " U", sample: 112.5}
+  - {id: pump_status, from: properties, path: pump.data.status.display, kind: word, name: Pump status, sample: normal}
+  - {id: cannula_age, from: properties, path: cage.display, kind: word, name: Cannula age, sample: 2d4h}
+  - {id: cannula_hours, from: properties, path: cage.age, name: Cannula age in hours, unit: " h", sample: 52}
+  - {id: insulin_age, from: properties, path: iage.display, kind: word, name: Insulin age, sample: 2d4h}
+  - {id: sensor_age, from: properties, path: "sage.Sensor Start.display", kind: word, name: Sensor age, sample: 6d3h}
+  - {id: sensor_hours, from: properties, path: "sage.Sensor Start.age", name: Sensor age in hours, unit: " h", sample: 147}
+  - {id: database_used, from: properties, path: dbsize.display, kind: word, name: Database space used, sample: "45%"}
+  - {id: site_name, from: status, path: settings.customTitle, kind: word, name: Site title, sample: Nightscout}
+  - {id: version, from: status, path: version, kind: word, name: Nightscout version, sample: 15.0.2}
+  - {id: units, from: status, path: settings.units, kind: word, name: Units the site uses, sample: mg/dl}
+  - {id: urgent_high, from: status, path: settings.thresholds.bgHigh, name: Urgent high threshold, unit: " mg/dL", sample: 260}
+  - {id: target_top, from: status, path: settings.thresholds.bgTargetTop, name: Top of the target range, unit: " mg/dL", sample: 180}
+  - {id: target_bottom, from: status, path: settings.thresholds.bgTargetBottom, name: Bottom of the target range, unit: " mg/dL", sample: 80}
+  - {id: urgent_low, from: status, path: settings.thresholds.bgLow, name: Urgent low threshold, unit: " mg/dL", sample: 55}
+  - {id: server_time, from: status, path: serverTime, kind: word, name: Time on the site, sample: "2027-01-02T10:42:10.412Z"}
 recorded:
-  current: [{"_id": "abc", "sgv": 112, "direction": "Flat", "dateString": "2027-01-02T10:40:00.000Z", "type": "sgv"}]
+  current: [{"_id": "abc", "device": "xDrip-DexcomG6", "date": 1798886400000, "sgv": 112, "delta": -2.001, "direction": "Flat", "dateString": "2027-01-02T10:40:00.000Z", "type": "sgv", "filtered": 0, "unfiltered": 0, "rssi": 100, "noise": 1, "utcOffset": 0, "sysTime": "2027-01-02T10:40:00.000Z"}]
+  properties: {"bgnow": {"mean": 112, "last": 112, "mills": 1798886400000, "sgvs": [{"_id": "abc", "mgdl": 112, "mills": 1798886400000, "device": "xDrip-DexcomG6", "direction": "Flat", "scaled": 112}]}, "delta": {"absolute": -2, "elapsedMins": 5.0, "interpolated": false, "mean5MinsAgo": 114, "mgdl": -2, "scaled": -2, "display": "-2"}, "direction": {"value": "Flat", "label": "→", "entity": "&#8594;"}, "upbat": {"display": "85%", "level": 85, "status": "ok"}, "iob": {"iob": 1.25, "activity": 0.012, "source": "OpenAPS", "display": "1.25", "displayLine": "IOB: 1.25U"}, "cob": {"cob": 18, "source": "OpenAPS", "display": 18, "displayLine": "COB: 18g"}, "basal": {"display": "T: 0.800U", "current": {"basal": 0.8, "treatment": null, "combobolustreatment": null, "totalbasal": 0.8}}, "pump": {"data": {"level": 0, "clock": {"value": "2027-01-02T10:39:00.000Z", "label": "Last Clock", "display": "3m ago"}, "reservoir": {"value": 112.5, "label": "Reservoir", "display": "112.5U"}, "battery": {"value": 75, "unit": "percent", "label": "Battery", "display": "75%"}, "status": {"value": "normal", "label": "Status", "display": "normal"}, "device": {"label": "Device", "display": "openaps://pump"}, "title": "Pump Status"}}, "cage": {"found": true, "age": 52, "days": 2, "hours": 4, "treatmentDate": 1798699200000, "level": 0, "display": "2d4h"}, "iage": {"found": true, "age": 52, "days": 2, "hours": 4, "treatmentDate": 1798699200000, "level": 0, "display": "2d4h"}, "sage": {"Sensor Start": {"found": true, "age": 147, "days": 6, "hours": 3, "treatmentDate": 1798357200000, "display": "6d3h", "level": 0}, "Sensor Change": {"found": false, "age": 0, "treatmentDate": null}, "min": {"found": true, "age": 147, "days": 6, "hours": 3, "treatmentDate": 1798357200000, "display": "6d3h", "level": 0}}, "dbsize": {"display": "45%", "status": "ok", "totalDataSize": 223}}
+  status: {"status": "ok", "name": "nightscout", "version": "15.0.2", "serverTime": "2027-01-02T10:42:10.412Z", "serverTimeEpoch": 1798886530412, "apiEnabled": true, "careportalEnabled": true, "boluscalcEnabled": true, "settings": {"units": "mg/dl", "timeFormat": 12, "customTitle": "Nightscout", "theme": "colors", "alarmUrgentHigh": true, "alarmHigh": true, "alarmLow": true, "alarmUrgentLow": true, "language": "en", "thresholds": {"bgHigh": 260, "bgTargetTop": 180, "bgTargetBottom": 80, "bgLow": 55}}}

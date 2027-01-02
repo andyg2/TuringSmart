@@ -4,18 +4,73 @@ name: Klipper 3D printer (Moonraker)
 category: 3D printing
 brand: Klipper
 aliases: [klipper, mainsail, fluidd, voron, 3d printer]
-hint: Temperatures, progress and state of a Klipper printer, from Moonraker, which Mainsail and Fluidd also use. Usually no sign-in on a home network.
+hint: Temperatures and their targets, progress, layer, filament used, speed, fan, head position and state of a Klipper printer, the sliced file's estimate and thumbnail, and the load and temperature of the computer running it, from Moonraker, which Mainsail and Fluidd also use. Usually no sign-in on a home network.
 settings:
   - {key: host, label: Address, placeholder: "voron.local:7125", required: true}
 poll: {every: 5, at_least: 1}
 requests:
   status: {url: "http://{host}/printer/objects/query?extruder&heater_bed&print_stats&display_status"}
+  more: {url: "http://{host}/printer/objects/query?toolhead&gcode_move&motion_report&virtual_sdcard&fan&idle_timeout&pause_resume&webhooks&system_stats", optional: true}
+  printer: {url: "http://{host}/printer/info", optional: true}
+  server: {url: "http://{host}/server/info", optional: true}
+  machine: {url: "http://{host}/machine/proc_stats", optional: true}
+  file: {url: "http://{host}/server/files/metadata", query: {filename: "{status.result.status.print_stats.filename}"}, optional: true}
 readings:
-  - {id: state, path: result.status.print_stats.state, kind: word, name: State, map: {printing: Printing, standby: Idle, paused: Paused, complete: Done, error: Error}, sample: Printing}
+  - {id: state, path: result.status.print_stats.state, kind: word, name: State, map: {printing: Printing, standby: Idle, paused: Paused, complete: Done, error: Error, cancelled: Cancelled}, sample: Printing}
   - {id: file, path: result.status.print_stats.filename, kind: word, name: File, sample: bracket.gcode}
   - {id: progress, path: result.status.display_status.progress, name: Progress, scale: 100, round: 0, unit: "%", sample: 63, moves: true}
   - {id: nozzle, path: result.status.extruder.temperature, name: Nozzle, round: 1, unit: " C", sample: 245.2, moves: true}
   - {id: bed, path: result.status.heater_bed.temperature, name: Bed, round: 1, unit: " C", sample: 100.1, moves: true}
   - {id: print_minutes, path: result.status.print_stats.print_duration, name: Printing for, scale: 0.0166667, round: 0, unit: " min", sample: 96}
+  - {id: nozzle_target, path: result.status.extruder.target, name: Nozzle target, round: 0, unit: " C", sample: 245}
+  - {id: bed_target, path: result.status.heater_bed.target, name: Bed target, round: 0, unit: " C", sample: 100}
+  - {id: nozzle_power, path: result.status.extruder.power, name: Nozzle heater power, scale: 100, round: 0, unit: "%", sample: 41, moves: true}
+  - {id: bed_power, path: result.status.heater_bed.power, name: Bed heater power, scale: 100, round: 0, unit: "%", sample: 28, moves: true}
+  - {id: total_minutes, path: result.status.print_stats.total_duration, name: Time since the job started, scale: 0.0166667, round: 0, unit: " min", sample: 101}
+  - {id: filament_m, path: result.status.print_stats.filament_used, name: Filament used, scale: 0.001, round: 2, unit: " m", sample: 4.87, moves: true}
+  - {id: layer, path: result.status.print_stats.info.current_layer, name: Layer, sample: 118}
+  - {id: layers, path: result.status.print_stats.info.total_layer, name: Layers in all, sample: 187}
+  - {id: error, path: result.status.print_stats.message, kind: word, name: Error message, sample: ""}
+  - {id: message, path: result.status.display_status.message, kind: word, name: Message on the printer's display, sample: Printing bracket}
+  - {id: speed_percent, from: more, path: result.status.gcode_move.speed_factor, name: Speed setting, scale: 100, round: 0, unit: "%", sample: 100}
+  - {id: flow_percent, from: more, path: result.status.gcode_move.extrude_factor, name: Flow setting, scale: 100, round: 0, unit: "%", sample: 98}
+  - {id: speed, from: more, path: result.status.motion_report.live_velocity, name: Head speed, round: 0, unit: " mm/s", sample: 142, moves: true}
+  - {id: fan, from: more, path: result.status.fan.speed, name: Part fan, scale: 100, round: 0, unit: "%", sample: 80}
+  - {id: x, from: more, path: "result.status.toolhead.position[0]", name: X, round: 1, unit: " mm", sample: 124.5, moves: true}
+  - {id: y, from: more, path: "result.status.toolhead.position[1]", name: Y, round: 1, unit: " mm", sample: 98.2, moves: true}
+  - {id: z, from: more, path: "result.status.toolhead.position[2]", name: Z, round: 2, unit: " mm", sample: 23.6}
+  - {id: homed, from: more, path: result.status.toolhead.homed_axes, kind: word, name: Homed axes, sample: xyz}
+  - {id: file_progress, from: more, path: result.status.virtual_sdcard.progress, name: Way through the file, scale: 100, round: 1, unit: "%", sample: 63.4, moves: true}
+  - {id: activity, from: more, path: result.status.idle_timeout.state, kind: word, name: Busy or idle, sample: Printing}
+  - {id: paused, from: more, path: result.status.pause_resume.is_paused, kind: word, name: Paused, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: klipper, from: more, path: result.status.webhooks.state, kind: word, name: Klipper, map: {ready: Ready, startup: Starting, shutdown: Shut down, error: Error}, sample: Ready}
+  - {id: klipper_message, from: more, path: result.status.webhooks.state_message, kind: word, name: Klipper says, sample: Printer is ready}
+  - {id: host_load, from: more, path: result.status.system_stats.sysload, name: Load on the printer's computer, round: 2, sample: 0.84, moves: true}
+  - {id: host_free_mb, from: more, path: result.status.system_stats.memavail, name: Memory free on the printer's computer, scale: 0.001, round: 0, unit: " MB", sample: 3104}
+  - {id: hostname, from: printer, path: result.hostname, kind: word, name: Printer's name, sample: voron}
+  - {id: klipper_version, from: printer, path: result.software_version, kind: word, name: Klipper version, sample: v0.12.0-396-gb7233d119}
+  - {id: moonraker_version, from: server, path: result.moonraker_version, kind: word, name: Moonraker version, sample: v0.9.3-3-g3129d89}
+  - {id: klipper_link, from: server, path: result.klippy_connected, kind: word, name: Moonraker reaches Klipper, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: warnings, from: server, path: "result.warnings.#", name: Moonraker warnings, sample: 0}
+  - {id: host_temperature, from: machine, path: result.cpu_temp, name: Temperature of the printer's computer, round: 1, unit: " C", sample: 48.3, moves: true}
+  - {id: host_cpu, from: machine, path: result.system_cpu_usage.cpu, name: Processor use on the printer's computer, round: 0, unit: "%", sample: 14, moves: true}
+  - {id: host_memory_mb, from: machine, path: result.system_memory.used, name: Memory used on the printer's computer, scale: 0.001, round: 0, unit: " MB", sample: 702}
+  - {id: host_uptime_h, from: machine, path: result.system_uptime, name: Printer's computer has been up, scale: 0.000277778, round: 1, unit: " h", sample: 52.4}
+  - {id: screens, from: machine, path: result.websocket_connections, name: Screens and apps connected, sample: 2}
+  - {id: estimate_minutes, from: file, path: result.estimated_time, name: Slicer's estimate, scale: 0.0166667, round: 0, unit: " min", sample: 152}
+  - {id: filament_total_m, from: file, path: result.filament_total, name: Filament the job needs, scale: 0.001, round: 2, unit: " m", sample: 7.71}
+  - {id: filament_grams, from: file, path: result.filament_weight_total, name: Weight of filament the job needs, round: 1, unit: " g", sample: 23.0}
+  - {id: filament_type, from: file, path: result.filament_type, kind: word, name: Filament, sample: ABS}
+  - {id: filament_name, from: file, path: result.filament_name, kind: word, name: Filament name, sample: Generic ABS}
+  - {id: layer_height, from: file, path: result.layer_height, name: Layer height, round: 2, unit: " mm", sample: 0.2}
+  - {id: object_height, from: file, path: result.object_height, name: Height of the print, round: 1, unit: " mm", sample: 37.4}
+  - {id: nozzle_size, from: file, path: result.nozzle_diameter, name: Nozzle size, round: 2, unit: " mm", sample: 0.4}
+  - {id: slicer, from: file, path: result.slicer, kind: word, name: Sliced with, sample: OrcaSlicer}
+  - {id: thumbnail, from: file, path: "result.thumbnails[-1].relative_path", kind: picture, url: "http://{host}/server/files/gcodes/{value}", name: Picture of the print, sample: album.png}
 recorded:
-  status: {"result": {"eventtime": 1234.5, "status": {"extruder": {"temperature": 245.21, "target": 245.0}, "heater_bed": {"temperature": 100.08, "target": 100.0}, "print_stats": {"state": "printing", "filename": "bracket.gcode", "print_duration": 5760.0}, "display_status": {"progress": 0.63}}}}
+  status: {"result": {"eventtime": 188640.51, "status": {"extruder": {"temperature": 245.21, "target": 245.0, "power": 0.412, "can_extrude": true, "pressure_advance": 0.04}, "heater_bed": {"temperature": 100.08, "target": 100.0, "power": 0.281}, "print_stats": {"state": "printing", "filename": "bracket.gcode", "total_duration": 6060.4, "print_duration": 5760.0, "filament_used": 4871.3, "message": "", "info": {"total_layer": 187, "current_layer": 118}}, "display_status": {"progress": 0.63, "message": "Printing bracket"}}}}
+  more: {"result": {"eventtime": 188640.62, "status": {"toolhead": {"homed_axes": "xyz", "axis_minimum": [0.0, 0.0, -5.0, 0.0], "axis_maximum": [250.0, 250.0, 240.0, 0.0], "print_time": 6071.2, "estimated_print_time": 6070.9, "extruder": "extruder", "position": [124.52, 98.17, 23.6, 4871.3], "max_velocity": 300.0, "max_accel": 5000.0}, "gcode_move": {"speed_factor": 1.0, "speed": 8520.0, "extrude_factor": 0.98, "absolute_coordinates": true, "gcode_position": [124.52, 98.17, 23.6, 4871.3]}, "motion_report": {"live_position": [124.31, 98.4, 23.6, 4871.1], "live_velocity": 142.0, "live_extruder_velocity": 3.91}, "virtual_sdcard": {"file_path": "/home/pi/printer_data/gcodes/bracket.gcode", "progress": 0.6342, "is_active": true, "file_position": 2211043, "file_size": 3486350}, "fan": {"speed": 0.8, "rpm": null}, "idle_timeout": {"state": "Printing", "printing_time": 5760.0}, "pause_resume": {"is_paused": false}, "webhooks": {"state": "ready", "state_message": "Printer is ready"}, "system_stats": {"sysload": 0.84, "cputime": 2271.4, "memavail": 3104256}}}}
+  printer: {"result": {"state": "ready", "state_message": "Printer is ready", "hostname": "voron", "klipper_path": "/home/pi/klipper", "python_path": "/home/pi/klippy-env/bin/python", "software_version": "v0.12.0-396-gb7233d119", "cpu_info": "4 core ARMv8 Processor rev 3 (v8l)"}}
+  server: {"result": {"klippy_connected": true, "klippy_state": "ready", "components": ["database", "file_manager", "klippy_apis", "machine", "history"], "failed_components": [], "registered_directories": ["config", "gcodes", "logs"], "warnings": [], "websocket_count": 2, "moonraker_version": "v0.9.3-3-g3129d89", "api_version": [1, 5, 0], "api_version_string": "1.5.0"}}
+  machine: {"result": {"moonraker_stats": [{"time": 1798894454.1, "cpu_usage": 2.1, "memory": 52140, "mem_units": "kB"}], "throttled_state": {"bits": 0, "flags": []}, "cpu_temp": 48.31, "network": {"wlan0": {"rx_bytes": 396286398, "tx_bytes": 926871336, "bandwidth": 4120.5}}, "system_cpu_usage": {"cpu": 14.2, "cpu0": 18.0, "cpu1": 11.1, "cpu2": 13.9, "cpu3": 13.8}, "system_memory": {"total": 3884716, "available": 3104256, "used": 702460}, "system_uptime": 188640.51, "websocket_connections": 2}}
+  file: {"result": {"size": 3486350, "modified": 1798880112.4, "uuid": "473a41d2-15f4-434b-aeb4-ab96eb122bbf", "slicer": "OrcaSlicer", "slicer_version": "2.2.0", "gcode_start_byte": 45012, "gcode_end_byte": 3484102, "layer_count": 187, "object_height": 37.4, "estimated_time": 9120, "nozzle_diameter": 0.4, "layer_height": 0.2, "first_layer_height": 0.25, "first_layer_extr_temp": 250.0, "first_layer_bed_temp": 100.0, "filament_name": "Generic ABS", "filament_type": "ABS", "filament_total": 7712.4, "filament_weight_total": 23.0, "thumbnails": [{"width": 32, "height": 32, "size": 990, "relative_path": ".thumbs/bracket-32x32.png"}, {"width": 300, "height": 300, "size": 16745, "relative_path": ".thumbs/bracket-300x300.png"}], "print_start_time": 1798888394.1, "job_id": "0001C4", "filename": "bracket.gcode"}}

@@ -4,17 +4,63 @@ name: Netdata
 category: Computers / Servers
 brand: Netdata
 aliases: [monitoring, alarms, server health]
-hint: How many alarms a machine running Netdata has raised, and its version. No sign-in on a home network.
+hint: Processor use, memory, load, network and disk traffic and uptime of a machine running Netdata, the alarms it has raised with one reading for each, and what the machine is. No sign-in on a home network.
 settings:
   - {key: host, label: Address, placeholder: "192.168.1.5:19999", required: true}
 poll: {every: 30, at_least: 5}
 requests:
   info: {url: "http://{host}/api/v1/info"}
+  alarms: {url: "http://{host}/api/v1/alarms", optional: true}
+  cpu: {url: "http://{host}/api/v1/data", query: {chart: system.cpu, after: "-10", points: "1", group: average, format: array}, optional: true}
+  ram: {url: "http://{host}/api/v1/data", query: {chart: system.ram, dimensions: used, after: "-10", points: "1", group: average, format: array}, optional: true}
+  ram_free: {url: "http://{host}/api/v1/data", query: {chart: system.ram, dimensions: free, after: "-10", points: "1", group: average, format: array}, optional: true}
+  load: {url: "http://{host}/api/v1/data", query: {chart: system.load, dimensions: load1, after: "-10", points: "1", group: average, format: array}, optional: true}
+  net_in: {url: "http://{host}/api/v1/data", query: {chart: system.net, dimensions: received, after: "-10", points: "1", group: average, format: array, options: absolute}, optional: true}
+  net_out: {url: "http://{host}/api/v1/data", query: {chart: system.net, dimensions: sent, after: "-10", points: "1", group: average, format: array, options: absolute}, optional: true}
+  disk_in: {url: "http://{host}/api/v1/data", query: {chart: system.io, dimensions: in, after: "-10", points: "1", group: average, format: array, options: absolute}, optional: true}
+  disk_out: {url: "http://{host}/api/v1/data", query: {chart: system.io, dimensions: out, after: "-10", points: "1", group: average, format: array, options: absolute}, optional: true}
+  uptime: {url: "http://{host}/api/v1/data", query: {chart: system.uptime, after: "-10", points: "1", group: average, format: array}, optional: true}
 readings:
   - {id: critical, path: alarms.critical, name: Critical alarms, sample: 0}
   - {id: warning, path: alarms.warning, name: Warnings, sample: 1}
   - {id: normal, path: alarms.normal, name: Alarms at rest, sample: 214}
   - {id: cores, path: cores_total, name: Processor cores, sample: 8}
   - {id: version, path: version, kind: word, name: Version, sample: v1.47.0}
+  - {id: cpu, from: cpu, path: "[0]", name: Processor use, round: 1, unit: "%", sample: 12.4, moves: true}
+  - {id: ram_used, from: ram, path: "[0]", name: Memory in use, round: 0, unit: " MiB", sample: 5210, moves: true}
+  - {id: ram_free, from: ram_free, path: "[0]", name: Memory free, round: 0, unit: " MiB", sample: 1840, moves: true}
+  - {id: load, from: load, path: "[0]", name: Load average, round: 2, sample: 0.42, moves: true}
+  - {id: net_in, from: net_in, path: "[0]", name: Network received, round: 0, unit: " kbit/s", sample: 1840, moves: true}
+  - {id: net_out, from: net_out, path: "[0]", name: Network sent, round: 0, unit: " kbit/s", sample: 312, moves: true}
+  - {id: disk_read, from: disk_in, path: "[0]", name: Disk read, round: 0, unit: " KiB/s", sample: 96, moves: true}
+  - {id: disk_written, from: disk_out, path: "[0]", name: Disk written, round: 0, unit: " KiB/s", sample: 408, moves: true}
+  - {id: uptime_days, from: uptime, path: "[0]", name: Up for, scale: 0.000011574074, round: 1, unit: " days", sample: 23.4}
+  - {id: hostname, path: "mirrored_hosts[0]", kind: word, name: Machine's name, sample: homeserver}
+  - {id: hosts, path: "mirrored_hosts.#", name: Machines it holds data for, sample: 1}
+  - {id: system, path: os_name, kind: word, name: Operating system, sample: Debian GNU/Linux}
+  - {id: system_version, path: os_version, kind: word, name: Operating system version, sample: 12 (bookworm)}
+  - {id: kernel, path: kernel_version, kind: word, name: Kernel, sample: 6.1.0-28-amd64}
+  - {id: architecture, path: architecture, kind: word, name: Architecture, sample: x86_64}
+  - {id: virtualization, path: virtualization, kind: word, name: Virtual machine type, sample: none}
+  - {id: container, path: container, kind: word, name: Container type, sample: none}
+  - {id: ram_gb, path: ram_total, name: Memory fitted, scale: 0.000000001, round: 1, unit: " GB", sample: 16.7}
+  - {id: disk_gb, path: total_disk_space, name: Disk space in all, scale: 0.000000001, round: 0, unit: " GB", sample: 2000}
+  - {id: cpu_mhz, path: cpu_freq, name: Processor speed, scale: 0.000001, round: 0, unit: " MHz", sample: 3400}
+  - {id: charts, path: charts-count, name: Charts, sample: 412}
+  - {id: metrics, path: metrics-count, name: Things it measures, sample: 2210}
+  - {id: channel, path: release_channel, kind: word, name: Release channel, sample: stable}
+  - {id: raised, from: alarms, path: "alarms.#", name: Alarms raised now, sample: 1}
+  - {id: "alarm_{key}", name: "{item.name}", from: alarms, each: alarms, path: status, kind: word}
+  - {id: "alarm_{key}_value", name: "{item.name} value", from: alarms, each: alarms, path: value_string, kind: word}
 recorded:
-  info: {"version": "v1.47.0", "uid": "a1b2", "alarms": {"normal": 214, "warning": 1, "critical": 0}, "os_name": "Debian GNU/Linux", "cores_total": "8"}
+  info: {"version": "v1.47.0", "uid": "a1b2", "mirrored_hosts": ["homeserver"], "alarms": {"normal": 214, "warning": 1, "critical": 0}, "os_name": "Debian GNU/Linux", "os_id": "debian", "os_version": "12 (bookworm)", "kernel_name": "Linux", "kernel_version": "6.1.0-28-amd64", "architecture": "x86_64", "virtualization": "none", "container": "none", "cores_total": "8", "total_disk_space": "2000398934016", "cpu_freq": "3400000000", "ram_total": "16688308224", "release_channel": "stable", "charts-count": 412, "metrics-count": 2210}
+  alarms: {"hostname": "homeserver", "latest_alarm_log_unique_id": 1798894454, "status": true, "now": 1798894460, "alarms": {"disk_space._.disk_space_usage": {"id": 1798801123, "status": "WARNING", "name": "disk_space_usage", "chart": "disk_space._", "family": "/", "active": true, "units": "%", "info": "disk / space utilization", "value_string": "86.2%", "last_status_change": 1798890011, "value": 86.2}}}
+  cpu: [12.41]
+  ram: [5210.3]
+  ram_free: [1840.2]
+  load: [0.42]
+  net_in: [1840.4]
+  net_out: [312.2]
+  disk_in: [96.1]
+  disk_out: [408.3]
+  uptime: [2021760]

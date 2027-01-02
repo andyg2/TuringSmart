@@ -4,7 +4,7 @@ name: People in space (Open Notify)
 prefix: space
 category: Science / Space
 aliases: [iss, astronauts, space station]
-hint: How many people are in space right now and where the space station is. No account and no key.
+hint: How many people are in space right now, who they are and which craft each is aboard, and where the space station is. No account and no key.
 poll: {every: 60, at_least: 10}
 requests:
   astros: {url: "http://api.open-notify.org/astros.json"}
@@ -16,6 +16,33 @@ readings:
   - {id: first_name, from: astros, path: "people[0].name", kind: word, name: First person listed, sample: Sunita Williams}
   - {id: iss_latitude, from: iss, path: iss_position.latitude, name: Station latitude, round: 2, sample: 19.43, moves: true}
   - {id: iss_longitude, from: iss, path: iss_position.longitude, name: Station longitude, round: 2, sample: -65.44, moves: true}
+  - {id: iss_time, from: iss, path: timestamp, name: When the station was there (Unix time), sample: 1798885974}
+  - {id: listed, from: astros, path: "people.#", name: People listed by name, sample: 12}
+  - {id: first_craft, from: astros, path: "people[0].craft", kind: word, name: First person's craft, sample: ISS}
+  - {id: name2, from: astros, path: "people[1].name", kind: word, name: Second person listed, sample: Oleg Kononenko}
+  - {id: craft2, from: astros, path: "people[1].craft", kind: word, name: Second person's craft, sample: ISS}
+  - {id: name3, from: astros, path: "people[2].name", kind: word, name: Third person listed, sample: Nikolai Chub}
+  - {id: craft3, from: astros, path: "people[2].craft", kind: word, name: Third person's craft, sample: ISS}
+  - {id: name4, from: astros, path: "people[3].name", kind: word, name: Fourth person listed, sample: Tracy Caldwell Dyson}
+  - {id: craft4, from: astros, path: "people[3].craft", kind: word, name: Fourth person's craft, sample: ISS}
+  - {id: name5, from: astros, path: "people[4].name", kind: word, name: Fifth person listed, sample: Matthew Dominick}
+  - {id: craft5, from: astros, path: "people[4].craft", kind: word, name: Fifth person's craft, sample: ISS}
+  - {id: name6, from: astros, path: "people[5].name", kind: word, name: Sixth person listed, sample: Michael Barratt}
+  - {id: craft6, from: astros, path: "people[5].craft", kind: word, name: Sixth person's craft, sample: ISS}
+  - {id: name7, from: astros, path: "people[6].name", kind: word, name: Seventh person listed, sample: Jeanette Epps}
+  - {id: craft7, from: astros, path: "people[6].craft", kind: word, name: Seventh person's craft, sample: ISS}
+  - {id: name8, from: astros, path: "people[7].name", kind: word, name: Eighth person listed, sample: Alexander Grebenkin}
+  - {id: craft8, from: astros, path: "people[7].craft", kind: word, name: Eighth person's craft, sample: ISS}
+  - {id: name9, from: astros, path: "people[8].name", kind: word, name: Ninth person listed, sample: Butch Wilmore}
+  - {id: craft9, from: astros, path: "people[8].craft", kind: word, name: Ninth person's craft, sample: ISS}
+  - {id: name10, from: astros, path: "people[9].name", kind: word, name: Tenth person listed, sample: Li Guangsu}
+  - {id: craft10, from: astros, path: "people[9].craft", kind: word, name: Tenth person's craft, sample: Tiangong}
+  - {id: name11, from: astros, path: "people[10].name", kind: word, name: Eleventh person listed, sample: Li Cong}
+  - {id: craft11, from: astros, path: "people[10].craft", kind: word, name: Eleventh person's craft, sample: Tiangong}
+  - {id: name12, from: astros, path: "people[11].name", kind: word, name: Twelfth person listed, sample: Ye Guangfu}
+  - {id: craft12, from: astros, path: "people[11].craft", kind: word, name: Twelfth person's craft, sample: Tiangong}
+  - {id: last_name, from: astros, path: "people[-1].name", kind: word, name: Last person listed, sample: Ye Guangfu}
+  - {id: tiangong_name, from: astros, path: "people[craft=Tiangong].name", kind: word, name: First person aboard Tiangong, sample: Li Guangsu}
 recorded:
-  astros: {"people": [{"craft": "ISS", "name": "Sunita Williams"}, {"craft": "Tiangong", "name": "Li Cong"}], "number": 12, "message": "success"}
+  astros: {"people": [{"craft": "ISS", "name": "Sunita Williams"}, {"craft": "ISS", "name": "Oleg Kononenko"}, {"craft": "ISS", "name": "Nikolai Chub"}, {"craft": "ISS", "name": "Tracy Caldwell Dyson"}, {"craft": "ISS", "name": "Matthew Dominick"}, {"craft": "ISS", "name": "Michael Barratt"}, {"craft": "ISS", "name": "Jeanette Epps"}, {"craft": "ISS", "name": "Alexander Grebenkin"}, {"craft": "ISS", "name": "Butch Wilmore"}, {"craft": "Tiangong", "name": "Li Guangsu"}, {"craft": "Tiangong", "name": "Li Cong"}, {"craft": "Tiangong", "name": "Ye Guangfu"}], "number": 12, "message": "success"}
   iss: {"message": "success", "iss_position": {"longitude": "-65.4429", "latitude": "19.4334"}, "timestamp": 1798885974}

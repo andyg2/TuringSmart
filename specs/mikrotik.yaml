@@ -4,7 +4,7 @@ name: MikroTik router
 category: Network / Router
 brand: MikroTik
 aliases: [routeros, router, routerboard]
-hint: Processor load, free memory, uptime and version of a MikroTik router running RouterOS 7, through its REST API (needs the www-ssl service switched on). Use an account limited to reading.
+hint: Processor load, memory, storage, temperature, voltage, each interface's link and traffic totals, DHCP leases, wireless clients, firmware and uptime of a MikroTik router running RouterOS 7, through its REST API (needs the www-ssl service switched on). Use an account limited to reading.
 settings:
   - {key: host, label: Address, placeholder: 192.168.88.1, required: true}
   - {key: username, label: Username, required: true}
@@ -13,11 +13,61 @@ auth: {type: basic}
 poll: {every: 10, at_least: 2}
 requests:
   resource: {url: "https://{host}/rest/system/resource", verify: false}
+  identity: {url: "https://{host}/rest/system/identity", verify: false, optional: true}
+  health: {url: "https://{host}/rest/system/health", verify: false, optional: true}
+  interfaces: {url: "https://{host}/rest/interface", verify: false, optional: true}
+  leases: {url: "https://{host}/rest/ip/dhcp-server/lease", verify: false, optional: true}
+  wifi: {url: "https://{host}/rest/interface/wifi/registration-table", verify: false, optional: true}
+  wireless: {url: "https://{host}/rest/interface/wireless/registration-table", verify: false, optional: true}
+  routerboard: {url: "https://{host}/rest/system/routerboard", verify: false, optional: true}
+  update: {url: "https://{host}/rest/system/package/update", verify: false, optional: true}
 readings:
   - {id: cpu, path: cpu-load, name: Processor load, unit: "%", sample: 12, moves: true}
   - {id: free_mb, path: free-memory, name: Free memory, scale: 0.000001, round: 0, unit: " MB", sample: 184}
   - {id: uptime, path: uptime, kind: word, name: Uptime, sample: 3w2d4h11m}
   - {id: version, path: version, kind: word, name: Version, sample: 7.16.2 (stable)}
   - {id: board, path: board-name, kind: word, name: Model, sample: hAP ax3}
+  - {id: total_mb, path: total-memory, name: Memory fitted, scale: 0.000001, round: 0, unit: " MB", sample: 1074}
+  - {id: free_disk_mb, path: free-hdd-space, name: Free storage, scale: 0.000001, round: 1, unit: " MB", sample: 91.2}
+  - {id: total_disk_mb, path: total-hdd-space, name: Storage fitted, scale: 0.000001, round: 1, unit: " MB", sample: 128.5}
+  - {id: cpu_cores, path: cpu-count, name: Processor cores, sample: 4}
+  - {id: cpu_mhz, path: cpu-frequency, name: Processor speed, unit: " MHz", sample: 864}
+  - {id: cpu_model, path: cpu, kind: word, name: Processor, sample: ARM64}
+  - {id: architecture, path: architecture-name, kind: word, name: Architecture, sample: arm64}
+  - {id: platform, path: platform, kind: word, name: Platform, sample: MikroTik}
+  - {id: built, path: build-time, kind: word, name: When this version was built, sample: "2026-11-26 12:09:40"}
+  - {id: name, from: identity, path: name, kind: word, name: Router's name, sample: attic-router}
+  - {id: temperature, from: health, path: "[name=temperature].value", name: Temperature, unit: " C", sample: 41, moves: true}
+  - {id: cpu_temperature, from: health, path: "[name=cpu-temperature].value", name: Processor temperature, unit: " C", sample: 52, moves: true}
+  - {id: voltage, from: health, path: "[name=voltage].value", name: Supply voltage, round: 1, unit: " V", sample: 24.1}
+  - {id: fan_rpm, from: health, path: "[name=fan1-speed].value", name: Fan speed, unit: " RPM", sample: 3480, moves: true}
+  - {id: "health_{item.name}", name: "{item.name}", from: health, each: "[]", path: value}
+  - {id: interfaces, from: interfaces, path: "#", name: Interfaces, sample: 4}
+  - {id: ether1_link, from: interfaces, path: "[name=ether1].running", kind: word, name: ether1 link, map: {"true": up, "false": down}, sample: up}
+  - {id: ether1_received_gb, from: interfaces, path: "[name=ether1].rx-byte", name: ether1 received in all, scale: 0.000000001, round: 2, unit: " GB", sample: 412.77}
+  - {id: ether1_sent_gb, from: interfaces, path: "[name=ether1].tx-byte", name: ether1 sent in all, scale: 0.000000001, round: 2, unit: " GB", sample: 38.12}
+  - {id: "{item.name}_link", name: "{item.name} link", from: interfaces, each: "[]", path: running, kind: word, map: {"true": up, "false": down}}
+  - {id: "{item.name}_received_gb", name: "{item.name} received in all", from: interfaces, each: "[]", path: rx-byte, scale: 0.000000001, round: 2, unit: " GB"}
+  - {id: "{item.name}_sent_gb", name: "{item.name} sent in all", from: interfaces, each: "[]", path: tx-byte, scale: 0.000000001, round: 2, unit: " GB"}
+  - {id: "{item.name}_drops", name: "{item.name} link drops", from: interfaces, each: "[]", path: link-downs}
+  - {id: leases, from: leases, path: "#", name: DHCP leases, sample: 3}
+  - {id: first_bound, from: leases, path: "[status=bound].host-name", kind: word, name: First device holding a lease, sample: sams-laptop}
+  - {id: wifi_clients, from: wifi, path: "#", name: Wi-Fi clients, sample: 2, moves: true}
+  - {id: wireless_clients, from: wireless, path: "#", name: Wi-Fi clients (older wireless package), sample: 2, moves: true}
+  - {id: model, from: routerboard, path: model, kind: word, name: Exact model, sample: C53UiG+5HPaxD2HPaxD}
+  - {id: serial, from: routerboard, path: serial-number, kind: word, name: Serial number, sample: HEX08ABC123}
+  - {id: firmware, from: routerboard, path: current-firmware, kind: word, name: Firmware, sample: 7.16.2}
+  - {id: firmware_waiting, from: routerboard, path: upgrade-firmware, kind: word, name: Firmware ready to install, sample: 7.16.2}
+  - {id: channel, from: update, path: channel, kind: word, name: Update channel, sample: stable}
+  - {id: latest_version, from: update, path: latest-version, kind: word, name: Newest version it has seen, sample: 7.17}
+  - {id: update_status, from: update, path: status, kind: word, name: Update check says, sample: New version is available}
 recorded:
-  resource: {"uptime": "3w2d4h11m", "version": "7.16.2 (stable)", "free-memory": "184000000", "total-memory": "1073741824", "cpu-load": "12", "board-name": "hAP ax3"}
+  resource: {"architecture-name": "arm64", "board-name": "hAP ax3", "build-time": "2026-11-26 12:09:40", "cpu": "ARM64", "cpu-count": "4", "cpu-frequency": "864", "cpu-load": "12", "free-hdd-space": "91226112", "free-memory": "184000000", "platform": "MikroTik", "total-hdd-space": "128450560", "total-memory": "1073741824", "uptime": "3w2d4h11m", "version": "7.16.2 (stable)", "write-sect-since-reboot": "6112", "write-sect-total": "204511"}
+  identity: {"name": "attic-router"}
+  health: [{".id": "*D", "name": "cpu-temperature", "type": "C", "value": "52"}, {".id": "*E", "name": "temperature", "type": "C", "value": "41"}, {".id": "*F", "name": "voltage", "type": "V", "value": "24.1"}, {".id": "*10", "name": "fan1-speed", "type": "RPM", "value": "3480"}]
+  interfaces: [{".id": "*1", "name": "ether1", "type": "ether", "mtu": "1500", "actual-mtu": "1500", "mac-address": "48:A9:8A:00:11:01", "running": "true", "disabled": "false", "link-downs": "1", "rx-byte": "412771204311", "tx-byte": "38120455190", "rx-packet": "301224118", "tx-packet": "120334871", "rx-error": "0", "tx-error": "0", "last-link-up-time": "2026-12-10 07:41:02"}, {".id": "*2", "name": "ether2", "type": "ether", "mtu": "1500", "running": "false", "disabled": "false", "link-downs": "0", "rx-byte": "0", "tx-byte": "0"}, {".id": "*7", "name": "bridge", "type": "bridge", "mtu": "auto", "running": "true", "disabled": "false", "link-downs": "0", "rx-byte": "39904118220", "tx-byte": "409113345020"}, {".id": "*8", "name": "wifi1", "type": "wifi", "mtu": "1500", "running": "true", "disabled": "false", "link-downs": "3", "rx-byte": "8120334411", "tx-byte": "96110224870"}]
+  leases: [{".id": "*1", "address": "192.168.88.12", "mac-address": "3C:22:FB:00:22:01", "server": "defconf", "status": "bound", "host-name": "sams-laptop", "expires-after": "22m10s", "dynamic": "true", "disabled": "false"}, {".id": "*2", "address": "192.168.88.20", "mac-address": "B8:27:EB:00:22:02", "server": "defconf", "status": "bound", "host-name": "printer", "expires-after": "9m41s", "dynamic": "true", "disabled": "false"}, {".id": "*3", "address": "192.168.88.31", "mac-address": "DC:A6:32:00:22:03", "server": "defconf", "status": "waiting", "dynamic": "false", "disabled": "false"}]
+  wifi: [{".id": "*4", "interface": "wifi1", "ssid": "home", "mac-address": "3C:22:FB:00:22:01", "uptime": "2h14m9s", "signal": "-52", "tx-rate": "1200900000", "rx-rate": "1080900000", "authorized": "true"}, {".id": "*5", "interface": "wifi1", "ssid": "home", "mac-address": "F0:18:98:00:22:04", "uptime": "41m2s", "signal": "-67", "tx-rate": "573500000", "rx-rate": "432300000", "authorized": "true"}]
+  wireless: [{".id": "*4", "interface": "wlan1", "mac-address": "3C:22:FB:00:22:01", "uptime": "2h14m9s", "signal-strength": "-52dBm@HT20-7", "tx-rate": "144.4Mbps", "rx-rate": "130Mbps"}, {".id": "*5", "interface": "wlan1", "mac-address": "F0:18:98:00:22:04", "uptime": "41m2s", "signal-strength": "-67dBm@HT20-5", "tx-rate": "86.6Mbps", "rx-rate": "72.2Mbps"}]
+  routerboard: {"routerboard": "true", "board-name": "hAP ax^3", "model": "C53UiG+5HPaxD2HPaxD", "serial-number": "HEX08ABC123", "firmware-type": "ipq6000", "factory-firmware": "7.8", "current-firmware": "7.16.2", "upgrade-firmware": "7.16.2"}
+  update: {"channel": "stable", "installed-version": "7.16.2", "latest-version": "7.17", "status": "New version is available"}

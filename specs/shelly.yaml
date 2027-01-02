@@ -3,8 +3,8 @@ id: shelly
 name: Shelly plug or relay (Gen2 and later)
 category: Smart home / Energy
 brand: Shelly
-aliases: [shelly plus, shelly pro, smart plug, relay, power meter]
-hint: Power, energy, voltage and whether it is switched on, from a Shelly Plus, Pro or Gen3 device on your network. Works with or without a password set on the device.
+aliases: [shelly plus, shelly pro, shelly 3em, shelly pm mini, smart plug, relay, power meter, energy meter, roller shutter]
+hint: Power, energy, voltage, current and whether it is switched on, from a Shelly Plus, Pro or Gen3 device on your network, with its temperature, Wi-Fi, name, firmware and how long it has been up. A Pro 3EM gives each phase, a PM Mini its meter, a shutter its position and an add-on its temperature. Works with or without a password set on the device.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.40, required: true}
   - {key: channel, label: Channel, default: "0", hint: "0 for a single plug or relay; 1 for the second relay of a two-channel device."}
@@ -17,6 +17,7 @@ auth:
 poll: {every: 5, at_least: 1}
 requests:
   status: {url: "http://{host}/rpc/Shelly.GetStatus"}
+  info: {url: "http://{host}/rpc/Shelly.GetDeviceInfo", optional: true}
 readings:
   - {id: power, path: "switch:{channel}.apower", name: Power, unit: " W", sample: 43.2, moves: true}
   - {id: voltage, path: "switch:{channel}.voltage", name: Voltage, unit: " V", sample: 231.4, moves: true}
@@ -25,5 +26,64 @@ readings:
   - {id: switched_on, path: "switch:{channel}.output", kind: word, name: Switched, map: {"true": "on", "false": "off"}, sample: "on"}
   - {id: temperature, path: "switch:{channel}.temperature.tC", name: Device temperature, unit: " C", sample: 41.3, moves: true}
   - {id: wifi_rssi, path: wifi.rssi, name: Wi-Fi signal, unit: " dBm", sample: -58}
+  - {id: power_factor, path: "switch:{channel}.pf", name: Power factor, round: 2, sample: 0.98}
+  - {id: frequency, path: "switch:{channel}.freq", name: Mains frequency, round: 2, unit: " Hz", sample: 50.01}
+  - {id: energy_last_minute, path: "switch:{channel}.aenergy.by_minute[0]", name: Energy in the last minute, scale: 0.001, round: 2, unit: " Wh", sample: 0.72}
+  - {id: energy_returned, path: "switch:{channel}.ret_aenergy.total", name: Energy returned, scale: 0.001, round: 2, unit: " kWh", sample: 0}
+  - {id: switched_by, path: "switch:{channel}.source", kind: word, name: What switched it last, sample: button}
+  - {id: input, path: "input:{channel}.state", kind: word, name: Wall switch, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: light_on, path: "light:{channel}.output", kind: word, name: Light, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: brightness, path: "light:{channel}.brightness", name: Brightness, unit: "%", sample: 60}
+  - {id: meter_power, path: "pm1:0.apower", name: Metered power, round: 1, unit: " W", sample: 186.4, moves: true}
+  - {id: meter_voltage, path: "pm1:0.voltage", name: Metered voltage, round: 1, unit: " V", sample: 231.4, moves: true}
+  - {id: meter_current, path: "pm1:0.current", name: Metered current, round: 2, unit: " A", sample: 0.82, moves: true}
+  - {id: meter_energy, path: "pm1:0.aenergy.total", name: Metered energy, scale: 0.001, round: 2, unit: " kWh", sample: 96.41}
+  - {id: meter_returned, path: "pm1:0.ret_aenergy.total", name: Metered energy returned, scale: 0.001, round: 2, unit: " kWh", sample: 0}
+  - {id: cover_state, path: "cover:0.state", kind: word, name: Shutter, sample: open}
+  - {id: cover_position, path: "cover:0.current_pos", name: Shutter position, unit: "%", sample: 100}
+  - {id: cover_power, path: "cover:0.apower", name: Shutter motor power, unit: " W", sample: 0}
+  - {id: cover_energy, path: "cover:0.aenergy.total", name: Shutter energy, scale: 0.001, round: 2, unit: " kWh", sample: 1.26}
+  - {id: em_power, path: "em:0.total_act_power", name: Power on all phases, round: 1, unit: " W", sample: 1204.8, moves: true}
+  - {id: em_apparent, path: "em:0.total_aprt_power", name: Apparent power on all phases, round: 1, unit: " VA", sample: 1251.3, moves: true}
+  - {id: em_current, path: "em:0.total_current", name: Current on all phases, round: 2, unit: " A", sample: 5.41, moves: true}
+  - {id: em_a_power, path: "em:0.a_act_power", name: Phase A power, round: 1, unit: " W", sample: 412.6, moves: true}
+  - {id: em_a_voltage, path: "em:0.a_voltage", name: Phase A voltage, round: 1, unit: " V", sample: 231.4, moves: true}
+  - {id: em_a_current, path: "em:0.a_current", name: Phase A current, round: 2, unit: " A", sample: 1.84, moves: true}
+  - {id: em_a_power_factor, path: "em:0.a_pf", name: Phase A power factor, round: 2, sample: 0.97}
+  - {id: em_b_power, path: "em:0.b_act_power", name: Phase B power, round: 1, unit: " W", sample: 630.1, moves: true}
+  - {id: em_b_voltage, path: "em:0.b_voltage", name: Phase B voltage, round: 1, unit: " V", sample: 230.8, moves: true}
+  - {id: em_b_current, path: "em:0.b_current", name: Phase B current, round: 2, unit: " A", sample: 2.83, moves: true}
+  - {id: em_b_power_factor, path: "em:0.b_pf", name: Phase B power factor, round: 2, sample: 0.96}
+  - {id: em_c_power, path: "em:0.c_act_power", name: Phase C power, round: 1, unit: " W", sample: 162.1, moves: true}
+  - {id: em_c_voltage, path: "em:0.c_voltage", name: Phase C voltage, round: 1, unit: " V", sample: 232.0, moves: true}
+  - {id: em_c_current, path: "em:0.c_current", name: Phase C current, round: 2, unit: " A", sample: 0.74, moves: true}
+  - {id: em_c_power_factor, path: "em:0.c_pf", name: Phase C power factor, round: 2, sample: 0.94}
+  - {id: em_energy, path: "emdata:0.total_act", name: Energy used on all phases, scale: 0.001, round: 2, unit: " kWh", sample: 4218.77}
+  - {id: em_returned, path: "emdata:0.total_act_ret", name: Energy returned on all phases, scale: 0.001, round: 2, unit: " kWh", sample: 312.05}
+  - {id: em1_power, path: "em1:{channel}.act_power", name: Clamp power, round: 1, unit: " W", sample: 412.6, moves: true}
+  - {id: em1_voltage, path: "em1:{channel}.voltage", name: Clamp voltage, round: 1, unit: " V", sample: 231.4, moves: true}
+  - {id: em1_current, path: "em1:{channel}.current", name: Clamp current, round: 2, unit: " A", sample: 1.84, moves: true}
+  - {id: em1_energy, path: "em1data:{channel}.total_act_energy", name: Clamp energy used, scale: 0.001, round: 2, unit: " kWh", sample: 1824.37}
+  - {id: em1_returned, path: "em1data:{channel}.total_act_ret_energy", name: Clamp energy returned, scale: 0.001, round: 2, unit: " kWh", sample: 0}
+  - {id: addon_temperature, path: "temperature:100.tC", name: Add-on temperature, round: 1, unit: " C", sample: 21.4, moves: true}
+  - {id: addon_humidity, path: "humidity:100.rh", name: Add-on humidity, round: 0, unit: "%", sample: 48, moves: true}
+  - {id: wifi_name, path: wifi.ssid, kind: word, name: Wi-Fi network, sample: Home}
+  - {id: ip, path: wifi.sta_ip, kind: word, name: IP address, sample: 192.168.1.40}
+  - {id: cloud, path: cloud.connected, kind: word, name: Shelly cloud, map: {"true": connected, "false": not connected}, sample: connected}
+  - {id: mqtt, path: mqtt.connected, kind: word, name: MQTT, map: {"true": connected, "false": not connected}, sample: not connected}
+  - {id: time, path: sys.time, kind: word, name: Device clock, sample: "10:41"}
+  - {id: uptime_hours, path: sys.uptime, name: Up for, scale: 0.000277778, round: 1, unit: " h", sample: 34.3}
+  - {id: memory_free, path: sys.ram_free, name: Memory free, scale: 0.001, round: 0, unit: " kB", sample: 146}
+  - {id: storage_free, path: sys.fs_free, name: Storage free, scale: 0.001, round: 0, unit: " kB", sample: 180}
+  - {id: restart, path: sys.restart_required, kind: word, name: Restart needed, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: firmware_new, path: sys.available_updates.stable.version, kind: word, name: Update waiting, sample: 1.5.1}
+  - {id: name, from: info, path: name, kind: word, name: Device name, sample: Kettle}
+  - {id: model, from: info, path: model, kind: word, name: Model, sample: SNPL-00112EU}
+  - {id: app, from: info, path: app, kind: word, name: Kind of device, sample: PlusPlugS}
+  - {id: firmware, from: info, path: ver, kind: word, name: Firmware, sample: 1.4.4}
+  - {id: generation, from: info, path: gen, name: Generation, sample: 2}
+  - {id: mac, from: info, path: mac, kind: word, name: MAC address, sample: A8032ABE54DC}
+  - {id: device_id, from: info, path: id, kind: word, name: Device id, sample: shellyplusplugs-a8032abe54dc}
 recorded:
-  status: {"switch:0": {"id": 0, "output": true, "apower": 43.2, "voltage": 231.4, "current": 0.19, "aenergy": {"total": 312580.1}, "temperature": {"tC": 41.3, "tF": 106.3}}, "wifi": {"sta_ip": "192.168.1.40", "rssi": -58}, "sys": {"uptime": 123456}}
+  status: {"ble": {}, "cloud": {"connected": true}, "mqtt": {"connected": false}, "input:0": {"id": 0, "state": false}, "switch:0": {"id": 0, "source": "button", "output": true, "apower": 43.2, "voltage": 231.4, "current": 0.19, "pf": 0.98, "freq": 50.01, "aenergy": {"total": 312580.1, "by_minute": [720.4, 719.8, 721.1], "minute_ts": 1798886460}, "ret_aenergy": {"total": 0.0, "by_minute": [0.0, 0.0, 0.0], "minute_ts": 1798886460}, "temperature": {"tC": 41.3, "tF": 106.3}}, "light:0": {"id": 0, "source": "http", "output": true, "brightness": 60}, "pm1:0": {"id": 0, "voltage": 231.4, "current": 0.82, "apower": 186.4, "freq": 50.01, "aenergy": {"total": 96410.2, "by_minute": [3106.1, 3107.0, 3105.4], "minute_ts": 1798886460}, "ret_aenergy": {"total": 0.0, "by_minute": [0.0, 0.0, 0.0], "minute_ts": 1798886460}}, "cover:0": {"id": 0, "source": "limit_switch", "state": "open", "apower": 0.0, "voltage": 231.4, "current": 0.0, "pf": 0.0, "freq": 50.01, "aenergy": {"total": 1260.3, "by_minute": [0.0, 0.0, 0.0], "minute_ts": 1798886460}, "temperature": {"tC": 41.3, "tF": 106.3}, "pos_control": true, "last_direction": "open", "current_pos": 100}, "em:0": {"id": 0, "a_current": 1.84, "a_voltage": 231.4, "a_act_power": 412.6, "a_aprt_power": 425.8, "a_pf": 0.97, "a_freq": 50.0, "b_current": 2.83, "b_voltage": 230.8, "b_act_power": 630.1, "b_aprt_power": 653.2, "b_pf": 0.96, "b_freq": 50.0, "c_current": 0.74, "c_voltage": 232.0, "c_act_power": 162.1, "c_aprt_power": 172.3, "c_pf": 0.94, "c_freq": 50.0, "n_current": null, "total_current": 5.41, "total_act_power": 1204.8, "total_aprt_power": 1251.3}, "emdata:0": {"id": 0, "a_total_act_energy": 1824370.5, "a_total_act_ret_energy": 0.0, "b_total_act_energy": 1702110.4, "b_total_act_ret_energy": 312050.2, "c_total_act_energy": 692289.1, "c_total_act_ret_energy": 0.0, "total_act": 4218770.0, "total_act_ret": 312050.2}, "em1:0": {"id": 0, "current": 1.84, "voltage": 231.4, "act_power": 412.6, "aprt_power": 425.8, "pf": 0.97, "freq": 50.0}, "em1data:0": {"id": 0, "total_act_energy": 1824370.5, "total_act_ret_energy": 0.0}, "temperature:100": {"id": 100, "tC": 21.4, "tF": 70.5}, "humidity:100": {"id": 100, "rh": 48.0}, "sys": {"mac": "A8032ABE54DC", "restart_required": false, "time": "10:41", "unixtime": 1798886460, "uptime": 123456, "ram_size": 246256, "ram_free": 146012, "fs_size": 458752, "fs_free": 180224, "cfg_rev": 12, "kvs_rev": 0, "schedule_rev": 0, "webhook_rev": 0, "available_updates": {"stable": {"version": "1.5.1"}}}, "wifi": {"sta_ip": "192.168.1.40", "status": "got ip", "ssid": "Home", "rssi": -58}, "ws": {"connected": false}}
+  info: {"name": "Kettle", "id": "shellyplusplugs-a8032abe54dc", "mac": "A8032ABE54DC", "slot": 0, "model": "SNPL-00112EU", "gen": 2, "fw_id": "20241011-114449/1.4.4-g6d2a586", "ver": "1.4.4", "app": "PlusPlugS", "auth_en": false, "auth_domain": null}

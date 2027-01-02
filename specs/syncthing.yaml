@@ -4,7 +4,7 @@ name: Syncthing
 category: Computers / Backup
 brand: Syncthing
 aliases: [file sync, backup]
-hint: Whether everything is in sync, how much is left to fetch and how long Syncthing has been up. The API key is in Syncthing's web page, Actions, Settings, General.
+hint: Whether everything is in sync, how much is left to fetch, how much Syncthing looks after, what it has sent and received, its newest error, its folders and devices, its version, and how long it has been up. The API key is in Syncthing's web page, Actions, Settings, General.
 settings:
   - {key: host, label: Address, default: "localhost:8384", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
@@ -13,12 +13,53 @@ poll: {every: 30, at_least: 5}
 requests:
   completion: {url: "http://{host}/rest/db/completion"}
   status: {url: "http://{host}/rest/system/status"}
+  version: {url: "http://{host}/rest/system/version", optional: true}
+  connections: {url: "http://{host}/rest/system/connections", optional: true}
+  errors: {url: "http://{host}/rest/system/error", optional: true}
+  folders: {url: "http://{host}/rest/config/folders", optional: true}
+  devices: {url: "http://{host}/rest/config/devices", optional: true}
 probe: status
 readings:
   - {id: completion, from: completion, path: completion, name: In sync, round: 1, unit: "%", sample: 100}
   - {id: need_mb, from: completion, path: needBytes, name: Left to fetch, scale: 0.000001, round: 1, unit: " MB", sample: 0}
   - {id: uptime_hours, from: status, path: uptime, name: Up for, scale: 0.000277778, round: 1, unit: " h", sample: 52.3}
   - {id: memory_mb, from: status, path: alloc, name: Memory in use, scale: 0.000001, round: 0, unit: " MB", sample: 84}
+  - {id: need_items, from: completion, path: needItems, name: Files left to fetch, sample: 0}
+  - {id: need_deletes, from: completion, path: needDeletes, name: Files left to delete, sample: 0}
+  - {id: global_gb, from: completion, path: globalBytes, name: Size of everything shared, scale: 0.000000001, round: 1, unit: " GB", sample: 21.5}
+  - {id: global_items, from: completion, path: globalItems, name: Files in everything shared, sample: 48211}
+  - {id: memory_reserved_mb, from: status, path: sys, name: Memory taken from the system, scale: 0.000001, round: 0, unit: " MB", sample: 131}
+  - {id: started, from: status, path: startTime, kind: word, name: Started at, sample: "2026-12-31T06:23:14Z"}
+  - {id: my_id, from: status, path: myID, kind: word, match: "^([A-Z0-9]{7})", name: This device's short id, sample: ABCDEFG}
+  - {id: tasks, from: status, path: goroutines, name: Tasks running, sample: 62}
+  - {id: discovery, from: status, path: discoveryEnabled, kind: word, name: Discovery, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: discovery_errors, from: status, path: "discoveryErrors.#", name: Discovery methods failing, sample: 0}
+  - {id: gui_address, from: status, path: guiAddressUsed, kind: word, name: Web page address, sample: "127.0.0.1:8384"}
+  - {id: version, from: version, path: version, kind: word, name: Version, sample: v1.29.2}
+  - {id: os, from: version, path: os, kind: word, name: Runs on, sample: linux}
+  - {id: arch, from: version, path: arch, kind: word, name: Processor kind, sample: amd64}
+  - {id: received_gb, from: connections, path: total.inBytesTotal, name: Received since starting, scale: 0.000000001, round: 2, unit: " GB", sample: 3.41, moves: true}
+  - {id: sent_gb, from: connections, path: total.outBytesTotal, name: Sent since starting, scale: 0.000000001, round: 2, unit: " GB", sample: 1.27, moves: true}
+  - {id: other_devices, from: connections, path: "connections.#", name: Other devices known, sample: 2}
+  - {id: "connected {key}", from: connections, each: connections, path: connected, kind: word, name: "Connected to {key}", map: {"true": "yes", "false": "no"}}
+  - {id: "version {key}", from: connections, each: connections, path: clientVersion, kind: word, name: "Version on {key}"}
+  - {id: "address {key}", from: connections, each: connections, path: address, kind: word, name: "Address of {key}"}
+  - {id: error_count, from: errors, path: "errors.#", name: Errors, sample: 1}
+  - {id: last_error, from: errors, path: "errors[-1].message", kind: word, name: Newest error, sample: "Failed to create folder marker: mkdir /data/photos/.stfolder: read-only file system"}
+  - {id: last_error_at, from: errors, path: "errors[-1].when", kind: word, name: When it happened, sample: "2027-01-02T08:14:51.013Z"}
+  - {id: folders, from: folders, path: "#", name: Folders, sample: 4}
+  - {id: folder1, from: folders, path: "[0].label", kind: word, name: First folder, sample: Photos}
+  - {id: folder1_path, from: folders, path: "[0].path", kind: word, name: Where the first folder is, sample: /data/photos}
+  - {id: folder1_paused, from: folders, path: "[0].paused", kind: word, name: First folder paused, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: "folder {item.id} paused", from: folders, each: "[]", path: paused, kind: word, name: "{item.label} paused", map: {"true": "yes", "false": "no"}}
+  - {id: devices, from: devices, path: "#", name: Devices with this one, sample: 3}
+  - {id: device1, from: devices, path: "[0].name", kind: word, name: First device, sample: nas}
+  - {id: device2, from: devices, path: "[1].name", kind: word, name: Second device, sample: laptop}
 recorded:
-  completion: {"completion": 100, "globalBytes": 21474836480, "needBytes": 0, "needDeletes": 0, "needItems": 0, "remoteState": "valid", "sequence": 4127}
-  status: {"alloc": 84123456, "cpuPercent": 0.4, "goroutines": 62, "myID": "ABCDEFG-HIJKLMN", "uptime": 188280}
+  completion: {"completion": 100, "globalBytes": 21474836480, "globalItems": 48211, "needBytes": 0, "needDeletes": 0, "needItems": 0, "remoteState": "valid", "sequence": 4127}
+  status: {"alloc": 84123456, "connectionServiceStatus": {"tcp://0.0.0.0:22000": {"error": null, "lanAddresses": ["tcp://0.0.0.0:22000"], "wanAddresses": ["tcp://0.0.0.0:22000"]}}, "cpuPercent": 0, "discoveryEnabled": true, "discoveryErrors": {}, "discoveryMethods": 5, "discoveryStatus": {}, "goroutines": 62, "guiAddressOverridden": false, "guiAddressUsed": "127.0.0.1:8384", "lastDialStatus": {}, "myID": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX", "pathSeparator": "/", "startTime": "2026-12-31T06:23:14Z", "sys": 131072000, "tilde": "/home/sync", "uptime": 188280, "urVersionMax": 3}
+  version: {"arch": "amd64", "codename": "Gold Grasshopper", "container": false, "isBeta": false, "isCandidate": false, "isRelease": true, "longVersion": "syncthing v1.29.2 \"Gold Grasshopper\" (go1.23.4 linux-amd64)", "os": "linux", "stamp": "1735000000", "version": "v1.29.2"}
+  connections: {"connections": {"HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX-ABCDEFG": {"address": "192.168.1.30:22000", "at": "2027-01-02T10:41:02Z", "clientVersion": "v1.29.2", "connected": true, "inBytesTotal": 3410000000, "isLocal": true, "outBytesTotal": 1270000000, "paused": false, "startedAt": "2026-12-31T06:23:40Z", "type": "tcp-client"}, "OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX-ABCDEFG-HIJKLMN": {"address": "", "at": "0001-01-01T00:00:00Z", "clientVersion": "", "connected": false, "inBytesTotal": 0, "isLocal": false, "outBytesTotal": 0, "paused": false, "startedAt": "0001-01-01T00:00:00Z", "type": ""}}, "total": {"at": "2027-01-02T10:41:02Z", "inBytesTotal": 3410000000, "outBytesTotal": 1270000000}}
+  errors: {"errors": [{"when": "2027-01-02T08:14:51.013Z", "message": "Failed to create folder marker: mkdir /data/photos/.stfolder: read-only file system"}]}
+  folders: [{"id": "abcd-efgh", "label": "Photos", "filesystemType": "basic", "path": "/data/photos", "type": "sendreceive", "rescanIntervalS": 3600, "fsWatcherEnabled": true, "paused": false}, {"id": "ijkl-mnop", "label": "Documents", "filesystemType": "basic", "path": "/data/documents", "type": "sendreceive", "rescanIntervalS": 3600, "fsWatcherEnabled": true, "paused": false}]
+  devices: [{"deviceID": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX", "name": "nas", "addresses": ["dynamic"], "compression": "metadata", "introducer": false, "paused": false}, {"deviceID": "HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX-ABCDEFG", "name": "laptop", "addresses": ["dynamic"], "compression": "metadata", "introducer": false, "paused": false}]

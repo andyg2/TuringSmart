@@ -4,7 +4,7 @@ name: NZBGet
 category: Computers / Downloads
 brand: NZBGet
 aliases: [usenet, downloads, nzb]
-hint: Download speed and what is left in the queue, from NZBGet. Give the control username and password from Settings, Security.
+hint: Download speed and limit, what is left in the queue, today's and this month's totals, what is downloading now and how far along it is, the last finished download, uptime and free disk space, from NZBGet. Give the control username and password from Settings, Security.
 settings:
   - {key: host, label: Address, default: "localhost:6789", required: true}
   - {key: username, label: Username, default: nzbget}
@@ -13,10 +13,55 @@ auth: {type: basic}
 poll: {every: 5, at_least: 1}
 requests:
   status: {url: "http://{host}/jsonrpc/status"}
+  groups: {url: "http://{host}/jsonrpc/listgroups", optional: true}
+  version: {url: "http://{host}/jsonrpc/version", optional: true}
+  history: {url: "http://{host}/jsonrpc/history", optional: true}
+probe: status
 readings:
   - {id: speed, path: result.DownloadRate, name: Speed, scale: 0.000001, round: 2, unit: " MB/s", sample: 9.4, moves: true}
   - {id: left_mb, path: result.RemainingSizeMB, name: Left to download, unit: " MB", sample: 1820}
   - {id: paused, path: result.DownloadPaused, kind: word, name: Paused, map: {"true": "yes", "false": "no"}, sample: "no"}
   - {id: free_gb, path: result.FreeDiskSpaceMB, name: Free disk space, scale: 0.001, round: 1, unit: " GB", sample: 412.5}
+  - {id: average_speed, path: result.AverageDownloadRate, name: Average speed, scale: 0.000001, round: 2, unit: " MB/s", sample: 8.1}
+  - {id: speed_limit, path: result.DownloadLimit, name: Speed limit (0 is none), scale: 0.000001, round: 2, unit: " MB/s", sample: 0}
+  - {id: left_gb, path: result.RemainingSizeMB, name: Left to download in GB, scale: 0.001, round: 2, unit: " GB", sample: 1.82}
+  - {id: downloaded_gb, path: result.DownloadedSizeMB, name: Downloaded since starting, scale: 0.001, round: 1, unit: " GB", sample: 64.2}
+  - {id: today_gb, path: result.DaySizeMB, name: Downloaded today, scale: 0.001, round: 2, unit: " GB", sample: 12.48}
+  - {id: month_gb, path: result.MonthSizeMB, name: Downloaded this month, scale: 0.001, round: 1, unit: " GB", sample: 38.6}
+  - {id: forced_mb, path: result.ForcedSizeMB, name: Left in forced downloads, unit: " MB", sample: 0}
+  - {id: cache_mb, path: result.ArticleCacheMB, name: Article cache in use, unit: " MB", sample: 96}
+  - {id: threads, path: result.ThreadCount, name: Threads running, sample: 8}
+  - {id: post_jobs, path: result.PostJobCount, name: Jobs being unpacked or repaired, sample: 1}
+  - {id: url_jobs, path: result.UrlCount, name: Addresses waiting to be fetched, sample: 0}
+  - {id: uptime_hours, path: result.UpTimeSec, name: Running for, scale: 0.000277778, round: 1, unit: " h", sample: 52.4}
+  - {id: download_hours, path: result.DownloadTimeSec, name: Time spent downloading, scale: 0.000277778, round: 1, unit: " h", sample: 2.2}
+  - {id: idle, path: result.ServerStandBy, kind: word, name: Idle, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: post_paused, path: result.PostPaused, kind: word, name: Unpacking paused, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: scan_paused, path: result.ScanPaused, kind: word, name: Folder scan paused, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: feed_active, path: result.FeedActive, kind: word, name: Fetching a feed, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: server1_active, path: "result.NewsServers[0].Active", kind: word, name: First news server in use, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: queued, from: groups, path: "result.#", name: Downloads in the queue, sample: 2}
+  - {id: current, from: groups, path: "result[0].NZBName", kind: word, name: Downloading now, sample: Ubuntu.24.04.Desktop.amd64}
+  - {id: current_status, from: groups, path: "result[0].Status", kind: word, name: What is happening to it, map: {QUEUED: Queued, PAUSED: Paused, DOWNLOADING: Downloading, FETCHING: Fetching, PP_QUEUED: Waiting to unpack, LOADING_PARS: Loading repair files, VERIFYING_SOURCES: Checking, REPAIRING: Repairing, VERIFYING_REPAIRED: Checking the repair, RENAMING: Renaming, UNPACKING: Unpacking, MOVING: Moving, EXECUTING_SCRIPT: Running a script, PP_FINISHED: Finished}, sample: Downloading}
+  - {id: current_category, from: groups, path: "result[0].Category", kind: word, name: Its category, sample: software}
+  - {id: current_size_mb, from: groups, path: "result[0].FileSizeMB", name: Its size, unit: " MB", sample: 5840}
+  - {id: current_left_mb, from: groups, path: "result[0].RemainingSizeMB", name: Left of it, unit: " MB", sample: 1410}
+  - {id: current_done_mb, from: groups, path: "result[0].DownloadedSizeMB", name: Downloaded of it, unit: " MB", sample: 4430}
+  - {id: current_health, from: groups, path: "result[0].Health", name: Its health, scale: 0.1, round: 1, unit: "%", sample: 100}
+  - {id: current_connections, from: groups, path: "result[0].ActiveDownloads", name: Connections working on it, sample: 8}
+  - {id: current_files_left, from: groups, path: "result[0].RemainingFileCount", name: Files left of it, sample: 14}
+  - {id: current_post_text, from: groups, path: "result[0].PostInfoText", kind: word, name: Unpack or repair step, sample: NONE}
+  - {id: current_post_progress, from: groups, path: "result[0].PostStageProgress", name: Unpack or repair progress, scale: 0.1, round: 0, unit: "%", sample: 0}
+  - {id: next, from: groups, path: "result[1].NZBName", kind: word, name: Next in the queue, sample: Debian.12.netinst}
+  - {id: next_size_mb, from: groups, path: "result[1].FileSizeMB", name: Size of the next one, unit: " MB", sample: 410}
+  - {id: version, from: version, path: result, kind: word, name: NZBGet version, sample: "24.5"}
+  - {id: last_finished, from: history, path: "result[0].Name", kind: word, name: Last finished download, sample: Fedora.Workstation.41}
+  - {id: last_finished_status, from: history, path: "result[0].Status", kind: word, name: How it ended, sample: SUCCESS/ALL}
+  - {id: last_finished_category, from: history, path: "result[0].Category", kind: word, name: Its category, sample: software}
+  - {id: last_finished_size_mb, from: history, path: "result[0].FileSizeMB", name: Its size, unit: " MB", sample: 2210}
+  - {id: history_count, from: history, path: "result.#", name: Entries in the history, sample: 2}
 recorded:
-  status: {"version": "1.1", "result": {"RemainingSizeMB": 1820, "DownloadRate": 9400000, "DownloadPaused": false, "FreeDiskSpaceMB": 412500, "ThreadCount": 8}}
+  status: {"version": "1.1", "result": {"RemainingSizeLo": 1908408320, "RemainingSizeHi": 0, "RemainingSizeMB": 1820, "ForcedSizeLo": 0, "ForcedSizeHi": 0, "ForcedSizeMB": 0, "DownloadedSizeLo": 4070386892, "DownloadedSizeHi": 14, "DownloadedSizeMB": 64200, "MonthSizeLo": 4255350784, "MonthSizeHi": 8, "MonthSizeMB": 38600, "DaySizeLo": 201326592, "DaySizeHi": 3, "DaySizeMB": 12480, "ArticleCacheLo": 100663296, "ArticleCacheHi": 0, "ArticleCacheMB": 96, "DownloadRate": 9400000, "AverageDownloadRate": 8100000, "DownloadLimit": 0, "ThreadCount": 8, "ParJobCount": 1, "PostJobCount": 1, "UrlCount": 0, "UpTimeSec": 188640, "DownloadTimeSec": 7920, "ServerPaused": false, "DownloadPaused": false, "Download2Paused": false, "ServerStandBy": false, "PostPaused": false, "ScanPaused": false, "QuotaReached": false, "FreeDiskSpaceLo": 2902458368, "FreeDiskSpaceHi": 100, "FreeDiskSpaceMB": 412500, "ServerTime": 1798886400, "ResumeTime": 0, "FeedActive": false, "QueueScriptCount": 0, "NewsServers": [{"ID": 1, "Active": true}]}}
+  groups: {"version": "1.1", "result": [{"NZBID": 41, "NZBName": "Ubuntu.24.04.Desktop.amd64", "Kind": "NZB", "Category": "software", "FileSizeMB": 5840, "RemainingSizeMB": 1410, "PausedSizeMB": 0, "DownloadedSizeMB": 4430, "FileCount": 62, "RemainingFileCount": 14, "RemainingParCount": 4, "MinPriority": 0, "MaxPriority": 0, "ActiveDownloads": 8, "Status": "DOWNLOADING", "TotalArticles": 7820, "SuccessArticles": 5930, "FailedArticles": 0, "Health": 1000, "CriticalHealth": 912, "DownloadTimeSec": 470, "PostInfoText": "NONE", "PostStageProgress": 0, "PostTotalTimeSec": 0, "PostStageTimeSec": 0}, {"NZBID": 42, "NZBName": "Debian.12.netinst", "Kind": "NZB", "Category": "software", "FileSizeMB": 410, "RemainingSizeMB": 410, "PausedSizeMB": 0, "DownloadedSizeMB": 0, "FileCount": 9, "RemainingFileCount": 9, "RemainingParCount": 2, "MinPriority": 0, "MaxPriority": 0, "ActiveDownloads": 0, "Status": "QUEUED", "TotalArticles": 560, "SuccessArticles": 0, "FailedArticles": 0, "Health": 1000, "CriticalHealth": 900, "DownloadTimeSec": 0, "PostInfoText": "NONE", "PostStageProgress": 0, "PostTotalTimeSec": 0, "PostStageTimeSec": 0}]}
+  version: {"version": "1.1", "result": "24.5"}
+  history: {"version": "1.1", "result": [{"NZBID": 40, "Kind": "NZB", "Name": "Fedora.Workstation.41", "NZBName": "Fedora.Workstation.41", "Category": "software", "FileSizeMB": 2210, "FileCount": 31, "Status": "SUCCESS/ALL", "ParStatus": "SUCCESS", "UnpackStatus": "SUCCESS", "MoveStatus": "SUCCESS", "DeleteStatus": "NONE", "MarkStatus": "NONE", "HistoryTime": 1798880100, "DownloadTimeSec": 260, "PostTotalTimeSec": 42, "Health": 1000}, {"NZBID": 39, "Kind": "NZB", "Name": "Arch.Linux.2026.12", "NZBName": "Arch.Linux.2026.12", "Category": "software", "FileSizeMB": 1180, "FileCount": 18, "Status": "SUCCESS/ALL", "ParStatus": "NONE", "UnpackStatus": "SUCCESS", "MoveStatus": "SUCCESS", "DeleteStatus": "NONE", "MarkStatus": "NONE", "HistoryTime": 1798870000, "DownloadTimeSec": 140, "PostTotalTimeSec": 20, "Health": 1000}]}

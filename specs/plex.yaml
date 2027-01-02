@@ -4,7 +4,7 @@ name: Plex media server
 category: Media / Servers
 brand: Plex
 aliases: [media server, now playing, streams]
-hint: How many streams are playing and what the first one is, from a Plex Media Server. Needs your X-Plex-Token (open any item's "View XML" in Plex Web and copy the token from the address).
+hint: Who is watching what and how far in, with its synopsis, ratings and cast, what the libraries hold, what was added last and the server's name and version, from a Plex Media Server. Needs your X-Plex-Token (open any item's "View XML" in Plex Web and copy the token from the address). Posters are not shown, because Plex only serves them with the token.
 settings:
   - {key: host, label: Address, placeholder: "192.168.1.20:32400", required: true}
   - {key: token, label: X-Plex-Token, secret: true, required: true}
@@ -12,10 +12,81 @@ auth: {type: key, value: "{token}", send: {header: X-Plex-Token}}
 poll: {every: 15, at_least: 5}
 requests:
   sessions: {url: "http://{host}/status/sessions", headers: {Accept: application/json}}
+  server: {url: "http://{host}/", headers: {Accept: application/json}, optional: true}
+  sections: {url: "http://{host}/library/sections", headers: {Accept: application/json}, optional: true}
+  films: {url: "http://{host}/library/sections/{sections.MediaContainer.Directory[type=movie].key}/all", headers: {Accept: application/json}, query: {X-Plex-Container-Start: "0", X-Plex-Container-Size: "0"}, optional: true}
+  shows: {url: "http://{host}/library/sections/{sections.MediaContainer.Directory[type=show].key}/all", headers: {Accept: application/json}, query: {X-Plex-Container-Start: "0", X-Plex-Container-Size: "0"}, optional: true}
+  episodes: {url: "http://{host}/library/sections/{sections.MediaContainer.Directory[type=show].key}/all", headers: {Accept: application/json}, query: {type: "4", X-Plex-Container-Start: "0", X-Plex-Container-Size: "0"}, optional: true}
+  artists: {url: "http://{host}/library/sections/{sections.MediaContainer.Directory[type=artist].key}/all", headers: {Accept: application/json}, query: {X-Plex-Container-Start: "0", X-Plex-Container-Size: "0"}, optional: true}
+  albums: {url: "http://{host}/library/sections/{sections.MediaContainer.Directory[type=artist].key}/all", headers: {Accept: application/json}, query: {type: "9", X-Plex-Container-Start: "0", X-Plex-Container-Size: "0"}, optional: true}
+  songs: {url: "http://{host}/library/sections/{sections.MediaContainer.Directory[type=artist].key}/all", headers: {Accept: application/json}, query: {type: "10", X-Plex-Container-Start: "0", X-Plex-Container-Size: "0"}, optional: true}
+  added: {url: "http://{host}/library/recentlyAdded", headers: {Accept: application/json}, query: {X-Plex-Container-Start: "0", X-Plex-Container-Size: "1"}, optional: true}
+probe: sessions
 readings:
   - {id: streams, path: MediaContainer.size, name: Streams playing, sample: 2}
   - {id: title, path: "MediaContainer.Metadata[0].title", kind: word, name: First stream, sample: Ozymandias}
   - {id: show, path: "MediaContainer.Metadata[0].grandparentTitle", kind: word, name: Its series, sample: Breaking Bad}
   - {id: user, path: "MediaContainer.Metadata[0].User.title", kind: word, name: Watched by, sample: sam}
+  - {id: season_title, path: "MediaContainer.Metadata[0].parentTitle", kind: word, name: Its season or album, sample: Season 5}
+  - {id: season, path: "MediaContainer.Metadata[0].parentIndex", name: Season number, sample: 5}
+  - {id: episode, path: "MediaContainer.Metadata[0].index", name: Episode number, sample: 14}
+  - {id: type, path: "MediaContainer.Metadata[0].type", kind: word, name: What kind it is, map: {movie: Film, episode: Episode, track: Song, clip: Clip, photo: Photo}, sample: Episode}
+  - {id: year, path: "MediaContainer.Metadata[0].year", name: Year, sample: 2013}
+  - {id: library, path: "MediaContainer.Metadata[0].librarySectionTitle", kind: word, name: Library it is in, sample: TV Shows}
+  - {id: synopsis, path: "MediaContainer.Metadata[0].summary", kind: word, name: Synopsis, sample: "Everyone copes with radically changed circumstances."}
+  - {id: tagline, path: "MediaContainer.Metadata[0].tagline", kind: word, name: Tagline, sample: ""}
+  - {id: studio, path: "MediaContainer.Metadata[0].studio", kind: word, name: Studio, sample: Sony Pictures Television}
+  - {id: genre, path: "MediaContainer.Metadata[0].Genre[0].tag", kind: word, name: Genre, sample: Crime}
+  - {id: director, path: "MediaContainer.Metadata[0].Director[0].tag", kind: word, name: Director, sample: Rian Johnson}
+  - {id: cast1_name, path: "MediaContainer.Metadata[0].Role[0].tag", kind: word, name: Cast 1, sample: Bryan Cranston}
+  - {id: cast1_role, path: "MediaContainer.Metadata[0].Role[0].role", kind: word, name: Cast 1 plays, sample: Walter White}
+  - {id: cast2_name, path: "MediaContainer.Metadata[0].Role[1].tag", kind: word, name: Cast 2, sample: Aaron Paul}
+  - {id: cast2_role, path: "MediaContainer.Metadata[0].Role[1].role", kind: word, name: Cast 2 plays, sample: Jesse Pinkman}
+  - {id: rating, path: "MediaContainer.Metadata[0].rating", name: Critics' rating out of ten, round: 1, sample: 9.6}
+  - {id: audience_rating, path: "MediaContainer.Metadata[0].audienceRating", name: Audience rating out of ten, round: 1, sample: 9.9}
+  - {id: certificate, path: "MediaContainer.Metadata[0].contentRating", kind: word, name: Certificate, sample: TV-MA}
+  - {id: position_min, path: "MediaContainer.Metadata[0].viewOffset", name: Minutes in, scale: 0.0000166667, round: 0, unit: " min", sample: 21, moves: true}
+  - {id: length_min, path: "MediaContainer.Metadata[0].duration", name: Length, scale: 0.0000166667, round: 0, unit: " min", sample: 48}
+  - {id: state, path: "MediaContainer.Metadata[0].Player.state", kind: word, name: Playing or paused, map: {playing: Playing, paused: Paused, buffering: Buffering}, sample: Playing}
+  - {id: player, path: "MediaContainer.Metadata[0].Player.title", kind: word, name: Watching on, sample: Living room}
+  - {id: client, path: "MediaContainer.Metadata[0].Player.product", kind: word, name: Watching with, sample: Plex for Android (TV)}
+  - {id: platform, path: "MediaContainer.Metadata[0].Player.platform", kind: word, name: Player's system, sample: Android}
+  - {id: player_address, path: "MediaContainer.Metadata[0].Player.address", kind: word, name: Player's address, sample: 192.168.1.61}
+  - {id: location, path: "MediaContainer.Metadata[0].Session.location", kind: word, name: At home or away, map: {lan: At home, wan: Away}, sample: At home}
+  - {id: bandwidth, path: "MediaContainer.Metadata[0].Session.bandwidth", name: Stream bandwidth, scale: 0.001, round: 1, unit: " Mbit/s", sample: 8.4}
+  - {id: resolution, path: "MediaContainer.Metadata[0].Media[0].videoResolution", kind: word, name: Picture size, sample: "1080"}
+  - {id: method, path: "MediaContainer.Metadata[0].Media[0].Part[0].decision", kind: word, name: How it is being sent, map: {directplay: Direct play, copy: Direct stream, transcode: Transcode}, sample: Direct play}
+  - {id: transcode_speed, path: "MediaContainer.Metadata[0].TranscodeSession.speed", name: Transcoding speed, round: 1, unit: "x", sample: 0}
+  - {id: title2, path: "MediaContainer.Metadata[1].title", kind: word, name: Second stream, sample: Arrival}
+  - {id: show2, path: "MediaContainer.Metadata[1].grandparentTitle", kind: word, name: Second stream's series, sample: ""}
+  - {id: user2, path: "MediaContainer.Metadata[1].User.title", kind: word, name: Second stream watched by, sample: alex}
+  - {id: player2, path: "MediaContainer.Metadata[1].Player.title", kind: word, name: Second stream watching on, sample: Bedroom}
+  - {id: state2, path: "MediaContainer.Metadata[1].Player.state", kind: word, name: Second stream playing or paused, map: {playing: Playing, paused: Paused, buffering: Buffering}, sample: Paused}
+  - {id: server, from: server, path: MediaContainer.friendlyName, kind: word, name: Server name, sample: media}
+  - {id: version, from: server, path: MediaContainer.version, kind: word, name: Version, sample: 1.41.3.9314-a0bfb8370}
+  - {id: server_platform, from: server, path: MediaContainer.platform, kind: word, name: Server's system, sample: Linux}
+  - {id: account, from: server, path: MediaContainer.myPlexUsername, kind: word, name: Plex account, sample: sam@example.com}
+  - {id: signed_in, from: server, path: MediaContainer.myPlexSigninState, kind: word, name: Signed in to Plex, map: {ok: "yes"}, sample: "yes"}
+  - {id: transcodes, from: server, path: MediaContainer.transcoderActiveVideoSessions, name: Transcodes running, sample: 0}
+  - {id: libraries, from: sections, path: MediaContainer.size, name: Libraries, sample: 3}
+  - {id: movies, from: films, path: MediaContainer.totalSize, name: Films in the first film library, sample: 412}
+  - {id: shows, from: shows, path: MediaContainer.totalSize, name: Series in the first TV library, sample: 61}
+  - {id: episodes, from: episodes, path: MediaContainer.totalSize, name: Episodes in the first TV library, sample: 5230}
+  - {id: artists, from: artists, path: MediaContainer.totalSize, name: Artists in the first music library, sample: 318}
+  - {id: albums, from: albums, path: MediaContainer.totalSize, name: Albums in the first music library, sample: 704}
+  - {id: songs, from: songs, path: MediaContainer.totalSize, name: Songs in the first music library, sample: 9120}
+  - {id: added, from: added, path: "MediaContainer.Metadata[0].title", kind: word, name: Last thing added, sample: Season 2}
+  - {id: added_show, from: added, path: "MediaContainer.Metadata[0].parentTitle", kind: word, name: Series of the last thing added, sample: Severance}
+  - {id: added_type, from: added, path: "MediaContainer.Metadata[0].type", kind: word, name: Kind of the last thing added, map: {movie: Film, season: Season, episode: Episode, album: Album, show: Series}, sample: Season}
+  - {id: added_at, from: added, path: "MediaContainer.Metadata[0].addedAt", name: When it was added (Unix time), sample: 1798848000}
 recorded:
-  sessions: {"MediaContainer": {"size": 2, "Metadata": [{"title": "Ozymandias", "grandparentTitle": "Breaking Bad", "type": "episode", "User": {"title": "sam"}, "Player": {"state": "playing"}}, {"title": "Arrival", "type": "movie", "User": {"title": "alex"}}]}}
+  sessions: {"MediaContainer": {"size": 2, "Metadata": [{"title": "Ozymandias", "grandparentTitle": "Breaking Bad", "parentTitle": "Season 5", "parentIndex": 5, "index": 14, "type": "episode", "year": 2013, "librarySectionTitle": "TV Shows", "summary": "Everyone copes with radically changed circumstances.", "tagline": "", "studio": "Sony Pictures Television", "rating": 9.6, "audienceRating": 9.9, "contentRating": "TV-MA", "duration": 2880000, "viewOffset": 1260000, "Genre": [{"tag": "Crime"}, {"tag": "Drama"}], "Director": [{"tag": "Rian Johnson"}], "Role": [{"tag": "Bryan Cranston", "role": "Walter White"}, {"tag": "Aaron Paul", "role": "Jesse Pinkman"}], "Media": [{"videoResolution": "1080", "bitrate": 8400, "Part": [{"decision": "directplay"}]}], "User": {"id": "1", "title": "sam"}, "Player": {"title": "Living room", "product": "Plex for Android (TV)", "platform": "Android", "address": "192.168.1.61", "state": "playing", "local": true}, "Session": {"id": "abc123", "bandwidth": 8400, "location": "lan"}, "TranscodeSession": {"videoDecision": "copy", "speed": 0}}, {"title": "Arrival", "grandparentTitle": "", "type": "movie", "User": {"title": "alex"}, "Player": {"title": "Bedroom", "state": "paused"}}]}}
+  server: {"MediaContainer": {"size": 25, "claimed": true, "friendlyName": "media", "machineIdentifier": "0123456789abcdef", "myPlex": true, "myPlexSigninState": "ok", "myPlexUsername": "sam@example.com", "platform": "Linux", "platformVersion": "6.1.0", "transcoderActiveVideoSessions": 0, "updatedAt": 1798848000, "version": "1.41.3.9314-a0bfb8370"}}
+  sections: {"MediaContainer": {"size": 3, "Directory": [{"key": "1", "type": "movie", "title": "Films"}, {"key": "2", "type": "show", "title": "TV Shows"}, {"key": "3", "type": "artist", "title": "Music"}]}}
+  films: {"MediaContainer": {"size": 0, "totalSize": 412, "offset": 0, "librarySectionID": 1, "librarySectionTitle": "Films", "viewGroup": "movie"}}
+  shows: {"MediaContainer": {"size": 0, "totalSize": 61, "offset": 0, "librarySectionID": 2, "librarySectionTitle": "TV Shows", "viewGroup": "show"}}
+  episodes: {"MediaContainer": {"size": 0, "totalSize": 5230, "offset": 0, "librarySectionID": 2, "librarySectionTitle": "TV Shows", "viewGroup": "episode"}}
+  artists: {"MediaContainer": {"size": 0, "totalSize": 318, "offset": 0, "librarySectionID": 3, "librarySectionTitle": "Music", "viewGroup": "artist"}}
+  albums: {"MediaContainer": {"size": 0, "totalSize": 704, "offset": 0, "librarySectionID": 3, "librarySectionTitle": "Music", "viewGroup": "album"}}
+  songs: {"MediaContainer": {"size": 0, "totalSize": 9120, "offset": 0, "librarySectionID": 3, "librarySectionTitle": "Music", "viewGroup": "track"}}
+  added: {"MediaContainer": {"size": 1, "totalSize": 50, "Metadata": [{"title": "Season 2", "parentTitle": "Severance", "type": "season", "addedAt": 1798848000}]}}

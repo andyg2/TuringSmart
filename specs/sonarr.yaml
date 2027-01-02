@@ -4,22 +4,87 @@ name: Sonarr
 category: Media / Servers
 brand: Sonarr
 aliases: [tv shows, downloads, arr]
-hint: How many episodes are downloading and how many are missing, from Sonarr. The API key is in Settings, General.
+hint: What Sonarr is downloading and how long it has left, how many episodes are missing and which is the newest of them, what airs next, the last thing it did, how many series it follows, free disk space and any health warning. The API key is in Settings, General.
 settings:
   - {key: host, label: Address, default: "localhost:8989", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 60, at_least: 10}
 requests:
-  queue: {url: "http://{host}/api/v3/queue", query: {pageSize: "1"}}
-  missing: {url: "http://{host}/api/v3/wanted/missing", query: {pageSize: "1"}}
+  queue: {url: "http://{host}/api/v3/queue", query: {pageSize: "1", includeSeries: "true", includeEpisode: "true"}}
+  missing: {url: "http://{host}/api/v3/wanted/missing", query: {pageSize: "1", sortKey: airDateUtc, sortDirection: descending, includeSeries: "true"}}
   status: {url: "http://{host}/api/v3/system/status"}
+  queue_status: {url: "http://{host}/api/v3/queue/status", optional: true}
+  cutoff: {url: "http://{host}/api/v3/wanted/cutoff", query: {pageSize: "1"}, optional: true}
+  calendar: {url: "http://{host}/api/v3/calendar", query: {includeSeries: "true"}, optional: true}
+  history: {url: "http://{host}/api/v3/history", query: {pageSize: "1", sortKey: date, sortDirection: descending, includeSeries: "true", includeEpisode: "true"}, optional: true}
+  disk: {url: "http://{host}/api/v3/diskspace", optional: true}
+  health: {url: "http://{host}/api/v3/health", optional: true}
+  series: {url: "http://{host}/api/v3/series", optional: true}
 probe: status
 readings:
   - {id: queue, from: queue, path: totalRecords, name: In the queue, sample: 3}
   - {id: missing, from: missing, path: totalRecords, name: Missing episodes, sample: 12}
   - {id: version, from: status, path: version, kind: word, name: Version, sample: 4.0.9.2244}
+  - {id: downloading, from: queue, path: "records[0].title", kind: word, name: First in the queue, sample: The.Expanse.S03E07.1080p.WEB.h264}
+  - {id: downloading_series, from: queue, path: "records[0].series.title", kind: word, name: Series of the first in the queue, sample: The Expanse}
+  - {id: downloading_episode, from: queue, path: "records[0].episode.title", kind: word, name: Episode of the first in the queue, sample: Delta-V}
+  - {id: downloading_season, from: queue, path: "records[0].episode.seasonNumber", name: Its season, sample: 3}
+  - {id: downloading_number, from: queue, path: "records[0].episode.episodeNumber", name: Its episode number, sample: 7}
+  - {id: downloading_state, from: queue, path: "records[0].status", kind: word, name: State of the first in the queue, sample: downloading}
+  - {id: downloading_left, from: queue, path: "records[0].timeleft", kind: word, name: Time left, sample: "00:12:34"}
+  - {id: downloading_size, from: queue, path: "records[0].size", name: Size of the first in the queue, scale: 0.000000001, round: 2, unit: " GB", sample: 2.41}
+  - {id: downloading_size_left, from: queue, path: "records[0].sizeleft", name: Still to fetch, scale: 0.000000001, round: 2, unit: " GB", sample: 0.86, moves: true}
+  - {id: downloading_quality, from: queue, path: "records[0].quality.quality.name", kind: word, name: Quality, sample: WEBDL-1080p}
+  - {id: downloading_with, from: queue, path: "records[0].downloadClient", kind: word, name: Download client, sample: qBittorrent}
+  - {id: downloading_by, from: queue, path: "records[0].protocol", kind: word, name: Torrent or usenet, sample: torrent}
+  - {id: downloading_health, from: queue, path: "records[0].trackedDownloadStatus", kind: word, name: Download health, sample: ok}
+  - {id: queue_errors, from: queue_status, path: errors, kind: word, name: Queue has errors, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: queue_warnings, from: queue_status, path: warnings, kind: word, name: Queue has warnings, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: queue_unknown, from: queue_status, path: unknownCount, name: In the queue and not recognised, sample: 0}
+  - {id: missing_series, from: missing, path: "records[0].series.title", kind: word, name: Newest missing episode's series, sample: Severance}
+  - {id: missing_title, from: missing, path: "records[0].title", kind: word, name: Newest missing episode, sample: Cold Harbor}
+  - {id: missing_season, from: missing, path: "records[0].seasonNumber", name: Its season, sample: 2}
+  - {id: missing_number, from: missing, path: "records[0].episodeNumber", name: Its episode number, sample: 10}
+  - {id: missing_aired, from: missing, path: "records[0].airDateUtc", kind: word, name: When it aired, sample: "2027-01-01T02:00:00Z"}
+  - {id: cutoff_unmet, from: cutoff, path: totalRecords, name: Episodes below the wanted quality, sample: 27}
+  - {id: upcoming, from: calendar, path: "#", name: Airing in the next two days, sample: 4}
+  - {id: next_series, from: calendar, path: "[0].series.title", kind: word, name: Next to air, sample: Slow Horses}
+  - {id: next_title, from: calendar, path: "[0].title", kind: word, name: Next episode, sample: Hello Goodbye}
+  - {id: next_season, from: calendar, path: "[0].seasonNumber", name: Next episode's season, sample: 5}
+  - {id: next_number, from: calendar, path: "[0].episodeNumber", name: Next episode's number, sample: 3}
+  - {id: next_airs, from: calendar, path: "[0].airDateUtc", kind: word, name: Next airs at, sample: "2027-01-03T01:00:00Z"}
+  - {id: next_network, from: calendar, path: "[0].series.network", kind: word, name: Next airs on, sample: Apple TV+}
+  - {id: next_synopsis, from: calendar, path: "[0].overview", kind: word, name: Next episode's synopsis, sample: "River is sent to tail a suspect across the city while Lamb calls in a favour nobody wanted to owe."}
+  - {id: last_event, from: history, path: "records[0].eventType", kind: word, name: Last thing done, map: {grabbed: Grabbed, downloadFolderImported: Imported, downloadFailed: Download failed, episodeFileDeleted: File deleted, episodeFileRenamed: File renamed, downloadIgnored: Download ignored, seriesFolderImported: Folder imported}, sample: Imported}
+  - {id: last_event_title, from: history, path: "records[0].sourceTitle", kind: word, name: Last thing done to, sample: The.Expanse.S03E06.1080p.WEB.h264}
+  - {id: last_event_series, from: history, path: "records[0].series.title", kind: word, name: Series it was done to, sample: The Expanse}
+  - {id: last_event_at, from: history, path: "records[0].date", kind: word, name: When it was done, sample: "2027-01-02T09:12:44Z"}
+  - {id: events, from: history, path: totalRecords, name: Things done in all, sample: 18420}
+  - {id: series, from: series, path: "#", name: Series, sample: 86}
+  - {id: disk_free, from: disk, path: "[0].freeSpace", name: Free on the first disk, scale: 0.000000001, round: 0, unit: " GB", sample: 412}
+  - {id: disk_total, from: disk, path: "[0].totalSpace", name: Size of the first disk, scale: 0.000000001, round: 0, unit: " GB", sample: 3936}
+  - {id: disk_path, from: disk, path: "[0].path", kind: word, name: First disk, sample: /tv}
+  - {id: "disk_free_{index}", from: disk, each: "[]", path: freeSpace, name: "Free on {item.path}", scale: 0.000000001, round: 0, unit: " GB"}
+  - {id: health_issues, from: health, path: "#", name: Health warnings, sample: 1}
+  - {id: health_message, from: health, path: "[0].message", kind: word, name: First health warning, sample: "Indexers unavailable due to failures for more than 6 hours: Nyaa"}
+  - {id: health_level, from: health, path: "[0].type", kind: word, name: How serious it is, sample: warning}
+  - {id: health_source, from: health, path: "[0].source", kind: word, name: What raised it, sample: IndexerLongTermStatusCheck}
+  - {id: app, from: status, path: appName, kind: word, name: Program, sample: Sonarr}
+  - {id: instance, from: status, path: instanceName, kind: word, name: Instance name, sample: Sonarr}
+  - {id: branch, from: status, path: branch, kind: word, name: Release branch, sample: main}
+  - {id: started, from: status, path: startTime, kind: word, name: Started at, sample: "2026-12-28T06:14:02Z"}
+  - {id: os, from: status, path: osName, kind: word, name: Runs on, sample: debian}
+  - {id: docker, from: status, path: isDocker, kind: word, name: In Docker, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: database, from: status, path: databaseType, kind: word, name: Database, sample: sqLite}
 recorded:
-  queue: {"page": 1, "pageSize": 1, "totalRecords": 3, "records": []}
-  missing: {"page": 1, "pageSize": 1, "totalRecords": 12, "records": []}
-  status: {"appName": "Sonarr", "version": "4.0.9.2244", "osName": "debian"}
+  queue: {"page": 1, "pageSize": 1, "sortKey": "timeleft", "sortDirection": "ascending", "totalRecords": 3, "records": [{"seriesId": 14, "episodeId": 902, "seasonNumber": 3, "series": {"title": "The Expanse", "status": "ended", "network": "Amazon", "year": 2015, "id": 14}, "episode": {"seriesId": 14, "seasonNumber": 3, "episodeNumber": 7, "title": "Delta-V", "airDateUtc": "2018-05-24T01:00:00Z", "hasFile": false, "id": 902}, "quality": {"quality": {"id": 3, "name": "WEBDL-1080p", "source": "web", "resolution": 1080}, "revision": {"version": 1, "real": 0}}, "size": 2410000000, "title": "The.Expanse.S03E07.1080p.WEB.h264", "sizeleft": 860000000, "timeleft": "00:12:34", "estimatedCompletionTime": "2027-01-02T10:53:36Z", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "statusMessages": [], "downloadId": "A1B2C3D4", "protocol": "torrent", "downloadClient": "qBittorrent", "indexer": "Nyaa", "id": 1501}]}
+  missing: {"page": 1, "pageSize": 1, "sortKey": "airDateUtc", "sortDirection": "descending", "totalRecords": 12, "records": [{"seriesId": 31, "tvdbId": 10432871, "episodeFileId": 0, "seasonNumber": 2, "episodeNumber": 10, "title": "Cold Harbor", "airDate": "2026-12-31", "airDateUtc": "2027-01-01T02:00:00Z", "hasFile": false, "monitored": true, "series": {"title": "Severance", "status": "continuing", "network": "Apple TV+", "year": 2022, "id": 31}, "id": 2204}]}
+  status: {"appName": "Sonarr", "instanceName": "Sonarr", "version": "4.0.9.2244", "buildTime": "2024-08-25T22:13:22Z", "isDebug": false, "isProduction": true, "isDocker": true, "osName": "debian", "osVersion": "12", "branch": "main", "authentication": "forms", "databaseType": "sqLite", "databaseVersion": "3.45.1", "runtimeVersion": "6.0.33", "runtimeName": "netcore", "startTime": "2026-12-28T06:14:02Z"}
+  queue_status: {"totalCount": 3, "count": 3, "unknownCount": 0, "errors": false, "warnings": false, "unknownErrors": false, "unknownWarnings": false}
+  cutoff: {"page": 1, "pageSize": 1, "sortKey": "airDateUtc", "sortDirection": "ascending", "totalRecords": 27, "records": []}
+  calendar: [{"seriesId": 52, "tvdbId": 10998120, "episodeFileId": 0, "seasonNumber": 5, "episodeNumber": 3, "title": "Hello Goodbye", "airDate": "2027-01-02", "airDateUtc": "2027-01-03T01:00:00Z", "overview": "River is sent to tail a suspect across the city while Lamb calls in a favour nobody wanted to owe.", "hasFile": false, "monitored": true, "series": {"title": "Slow Horses", "status": "continuing", "network": "Apple TV+", "year": 2022, "id": 52}, "id": 3310}, {"seriesId": 31, "seasonNumber": 2, "episodeNumber": 11, "title": "TBA", "airDateUtc": "2027-01-04T02:00:00Z", "hasFile": false, "monitored": true, "series": {"title": "Severance", "network": "Apple TV+", "id": 31}, "id": 2205}, {"seriesId": 60, "seasonNumber": 1, "episodeNumber": 4, "title": "The Long Way", "airDateUtc": "2027-01-04T03:00:00Z", "hasFile": false, "monitored": true, "series": {"title": "Pluribus", "network": "Apple TV+", "id": 60}, "id": 3402}, {"seriesId": 44, "seasonNumber": 7, "episodeNumber": 9, "title": "Old Friends", "airDateUtc": "2027-01-04T04:00:00Z", "hasFile": false, "monitored": true, "series": {"title": "Bosch Legacy", "network": "Amazon", "id": 44}, "id": 2980}]
+  history: {"page": 1, "pageSize": 1, "sortKey": "date", "sortDirection": "descending", "totalRecords": 18420, "records": [{"episodeId": 901, "seriesId": 14, "sourceTitle": "The.Expanse.S03E06.1080p.WEB.h264", "quality": {"quality": {"id": 3, "name": "WEBDL-1080p"}}, "qualityCutoffNotMet": false, "date": "2027-01-02T09:12:44Z", "downloadId": "9F8E7D6C", "eventType": "downloadFolderImported", "series": {"title": "The Expanse", "id": 14}, "episode": {"seasonNumber": 3, "episodeNumber": 6, "title": "Immolation", "id": 901}, "id": 18420}]}
+  disk: [{"path": "/tv", "label": "", "freeSpace": 412316860416, "totalSpace": 3936818229248}, {"path": "/config", "label": "", "freeSpace": 21474836480, "totalSpace": 63350767616}]
+  health: [{"source": "IndexerLongTermStatusCheck", "type": "warning", "message": "Indexers unavailable due to failures for more than 6 hours: Nyaa", "wikiUrl": "https://wiki.servarr.com/sonarr/system#indexers-are-unavailable-due-to-failures"}]
+  series: [{"title": "The Expanse", "status": "ended", "year": 2015, "id": 14}, {"title": "Severance", "status": "continuing", "year": 2022, "id": 31}]

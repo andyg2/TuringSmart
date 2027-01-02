@@ -827,3 +827,44 @@ def test_healthchecks_defaults_to_its_public_address_and_can_be_pointed_elsewher
     src = SpecSource(spec=spec, values={"url": "http://10.0.0.7:8000"}, secrets={"api_key": "k"},
                      transport=lambda *a: sent.append(a[0]) or _answer(spec.recorded["checks"]))
     assert src.probe().ok and sent == ["http://10.0.0.7:8000/api/v3/checks/"]
+
+
+def test_a_setting_and_a_request_may_share_a_name():
+    """{repo} in a later address is the setting, not the whole earlier answer."""
+    spec = spec_of(settings=[{"key": "host", "label": "Address"}, {"key": "repo", "label": "Repo"}],
+                   requests={"repo": {"url": "http://{host}/repos/{repo}"},
+                             "tags": {"url": "http://{host}/repos/{repo}/tags"},
+                             "owner": {"url": "http://{host}/users/{repo.owner}"}},
+                   readings=[{"id": "x", "from": "repo", "path": "x"}])
+    sent = []
+    src = SpecSource(spec=spec, values={"host": "10.0.0.5", "repo": "thing"},
+                     transport=lambda *a: sent.append(a[0]) or _answer({"x": 1, "owner": "sam"}))
+    assert src.probe().ok
+    assert sent == ["http://10.0.0.5/repos/thing", "http://10.0.0.5/repos/thing/tags",
+                    "http://10.0.0.5/users/sam"]
+
+
+def test_an_optional_request_with_an_unreadable_answer_is_left_out():
+    """An idle printer answers its job request with nothing at all."""
+    def transport(url, *a):
+        if "/film" in url:
+            return _answer(b"", status=200)
+        return _answer({"busy": 1, "playing": {"id": "z"}})
+    src = SpecSource(spec=_film_spec(), values={"host": "10.0.0.5"}, transport=transport)
+    src._download = lambda url: None
+    p = src.probe()
+    assert p.ok and [s.id for s in p.sensors] == ["/thing/busy"]
+
+
+def test_an_optional_request_on_a_setting_left_empty_is_never_sent():
+    spec = spec_of(settings=[{"key": "host", "label": "Address"}, {"key": "second", "label": "Second"}],
+                   requests={"status": {"url": "http://{host}/status"},
+                             "extra": {"url": "http://{host}/sensor/{second}", "optional": True}},
+                   readings=[{"id": "x", "path": "x"}, {"id": "y", "from": "extra", "path": "x"}])
+    sent = []
+    src = SpecSource(spec=spec, values={"host": "10.0.0.5"},
+                     transport=lambda *a: sent.append(a[0]) or _answer({"x": 1}))
+    assert src.probe().ok and sent == ["http://10.0.0.5/status"]
+    src.values["second"] = "garden"
+    sent.clear()
+    assert len(src.probe().sensors) == 2 and sent[-1] == "http://10.0.0.5/sensor/garden"

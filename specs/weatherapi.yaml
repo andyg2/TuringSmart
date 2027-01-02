@@ -4,14 +4,14 @@ name: WeatherAPI.com
 category: Weather
 brand: WeatherAPI
 aliases: [weather, forecast, temperature, uv]
-hint: Current weather for a town, postcode or position, from WeatherAPI.com. Needs a free API key from the site.
+hint: The weather now for a town, postcode or position, the forecast for today and the two days after, sunrise, sunset and the moon, air quality and any weather warning, from WeatherAPI.com. Needs a free API key from the site.
 settings:
   - {key: place, label: Place, placeholder: London, required: true}
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {query: key}}
 poll: {every: 900, at_least: 300}
 requests:
-  current: {url: "https://api.weatherapi.com/v1/current.json", query: {q: "{place}", aqi: "no"}}
+  current: {url: "https://api.weatherapi.com/v1/forecast.json", query: {q: "{place}", days: "3", aqi: "yes", alerts: "yes"}}
 readings:
   - {id: temperature, path: current.temp_c, name: Temperature, unit: " C", sample: 7.2, moves: true}
   - {id: feels_like, path: current.feelslike_c, name: Feels like, unit: " C", sample: 4.8, moves: true}
@@ -20,5 +20,84 @@ readings:
   - {id: humidity, path: current.humidity, name: Humidity, unit: "%", sample: 78}
   - {id: uv, path: current.uv, name: UV index, sample: 1}
   - {id: place, path: location.name, kind: word, name: Place, sample: London}
+  - {id: wind_direction, path: current.wind_dir, kind: word, name: Wind from, sample: WSW}
+  - {id: wind_degrees, path: current.wind_degree, name: Wind from in degrees, unit: "°", sample: 240}
+  - {id: gust, path: current.gust_kph, name: Gusts, unit: " km/h", sample: 29.9, moves: true}
+  - {id: pressure, path: current.pressure_mb, name: Air pressure, unit: " hPa", sample: 1018}
+  - {id: rain, path: current.precip_mm, name: Rain, unit: " mm", sample: 0.1}
+  - {id: cloud, path: current.cloud, name: Cloud cover, unit: "%", sample: 50}
+  - {id: visibility, path: current.vis_km, name: Visibility, unit: " km", sample: 10}
+  - {id: dew_point, path: current.dewpoint_c, name: Dew point, unit: " C", sample: 3.6}
+  - {id: wind_chill, path: current.windchill_c, name: Wind chill, unit: " C", sample: 4.8}
+  - {id: heat_index, path: current.heatindex_c, name: Heat index, unit: " C", sample: 7.2}
+  - {id: daylight, path: current.is_day, kind: word, name: Day or night, map: {"1": Day, "0": Night}, sample: Day}
+  - {id: updated, path: current.last_updated, kind: word, name: Measured at, sample: "2027-01-02 12:00"}
+  - {id: region, path: location.region, kind: word, name: Region, sample: "City of London, Greater London"}
+  - {id: country, path: location.country, kind: word, name: Country, sample: United Kingdom}
+  - {id: local_time, path: location.localtime, kind: word, name: Time there, sample: "2027-01-02 12:08"}
+  - {id: time_zone, path: location.tz_id, kind: word, name: Time zone, sample: Europe/London}
+  - {id: latitude, path: location.lat, name: Latitude, round: 4, sample: 51.52}
+  - {id: longitude, path: location.lon, name: Longitude, round: 4, sample: -0.11}
+  - {id: pm25, path: current.air_quality.pm2_5, name: Fine dust (PM2.5), round: 1, unit: " ug/m3", sample: 8.4}
+  - {id: pm10, path: current.air_quality.pm10, name: Dust (PM10), round: 1, unit: " ug/m3", sample: 12.7}
+  - {id: ozone, path: current.air_quality.o3, name: Ozone, round: 1, unit: " ug/m3", sample: 44.3}
+  - {id: no2, path: current.air_quality.no2, name: Nitrogen dioxide, round: 1, unit: " ug/m3", sample: 18.2}
+  - {id: so2, path: current.air_quality.so2, name: Sulphur dioxide, round: 1, unit: " ug/m3", sample: 2.1}
+  - {id: co, path: current.air_quality.co, name: Carbon monoxide, round: 1, unit: " ug/m3", sample: 233.6}
+  - {id: air_quality, path: "current.air_quality.us-epa-index", kind: word, name: Air quality, map: {"1": Good, "2": Moderate, "3": Unhealthy for sensitive people, "4": Unhealthy, "5": Very unhealthy, "6": Hazardous}, sample: Good}
+  - {id: air_quality_uk, path: "current.air_quality.gb-defra-index", name: Air quality on the UK scale of ten, sample: 1}
+  - {id: today_date, path: "forecast.forecastday[0].date", kind: word, name: Date of today, sample: "2027-01-02"}
+  - {id: today_high, path: "forecast.forecastday[0].day.maxtemp_c", name: Warmest today, unit: " C", sample: 8.6}
+  - {id: today_low, path: "forecast.forecastday[0].day.mintemp_c", name: Coldest today, unit: " C", sample: 3.1}
+  - {id: today_average, path: "forecast.forecastday[0].day.avgtemp_c", name: Average temperature today, unit: " C", sample: 5.9}
+  - {id: today_condition, path: "forecast.forecastday[0].day.condition.text", kind: word, name: Conditions today, sample: Patchy rain nearby}
+  - {id: today_rain, path: "forecast.forecastday[0].day.totalprecip_mm", name: Rain today, unit: " mm", sample: 1.4}
+  - {id: today_rain_chance, path: "forecast.forecastday[0].day.daily_chance_of_rain", name: Chance of rain today, unit: "%", sample: 78}
+  - {id: today_snow, path: "forecast.forecastday[0].day.totalsnow_cm", name: Snow today, unit: " cm", sample: 0.0}
+  - {id: today_snow_chance, path: "forecast.forecastday[0].day.daily_chance_of_snow", name: Chance of snow today, unit: "%", sample: 0}
+  - {id: today_wind, path: "forecast.forecastday[0].day.maxwind_kph", name: Strongest wind today, unit: " km/h", sample: 31.0}
+  - {id: today_humidity, path: "forecast.forecastday[0].day.avghumidity", name: Average humidity today, unit: "%", sample: 82}
+  - {id: today_uv, path: "forecast.forecastday[0].day.uv", name: UV index today, sample: 1}
+  - {id: today_sunrise, path: "forecast.forecastday[0].astro.sunrise", kind: word, name: Sunrise today, sample: "08:06 AM"}
+  - {id: today_sunset, path: "forecast.forecastday[0].astro.sunset", kind: word, name: Sunset today, sample: "04:02 PM"}
+  - {id: moonrise, path: "forecast.forecastday[0].astro.moonrise", kind: word, name: Moonrise, sample: "02:11 AM"}
+  - {id: moonset, path: "forecast.forecastday[0].astro.moonset", kind: word, name: Moonset, sample: "12:19 PM"}
+  - {id: moon_phase, path: "forecast.forecastday[0].astro.moon_phase", kind: word, name: Phase of the moon, sample: Waning Crescent}
+  - {id: moon_lit, path: "forecast.forecastday[0].astro.moon_illumination", name: How much of the moon is lit, unit: "%", sample: 27}
+  - {id: tomorrow_date, path: "forecast.forecastday[1].date", kind: word, name: Date of tomorrow, sample: "2027-01-03"}
+  - {id: tomorrow_high, path: "forecast.forecastday[1].day.maxtemp_c", name: Warmest tomorrow, unit: " C", sample: 6.9}
+  - {id: tomorrow_low, path: "forecast.forecastday[1].day.mintemp_c", name: Coldest tomorrow, unit: " C", sample: 1.2}
+  - {id: tomorrow_average, path: "forecast.forecastday[1].day.avgtemp_c", name: Average temperature tomorrow, unit: " C", sample: 4.0}
+  - {id: tomorrow_condition, path: "forecast.forecastday[1].day.condition.text", kind: word, name: Conditions tomorrow, sample: Sunny}
+  - {id: tomorrow_rain, path: "forecast.forecastday[1].day.totalprecip_mm", name: Rain tomorrow, unit: " mm", sample: 0.0}
+  - {id: tomorrow_rain_chance, path: "forecast.forecastday[1].day.daily_chance_of_rain", name: Chance of rain tomorrow, unit: "%", sample: 0}
+  - {id: tomorrow_snow, path: "forecast.forecastday[1].day.totalsnow_cm", name: Snow tomorrow, unit: " cm", sample: 0.0}
+  - {id: tomorrow_snow_chance, path: "forecast.forecastday[1].day.daily_chance_of_snow", name: Chance of snow tomorrow, unit: "%", sample: 0}
+  - {id: tomorrow_wind, path: "forecast.forecastday[1].day.maxwind_kph", name: Strongest wind tomorrow, unit: " km/h", sample: 22.3}
+  - {id: tomorrow_humidity, path: "forecast.forecastday[1].day.avghumidity", name: Average humidity tomorrow, unit: "%", sample: 76}
+  - {id: tomorrow_uv, path: "forecast.forecastday[1].day.uv", name: UV index tomorrow, sample: 1}
+  - {id: tomorrow_sunrise, path: "forecast.forecastday[1].astro.sunrise", kind: word, name: Sunrise tomorrow, sample: "08:06 AM"}
+  - {id: tomorrow_sunset, path: "forecast.forecastday[1].astro.sunset", kind: word, name: Sunset tomorrow, sample: "04:03 PM"}
+  - {id: day3_date, path: "forecast.forecastday[2].date", kind: word, name: Date of the day after, sample: "2027-01-04"}
+  - {id: day3_high, path: "forecast.forecastday[2].day.maxtemp_c", name: Warmest the day after, unit: " C", sample: 4.4}
+  - {id: day3_low, path: "forecast.forecastday[2].day.mintemp_c", name: Coldest the day after, unit: " C", sample: -0.8}
+  - {id: day3_average, path: "forecast.forecastday[2].day.avgtemp_c", name: Average temperature the day after, unit: " C", sample: 1.7}
+  - {id: day3_condition, path: "forecast.forecastday[2].day.condition.text", kind: word, name: Conditions the day after, sample: Light snow}
+  - {id: day3_rain, path: "forecast.forecastday[2].day.totalprecip_mm", name: Rain the day after, unit: " mm", sample: 0.6}
+  - {id: day3_rain_chance, path: "forecast.forecastday[2].day.daily_chance_of_rain", name: Chance of rain the day after, unit: "%", sample: 20}
+  - {id: day3_snow, path: "forecast.forecastday[2].day.totalsnow_cm", name: Snow the day after, unit: " cm", sample: 0.4}
+  - {id: day3_snow_chance, path: "forecast.forecastday[2].day.daily_chance_of_snow", name: Chance of snow the day after, unit: "%", sample: 71}
+  - {id: day3_wind, path: "forecast.forecastday[2].day.maxwind_kph", name: Strongest wind the day after, unit: " km/h", sample: 15.5}
+  - {id: day3_humidity, path: "forecast.forecastday[2].day.avghumidity", name: Average humidity the day after, unit: "%", sample: 84}
+  - {id: day3_uv, path: "forecast.forecastday[2].day.uv", name: UV index the day after, sample: 0}
+  - {id: day3_sunrise, path: "forecast.forecastday[2].astro.sunrise", kind: word, name: Sunrise the day after, sample: "08:06 AM"}
+  - {id: day3_sunset, path: "forecast.forecastday[2].astro.sunset", kind: word, name: Sunset the day after, sample: "04:04 PM"}
+  - {id: warnings, path: alerts.alert.#, name: Weather warnings, sample: 1}
+  - {id: warning, path: "alerts.alert[0].headline", kind: word, name: Weather warning, sample: Yellow warning of ice affecting London}
+  - {id: warning_event, path: "alerts.alert[0].event", kind: word, name: Kind of warning, sample: Yellow ice warning}
+  - {id: warning_severity, path: "alerts.alert[0].severity", kind: word, name: How serious the warning is, sample: Moderate}
+  - {id: warning_text, path: "alerts.alert[0].desc", kind: word, name: What the warning says, sample: Icy patches are likely to form on untreated roads and pavements overnight.}
+  - {id: warning_from, path: "alerts.alert[0].effective", kind: word, name: Warning begins, sample: "2027-01-03T18:00:00+00:00"}
+  - {id: warning_until, path: "alerts.alert[0].expires", kind: word, name: Warning ends, sample: "2027-01-04T10:00:00+00:00"}
 recorded:
-  current: {"location": {"name": "London", "country": "United Kingdom"}, "current": {"temp_c": 7.2, "feelslike_c": 4.8, "condition": {"text": "Partly cloudy", "code": 1003}, "wind_kph": 18.4, "humidity": 78, "uv": 1.0}}
+  current: {"location": {"name": "London", "region": "City of London, Greater London", "country": "United Kingdom", "lat": 51.52, "lon": -0.11, "tz_id": "Europe/London", "localtime_epoch": 1798891680, "localtime": "2027-01-02 12:08"}, "current": {"last_updated_epoch": 1798891200, "last_updated": "2027-01-02 12:00", "temp_c": 7.2, "temp_f": 45.0, "is_day": 1, "condition": {"text": "Partly cloudy", "icon": "//cdn.weatherapi.com/weather/64x64/day/116.png", "code": 1003}, "wind_mph": 11.4, "wind_kph": 18.4, "wind_degree": 240, "wind_dir": "WSW", "pressure_mb": 1018.0, "pressure_in": 30.06, "precip_mm": 0.1, "precip_in": 0.0, "humidity": 78, "cloud": 50, "feelslike_c": 4.8, "feelslike_f": 40.6, "windchill_c": 4.8, "heatindex_c": 7.2, "dewpoint_c": 3.6, "vis_km": 10.0, "vis_miles": 6.0, "uv": 1.0, "gust_mph": 18.6, "gust_kph": 29.9, "air_quality": {"co": 233.6, "no2": 18.2, "o3": 44.3, "so2": 2.1, "pm2_5": 8.4, "pm10": 12.7, "us-epa-index": 1, "gb-defra-index": 1}}, "forecast": {"forecastday": [{"date": "2027-01-02", "date_epoch": 1798848000, "day": {"maxtemp_c": 8.6, "mintemp_c": 3.1, "avgtemp_c": 5.9, "maxwind_kph": 31.0, "totalprecip_mm": 1.4, "totalsnow_cm": 0.0, "avgvis_km": 9.2, "avghumidity": 82, "daily_will_it_rain": 1, "daily_chance_of_rain": 78, "daily_will_it_snow": 0, "daily_chance_of_snow": 0, "condition": {"text": "Patchy rain nearby", "icon": "//cdn.weatherapi.com/weather/64x64/day/116.png", "code": 1063}, "uv": 1.0}, "astro": {"sunrise": "08:06 AM", "sunset": "04:02 PM", "moonrise": "02:11 AM", "moonset": "12:19 PM", "moon_phase": "Waning Crescent", "moon_illumination": 27, "is_moon_up": 0, "is_sun_up": 1}, "hour": [{"time_epoch": 1798848000, "time": "2027-01-02 00:00", "temp_c": 3.1, "condition": {"text": "Patchy rain nearby", "code": 1063}, "chance_of_rain": 78, "wind_kph": 31.0}, {"time_epoch": 1798869600, "time": "2027-01-02 06:00", "temp_c": 5.5, "condition": {"text": "Patchy rain nearby", "code": 1063}, "chance_of_rain": 78, "wind_kph": 31.0}, {"time_epoch": 1798891200, "time": "2027-01-02 12:00", "temp_c": 7.8, "condition": {"text": "Patchy rain nearby", "code": 1063}, "chance_of_rain": 78, "wind_kph": 31.0}, {"time_epoch": 1798912800, "time": "2027-01-02 18:00", "temp_c": 7.0, "condition": {"text": "Patchy rain nearby", "code": 1063}, "chance_of_rain": 78, "wind_kph": 31.0}]}, {"date": "2027-01-03", "date_epoch": 1798934400, "day": {"maxtemp_c": 6.9, "mintemp_c": 1.2, "avgtemp_c": 4.0, "maxwind_kph": 22.3, "totalprecip_mm": 0.0, "totalsnow_cm": 0.0, "avgvis_km": 10.0, "avghumidity": 76, "daily_will_it_rain": 0, "daily_chance_of_rain": 0, "daily_will_it_snow": 0, "daily_chance_of_snow": 0, "condition": {"text": "Sunny", "icon": "//cdn.weatherapi.com/weather/64x64/day/116.png", "code": 1000}, "uv": 1.0}, "astro": {"sunrise": "08:06 AM", "sunset": "04:03 PM", "moonrise": "03:27 AM", "moonset": "12:38 PM", "moon_phase": "Waning Crescent", "moon_illumination": 18, "is_moon_up": 0, "is_sun_up": 1}, "hour": [{"time_epoch": 1798934400, "time": "2027-01-03 00:00", "temp_c": 1.2, "condition": {"text": "Sunny", "code": 1000}, "chance_of_rain": 0, "wind_kph": 22.3}, {"time_epoch": 1798956000, "time": "2027-01-03 06:00", "temp_c": 3.6, "condition": {"text": "Sunny", "code": 1000}, "chance_of_rain": 0, "wind_kph": 22.3}, {"time_epoch": 1798977600, "time": "2027-01-03 12:00", "temp_c": 6.1, "condition": {"text": "Sunny", "code": 1000}, "chance_of_rain": 0, "wind_kph": 22.3}, {"time_epoch": 1798999200, "time": "2027-01-03 18:00", "temp_c": 5.3, "condition": {"text": "Sunny", "code": 1000}, "chance_of_rain": 0, "wind_kph": 22.3}]}, {"date": "2027-01-04", "date_epoch": 1799020800, "day": {"maxtemp_c": 4.4, "mintemp_c": -0.8, "avgtemp_c": 1.7, "maxwind_kph": 15.5, "totalprecip_mm": 0.6, "totalsnow_cm": 0.4, "avgvis_km": 8.1, "avghumidity": 84, "daily_will_it_rain": 0, "daily_chance_of_rain": 20, "daily_will_it_snow": 1, "daily_chance_of_snow": 71, "condition": {"text": "Light snow", "icon": "//cdn.weatherapi.com/weather/64x64/day/116.png", "code": 1213}, "uv": 0.0}, "astro": {"sunrise": "08:06 AM", "sunset": "04:04 PM", "moonrise": "04:44 AM", "moonset": "01:03 PM", "moon_phase": "Waning Crescent", "moon_illumination": 10, "is_moon_up": 0, "is_sun_up": 1}, "hour": [{"time_epoch": 1799020800, "time": "2027-01-04 00:00", "temp_c": -0.8, "condition": {"text": "Light snow", "code": 1213}, "chance_of_rain": 20, "wind_kph": 15.5}, {"time_epoch": 1799042400, "time": "2027-01-04 06:00", "temp_c": 1.4, "condition": {"text": "Light snow", "code": 1213}, "chance_of_rain": 20, "wind_kph": 15.5}, {"time_epoch": 1799064000, "time": "2027-01-04 12:00", "temp_c": 3.7, "condition": {"text": "Light snow", "code": 1213}, "chance_of_rain": 20, "wind_kph": 15.5}, {"time_epoch": 1799085600, "time": "2027-01-04 18:00", "temp_c": 2.9, "condition": {"text": "Light snow", "code": 1213}, "chance_of_rain": 20, "wind_kph": 15.5}]}]}, "alerts": {"alert": [{"headline": "Yellow warning of ice affecting London", "msgtype": "Alert", "severity": "Moderate", "urgency": "Future", "areas": "London", "category": "Met", "certainty": "Likely", "event": "Yellow ice warning", "note": "", "effective": "2027-01-03T18:00:00+00:00", "expires": "2027-01-04T10:00:00+00:00", "desc": "Icy patches are likely to form on untreated roads and pavements overnight.", "instruction": ""}]}}

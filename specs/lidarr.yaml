@@ -4,22 +4,75 @@ name: Lidarr
 category: Media / Servers
 brand: Lidarr
 aliases: [music, downloads, arr]
-hint: How many albums are downloading and how many are missing, from Lidarr. The API key is in Settings, General.
+hint: What Lidarr is downloading and how long it has left, which albums are missing or due out in the next two days, the last thing it did, its health warnings and the free disk space. The API key is in Settings, General.
 settings:
   - {key: host, label: Address, default: "localhost:8686", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 60, at_least: 10}
 requests:
-  queue: {url: "http://{host}/api/v1/queue", query: {pageSize: "1"}}
-  missing: {url: "http://{host}/api/v1/wanted/missing", query: {pageSize: "1"}}
+  queue: {url: "http://{host}/api/v1/queue", query: {pageSize: "1", includeArtist: "true", includeAlbum: "true"}}
+  missing: {url: "http://{host}/api/v1/wanted/missing", query: {pageSize: "1", includeArtist: "true"}}
   status: {url: "http://{host}/api/v1/system/status"}
+  cutoff: {url: "http://{host}/api/v1/wanted/cutoff", query: {pageSize: "1"}, optional: true}
+  queue_status: {url: "http://{host}/api/v1/queue/status", optional: true}
+  calendar: {url: "http://{host}/api/v1/calendar", query: {includeArtist: "true"}, optional: true}
+  history: {url: "http://{host}/api/v1/history", query: {pageSize: "1", sortKey: date, sortDirection: descending}, optional: true}
+  health: {url: "http://{host}/api/v1/health", optional: true}
+  disks: {url: "http://{host}/api/v1/diskspace", optional: true}
+  folders: {url: "http://{host}/api/v1/rootfolder", optional: true}
 probe: status
 readings:
   - {id: queue, from: queue, path: totalRecords, name: In the queue, sample: 2}
   - {id: missing, from: missing, path: totalRecords, name: Missing albums, sample: 9}
   - {id: version, from: status, path: version, kind: word, name: Version, sample: 2.5.3.4341}
+  - {id: downloading, from: queue, path: "records[0].title", kind: word, name: Downloading, sample: "Joni Mitchell - Blue (1971) [FLAC]"}
+  - {id: downloading_artist, from: queue, path: "records[0].artist.artistName", kind: word, name: Downloading artist, sample: Joni Mitchell}
+  - {id: downloading_album, from: queue, path: "records[0].album.title", kind: word, name: Downloading album, sample: Blue}
+  - {id: downloading_state, from: queue, path: "records[0].status", kind: word, name: Download state, sample: downloading}
+  - {id: downloading_health, from: queue, path: "records[0].trackedDownloadStatus", kind: word, name: Download health, sample: ok}
+  - {id: downloading_left, from: queue, path: "records[0].timeleft", kind: word, name: Time left, sample: "00:12:30"}
+  - {id: downloading_mb, from: queue, path: "records[0].size", name: Download size, scale: 0.000001, round: 0, unit: " MB", sample: 284}
+  - {id: downloading_left_mb, from: queue, path: "records[0].sizeleft", name: Still to download, scale: 0.000001, round: 0, unit: " MB", sample: 96, moves: true}
+  - {id: downloading_with, from: queue, path: "records[0].downloadClient", kind: word, name: Download program, sample: qBittorrent}
+  - {id: downloading_over, from: queue, path: "records[0].protocol", kind: word, name: Download method, sample: torrent}
+  - {id: queue_errors, from: queue_status, path: errors, kind: word, name: Queue has errors, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: queue_warnings, from: queue_status, path: warnings, kind: word, name: Queue has warnings, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: queue_unknown, from: queue_status, path: unknownCount, name: Downloads it cannot place, sample: 0}
+  - {id: missing_album, from: missing, path: "records[0].title", kind: word, name: A missing album, sample: Hejira}
+  - {id: missing_artist, from: missing, path: "records[0].artist.artistName", kind: word, name: A missing album's artist, sample: Joni Mitchell}
+  - {id: missing_released, from: missing, path: "records[0].releaseDate", kind: word, name: A missing album came out, sample: "1976-11-22T00:00:00Z"}
+  - {id: below_cutoff, from: cutoff, path: totalRecords, name: Albums below the wanted quality, sample: 14}
+  - {id: due, from: calendar, path: "#", name: Albums out in the next two days, sample: 1}
+  - {id: due_album, from: calendar, path: "[0].title", kind: word, name: Next album out, sample: Small Changes}
+  - {id: due_artist, from: calendar, path: "[0].artist.artistName", kind: word, name: Next album out by, sample: Michael Kiwanuka}
+  - {id: due_date, from: calendar, path: "[0].releaseDate", kind: word, name: Next album out on, sample: "2027-01-03T00:00:00Z"}
+  - {id: last_event, from: history, path: "records[0].sourceTitle", kind: word, name: Last thing it handled, sample: "Joni Mitchell - Blue (1971) [FLAC]"}
+  - {id: last_event_type, from: history, path: "records[0].eventType", kind: word, name: What it did with it, map: {grabbed: grabbed, trackFileImported: imported, downloadFailed: download failed, trackFileDeleted: deleted, trackFileRenamed: renamed, albumImportIncomplete: import incomplete, downloadImported: imported, trackFileRetagged: retagged, downloadIgnored: ignored}, sample: grabbed}
+  - {id: last_event_at, from: history, path: "records[0].date", kind: word, name: When it did it, sample: "2027-01-02T10:41:07Z"}
+  - {id: events, from: history, path: totalRecords, name: History entries, sample: 5214}
+  - {id: problems, from: health, path: "#", name: Health warnings, sample: 1}
+  - {id: problem, from: health, path: "[0].message", kind: word, name: First health warning, sample: No indexers available with automatic search enabled}
+  - {id: problem_level, from: health, path: "[0].type", kind: word, name: How serious it is, sample: warning}
+  - {id: disk_free_gb, from: disks, path: "[0].freeSpace", name: Free on the first disk, scale: 0.000000001, round: 1, unit: " GB", sample: 412.6}
+  - {id: disk_total_gb, from: disks, path: "[0].totalSpace", name: Size of the first disk, scale: 0.000000001, round: 1, unit: " GB", sample: 1967.4}
+  - {id: disk_path, from: disks, path: "[0].path", kind: word, name: First disk, sample: /music}
+  - {id: folder, from: folders, path: "[0].path", kind: word, name: Music folder, sample: /music/}
+  - {id: folder_free_gb, from: folders, path: "[0].freeSpace", name: Free in the music folder, scale: 0.000000001, round: 1, unit: " GB", sample: 412.6}
+  - {id: folder_reachable, from: folders, path: "[0].accessible", kind: word, name: Music folder can be reached, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: server, from: status, path: instanceName, kind: word, name: Server name, sample: Lidarr}
+  - {id: branch, from: status, path: branch, kind: word, name: Release branch, sample: master}
+  - {id: started, from: status, path: startTime, kind: word, name: Running since, sample: "2026-12-28T06:02:11Z"}
+  - {id: system, from: status, path: osName, kind: word, name: Runs on, sample: debian}
+  - {id: docker, from: status, path: isDocker, kind: word, name: In Docker, map: {"true": "yes", "false": "no"}, sample: "yes"}
 recorded:
-  queue: {"page": 1, "pageSize": 1, "totalRecords": 2, "records": []}
-  missing: {"page": 1, "pageSize": 1, "totalRecords": 9, "records": []}
-  status: {"appName": "Lidarr", "version": "2.5.3.4341"}
+  queue: {"page": 1, "pageSize": 1, "sortKey": "timeleft", "sortDirection": "ascending", "totalRecords": 2, "records": [{"artistId": 12, "albumId": 301, "artist": {"artistName": "Joni Mitchell", "id": 12}, "album": {"title": "Blue", "id": 301}, "size": 284000000, "title": "Joni Mitchell - Blue (1971) [FLAC]", "sizeleft": 96000000, "timeleft": "00:12:30", "estimatedCompletionTime": "2027-01-02T10:55:00Z", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "protocol": "torrent", "downloadClient": "qBittorrent", "id": 1712}]}
+  missing: {"page": 1, "pageSize": 1, "sortKey": "releaseDate", "sortDirection": "descending", "totalRecords": 9, "records": [{"title": "Hejira", "artistId": 12, "releaseDate": "1976-11-22T00:00:00Z", "albumType": "Album", "monitored": true, "artist": {"artistName": "Joni Mitchell", "id": 12}, "id": 305}]}
+  status: {"appName": "Lidarr", "instanceName": "Lidarr", "version": "2.5.3.4341", "buildTime": "2026-08-18T00:29:12Z", "isDebug": false, "isProduction": true, "isDocker": true, "osName": "debian", "branch": "master", "authentication": "forms", "startTime": "2026-12-28T06:02:11Z", "runtimeVersion": "6.0.32"}
+  cutoff: {"page": 1, "pageSize": 1, "totalRecords": 14, "records": []}
+  queue_status: {"totalCount": 2, "count": 2, "unknownCount": 0, "errors": false, "warnings": false, "unknownErrors": false, "unknownWarnings": false}
+  calendar: [{"title": "Small Changes", "artistId": 40, "releaseDate": "2027-01-03T00:00:00Z", "albumType": "Album", "monitored": true, "artist": {"artistName": "Michael Kiwanuka", "id": 40}, "id": 618}]
+  history: {"page": 1, "pageSize": 1, "sortKey": "date", "sortDirection": "descending", "totalRecords": 5214, "records": [{"albumId": 301, "artistId": 12, "sourceTitle": "Joni Mitchell - Blue (1971) [FLAC]", "date": "2027-01-02T10:41:07Z", "eventType": "grabbed", "id": 5214}]}
+  health: [{"source": "IndexerSearchCheck", "type": "warning", "message": "No indexers available with automatic search enabled", "wikiUrl": "https://wiki.servarr.com/lidarr/system#no-indexers-available-with-automatic-search-enabled-lidarr-will-not-provide-any-automatic-search-results"}]
+  disks: [{"path": "/music", "label": "", "freeSpace": 412600000000, "totalSpace": 1967400000000}]
+  folders: [{"name": "Music", "path": "/music/", "accessible": true, "freeSpace": 412600000000, "totalSpace": 1967400000000, "id": 1}]

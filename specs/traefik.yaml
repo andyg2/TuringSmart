@@ -4,16 +4,57 @@ name: Traefik proxy
 category: Computers / Servers
 brand: Traefik
 aliases: [reverse proxy, routers, homelab]
-hint: How many routers and services Traefik has, and how many have errors, from its dashboard API (needs api.insecure, or the API router reachable at this address).
+hint: How many routers, services and middlewares Traefik has for web, TCP and UDP traffic, how many have warnings or errors, the state of each router and service, its entry points, providers and version, from its dashboard API (needs api.insecure, or the API router reachable at this address).
 settings:
   - {key: host, label: Address, default: "localhost:8080", required: true}
 poll: {every: 30, at_least: 5}
 requests:
   overview: {url: "http://{host}/api/overview"}
+  version: {url: "http://{host}/api/version", optional: true}
+  entrypoints: {url: "http://{host}/api/entrypoints", optional: true}
+  routers: {url: "http://{host}/api/http/routers", query: {per_page: "100"}, optional: true}
+  services: {url: "http://{host}/api/http/services", query: {per_page: "100"}, optional: true}
+probe: overview
 readings:
   - {id: routers, path: http.routers.total, name: Routers, sample: 24}
   - {id: router_errors, path: http.routers.errors, name: Routers with errors, sample: 0}
   - {id: services, path: http.services.total, name: Services, sample: 22}
   - {id: service_errors, path: http.services.errors, name: Services with errors, sample: 1}
+  - {id: router_warnings, path: http.routers.warnings, name: Routers with warnings, sample: 0}
+  - {id: service_warnings, path: http.services.warnings, name: Services with warnings, sample: 0}
+  - {id: middlewares, path: http.middlewares.total, name: Middlewares, sample: 8}
+  - {id: middleware_warnings, path: http.middlewares.warnings, name: Middlewares with warnings, sample: 0}
+  - {id: middleware_errors, path: http.middlewares.errors, name: Middlewares with errors, sample: 0}
+  - {id: tcp_routers, path: tcp.routers.total, name: TCP routers, sample: 2}
+  - {id: tcp_router_errors, path: tcp.routers.errors, name: TCP routers with errors, sample: 0}
+  - {id: tcp_services, path: tcp.services.total, name: TCP services, sample: 2}
+  - {id: tcp_service_errors, path: tcp.services.errors, name: TCP services with errors, sample: 0}
+  - {id: tcp_middlewares, path: tcp.middlewares.total, name: TCP middlewares, sample: 1}
+  - {id: udp_routers, path: udp.routers.total, name: UDP routers, sample: 1}
+  - {id: udp_router_errors, path: udp.routers.errors, name: UDP routers with errors, sample: 0}
+  - {id: udp_services, path: udp.services.total, name: UDP services, sample: 1}
+  - {id: udp_service_errors, path: udp.services.errors, name: UDP services with errors, sample: 0}
+  - {id: providers, path: "providers.#", name: Providers, sample: 2}
+  - {id: provider1, path: "providers[0]", kind: word, name: First provider, sample: Docker}
+  - {id: provider2, path: "providers[1]", kind: word, name: Second provider, sample: File}
+  - {id: tracing, path: features.tracing, kind: word, name: Tracing, sample: ""}
+  - {id: metrics, path: features.metrics, kind: word, name: Metrics, sample: Prometheus}
+  - {id: access_log, path: features.accessLog, kind: word, name: Access log, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: version, from: version, path: Version, kind: word, name: Version, sample: 3.2.1}
+  - {id: codename, from: version, path: Codename, kind: word, name: Release name, sample: munster}
+  - {id: started, from: version, path: startDate, kind: word, name: Running since, sample: "2026-12-20T08:00:14.201Z"}
+  - {id: entrypoints, from: entrypoints, path: "#", name: Entry points, sample: 3}
+  - {id: entrypoint1, from: entrypoints, path: "[0].name", kind: word, name: First entry point, sample: traefik}
+  - {id: entrypoint1_address, from: entrypoints, path: "[0].address", kind: word, name: First entry point's address, sample: ":8080"}
+  - {id: entrypoint2, from: entrypoints, path: "[1].name", kind: word, name: Second entry point, sample: web}
+  - {id: entrypoint2_address, from: entrypoints, path: "[1].address", kind: word, name: Second entry point's address, sample: ":80"}
+  - {id: entrypoint3, from: entrypoints, path: "[2].name", kind: word, name: Third entry point, sample: websecure}
+  - {id: entrypoint3_address, from: entrypoints, path: "[2].address", kind: word, name: Third entry point's address, sample: ":443"}
+  - {id: "router_{item.name}", name: "Router {item.name}", from: routers, each: ".", path: status, kind: word}
+  - {id: "service_{item.name}", name: "Service {item.name}", from: services, each: ".", path: status, kind: word}
 recorded:
-  overview: {"http": {"routers": {"total": 24, "warnings": 0, "errors": 0}, "services": {"total": 22, "warnings": 0, "errors": 1}, "middlewares": {"total": 8, "warnings": 0, "errors": 0}}, "providers": ["Docker", "File"]}
+  overview: {"http": {"routers": {"total": 24, "warnings": 0, "errors": 0}, "services": {"total": 22, "warnings": 0, "errors": 1}, "middlewares": {"total": 8, "warnings": 0, "errors": 0}}, "tcp": {"routers": {"total": 2, "warnings": 0, "errors": 0}, "services": {"total": 2, "warnings": 0, "errors": 0}, "middlewares": {"total": 1, "warnings": 0, "errors": 0}}, "udp": {"routers": {"total": 1, "warnings": 0, "errors": 0}, "services": {"total": 1, "warnings": 0, "errors": 0}}, "features": {"tracing": "", "metrics": "Prometheus", "accessLog": true}, "providers": ["Docker", "File"]}
+  version: {"Version": "3.2.1", "Codename": "munster", "startDate": "2026-12-20T08:00:14.201Z"}
+  entrypoints: [{"address": ":8080", "transport": {"lifeCycle": {"graceTimeOut": "10s"}, "respondingTimeouts": {"idleTimeout": "3m0s"}}, "forwardedHeaders": {}, "http": {}, "name": "traefik"}, {"address": ":80", "transport": {"lifeCycle": {"graceTimeOut": "10s"}, "respondingTimeouts": {"idleTimeout": "3m0s"}}, "forwardedHeaders": {}, "http": {}, "name": "web"}, {"address": ":443", "transport": {"lifeCycle": {"graceTimeOut": "10s"}, "respondingTimeouts": {"idleTimeout": "3m0s"}}, "forwardedHeaders": {}, "http": {"tls": {}}, "name": "websecure"}]
+  routers: [{"entryPoints": ["traefik"], "service": "api@internal", "rule": "PathPrefix(`/api`)", "priority": 2147483646, "status": "enabled", "using": ["traefik"], "name": "api@internal", "provider": "internal"}, {"entryPoints": ["websecure"], "service": "blog", "rule": "Host(`blog.example.com`)", "tls": {}, "status": "enabled", "using": ["websecure"], "name": "blog@docker", "provider": "docker"}]
+  services: [{"status": "enabled", "usedBy": ["api@internal"], "name": "api@internal", "provider": "internal"}, {"loadBalancer": {"servers": [{"url": "http://172.18.0.4:2368"}], "passHostHeader": true}, "status": "enabled", "usedBy": ["blog@docker"], "serverStatus": {"http://172.18.0.4:2368": "UP"}, "name": "blog@docker", "provider": "docker", "type": "loadbalancer"}]

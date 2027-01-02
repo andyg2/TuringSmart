@@ -4,7 +4,7 @@ name: Prusa printer (PrusaLink)
 category: 3D printing
 brand: Prusa
 aliases: [prusa mk4, prusa mini, prusa xl, core one, 3d printer]
-hint: Nozzle and bed temperatures, progress and time left from a Prusa printer's built-in PrusaLink. The username and password are on the printer, under Settings, Network, PrusaLink.
+hint: Nozzle and bed temperatures and their targets, fans, speed, flow, head position, progress, time printing and time left, the file being printed, free storage and the printer's name and firmware, from a Prusa printer's built-in PrusaLink. The username and password are on the printer, under Settings, Network, PrusaLink. The print's preview picture is not shown, because the printer only serves it with the password.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.60, required: true}
   - {key: username, label: Username, default: maker}
@@ -13,11 +13,50 @@ auth: {type: digest}
 poll: {every: 10, at_least: 2}
 requests:
   status: {url: "http://{host}/api/v1/status"}
+  job: {url: "http://{host}/api/v1/job", optional: true}
+  info: {url: "http://{host}/api/v1/info", optional: true}
+  version: {url: "http://{host}/api/version", optional: true}
+probe: status
 readings:
-  - {id: state, path: printer.state, kind: word, name: State, map: {IDLE: Idle, PRINTING: Printing, PAUSED: Paused, FINISHED: Done, ERROR: Error, READY: Ready}, sample: Printing}
+  - {id: state, path: printer.state, kind: word, name: State, map: {IDLE: Idle, BUSY: Busy, PRINTING: Printing, PAUSED: Paused, FINISHED: Done, STOPPED: Stopped, ERROR: Error, ATTENTION: Needs attention, READY: Ready}, sample: Printing}
   - {id: nozzle, path: printer.temp_nozzle, name: Nozzle, unit: " C", sample: 215.1, moves: true}
   - {id: bed, path: printer.temp_bed, name: Bed, unit: " C", sample: 60.2, moves: true}
   - {id: progress, path: job.progress, name: Progress, unit: "%", sample: 37, moves: true}
   - {id: time_left, path: job.time_remaining, name: Minutes left, scale: 0.0166667, round: 0, unit: " min", sample: 52}
+  - {id: nozzle_target, path: printer.target_nozzle, name: Nozzle target, unit: " C", sample: 215}
+  - {id: bed_target, path: printer.target_bed, name: Bed target, unit: " C", sample: 60}
+  - {id: time_printing, path: job.time_printing, name: Minutes printing, scale: 0.0166667, round: 0, unit: " min", sample: 30}
+  - {id: job_id, path: job.id, name: Job number, sample: 12}
+  - {id: speed, path: printer.speed, name: Print speed, unit: "%", sample: 100}
+  - {id: flow, path: printer.flow, name: Flow, unit: "%", sample: 95}
+  - {id: fan_print, path: printer.fan_print, name: Print fan, unit: " RPM", sample: 5000, moves: true}
+  - {id: fan_hotend, path: printer.fan_hotend, name: Hotend fan, unit: " RPM", sample: 7350, moves: true}
+  - {id: x, path: printer.axis_x, name: Head position X, round: 1, unit: " mm", sample: 123.2, moves: true}
+  - {id: y, path: printer.axis_y, name: Head position Y, round: 1, unit: " mm", sample: 84.3, moves: true}
+  - {id: z, path: printer.axis_z, name: Height, round: 2, unit: " mm", sample: 6.4}
+  - {id: printer_ok, path: printer.status_printer.ok, kind: word, name: Printer is well, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: printer_message, path: printer.status_printer.message, kind: word, name: Printer's message, sample: OK}
+  - {id: connect_ok, path: printer.status_connect.ok, kind: word, name: Prusa Connect is reachable, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: storage, path: storage.name, kind: word, name: Storage, sample: USB}
+  - {id: storage_free, path: storage.free_space, name: Storage free, scale: 0.000000001, round: 1, unit: " GB", sample: 14.2}
+  - {id: storage_locked, path: storage.read_only, kind: word, name: Storage is read only, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: upload_progress, path: transfer.progress, name: Upload progress, round: 0, unit: "%", sample: 66, moves: true}
+  - {id: file, from: job, path: file.display_name, kind: word, name: File being printed, sample: Benchy_0.2mm_PLA_MK4_1h22m.bgcode}
+  - {id: file_folder, from: job, path: file.display_path, kind: word, name: Its folder, sample: /usb/boats}
+  - {id: file_size, from: job, path: file.size, name: File size, scale: 0.000001, round: 1, unit: " MB", sample: 2.4}
+  - {id: job_state, from: job, path: state, kind: word, name: Job state, map: {PRINTING: Printing, PAUSED: Paused, FINISHED: Done, STOPPED: Stopped, ERROR: Error}, sample: Printing}
+  - {id: printer_name, from: info, path: name, kind: word, name: Printer name, sample: Workshop MK4}
+  - {id: location, from: info, path: location, kind: word, name: Where it is, sample: Workshop}
+  - {id: printer_hostname, from: info, path: hostname, kind: word, name: Network name, sample: prusa-mk4.lan}
+  - {id: serial, from: info, path: serial, kind: word, name: Serial number, sample: CZPX4720X004XC34242}
+  - {id: nozzle_diameter, from: info, path: nozzle_diameter, name: Nozzle size, unit: " mm", sample: 0.4}
+  - {id: mmu, from: info, path: mmu, kind: word, name: Multi-material unit fitted, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: storage_ready, from: info, path: sd_ready, kind: word, name: Storage is ready, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: camera, from: info, path: active_camera, kind: word, name: Camera is on, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: firmware, from: version, path: firmware, kind: word, name: Firmware, sample: 6.1.3+7898}
+  - {id: prusalink_version, from: version, path: text, kind: word, name: PrusaLink version, sample: PrusaLink 2.1.2}
 recorded:
-  status: {"job": {"id": 12, "progress": 37.0, "time_remaining": 3120, "time_printing": 1800}, "printer": {"state": "PRINTING", "temp_bed": 60.2, "target_bed": 60.0, "temp_nozzle": 215.1, "target_nozzle": 215.0, "fan_print": 5000}}
+  status: {"job": {"id": 12, "progress": 37.0, "time_remaining": 3120, "time_printing": 1800}, "storage": {"path": "/usb/", "name": "USB", "read_only": false, "free_space": 14200000000}, "transfer": {"id": 72855542, "time_transferring": 30, "progress": 65.82, "data_transferred": 1584000}, "printer": {"state": "PRINTING", "temp_bed": 60.2, "target_bed": 60.0, "temp_nozzle": 215.1, "target_nozzle": 215.0, "axis_x": 123.2, "axis_y": 84.3, "axis_z": 6.4, "flow": 95, "speed": 100, "fan_hotend": 7350, "fan_print": 5000, "status_printer": {"ok": true, "message": "OK"}, "status_connect": {"ok": true, "message": "OK"}}}
+  job: {"id": 12, "state": "PRINTING", "progress": 37.0, "time_remaining": 3120, "time_printing": 1800, "inaccurate_estimates": false, "file": {"name": "BENCHY~1.BGC", "display_name": "Benchy_0.2mm_PLA_MK4_1h22m.bgcode", "path": "/usb/BOATS", "display_path": "/usb/boats", "size": 2393142, "m_timestamp": 1798848000, "refs": {"download": "/usb/BOATS/BENCHY~1.BGC", "icon": "/thumb/s/usb/BOATS/BENCHY~1.BGC", "thumbnail": "/thumb/l/usb/BOATS/BENCHY~1.BGC"}}}
+  info: {"mmu": false, "name": "Workshop MK4", "location": "Workshop", "farm_mode": false, "nozzle_diameter": 0.4, "min_extrusion_temp": 170, "serial": "CZPX4720X004XC34242", "sd_ready": true, "active_camera": false, "hostname": "prusa-mk4.lan", "port": "/dev/tty", "network_error_chime": true}
+  version: {"api": "2.0.0", "version": "2.1.2", "printer": "1.3.1", "text": "PrusaLink 2.1.2", "firmware": "6.1.3+7898", "sdk": "0.7.0", "capabilities": {"upload-by-put": true}}

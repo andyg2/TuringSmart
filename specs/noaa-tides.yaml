@@ -5,7 +5,7 @@ prefix: tide
 category: Weather / Water
 brand: NOAA
 aliases: [tide, water level, sea level, harbour]
-hint: The latest water level at one NOAA tide station in the United States, in metres above the low-water mark. Find the station number at tidesandcurrents.noaa.gov. No account and no key.
+hint: The latest water level at one NOAA tide station in the United States, in metres above the low-water mark, with today's predicted high and low tides and, where the station measures them, the water and air temperature, air pressure and wind. Find the station number at tidesandcurrents.noaa.gov. No account and no key.
 settings:
   - {key: station, label: Station number, default: "8518750", required: true}
 poll: {every: 600, at_least: 360}
@@ -13,9 +13,62 @@ requests:
   level:
     url: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
     query: {date: latest, station: "{station}", product: water_level, datum: MLLW, units: metric, time_zone: gmt, format: json, application: TuringSmart}
+  tides:
+    url: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
+    query: {date: today, station: "{station}", product: predictions, interval: hilo, datum: MLLW, units: metric, time_zone: gmt, format: json, application: TuringSmart}
+    optional: true
+  water_temperature:
+    url: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
+    query: {date: latest, station: "{station}", product: water_temperature, units: metric, time_zone: gmt, format: json, application: TuringSmart}
+    optional: true
+  air_temperature:
+    url: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
+    query: {date: latest, station: "{station}", product: air_temperature, units: metric, time_zone: gmt, format: json, application: TuringSmart}
+    optional: true
+  air_pressure:
+    url: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
+    query: {date: latest, station: "{station}", product: air_pressure, units: metric, time_zone: gmt, format: json, application: TuringSmart}
+    optional: true
+  wind:
+    url: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter"
+    query: {date: latest, station: "{station}", product: wind, units: metric, time_zone: gmt, format: json, application: TuringSmart}
+    optional: true
+probe: level
 readings:
   - {id: level, path: "data[0].v", name: Water level, round: 2, unit: " m", sample: 1.24, moves: true}
   - {id: measured, path: "data[0].t", kind: word, name: Measured at (UTC), sample: "2027-01-02 11:06"}
   - {id: station, path: metadata.name, kind: word, name: Station, sample: The Battery}
+  - {id: level_spread, path: "data[0].s", name: Spread of the level samples, round: 3, unit: " m", sample: 0.021}
+  - {id: station_id, path: metadata.id, kind: word, name: Station number, sample: "8518750"}
+  - {id: latitude, path: metadata.lat, name: Station latitude, round: 4, unit: "°", sample: 40.7006}
+  - {id: longitude, path: metadata.lon, name: Station longitude, round: 4, unit: "°", sample: -74.0142}
+  - {id: tide1_type, from: tides, path: "predictions[0].type", kind: word, name: First tide today, map: {H: High, L: Low}, sample: Low}
+  - {id: tide1_time, from: tides, path: "predictions[0].t", kind: word, name: First tide today at (UTC), sample: "2027-01-02 02:41"}
+  - {id: tide1_height, from: tides, path: "predictions[0].v", name: First tide today height, round: 2, unit: " m", sample: 0.06}
+  - {id: tide2_type, from: tides, path: "predictions[1].type", kind: word, name: Second tide today, map: {H: High, L: Low}, sample: High}
+  - {id: tide2_time, from: tides, path: "predictions[1].t", kind: word, name: Second tide today at (UTC), sample: "2027-01-02 08:48"}
+  - {id: tide2_height, from: tides, path: "predictions[1].v", name: Second tide today height, round: 2, unit: " m", sample: 1.36}
+  - {id: tide3_type, from: tides, path: "predictions[2].type", kind: word, name: Third tide today, map: {H: High, L: Low}, sample: Low}
+  - {id: tide3_time, from: tides, path: "predictions[2].t", kind: word, name: Third tide today at (UTC), sample: "2027-01-02 15:25"}
+  - {id: tide3_height, from: tides, path: "predictions[2].v", name: Third tide today height, round: 2, unit: " m", sample: 0.12}
+  - {id: tide4_type, from: tides, path: "predictions[3].type", kind: word, name: Fourth tide today, map: {H: High, L: Low}, sample: High}
+  - {id: tide4_time, from: tides, path: "predictions[3].t", kind: word, name: Fourth tide today at (UTC), sample: "2027-01-02 21:12"}
+  - {id: tide4_height, from: tides, path: "predictions[3].v", name: Fourth tide today height, round: 2, unit: " m", sample: 1.09}
+  - {id: high_tide_time, from: tides, path: "predictions[type=H].t", kind: word, name: First high tide today at (UTC), sample: "2027-01-02 08:48"}
+  - {id: high_tide_height, from: tides, path: "predictions[type=H].v", name: First high tide today height, round: 2, unit: " m", sample: 1.36}
+  - {id: low_tide_time, from: tides, path: "predictions[type=L].t", kind: word, name: First low tide today at (UTC), sample: "2027-01-02 02:41"}
+  - {id: low_tide_height, from: tides, path: "predictions[type=L].v", name: First low tide today height, round: 2, unit: " m", sample: 0.06}
+  - {id: water_temperature, from: water_temperature, path: "data[0].v", name: Water temperature, round: 1, unit: " C", sample: 2.7, moves: true}
+  - {id: air_temperature, from: air_temperature, path: "data[0].v", name: Air temperature, round: 1, unit: " C", sample: 7.4, moves: true}
+  - {id: air_pressure, from: air_pressure, path: "data[0].v", name: Air pressure, round: 1, unit: " hPa", sample: 1018.4}
+  - {id: wind_speed, from: wind, path: "data[0].s", name: Wind speed, round: 1, unit: " m/s", sample: 4.4, moves: true}
+  - {id: wind_gust, from: wind, path: "data[0].g", name: Wind gusts, round: 1, unit: " m/s", sample: 6.3, moves: true}
+  - {id: wind_degrees, from: wind, path: "data[0].d", name: Wind direction in degrees, round: 0, unit: "°", sample: 271}
+  - {id: wind_direction, from: wind, path: "data[0].dr", kind: word, name: Wind direction, sample: W}
 recorded:
   level: {"metadata": {"id": "8518750", "name": "The Battery", "lat": "40.7006", "lon": "-74.0142"}, "data": [{"t": "2027-01-02 11:06", "v": "1.240", "s": "0.021", "f": "0,0,0,0", "q": "p"}]}
+  tides: {"predictions": [{"t": "2027-01-02 02:41", "v": "0.064", "type": "L"}, {"t": "2027-01-02 08:48", "v": "1.362", "type": "H"}, {"t": "2027-01-02 15:25", "v": "0.115", "type": "L"}, {"t": "2027-01-02 21:12", "v": "1.089", "type": "H"}]}
+  water_temperature: {"metadata": {"id": "8518750", "name": "The Battery", "lat": "40.7006", "lon": "-74.0142"}, "data": [{"t": "2027-01-02 11:06", "v": "2.7", "f": "0,0,0"}]}
+  air_temperature: {"metadata": {"id": "8518750", "name": "The Battery", "lat": "40.7006", "lon": "-74.0142"}, "data": [{"t": "2027-01-02 11:06", "v": "7.4", "f": "0,0,0"}]}
+  air_pressure: {"metadata": {"id": "8518750", "name": "The Battery", "lat": "40.7006", "lon": "-74.0142"}, "data": [{"t": "2027-01-02 11:06", "v": "1018.4", "f": "0,0,0"}]}
+  wind: {"metadata": {"id": "8518750", "name": "The Battery", "lat": "40.7006", "lon": "-74.0142"}, "data": [{"t": "2027-01-02 11:06", "s": "4.4", "d": "271.0", "dr": "W", "g": "6.3", "f": "0,0"}]}

@@ -4,7 +4,7 @@ name: Healthchecks
 category: Network / Monitoring
 brand: Healthchecks
 aliases: [healthchecks.io, cron monitoring, backups, dead man switch]
-hint: Whether each scheduled job reporting to Healthchecks is up, late or down, one reading for each. Use a read-only API key from the project's settings. Change the address only if you run your own Healthchecks server.
+hint: Whether each scheduled job reporting to Healthchecks is up, late or down, when it last reported and when it is next due, one set of readings for each, plus the name of a job that is down and of one that is late. Use a read-only API key from the project's settings. Change the address only if you run your own Healthchecks server.
 settings:
   - {key: url, label: Address, default: "https://healthchecks.io", required: true}
   - {key: api_key, label: Read-only API key, secret: true, required: true}
@@ -15,5 +15,27 @@ requests:
 readings:
   - {id: checks, path: "checks.#", name: Checks, sample: 5}
   - {id: "{item.name}", name: "{item.name}", each: checks, path: status, kind: word, map: {up: Up, down: Down, grace: Late, paused: Paused, new: Not started}}
+  - {id: down_name, path: "checks[status=down].name", kind: word, name: A check that is down, sample: Offsite copy}
+  - {id: down_since, path: "checks[status=down].last_ping", kind: word, name: When the down check last reported, sample: "2026-12-30T02:00:41+00:00"}
+  - {id: down_about, path: "checks[status=down].desc", kind: word, name: What the down check is for, sample: Copies the backups to the other site}
+  - {id: late_name, path: "checks[status=grace].name", kind: word, name: A check that is late, sample: Cert renewal}
+  - {id: late_due, path: "checks[status=grace].next_ping", kind: word, name: When the late check was due, sample: "2027-01-02T12:00:00+00:00"}
+  - {id: up_name, path: "checks[status=up].name", kind: word, name: A check that is up, sample: Nightly backup}
+  - {id: paused_name, path: "checks[status=paused].name", kind: word, name: A check that is paused, sample: Old server}
+  - {id: first_name, path: "checks[0].name", kind: word, name: First check, sample: Nightly backup}
+  - {id: first_status, path: "checks[0].status", kind: word, name: First check's state, map: {up: Up, down: Down, grace: Late, paused: Paused, new: Not started}, sample: Up}
+  - {id: first_last_ping, path: "checks[0].last_ping", kind: word, name: First check last reported, sample: "2027-01-02T03:00:12+00:00"}
+  - {id: first_next_ping, path: "checks[0].next_ping", kind: word, name: First check next due, sample: "2027-01-03T03:00:12+00:00"}
+  - {id: first_pings, path: "checks[0].n_pings", name: Times the first check has reported, sample: 412}
+  - {id: first_running, path: "checks[0].started", kind: word, name: First check running now, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: "{item.name}_last_ping", name: "{item.name} last reported", each: checks, path: last_ping, kind: word}
+  - {id: "{item.name}_next_ping", name: "{item.name} next due", each: checks, path: next_ping, kind: word}
+  - {id: "{item.name}_pings", name: "{item.name} times reported", each: checks, path: n_pings}
+  - {id: "{item.name}_running", name: "{item.name} running now", each: checks, path: started, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_period_hours", name: "{item.name} expected every", each: checks, path: timeout, scale: 0.000277778, round: 1, unit: " h"}
+  - {id: "{item.name}_schedule", name: "{item.name} schedule", each: checks, path: schedule, kind: word}
+  - {id: "{item.name}_grace_min", name: "{item.name} grace time", each: checks, path: grace, scale: 0.0166667, round: 0, unit: " min"}
+  - {id: "{item.name}_tags", name: "{item.name} tags", each: checks, path: tags, kind: word}
+  - {id: "{item.name}_about", name: "{item.name} description", each: checks, path: desc, kind: word}
 recorded:
-  checks: {"checks": [{"name": "Nightly backup", "status": "up", "last_ping": "2027-01-02T03:00:12+00:00"}, {"name": "Cert renewal", "status": "grace"}]}
+  checks: {"checks": [{"name": "Nightly backup", "slug": "nightly-backup", "tags": "backup", "desc": "Backs up the file server", "grace": 3600, "n_pings": 412, "status": "up", "started": false, "last_ping": "2027-01-02T03:00:12+00:00", "next_ping": "2027-01-03T03:00:12+00:00", "manual_resume": false, "methods": "", "badge_url": "https://healthchecks.io/b/2/1b9d0386-d07e-44b0-8995-4a9a372de43c.svg", "unique_key": "a6c7b0a8a66bed0df66abfdab3c77736861703ee", "timeout": 86400}, {"name": "Cert renewal", "slug": "cert-renewal", "tags": "web", "desc": "Renews the web certificates", "grace": 1800, "n_pings": 58, "status": "grace", "started": false, "last_ping": "2026-12-26T12:00:03+00:00", "next_ping": "2027-01-02T12:00:00+00:00", "manual_resume": false, "methods": "", "badge_url": "https://healthchecks.io/b/2/7d3ab93d-836e-4505-bbda-fcbd5e07adf9.svg", "unique_key": "b7d8c1b9b77cfe1e077bcgebc4dd88847972814f", "schedule": "0 12 * * 6", "tz": "UTC"}, {"name": "Offsite copy", "slug": "offsite-copy", "tags": "backup offsite", "desc": "Copies the backups to the other site", "grace": 3600, "n_pings": 120, "status": "down", "started": false, "last_ping": "2026-12-30T02:00:41+00:00", "next_ping": null, "manual_resume": false, "methods": "", "badge_url": "https://healthchecks.io/b/2/0c8983c9-9d73-446f-adb5-0641fdacc9d4.svg", "unique_key": "c8e9d2cac88dgf2f188cdhfcd5ee99958083925g", "timeout": 86400}, {"name": "Old server", "slug": "old-server", "tags": "", "desc": "", "grace": 3600, "n_pings": 9, "status": "paused", "started": false, "last_ping": "2026-06-01T00:00:00+00:00", "next_ping": null, "manual_resume": false, "methods": "", "badge_url": "https://healthchecks.io/b/2/2a1b0c9d-1e2f-4a3b-8c4d-5e6f7a8b9c0d.svg", "unique_key": "d9f0e3dbd99ehg3g299deigde6ff00069194036h", "timeout": 3600}, {"name": "Weekly report", "slug": "weekly-report", "tags": "reports", "desc": "Sends the weekly figures", "grace": 3600, "n_pings": 0, "status": "new", "started": false, "last_ping": null, "next_ping": null, "manual_resume": false, "methods": "", "badge_url": "https://healthchecks.io/b/2/3b2c1d0e-2f3a-4b4c-9d5e-6f7a8b9c0d1e.svg", "unique_key": "e0a1f4ece00fih4h300efjhef7aa11170205147i", "timeout": 604800}]}

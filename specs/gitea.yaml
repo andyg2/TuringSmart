@@ -3,8 +3,8 @@ id: gitea
 name: Gitea or Forgejo repository
 category: Developer
 brand: Gitea
-aliases: [forgejo, codeberg, git, stars, issues]
-hint: Stars, forks, open issues and open pull requests of one repository on a Gitea or Forgejo server, Codeberg included. A token is only needed for a private repository (Settings, Applications).
+aliases: [forgejo, codeberg, git, stars, issues, releases, commits]
+hint: One repository on a Gitea or Forgejo server, Codeberg included - stars, forks, open issues and pull requests, its description and language, the latest release, the newest commit, the newest open issue and pull request, and its picture. A token is only needed for a private repository (Settings, Applications).
 settings:
   - {key: host, label: Server, default: codeberg.org, required: true}
   - {key: owner, label: Owner, placeholder: forgejo, required: true}
@@ -17,12 +17,54 @@ auth:
     - {id: token, label: With an access token, type: key, value: "{token}", send: {header: Authorization, prefix: "token "}, settings: [token]}
 poll: {every: 600, at_least: 60}
 requests:
+  release: {url: "https://{host}/api/v1/repos/{owner}/{repo}/releases/latest", optional: true}
+  commits: {url: "https://{host}/api/v1/repos/{owner}/{repo}/commits", query: {limit: "1", stat: "false", verification: "false", files: "false"}, optional: true}
+  issues: {url: "https://{host}/api/v1/repos/{owner}/{repo}/issues", query: {state: open, type: issues, limit: "1"}, optional: true}
+  pulls: {url: "https://{host}/api/v1/repos/{owner}/{repo}/pulls", query: {state: open, limit: "1"}, optional: true}
   repo: {url: "https://{host}/api/v1/repos/{owner}/{repo}"}
+probe: repo
 readings:
-  - {id: stars, path: stars_count, name: Stars, sample: 2840}
-  - {id: forks, path: forks_count, name: Forks, sample: 312}
-  - {id: issues, path: open_issues_count, name: Open issues, sample: 41}
-  - {id: pulls, path: open_pr_counter, name: Open pull requests, sample: 7}
-  - {id: watchers, path: watchers_count, name: Watchers, sample: 96}
+  - {id: stars, from: repo, path: stars_count, name: Stars, sample: 2840}
+  - {id: forks, from: repo, path: forks_count, name: Forks, sample: 312}
+  - {id: issues, from: repo, path: open_issues_count, name: Open issues, sample: 41}
+  - {id: pulls, from: repo, path: open_pr_counter, name: Open pull requests, sample: 7}
+  - {id: watchers, from: repo, path: watchers_count, name: Watchers, sample: 96}
+  - {id: releases, from: repo, path: release_counter, name: Releases, sample: 133}
+  - {id: full_name, from: repo, path: full_name, kind: word, name: Repository, sample: forgejo/forgejo}
+  - {id: description, from: repo, path: description, kind: word, name: Description, sample: Beyond coding. We forge.}
+  - {id: language, from: repo, path: language, kind: word, name: Main language, sample: Go}
+  - {id: topic, from: repo, path: "topics[0]", kind: word, name: First topic, sample: forge}
+  - {id: website, from: repo, path: website, kind: word, name: Website, sample: "https://forgejo.org"}
+  - {id: branch, from: repo, path: default_branch, kind: word, name: Default branch, sample: forgejo}
+  - {id: size_mb, from: repo, path: size, name: Size, scale: 0.001, round: 1, unit: " MB", sample: 330.8}
+  - {id: updated, from: repo, path: updated_at, kind: word, name: Last changed, sample: "2027-01-02T08:09:20+01:00"}
+  - {id: created, from: repo, path: created_at, kind: word, name: Created, sample: "2022-11-06T07:24:57+01:00"}
+  - {id: archived, from: repo, path: archived, kind: word, name: Archived, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: private, from: repo, path: private, kind: word, name: Private, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: mirror, from: repo, path: mirror, kind: word, name: A mirror, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: owner, from: repo, path: owner.login, kind: word, name: Owner, sample: forgejo}
+  - {id: owner_name, from: repo, path: owner.full_name, kind: word, name: Owner's full name, sample: Forgejo}
+  - {id: owner_picture, from: repo, path: owner.avatar_url, match: "/avatars/([^/?]+)", kind: picture, url: "https://{host}/avatars/{value}", name: Owner's picture, sample: person1.png}
+  - {id: picture, from: repo, path: avatar_url, match: "/repo-avatars/([^/?]+)", kind: picture, url: "https://{host}/repo-avatars/{value}", name: Repository picture, sample: album.png}
+  - {id: release, from: release, path: tag_name, kind: word, name: Latest release, sample: v17.0.5}
+  - {id: release_name, from: release, path: name, kind: word, name: Latest release's title, sample: v17.0.5}
+  - {id: release_at, from: release, path: published_at, kind: word, name: Latest release published, sample: "2026-12-23T22:22:30+01:00"}
+  - {id: release_by, from: release, path: author.login, kind: word, name: Latest release by, sample: release-team}
+  - {id: release_notes, from: release, path: body, kind: word, name: Latest release's notes, sample: Bug fixes and a security update.}
+  - {id: commit, from: commits, path: "[0].commit.message", match: "^([^\\n]*)", kind: word, name: Newest commit, sample: "fix: keep the target address when a commit status changes"}
+  - {id: commit_by, from: commits, path: "[0].commit.author.name", kind: word, name: Newest commit by, sample: Ana Reyes}
+  - {id: commit_at, from: commits, path: "[0].commit.author.date", kind: word, name: Newest commit made, sample: "2027-01-01T20:33:40+01:00"}
+  - {id: commit_id, from: commits, path: "[0].sha", match: "^(.{10})", kind: word, name: Newest commit's id, sample: ff9dac8481}
+  - {id: issue, from: issues, path: "[0].title", kind: word, name: Newest open issue, sample: Dark theme loses contrast in the diff view}
+  - {id: issue_number, from: issues, path: "[0].number", name: Newest open issue's number, sample: 15910}
+  - {id: issue_by, from: issues, path: "[0].user.login", kind: word, name: Newest open issue by, sample: tombrandt}
+  - {id: issue_comments, from: issues, path: "[0].comments", name: Comments on the newest open issue, sample: 3}
+  - {id: pull, from: pulls, path: "[0].title", kind: word, name: Newest open pull request, sample: Show the branch name in the page title}
+  - {id: pull_number, from: pulls, path: "[0].number", name: Newest open pull request's number, sample: 15912}
+  - {id: pull_by, from: pulls, path: "[0].user.login", kind: word, name: Newest open pull request by, sample: meilin}
 recorded:
-  repo: {"id": 1, "full_name": "forgejo/forgejo", "stars_count": 2840, "forks_count": 312, "watchers_count": 96, "open_issues_count": 41, "open_pr_counter": 7}
+  repo: {"id": 73144, "owner": {"id": 70422, "login": "forgejo", "full_name": "Forgejo", "avatar_url": "https://codeberg.org/avatars/dae8ab126a96f6fbd6942cf0a1b2c3d4"}, "name": "forgejo", "full_name": "forgejo/forgejo", "description": "Beyond coding. We forge.", "empty": false, "private": false, "fork": false, "mirror": false, "size": 330793, "language": "Go", "website": "https://forgejo.org", "stars_count": 2840, "forks_count": 312, "watchers_count": 96, "open_issues_count": 41, "open_pr_counter": 7, "release_counter": 133, "default_branch": "forgejo", "archived": false, "created_at": "2022-11-06T07:24:57+01:00", "updated_at": "2027-01-02T08:09:20+01:00", "avatar_url": "https://codeberg.org/repo-avatars/73144-c883a242dec5299fbc06bbe3ee71d8c6", "topics": ["forge", "forgejo", "git", "self-hosted"]}
+  release: {"id": 14756438, "tag_name": "v17.0.5", "name": "v17.0.5", "body": "Bug fixes and a security update.", "draft": false, "prerelease": false, "created_at": "2026-12-23T22:22:30+01:00", "published_at": "2026-12-23T22:22:30+01:00", "author": {"id": 70541, "login": "release-team", "full_name": "Forgejo Release Team"}}
+  commits: [{"sha": "ff9dac848192fb2dc6bbbecd4ffac304f9c8a339", "created": "2027-01-01T20:33:40+01:00", "commit": {"author": {"name": "Ana Reyes", "email": "ana@example.org", "date": "2027-01-01T20:33:40+01:00"}, "committer": {"name": "Ana Reyes", "email": "ana@example.org", "date": "2027-01-01T20:33:40+01:00"}, "message": "fix: keep the target address when a commit status changes\n\nReviewed-on: https://codeberg.org/forgejo/forgejo/pulls/15903\n"}, "author": {"id": 222642, "login": "anareyes"}}]
+  issues: [{"id": 9120412, "number": 15910, "user": {"id": 31, "login": "tombrandt"}, "title": "Dark theme loses contrast in the diff view", "state": "open", "comments": 3, "created_at": "2027-01-02T07:41:02+01:00", "updated_at": "2027-01-02T08:09:20+01:00"}]
+  pulls: [{"id": 9120430, "number": 15912, "user": {"id": 44, "login": "meilin"}, "title": "Show the branch name in the page title", "state": "open", "comments": 0, "draft": false, "created_at": "2027-01-02T07:58:11+01:00"}]

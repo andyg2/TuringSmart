@@ -5,16 +5,40 @@ prefix: crates
 category: Developer
 brand: crates.io
 aliases: [rust, cargo, crate, downloads]
-hint: How many times a Rust crate has been downloaded, and its newest version. No account.
+hint: How many times a Rust crate has been downloaded, its newest version with its licence, size and who published it, how many versions it has had, and how many other crates depend on it. No account.
 settings:
   - {key: crate, label: Crate, placeholder: serde, required: true}
 poll: {every: 3600, at_least: 900}
 requests:
   crate: {url: "https://crates.io/api/v1/crates/{crate}"}
+  dependents: {url: "https://crates.io/api/v1/crates/{crate}/reverse_dependencies", query: {per_page: "1"}, optional: true}
 readings:
   - {id: downloads_m, path: crate.downloads, name: Downloads in all, scale: 0.000001, round: 1, unit: " M", sample: 412.6}
   - {id: recent_m, path: crate.recent_downloads, name: Downloads in 90 days, scale: 0.000001, round: 1, unit: " M", sample: 38.4}
+  - {id: downloads, path: crate.downloads, name: Downloads in all (exact), sample: 412600000}
+  - {id: recent, path: crate.recent_downloads, name: Downloads in 90 days (exact), sample: 38400000}
   - {id: version, path: crate.max_version, kind: word, name: Newest version, sample: 1.0.217}
+  - {id: stable_version, path: crate.max_stable_version, kind: word, name: Newest stable version, sample: 1.0.217}
+  - {id: latest_published, path: crate.newest_version, kind: word, name: Most recently published version, sample: 1.0.217}
   - {id: updated, path: crate.updated_at, kind: word, name: Last updated, sample: "2026-12-28T17:02:11Z"}
+  - {id: created, path: crate.created_at, kind: word, name: First published, sample: "2014-12-05T20:20:39.487502Z"}
+  - {id: versions, path: crate.num_versions, name: Versions published, sample: 304}
+  - {id: name, path: crate.name, kind: word, name: Crate, sample: serde}
+  - {id: description, path: crate.description, kind: word, name: Description, sample: A generic serialization/deserialization framework}
+  - {id: repository, path: crate.repository, kind: word, name: Repository, sample: "https://github.com/serde-rs/serde"}
+  - {id: homepage, path: crate.homepage, kind: word, name: Home page, sample: "https://serde.rs"}
+  - {id: keyword, path: "crate.keywords[0]", kind: word, name: First keyword, sample: no_std}
+  - {id: category, path: "categories[0].category", kind: word, name: First category, sample: Encoding}
+  - {id: licence, path: "versions[0].license", kind: word, name: Licence, sample: MIT OR Apache-2.0}
+  - {id: size_kb, path: "versions[0].crate_size", name: Size of the newest version, scale: 0.001, round: 1, unit: " kB", sample: 83.2}
+  - {id: rust_version, path: "versions[0].rust_version", kind: word, name: Rust version it needs, sample: "1.71"}
+  - {id: edition, path: "versions[0].edition", kind: word, name: Rust edition, sample: "2021"}
+  - {id: version_downloads_m, path: "versions[0].downloads", name: Downloads of the newest version, scale: 0.000001, round: 1, unit: " M", sample: 7.6}
+  - {id: published, path: "versions[0].created_at", kind: word, name: Newest version published, sample: "2026-12-28T17:02:11Z"}
+  - {id: published_by, path: "versions[0].published_by.name", kind: word, name: Published by, sample: David Tolnay}
+  - {id: yanked, path: "versions[0].yanked", kind: word, name: Newest version withdrawn, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: code_lines, path: "versions[0].linecounts.total_code_lines", name: Lines of code, sample: 11540}
+  - {id: dependents, from: dependents, path: meta.total, name: Crates that depend on it, sample: 162394}
 recorded:
-  crate: {"crate": {"id": "serde", "name": "serde", "downloads": 412600000, "recent_downloads": 38400000, "max_version": "1.0.217", "updated_at": "2026-12-28T17:02:11Z"}}
+  crate: {"crate": {"id": "serde", "name": "serde", "updated_at": "2026-12-28T17:02:11Z", "versions": [4118835, 2817185], "keywords": ["no_std", "serde", "serialization"], "categories": ["encoding", "no-std"], "created_at": "2014-12-05T20:20:39.487502Z", "downloads": 412600000, "recent_downloads": 38400000, "default_version": "1.0.217", "num_versions": 304, "yanked": false, "max_version": "1.0.217", "newest_version": "1.0.217", "max_stable_version": "1.0.217", "description": "A generic serialization/deserialization framework", "homepage": "https://serde.rs", "documentation": "https://docs.rs/serde", "repository": "https://github.com/serde-rs/serde"}, "versions": [{"id": 4118835, "crate": "serde", "num": "1.0.217", "updated_at": "2026-12-28T17:02:11Z", "created_at": "2026-12-28T17:02:11Z", "downloads": 7582435, "yanked": false, "license": "MIT OR Apache-2.0", "crate_size": 83171, "published_by": {"id": 3618, "login": "dtolnay", "name": "David Tolnay", "url": "https://github.com/dtolnay"}, "rust_version": "1.71", "edition": "2021", "linecounts": {"languages": {"Rust": {"code_lines": 11540, "comment_lines": 293, "files": 25}}, "total_code_lines": 11540, "total_comment_lines": 293}}], "keywords": [{"id": "no_std", "keyword": "no_std", "crates_cnt": 2743}], "categories": [{"id": "encoding", "category": "Encoding", "slug": "encoding", "description": "Encoding and/or decoding data from one data format to another.", "crates_cnt": 10163}]}
+  dependents: {"dependencies": [{"id": 1, "version_id": 2, "crate_id": "serde", "req": "^1.0", "optional": false, "kind": "normal", "downloads": 120}], "versions": [], "meta": {"total": 162394}}

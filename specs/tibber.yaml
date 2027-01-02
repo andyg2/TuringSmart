@@ -4,7 +4,7 @@ name: Tibber electricity price
 category: Energy / Prices
 brand: Tibber
 aliases: [electricity price, dynamic tariff, spot price]
-hint: The electricity price now and how it compares with the rest of the day, from your Tibber account. Make a personal token at developer.tibber.com, Settings.
+hint: The electricity price now, every hour of today and tomorrow, what the home used and what it cost in the latest metered hour, the last day and the last month, what it produced, and the home's details, from your Tibber account. Make a personal token at developer.tibber.com, Settings.
 settings:
   - {key: token, label: Personal access token, secret: true, required: true}
   - {key: home, label: Home number, default: "0", hint: "0 for your first home, if the account has several."}
@@ -14,11 +14,91 @@ requests:
   price:
     method: POST
     url: "https://api.tibber.com/v1-beta/gql"
-    json: {query: "{viewer{homes{appNickname currentSubscription{priceInfo{current{total energy tax startsAt level currency}}}}}}"}
+    json: {query: "{{viewer{{name login homes{{id appNickname size type numberOfResidents primaryHeatingSource mainFuseSize timeZone address{{address1 postalCode city country}} currentSubscription{{status priceInfo{{current{{total energy tax startsAt level currency}} today{{total startsAt level}} tomorrow{{total startsAt level}}}}}} hourly:consumption(resolution:HOURLY,last:3){{nodes{{from consumption cost unitPrice}}}} daily:consumption(resolution:DAILY,last:1){{nodes{{from consumption cost unitPrice}}}} monthly:consumption(resolution:MONTHLY,last:1){{nodes{{from consumption cost unitPrice}}}} produced:production(resolution:DAILY,last:1){{nodes{{from production profit}}}}}}}}}}"}
 readings:
   - {id: price, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.current.total", name: Price now, round: 4, sample: 0.2841, moves: true}
   - {id: level, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.current.level", kind: word, name: Price level, map: {VERY_CHEAP: Very cheap, CHEAP: Cheap, NORMAL: Normal, EXPENSIVE: Expensive, VERY_EXPENSIVE: Very expensive}, sample: Normal}
   - {id: currency, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.current.currency", kind: word, name: Currency, sample: EUR}
   - {id: home_name, path: "data.viewer.homes[{home}].appNickname", kind: word, name: Home, sample: Home}
+  - {id: energy_price, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.current.energy", name: Price now before tax, round: 4, sample: 0.1652, moves: true}
+  - {id: tax, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.current.tax", name: Tax in the price now, round: 4, sample: 0.1189}
+  - {id: price_since, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.current.startsAt", kind: word, name: Price now applies from, sample: "2027-01-02T11:00:00.000+01:00"}
+  - {id: subscription, path: "data.viewer.homes[{home}].currentSubscription.status", kind: word, name: Subscription, sample: running}
+  - {id: used_hour, path: "data.viewer.homes[{home}].hourly.nodes[0].consumption", name: Used in the latest metered hour, round: 3, unit: " kWh", sample: 0.742}
+  - {id: cost_hour, path: "data.viewer.homes[{home}].hourly.nodes[0].cost", name: Cost of the latest metered hour, round: 2, sample: 0.21}
+  - {id: unit_price_hour, path: "data.viewer.homes[{home}].hourly.nodes[0].unitPrice", name: Price for each kWh in the latest metered hour, round: 4, sample: 0.283}
+  - {id: hour_from, path: "data.viewer.homes[{home}].hourly.nodes[0].from", kind: word, name: The latest metered hour began, sample: "2027-01-02T09:00:00.000+01:00"}
+  - {id: used_day, path: "data.viewer.homes[{home}].daily.nodes[0].consumption", name: Used in the last day, round: 3, unit: " kWh", sample: 14.38}
+  - {id: cost_day, path: "data.viewer.homes[{home}].daily.nodes[0].cost", name: Cost of the last day, round: 2, sample: 3.96}
+  - {id: unit_price_day, path: "data.viewer.homes[{home}].daily.nodes[0].unitPrice", name: Price for each kWh in the last day, round: 4, sample: 0.2754}
+  - {id: day_from, path: "data.viewer.homes[{home}].daily.nodes[0].from", kind: word, name: The last day began, sample: "2027-01-01T00:00:00.000+01:00"}
+  - {id: used_month, path: "data.viewer.homes[{home}].monthly.nodes[0].consumption", name: Used in the last month, round: 3, unit: " kWh", sample: 412.6}
+  - {id: cost_month, path: "data.viewer.homes[{home}].monthly.nodes[0].cost", name: Cost of the last month, round: 2, sample: 112.84}
+  - {id: unit_price_month, path: "data.viewer.homes[{home}].monthly.nodes[0].unitPrice", name: Price for each kWh in the last month, round: 4, sample: 0.2735}
+  - {id: month_from, path: "data.viewer.homes[{home}].monthly.nodes[0].from", kind: word, name: The last month began, sample: "2026-12-01T00:00:00.000+01:00"}
+  - {id: produced_day, path: "data.viewer.homes[{home}].produced.nodes[0].production", name: Produced in the last day, round: 3, unit: " kWh", sample: 6.21}
+  - {id: profit_day, path: "data.viewer.homes[{home}].produced.nodes[0].profit", name: Earned in the last day, round: 2, sample: 0.87}
+  - {id: address, path: "data.viewer.homes[{home}].address.address1", kind: word, name: Address, sample: Storgata 1}
+  - {id: postal_code, path: "data.viewer.homes[{home}].address.postalCode", kind: word, name: Postcode, sample: "0155"}
+  - {id: city, path: "data.viewer.homes[{home}].address.city", kind: word, name: Town, sample: Oslo}
+  - {id: country, path: "data.viewer.homes[{home}].address.country", kind: word, name: Country, sample: "NO"}
+  - {id: home_size, path: "data.viewer.homes[{home}].size", name: Size of the home, unit: " m2", sample: 120}
+  - {id: home_type, path: "data.viewer.homes[{home}].type", kind: word, name: Kind of home, map: {APARTMENT: Apartment, ROWHOUSE: Row house, HOUSE: House, COTTAGE: Cottage}, sample: House}
+  - {id: residents, path: "data.viewer.homes[{home}].numberOfResidents", name: People living there, sample: 3}
+  - {id: heating, path: "data.viewer.homes[{home}].primaryHeatingSource", kind: word, name: Main heating, map: {AIR2AIR_HEATPUMP: Air to air heat pump, ELECTRICITY: Electricity, GROUND: Ground heat pump, DISTRICT_HEATING: District heating, ELECTRIC_BOILER: Electric boiler, AIR2WATER_HEATPUMP: Air to water heat pump, OTHER: Other}, sample: Air to air heat pump}
+  - {id: main_fuse, path: "data.viewer.homes[{home}].mainFuseSize", name: Main fuse, unit: " A", sample: 25}
+  - {id: time_zone, path: "data.viewer.homes[{home}].timeZone", kind: word, name: Time zone, sample: Europe/Oslo}
+  - {id: homes, path: "data.viewer.homes.#", name: Homes on the account, sample: 1}
+  - {id: account, path: data.viewer.name, kind: word, name: Account holder, sample: Kari Nordmann}
+  - {id: today_00, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[0].total", name: "Price today at 00:00", round: 4, sample: 0.2412}
+  - {id: today_01, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[1].total", name: "Price today at 01:00", round: 4, sample: 0.235}
+  - {id: today_02, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[2].total", name: "Price today at 02:00", round: 4, sample: 0.2301}
+  - {id: today_03, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[3].total", name: "Price today at 03:00", round: 4, sample: 0.2288}
+  - {id: today_04, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[4].total", name: "Price today at 04:00", round: 4, sample: 0.2295}
+  - {id: today_05, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[5].total", name: "Price today at 05:00", round: 4, sample: 0.2377}
+  - {id: today_06, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[6].total", name: "Price today at 06:00", round: 4, sample: 0.261}
+  - {id: today_07, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[7].total", name: "Price today at 07:00", round: 4, sample: 0.2954}
+  - {id: today_08, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[8].total", name: "Price today at 08:00", round: 4, sample: 0.3122}
+  - {id: today_09, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[9].total", name: "Price today at 09:00", round: 4, sample: 0.3018}
+  - {id: today_10, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[10].total", name: "Price today at 10:00", round: 4, sample: 0.2903}
+  - {id: today_11, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[11].total", name: "Price today at 11:00", round: 4, sample: 0.2841}
+  - {id: today_12, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[12].total", name: "Price today at 12:00", round: 4, sample: 0.276}
+  - {id: today_13, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[13].total", name: "Price today at 13:00", round: 4, sample: 0.2702}
+  - {id: today_14, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[14].total", name: "Price today at 14:00", round: 4, sample: 0.2695}
+  - {id: today_15, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[15].total", name: "Price today at 15:00", round: 4, sample: 0.2788}
+  - {id: today_16, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[16].total", name: "Price today at 16:00", round: 4, sample: 0.299}
+  - {id: today_17, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[17].total", name: "Price today at 17:00", round: 4, sample: 0.331}
+  - {id: today_18, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[18].total", name: "Price today at 18:00", round: 4, sample: 0.3402}
+  - {id: today_19, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[19].total", name: "Price today at 19:00", round: 4, sample: 0.3215}
+  - {id: today_20, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[20].total", name: "Price today at 20:00", round: 4, sample: 0.2987}
+  - {id: today_21, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[21].total", name: "Price today at 21:00", round: 4, sample: 0.279}
+  - {id: today_22, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[22].total", name: "Price today at 22:00", round: 4, sample: 0.2633}
+  - {id: today_23, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today[23].total", name: "Price today at 23:00", round: 4, sample: 0.2501}
+  - {id: today_hours, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.today.#", name: Prices known for today, sample: 24}
+  - {id: tomorrow_00, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[0].total", name: "Price tomorrow at 00:00", round: 4, sample: 0.2455}
+  - {id: tomorrow_01, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[1].total", name: "Price tomorrow at 01:00", round: 4, sample: 0.2391}
+  - {id: tomorrow_02, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[2].total", name: "Price tomorrow at 02:00", round: 4, sample: 0.234}
+  - {id: tomorrow_03, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[3].total", name: "Price tomorrow at 03:00", round: 4, sample: 0.2312}
+  - {id: tomorrow_04, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[4].total", name: "Price tomorrow at 04:00", round: 4, sample: 0.233}
+  - {id: tomorrow_05, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[5].total", name: "Price tomorrow at 05:00", round: 4, sample: 0.242}
+  - {id: tomorrow_06, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[6].total", name: "Price tomorrow at 06:00", round: 4, sample: 0.2688}
+  - {id: tomorrow_07, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[7].total", name: "Price tomorrow at 07:00", round: 4, sample: 0.301}
+  - {id: tomorrow_08, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[8].total", name: "Price tomorrow at 08:00", round: 4, sample: 0.319}
+  - {id: tomorrow_09, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[9].total", name: "Price tomorrow at 09:00", round: 4, sample: 0.3077}
+  - {id: tomorrow_10, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[10].total", name: "Price tomorrow at 10:00", round: 4, sample: 0.295}
+  - {id: tomorrow_11, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[11].total", name: "Price tomorrow at 11:00", round: 4, sample: 0.2866}
+  - {id: tomorrow_12, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[12].total", name: "Price tomorrow at 12:00", round: 4, sample: 0.2791}
+  - {id: tomorrow_13, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[13].total", name: "Price tomorrow at 13:00", round: 4, sample: 0.2745}
+  - {id: tomorrow_14, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[14].total", name: "Price tomorrow at 14:00", round: 4, sample: 0.2733}
+  - {id: tomorrow_15, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[15].total", name: "Price tomorrow at 15:00", round: 4, sample: 0.2822}
+  - {id: tomorrow_16, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[16].total", name: "Price tomorrow at 16:00", round: 4, sample: 0.3041}
+  - {id: tomorrow_17, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[17].total", name: "Price tomorrow at 17:00", round: 4, sample: 0.3377}
+  - {id: tomorrow_18, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[18].total", name: "Price tomorrow at 18:00", round: 4, sample: 0.3466}
+  - {id: tomorrow_19, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[19].total", name: "Price tomorrow at 19:00", round: 4, sample: 0.327}
+  - {id: tomorrow_20, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[20].total", name: "Price tomorrow at 20:00", round: 4, sample: 0.303}
+  - {id: tomorrow_21, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[21].total", name: "Price tomorrow at 21:00", round: 4, sample: 0.2844}
+  - {id: tomorrow_22, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[22].total", name: "Price tomorrow at 22:00", round: 4, sample: 0.2671}
+  - {id: tomorrow_23, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow[23].total", name: "Price tomorrow at 23:00", round: 4, sample: 0.2544}
+  - {id: tomorrow_hours, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.tomorrow.#", name: Prices known for tomorrow, sample: 24}
 recorded:
-  price: {"data": {"viewer": {"homes": [{"appNickname": "Home", "currentSubscription": {"priceInfo": {"current": {"total": 0.2841, "energy": 0.1652, "tax": 0.1189, "startsAt": "2027-01-02T11:00:00.000+01:00", "level": "NORMAL", "currency": "EUR"}}}}]}}}
+  price: {"data": {"viewer": {"name": "Kari Nordmann", "login": "kari@example.com", "homes": [{"id": "96a14971-525a-4420-aae9-e5aedaa129ff", "appNickname": "Home", "size": 120, "type": "HOUSE", "numberOfResidents": 3, "primaryHeatingSource": "AIR2AIR_HEATPUMP", "mainFuseSize": 25, "timeZone": "Europe/Oslo", "address": {"address1": "Storgata 1", "postalCode": "0155", "city": "Oslo", "country": "NO"}, "currentSubscription": {"status": "running", "priceInfo": {"current": {"total": 0.2841, "energy": 0.1652, "tax": 0.1189, "startsAt": "2027-01-02T11:00:00.000+01:00", "level": "NORMAL", "currency": "EUR"}, "today": [{"total": 0.2412, "startsAt": "2027-01-02T00:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.235, "startsAt": "2027-01-02T01:00:00.000+01:00", "level": "CHEAP"}, {"total": 0.2301, "startsAt": "2027-01-02T02:00:00.000+01:00", "level": "CHEAP"}, {"total": 0.2288, "startsAt": "2027-01-02T03:00:00.000+01:00", "level": "CHEAP"}, {"total": 0.2295, "startsAt": "2027-01-02T04:00:00.000+01:00", "level": "CHEAP"}, {"total": 0.2377, "startsAt": "2027-01-02T05:00:00.000+01:00", "level": "CHEAP"}, {"total": 0.261, "startsAt": "2027-01-02T06:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2954, "startsAt": "2027-01-02T07:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.3122, "startsAt": "2027-01-02T08:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.3018, "startsAt": "2027-01-02T09:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2903, "startsAt": "2027-01-02T10:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2841, "startsAt": "2027-01-02T11:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.276, "startsAt": "2027-01-02T12:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2702, "startsAt": "2027-01-02T13:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2695, "startsAt": "2027-01-02T14:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2788, "startsAt": "2027-01-02T15:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.299, "startsAt": "2027-01-02T16:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.331, "startsAt": "2027-01-02T17:00:00.000+01:00", "level": "EXPENSIVE"}, {"total": 0.3402, "startsAt": "2027-01-02T18:00:00.000+01:00", "level": "EXPENSIVE"}, {"total": 0.3215, "startsAt": "2027-01-02T19:00:00.000+01:00", "level": "EXPENSIVE"}, {"total": 0.2987, "startsAt": "2027-01-02T20:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.279, "startsAt": "2027-01-02T21:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2633, "startsAt": "2027-01-02T22:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2501, "startsAt": "2027-01-02T23:00:00.000+01:00", "level": "NORMAL"}], "tomorrow": [{"total": 0.2455, "startsAt": "2027-01-03T00:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2391, "startsAt": "2027-01-03T01:00:00.000+01:00", "level": "CHEAP"}, {"total": 0.234, "startsAt": "2027-01-03T02:00:00.000+01:00", "level": "CHEAP"}, {"total": 0.2312, "startsAt": "2027-01-03T03:00:00.000+01:00", "level": "CHEAP"}, {"total": 0.233, "startsAt": "2027-01-03T04:00:00.000+01:00", "level": "CHEAP"}, {"total": 0.242, "startsAt": "2027-01-03T05:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2688, "startsAt": "2027-01-03T06:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.301, "startsAt": "2027-01-03T07:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.319, "startsAt": "2027-01-03T08:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.3077, "startsAt": "2027-01-03T09:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.295, "startsAt": "2027-01-03T10:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2866, "startsAt": "2027-01-03T11:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2791, "startsAt": "2027-01-03T12:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2745, "startsAt": "2027-01-03T13:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2733, "startsAt": "2027-01-03T14:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2822, "startsAt": "2027-01-03T15:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.3041, "startsAt": "2027-01-03T16:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.3377, "startsAt": "2027-01-03T17:00:00.000+01:00", "level": "EXPENSIVE"}, {"total": 0.3466, "startsAt": "2027-01-03T18:00:00.000+01:00", "level": "EXPENSIVE"}, {"total": 0.327, "startsAt": "2027-01-03T19:00:00.000+01:00", "level": "EXPENSIVE"}, {"total": 0.303, "startsAt": "2027-01-03T20:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2844, "startsAt": "2027-01-03T21:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2671, "startsAt": "2027-01-03T22:00:00.000+01:00", "level": "NORMAL"}, {"total": 0.2544, "startsAt": "2027-01-03T23:00:00.000+01:00", "level": "NORMAL"}]}}, "hourly": {"nodes": [{"from": "2027-01-02T09:00:00.000+01:00", "consumption": 0.742, "cost": 0.21, "unitPrice": 0.283}, {"from": "2027-01-02T10:00:00.000+01:00", "consumption": null, "cost": null, "unitPrice": 0.2903}, {"from": "2027-01-02T11:00:00.000+01:00", "consumption": null, "cost": null, "unitPrice": 0.2841}]}, "daily": {"nodes": [{"from": "2027-01-01T00:00:00.000+01:00", "consumption": 14.38, "cost": 3.96, "unitPrice": 0.2754}]}, "monthly": {"nodes": [{"from": "2026-12-01T00:00:00.000+01:00", "consumption": 412.6, "cost": 112.84, "unitPrice": 0.2735}]}, "produced": {"nodes": [{"from": "2027-01-01T00:00:00.000+01:00", "production": 6.21, "profit": 0.87}]}}]}}}

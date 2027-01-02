@@ -5,19 +5,47 @@ prefix: chesscom
 category: Games
 brand: Chess.com
 aliases: [chess, rating, elo]
-hint: A Chess.com player's ratings and their record at rapid chess. No account needed.
+hint: A Chess.com player's ratings, best ratings and win, loss and draw record at rapid, blitz, bullet and daily chess, their puzzle scores, and their name, title, league and followers. No account needed.
 settings:
   - {key: username, label: Username, required: true}
 poll: {every: 600, at_least: 120}
 requests:
   stats: {url: "https://api.chess.com/pub/player/{username}/stats"}
+  profile: {url: "https://api.chess.com/pub/player/{username}", optional: true}
 readings:
   - {id: rapid, path: chess_rapid.last.rating, name: Rapid rating, sample: 1524}
   - {id: blitz, path: chess_blitz.last.rating, name: Blitz rating, sample: 1410}
   - {id: bullet, path: chess_bullet.last.rating, name: Bullet rating, sample: 1288}
+  - {id: daily, path: chess_daily.last.rating, name: Daily rating, sample: 1466}
+  - {id: daily960, path: chess960_daily.last.rating, name: Daily 960 rating, sample: 1352}
   - {id: best, path: chess_rapid.best.rating, name: Best rapid rating, sample: 1602}
+  - {id: best_blitz, path: chess_blitz.best.rating, name: Best blitz rating, sample: 1498}
+  - {id: best_bullet, path: chess_bullet.best.rating, name: Best bullet rating, sample: 1371}
+  - {id: best_daily, path: chess_daily.best.rating, name: Best daily rating, sample: 1540}
   - {id: wins, path: chess_rapid.record.win, name: Rapid wins, sample: 842}
   - {id: losses, path: chess_rapid.record.loss, name: Rapid losses, sample: 790}
   - {id: draws, path: chess_rapid.record.draw, name: Rapid draws, sample: 61}
+  - {id: blitz_wins, path: chess_blitz.record.win, name: Blitz wins, sample: 1310}
+  - {id: blitz_losses, path: chess_blitz.record.loss, name: Blitz losses, sample: 1284}
+  - {id: blitz_draws, path: chess_blitz.record.draw, name: Blitz draws, sample: 97}
+  - {id: bullet_wins, path: chess_bullet.record.win, name: Bullet wins, sample: 402}
+  - {id: bullet_losses, path: chess_bullet.record.loss, name: Bullet losses, sample: 431}
+  - {id: bullet_draws, path: chess_bullet.record.draw, name: Bullet draws, sample: 18}
+  - {id: daily_wins, path: chess_daily.record.win, name: Daily wins, sample: 73}
+  - {id: daily_losses, path: chess_daily.record.loss, name: Daily losses, sample: 41}
+  - {id: daily_draws, path: chess_daily.record.draw, name: Daily draws, sample: 6}
+  - {id: fide, path: fide, name: FIDE rating, sample: 1480}
+  - {id: puzzles, path: tactics.highest.rating, name: Best puzzle rating, sample: 2104}
+  - {id: puzzle_rush, path: puzzle_rush.best.score, name: Best puzzle rush score, sample: 27}
+  - {id: name, from: profile, path: name, kind: word, name: Name, sample: Sam Carter}
+  - {id: username, from: profile, path: username, kind: word, name: Username, sample: samplays}
+  - {id: title, from: profile, path: title, kind: word, name: Title, sample: CM}
+  - {id: league, from: profile, path: league, kind: word, name: League, sample: Crystal}
+  - {id: followers, from: profile, path: followers, name: Followers, sample: 214}
+  - {id: location, from: profile, path: location, kind: word, name: Location, sample: London}
+  - {id: country, from: profile, path: country, match: "/country/(\\w+)", kind: word, name: Country, sample: GB}
+  - {id: membership, from: profile, path: status, kind: word, name: Membership, sample: premium}
+  - {id: streamer, from: profile, path: is_streamer, kind: word, name: Streamer, map: {"true": "yes", "false": "no"}, sample: "no"}
 recorded:
-  stats: {"chess_rapid": {"last": {"rating": 1524}, "best": {"rating": 1602}, "record": {"win": 842, "loss": 790, "draw": 61}}, "chess_blitz": {"last": {"rating": 1410}}, "chess_bullet": {"last": {"rating": 1288}}}
+  stats: {"chess_daily": {"last": {"rating": 1466, "date": 1798563021, "rd": 103}, "best": {"rating": 1540, "date": 1767136740, "game": "https://www.chess.com/game/daily/84604826"}, "record": {"win": 73, "loss": 41, "draw": 6, "time_per_move": 32755, "timeout_percent": 0}}, "chess960_daily": {"last": {"rating": 1352, "date": 1784458214, "rd": 230}, "best": {"rating": 1389, "date": 1777073007, "game": "https://www.chess.com/game/daily/87191830"}, "record": {"win": 4, "loss": 2, "draw": 0, "time_per_move": 32755, "timeout_percent": 0}}, "chess_rapid": {"last": {"rating": 1524, "date": 1798751668, "rd": 50}, "best": {"rating": 1602, "date": 1785902514, "game": "https://www.chess.com/game/live/141332265952"}, "record": {"win": 842, "loss": 790, "draw": 61}}, "chess_bullet": {"last": {"rating": 1288, "date": 1798310526, "rd": 29}, "best": {"rating": 1371, "date": 1775136047, "game": "https://www.chess.com/game/live/190156573994"}, "record": {"win": 402, "loss": 431, "draw": 18}}, "chess_blitz": {"last": {"rating": 1410, "date": 1798827197, "rd": 25}, "best": {"rating": 1498, "date": 1797094139, "game": "https://www.chess.com/game/live/190360731864"}, "record": {"win": 1310, "loss": 1284, "draw": 97}}, "fide": 1480, "tactics": {"highest": {"rating": 2104, "date": 1796739429}, "lowest": {"rating": 812, "date": 1728368726}}, "puzzle_rush": {"best": {"total_attempts": 30, "score": 27}}}
+  profile: {"avatar": "https://images.chesscomfiles.com/uploads/v1/user/15448422.88c010c1.200x200o.3c5619f5441e.png", "player_id": 15448422, "@id": "https://api.chess.com/pub/player/samplays", "url": "https://www.chess.com/member/samplays", "name": "Sam Carter", "username": "samplays", "title": "CM", "followers": 214, "country": "https://api.chess.com/pub/country/GB", "location": "London", "last_online": 1798810492, "joined": 1689043258, "status": "premium", "is_streamer": false, "verified": false, "league": "Crystal"}

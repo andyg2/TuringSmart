@@ -3,8 +3,8 @@ id: gitlab
 name: GitLab project
 category: Developer
 brand: GitLab
-aliases: [git, stars, issues, merge requests]
-hint: Stars, forks and open issues of one GitLab project, on gitlab.com or your own server. Give the project's number (shown under its name) and a personal access token with read_api.
+aliases: [git, stars, issues, merge requests, pipeline, ci]
+hint: One GitLab project, on gitlab.com or your own server - stars, forks and issues, how the latest pipeline went, the newest commit, the latest release and the newest open merge request. Give the project's number (shown under its name) and a personal access token with read_api.
 settings:
   - {key: host, label: Server, default: gitlab.com, required: true}
   - {key: project, label: Project number, placeholder: "278964", required: true}
@@ -12,11 +12,53 @@ settings:
 auth: {type: key, value: "{token}", send: {header: PRIVATE-TOKEN}}
 poll: {every: 600, at_least: 60}
 requests:
-  project: {url: "https://{host}/api/v4/projects/{project}"}
+  pipelines: {url: "https://{host}/api/v4/projects/{project}/pipelines", query: {per_page: "1"}, optional: true}
+  commits: {url: "https://{host}/api/v4/projects/{project}/repository/commits", query: {per_page: "1"}, optional: true}
+  releases: {url: "https://{host}/api/v4/projects/{project}/releases", query: {per_page: "1"}, optional: true}
+  merges: {url: "https://{host}/api/v4/projects/{project}/merge_requests", query: {state: opened, per_page: "1"}, optional: true}
+  issue_counts: {url: "https://{host}/api/v4/projects/{project}/issues_statistics", optional: true}
+  project: {url: "https://{host}/api/v4/projects/{project}", query: {statistics: "true"}}
+probe: project
 readings:
-  - {id: stars, path: star_count, name: Stars, sample: 5120}
-  - {id: forks, path: forks_count, name: Forks, sample: 890}
-  - {id: issues, path: open_issues_count, name: Open issues, sample: 64}
-  - {id: name, path: name, kind: word, name: Project, sample: GitLab}
+  - {id: stars, from: project, path: star_count, name: Stars, sample: 5120}
+  - {id: forks, from: project, path: forks_count, name: Forks, sample: 890}
+  - {id: issues, from: project, path: open_issues_count, name: Open issues, sample: 64}
+  - {id: name, from: project, path: name, kind: word, name: Project, sample: GitLab}
+  - {id: full_name, from: project, path: name_with_namespace, kind: word, name: Project with its group, sample: GitLab.org / GitLab}
+  - {id: description, from: project, path: description, kind: word, name: Description, sample: The open-source DevSecOps platform.}
+  - {id: branch, from: project, path: default_branch, kind: word, name: Default branch, sample: master}
+  - {id: topic, from: project, path: "topics[0]", kind: word, name: First topic, sample: ruby}
+  - {id: visibility, from: project, path: visibility, kind: word, name: Who can see it, sample: public}
+  - {id: activity, from: project, path: last_activity_at, kind: word, name: Last activity, sample: "2027-01-02T12:06:07.760Z"}
+  - {id: created, from: project, path: created_at, kind: word, name: Created, sample: "2015-05-20T10:47:11.949Z"}
+  - {id: archived, from: project, path: archived, kind: word, name: Archived, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: commits, from: project, path: statistics.commit_count, name: Commits, sample: 512840}
+  - {id: repository_mb, from: project, path: statistics.repository_size, name: Repository size, scale: 0.000001, round: 0, unit: " MB", sample: 2913}
+  - {id: storage_mb, from: project, path: statistics.storage_size, name: Storage used, scale: 0.000001, round: 0, unit: " MB", sample: 4120}
+  - {id: picture, from: project, path: avatar_url, match: "/project/avatar/\\d+/([^/?]+)", kind: picture, url: "https://{host}/uploads/-/system/project/avatar/{project}/{value}", name: Project picture, sample: album.png}
+  - {id: pipeline, from: pipelines, path: "[0].status", kind: word, name: Latest pipeline, map: {success: Passed, failed: Failed, running: Running, pending: Waiting, created: Created, canceled: Cancelled, skipped: Skipped, manual: Waiting for a person, scheduled: Scheduled, preparing: Preparing, waiting_for_resource: Waiting for a runner}, sample: Passed}
+  - {id: pipeline_ref, from: pipelines, path: "[0].ref", kind: word, name: Latest pipeline's branch, sample: master}
+  - {id: pipeline_source, from: pipelines, path: "[0].source", kind: word, name: What started the latest pipeline, sample: push}
+  - {id: pipeline_at, from: pipelines, path: "[0].updated_at", kind: word, name: Latest pipeline changed, sample: "2027-01-02T12:55:02.063Z"}
+  - {id: pipeline_number, from: pipelines, path: "[0].id", name: Latest pipeline's number, sample: 3273794164}
+  - {id: commit, from: commits, path: "[0].title", kind: word, name: Newest commit, sample: Use a fixed file name in the export tutorial}
+  - {id: commit_by, from: commits, path: "[0].author_name", kind: word, name: Newest commit by, sample: Ana Reyes}
+  - {id: commit_at, from: commits, path: "[0].committed_date", kind: word, name: Newest commit made, sample: "2027-01-02T14:48:14.000+02:00"}
+  - {id: commit_id, from: commits, path: "[0].short_id", kind: word, name: Newest commit's id, sample: f0a81fda}
+  - {id: release, from: releases, path: "[0].tag_name", kind: word, name: Latest release, sample: v19.7.0}
+  - {id: release_name, from: releases, path: "[0].name", kind: word, name: Latest release's title, sample: GitLab 19.7}
+  - {id: release_at, from: releases, path: "[0].released_at", kind: word, name: Latest release published, sample: "2026-12-17T09:00:00.000Z"}
+  - {id: merge, from: merges, path: "[0].title", kind: word, name: Newest open merge request, sample: Use format for section durations}
+  - {id: merge_by, from: merges, path: "[0].author.username", kind: word, name: Newest open merge request by, sample: tombrandt}
+  - {id: merge_number, from: merges, path: "[0].iid", name: Newest open merge request's number, sample: 287941}
+  - {id: merge_state, from: merges, path: "[0].detailed_merge_status", kind: word, name: Newest open merge request's state, sample: not_approved}
+  - {id: issues_open, from: issue_counts, path: statistics.counts.opened, name: Issues open, sample: 64}
+  - {id: issues_closed, from: issue_counts, path: statistics.counts.closed, name: Issues closed, sample: 285229}
+  - {id: issues_all, from: issue_counts, path: statistics.counts.all, name: Issues ever, sample: 285293}
 recorded:
-  project: {"id": 278964, "name": "GitLab", "star_count": 5120, "forks_count": 890, "open_issues_count": 64}
+  project: {"id": 278964, "description": "The open-source DevSecOps platform.", "name": "GitLab", "name_with_namespace": "GitLab.org / GitLab", "path": "gitlab", "path_with_namespace": "gitlab-org/gitlab", "created_at": "2015-05-20T10:47:11.949Z", "default_branch": "master", "topics": ["ruby", "javascript", "vue.js"], "web_url": "https://gitlab.com/gitlab-org/gitlab", "forks_count": 890, "avatar_url": "https://gitlab.com/uploads/-/system/project/avatar/278964/project_avatar.png?v=1798894100", "star_count": 5120, "last_activity_at": "2027-01-02T12:06:07.760Z", "visibility": "public", "archived": false, "open_issues_count": 64, "statistics": {"commit_count": 512840, "storage_size": 4120000000, "repository_size": 2913000000, "wiki_size": 0, "lfs_objects_size": 0, "job_artifacts_size": 0}}
+  pipelines: [{"id": 3273794164, "iid": 7398222, "project_id": 278964, "sha": "2d1acf1c07fdf302efe6f4a8dfa685d521ce7170", "ref": "master", "status": "success", "source": "push", "created_at": "2027-01-02T12:14:58.243Z", "updated_at": "2027-01-02T12:55:02.063Z", "web_url": "https://gitlab.com/gitlab-org/gitlab/-/pipelines/3273794164"}]
+  commits: [{"id": "f0a81fdaaf1ea4b76876590d5a7573262a460ffe", "short_id": "f0a81fda", "created_at": "2027-01-02T14:48:14.000+02:00", "title": "Use a fixed file name in the export tutorial", "message": "Use a fixed file name in the export tutorial\n", "author_name": "Ana Reyes", "author_email": "ana@example.org", "authored_date": "2027-01-02T14:48:14.000+02:00", "committer_name": "GitLab", "committed_date": "2027-01-02T14:48:14.000+02:00"}]
+  releases: [{"name": "GitLab 19.7", "tag_name": "v19.7.0", "description": "Release notes are on the blog.", "created_at": "2026-12-17T09:00:00.000Z", "released_at": "2026-12-17T09:00:00.000Z", "upcoming_release": false}]
+  merges: [{"id": 600090217, "iid": 287941, "project_id": 278964, "title": "Use format for section durations", "state": "opened", "created_at": "2027-01-02T12:40:11.000Z", "target_branch": "master", "source_branch": "use-format", "author": {"id": 91, "username": "tombrandt", "name": "Tom Brandt"}, "draft": false, "detailed_merge_status": "not_approved"}]
+  issue_counts: {"statistics": {"counts": {"all": 285293, "closed": 285229, "opened": 64}}}

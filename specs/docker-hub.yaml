@@ -5,16 +5,37 @@ prefix: dockerhub
 category: Developer
 brand: Docker
 aliases: [docker, pulls, image, container registry]
-hint: How many times a public Docker Hub image has been pulled, and its stars. No account. Official images live under "library".
+hint: How many times a public Docker Hub image has been pulled, its stars, description and size, how many tags it has, the tag pushed most recently and the one called latest. No account. Official images live under "library".
 settings:
   - {key: namespace, label: Namespace, default: library, required: true}
   - {key: image, label: Image, placeholder: nginx, required: true}
 poll: {every: 3600, at_least: 600}
 requests:
   repo: {url: "https://hub.docker.com/v2/repositories/{namespace}/{image}/"}
+  tags: {url: "https://hub.docker.com/v2/repositories/{namespace}/{image}/tags/", query: {page_size: "1", ordering: last_updated}, optional: true}
+  latest: {url: "https://hub.docker.com/v2/repositories/{namespace}/{image}/tags/latest", optional: true}
 readings:
   - {id: pulls_m, path: pull_count, name: Pulls, scale: 0.000001, round: 1, unit: " M", sample: 84.2}
+  - {id: pulls, path: pull_count, name: Pulls (exact), sample: 84200000}
   - {id: stars, path: star_count, name: Stars, sample: 1204}
   - {id: updated, path: last_updated, kind: word, name: Last updated, sample: "2027-01-01T08:12:44.000Z"}
+  - {id: name, path: name, kind: word, name: Image, sample: nginx}
+  - {id: namespace, path: namespace, kind: word, name: Namespace, sample: library}
+  - {id: description, path: description, kind: word, name: Description, sample: Official build of Nginx.}
+  - {id: status, path: status_description, kind: word, name: Status, sample: active}
+  - {id: registered, path: date_registered, kind: word, name: First published, sample: "2014-06-05T19:14:45Z"}
+  - {id: category, path: "categories[0].name", kind: word, name: Category, sample: Web servers}
+  - {id: storage_gb, path: storage_size, name: Size of every tag together, scale: 0.000000001, round: 1, unit: " GB", sample: 267.2}
+  - {id: tags, from: tags, path: count, name: Tags, sample: 1465}
+  - {id: newest_tag, from: tags, path: "results[0].name", kind: word, name: Tag pushed most recently, sample: stable-perl}
+  - {id: newest_tag_pushed, from: tags, path: "results[0].tag_last_pushed", kind: word, name: When it was pushed, sample: "2027-01-01T08:12:44.249017Z"}
+  - {id: newest_tag_mb, from: tags, path: "results[0].full_size", name: Size of that tag, scale: 0.000001, round: 1, unit: " MB", sample: 75.9}
+  - {id: newest_tag_by, from: tags, path: "results[0].last_updater_username", kind: word, name: Pushed by, sample: doijanky}
+  - {id: latest_mb, from: latest, path: full_size, name: Size of latest, scale: 0.000001, round: 1, unit: " MB", sample: 64.0}
+  - {id: latest_pushed, from: latest, path: tag_last_pushed, kind: word, name: When latest was pushed, sample: "2026-12-19T07:50:20.990066Z"}
+  - {id: latest_pulled, from: latest, path: tag_last_pulled, kind: word, name: When latest was last pulled, sample: "2027-01-02T12:50:32.293831Z"}
+  - {id: latest_digest, from: latest, path: digest, kind: word, name: Fingerprint of latest, sample: "sha256:ce19b4fca0fc70ae4e03b71d56d3be6703f458e6a778ce87c7380b37550be5e5"}
 recorded:
-  repo: {"user": "library", "name": "nginx", "star_count": 1204, "pull_count": 84200000, "last_updated": "2027-01-01T08:12:44.000Z"}
+  repo: {"user": "library", "name": "nginx", "namespace": "library", "repository_type": "image", "status": 1, "status_description": "active", "description": "Official build of Nginx.", "is_private": false, "is_automated": false, "star_count": 1204, "pull_count": 84200000, "last_updated": "2027-01-01T08:12:44.000Z", "last_modified": "2026-12-09T22:09:33.882663Z", "date_registered": "2014-06-05T19:14:45Z", "collaborator_count": 0, "hub_user": "stackbrew", "categories": [{"name": "Web servers", "slug": "web-servers"}], "storage_size": 267152454485}
+  tags: {"count": 1465, "next": "https://hub.docker.com/v2/repositories/library/nginx/tags/?ordering=last_updated&page=2&page_size=1", "previous": null, "results": [{"creator": 1156886, "id": 1037391032, "images": [{"architecture": "amd64", "os": "linux", "size": 75901261, "status": "active"}], "last_updated": "2027-01-01T08:12:44.249017Z", "last_updater": 1156886, "last_updater_username": "doijanky", "name": "stable-perl", "repository": 21171, "full_size": 75901261, "v2": true, "tag_status": "active", "tag_last_pulled": "2027-01-02T12:51:45.439583665Z", "tag_last_pushed": "2027-01-01T08:12:44.249017Z", "content_type": "image", "digest": "sha256:4167e68c413d476c0f68762c4edbb7f903a2e0234852338004a804e8d6e27d8d"}]}
+  latest: {"creator": 7, "id": 19451, "images": [{"architecture": "amd64", "os": "linux", "size": 64035074, "status": "active"}, {"architecture": "arm64", "variant": "v8", "os": "linux", "size": 62108573, "status": "active"}], "last_updated": "2026-12-19T07:50:20.990066Z", "last_updater_username": "doijanky", "name": "latest", "repository": 21171, "full_size": 64035074, "v2": true, "tag_status": "active", "tag_last_pulled": "2027-01-02T12:50:32.293831Z", "tag_last_pushed": "2026-12-19T07:50:20.990066Z", "content_type": "image", "digest": "sha256:ce19b4fca0fc70ae4e03b71d56d3be6703f458e6a778ce87c7380b37550be5e5"}

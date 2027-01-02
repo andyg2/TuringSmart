@@ -4,7 +4,7 @@ name: WLED light strip
 category: Smart home / Lighting
 brand: WLED
 aliases: [led strip, addressable led, esp32 lights]
-hint: Whether the lights are on, their brightness and how much power they draw, from a strip running WLED. No sign-in.
+hint: Whether the lights are on, their brightness, colour, effect, preset and night light, how much power they draw, and the controller's name, version, Wi-Fi, memory and uptime, from a strip running WLED. No sign-in.
 settings:
   - {key: host, label: Address, placeholder: wled.local, required: true}
 poll: {every: 10, at_least: 1}
@@ -13,9 +13,60 @@ requests:
 readings:
   - {id: switched, path: state.on, kind: word, name: Switched, map: {"true": "on", "false": "off"}, sample: "on"}
   - {id: brightness, path: state.bri, name: Brightness, scale: 0.392157, round: 0, unit: "%", sample: 50}
-  - {id: power, path: info.leds.pwr, name: Power, scale: 0.001, round: 2, unit: " W", sample: 2.4, moves: true}
+  - {id: power, path: info.leds.pwr, name: Power, scale: 0.005, round: 2, unit: " W", sample: 2.4, moves: true}
   - {id: leds, path: info.leds.count, name: LEDs, sample: 60}
   - {id: fps, path: info.leds.fps, name: Frames a second, sample: 42}
   - {id: wifi_signal, path: info.wifi.signal, name: Wi-Fi signal, unit: "%", sample: 84}
+  - {id: current, path: info.leds.pwr, name: Current drawn, unit: " mA", sample: 480, moves: true}
+  - {id: current_limit, path: info.leds.maxpwr, name: Current limit, unit: " mA", sample: 5000}
+  - {id: transition, path: state.transition, name: Fade time, scale: 0.1, round: 1, unit: " s", sample: 0.7}
+  - {id: preset, path: state.ps, name: Preset, sample: 3}
+  - {id: playlist, path: state.pl, name: Playlist, sample: -1}
+  - {id: night_light, path: state.nl.on, kind: word, name: Night light, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: night_light_minutes, path: state.nl.dur, name: Night light lasts, unit: " min", sample: 60}
+  - {id: night_light_left, path: state.nl.rem, name: Night light time left, unit: " s", sample: -1}
+  - {id: night_light_target, path: state.nl.tbri, name: Night light ends at brightness, scale: 0.392157, round: 0, unit: "%", sample: 0}
+  - {id: sync_send, path: state.udpn.send, kind: word, name: Sends its changes to other strips, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: sync_receive, path: state.udpn.recv, kind: word, name: Follows other strips, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: live_override, path: state.lor, kind: word, name: Live data override, map: {"0": "off", "1": Until live data ends, "2": Until restart}, sample: "off"}
+  - {id: main_segment, path: state.mainseg, name: Main segment, sample: 0}
+  - {id: segments, path: "state.seg.#", name: Segments, sample: 1}
+  - {id: segment_switched, path: "state.seg[0].on", kind: word, name: First segment switched, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: segment_brightness, path: "state.seg[0].bri", name: First segment's brightness, scale: 0.392157, round: 0, unit: "%", sample: 100}
+  - {id: segment_start, path: "state.seg[0].start", name: First segment starts at LED, sample: 0}
+  - {id: segment_stop, path: "state.seg[0].stop", name: First segment stops before LED, sample: 60}
+  - {id: segment_length, path: "state.seg[0].len", name: LEDs in the first segment, sample: 60}
+  - {id: effect, path: "state.seg[0].fx", name: Effect number, sample: 9}
+  - {id: effect_speed, path: "state.seg[0].sx", name: Effect speed, scale: 0.392157, round: 0, unit: "%", sample: 50}
+  - {id: effect_intensity, path: "state.seg[0].ix", name: Effect intensity, scale: 0.392157, round: 0, unit: "%", sample: 50}
+  - {id: palette, path: "state.seg[0].pal", name: Palette number, sample: 11}
+  - {id: red, path: "state.seg[0].col[0][0]", name: Red in the main colour, sample: 255}
+  - {id: green, path: "state.seg[0].col[0][1]", name: Green in the main colour, sample: 160}
+  - {id: blue, path: "state.seg[0].col[0][2]", name: Blue in the main colour, sample: 0}
+  - {id: red2, path: "state.seg[0].col[1][0]", name: Red in the second colour, sample: 0}
+  - {id: green2, path: "state.seg[0].col[1][1]", name: Green in the second colour, sample: 0}
+  - {id: blue2, path: "state.seg[0].col[1][2]", name: Blue in the second colour, sample: 0}
+  - {id: frozen, path: "state.seg[0].frz", kind: word, name: Effect frozen, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: reversed, path: "state.seg[0].rev", kind: word, name: Runs backwards, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: name, path: info.name, kind: word, name: Name, sample: Desk}
+  - {id: version, path: info.ver, kind: word, name: Version, sample: 0.14.4}
+  - {id: build, path: info.vid, name: Build number, sample: 2405180}
+  - {id: uptime_hours, path: info.uptime, name: Running for, scale: 0.000277778, round: 1, unit: " h", sample: 24}
+  - {id: free_memory, path: info.freeheap, name: Free memory, scale: 0.000976563, round: 0, unit: " KB", sample: 158}
+  - {id: wifi_rssi, path: info.wifi.rssi, name: Wi-Fi signal strength, unit: " dBm", sample: -58}
+  - {id: wifi_channel, path: info.wifi.channel, name: Wi-Fi channel, sample: 6}
+  - {id: access_point, path: info.wifi.bssid, kind: word, name: Access point, sample: "AA:BB:CC:DD:EE:FF"}
+  - {id: ip, path: info.ip, kind: word, name: IP address, sample: 192.168.1.77}
+  - {id: mac, path: info.mac, kind: word, name: MAC address, sample: aabbccddeeff}
+  - {id: chip, path: info.arch, kind: word, name: Chip, sample: esp32}
+  - {id: effects, path: info.fxcount, name: Effects it has, sample: 187}
+  - {id: palettes, path: info.palcount, name: Palettes it has, sample: 71}
+  - {id: live, path: info.live, kind: word, name: Showing live data, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: live_source, path: info.lm, kind: word, name: Live data from, sample: ""}
+  - {id: other_strips, path: info.ndc, name: Other WLED strips found, sample: 2}
+  - {id: storage_used, path: info.fs.u, name: Storage used, unit: " KB", sample: 28}
+  - {id: storage_size, path: info.fs.t, name: Storage size, unit: " KB", sample: 983}
+  - {id: white_channel, path: info.leds.rgbw, kind: word, name: Has a white channel, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: clients, path: info.ws, name: Pages connected to it, sample: 1}
 recorded:
-  all: {"state": {"on": true, "bri": 128, "transition": 7}, "info": {"ver": "0.14.4", "leds": {"count": 60, "pwr": 2400, "fps": 42, "maxpwr": 5000}, "wifi": {"signal": 84, "rssi": -58}, "uptime": 86400, "name": "Desk"}}
+  all: {"state": {"on": true, "bri": 128, "transition": 7, "ps": 3, "pl": -1, "nl": {"on": false, "dur": 60, "mode": 1, "tbri": 0, "rem": -1}, "udpn": {"send": false, "recv": true}, "lor": 0, "mainseg": 0, "seg": [{"id": 0, "start": 0, "stop": 60, "len": 60, "grp": 1, "spc": 0, "of": 0, "on": true, "frz": false, "bri": 255, "cct": 127, "col": [[255, 160, 0], [0, 0, 0], [0, 0, 0]], "fx": 9, "sx": 128, "ix": 128, "pal": 11, "sel": true, "rev": false, "mi": false}]}, "info": {"ver": "0.14.4", "vid": 2405180, "leds": {"count": 60, "pwr": 480, "fps": 42, "maxpwr": 5000, "maxseg": 32, "seglc": [1], "lc": 1, "rgbw": false, "wv": 0, "cct": 0}, "str": false, "name": "Desk", "udpport": 21324, "live": false, "liveseg": -1, "lm": "", "lip": "", "ws": 1, "fxcount": 187, "palcount": 71, "wifi": {"bssid": "AA:BB:CC:DD:EE:FF", "rssi": -58, "signal": 84, "channel": 6}, "fs": {"u": 28, "t": 983, "pmt": 1798800000}, "ndc": 2, "arch": "esp32", "core": "v3.3.6-16-gcc158ad9-dirty", "lwip": 0, "freeheap": 161948, "uptime": 86400, "opt": 79, "brand": "WLED", "product": "FOSS", "mac": "aabbccddeeff", "ip": "192.168.1.77"}, "effects": ["Solid", "Blink", "Breathe", "Wipe", "Wipe Random", "Random Colors", "Sweep", "Dynamic", "Colorloop", "Rainbow"], "palettes": ["Default", "* Random Cycle", "* Color 1", "* Colors 1&2", "* Color Gradient", "* Colors Only", "Party", "Cloud", "Lava", "Ocean", "Forest", "Rainbow"]}

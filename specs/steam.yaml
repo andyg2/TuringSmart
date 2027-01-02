@@ -4,7 +4,7 @@ name: Steam friend status
 category: Games
 brand: Valve
 aliases: [steam, pc gaming, now playing]
-hint: Whether a Steam account is online and which game it is playing. Needs a Steam Web API key (steamcommunity.com/dev/apikey) and the account's 17-digit Steam ID. The profile must be public.
+hint: Whether a Steam account is online and which game it is playing, with its level, how many games and friends it has, what it played lately and for how long, and whether it carries a ban. Needs a Steam Web API key (steamcommunity.com/dev/apikey) and the account's 17-digit Steam ID. The profile must be public, and its game details and friends list too for those readings.
 settings:
   - {key: steam_id, label: Steam ID, placeholder: "76561197960287930", required: true}
   - {key: api_key, label: Web API key, secret: true, required: true}
@@ -12,9 +12,43 @@ auth: {type: key, send: {query: key}}
 poll: {every: 60, at_least: 10}
 requests:
   player: {url: "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/", query: {steamids: "{steam_id}"}}
+  badges: {url: "https://api.steampowered.com/IPlayerService/GetBadges/v1/", query: {steamid: "{steam_id}"}, optional: true}
+  owned: {url: "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/", query: {steamid: "{steam_id}", include_played_free_games: "1"}, optional: true}
+  recent: {url: "https://api.steampowered.com/IPlayerService/GetRecentlyPlayedGames/v1/", query: {steamid: "{steam_id}", count: "3"}, optional: true}
+  friends: {url: "https://api.steampowered.com/ISteamUser/GetFriendList/v1/", query: {steamid: "{steam_id}", relationship: friend}, optional: true}
+  bans: {url: "https://api.steampowered.com/ISteamUser/GetPlayerBans/v1/", query: {steamids: "{steam_id}"}, optional: true}
 readings:
   - {id: name, path: "response.players[0].personaname", kind: word, name: Name, sample: Gabe}
   - {id: status, path: "response.players[0].personastate", kind: word, name: Status, map: {"0": Offline, "1": Online, "2": Busy, "3": Away, "4": Snooze, "5": Looking to trade, "6": Looking to play}, sample: Online}
   - {id: game, path: "response.players[0].gameextrainfo", kind: word, name: Playing, sample: Half-Life 2}
+  - {id: game_id, path: "response.players[0].gameid", kind: word, name: App number of the game, sample: "220"}
+  - {id: real_name, path: "response.players[0].realname", kind: word, name: Real name, sample: Gabe Newell}
+  - {id: country, path: "response.players[0].loccountrycode", kind: word, name: Country, sample: US}
+  - {id: profile, path: "response.players[0].profileurl", kind: word, name: Profile address, sample: "https://steamcommunity.com/id/gabelogannewell/"}
+  - {id: visibility, path: "response.players[0].communityvisibilitystate", kind: word, name: Profile is, map: {"1": Private, "2": Friends only, "3": Public}, sample: Public}
+  - {id: level, from: badges, path: response.player_level, name: Steam level, sample: 42}
+  - {id: xp, from: badges, path: response.player_xp, name: Experience, sample: 11840}
+  - {id: xp_to_next, from: badges, path: response.player_xp_needed_to_level_up, name: Experience to the next level, sample: 260}
+  - {id: badges, from: badges, path: "response.badges.#", name: Badges, sample: 37}
+  - {id: games, from: owned, path: response.game_count, name: Games owned, sample: 418}
+  - {id: recent_games, from: recent, path: response.total_count, name: Games played in two weeks, sample: 3}
+  - {id: recent1, from: recent, path: "response.games[0].name", kind: word, name: Most played lately, sample: Half-Life 2}
+  - {id: recent1_hours, from: recent, path: "response.games[0].playtime_2weeks", name: Hours on it in two weeks, scale: 0.0166667, round: 1, unit: " h", sample: 9.5}
+  - {id: recent1_total_hours, from: recent, path: "response.games[0].playtime_forever", name: Hours on it in all, scale: 0.0166667, round: 0, unit: " h", sample: 212}
+  - {id: recent2, from: recent, path: "response.games[1].name", kind: word, name: Second most played lately, sample: Portal 2}
+  - {id: recent2_hours, from: recent, path: "response.games[1].playtime_2weeks", name: Hours on the second in two weeks, scale: 0.0166667, round: 1, unit: " h", sample: 3.2}
+  - {id: recent2_total_hours, from: recent, path: "response.games[1].playtime_forever", name: Hours on the second in all, scale: 0.0166667, round: 0, unit: " h", sample: 64}
+  - {id: recent3, from: recent, path: "response.games[2].name", kind: word, name: Third most played lately, sample: Dota 2}
+  - {id: recent3_hours, from: recent, path: "response.games[2].playtime_2weeks", name: Hours on the third in two weeks, scale: 0.0166667, round: 1, unit: " h", sample: 1.1}
+  - {id: friends, from: friends, path: "friendslist.friends.#", name: Friends, sample: 128}
+  - {id: vac_banned, from: bans, path: "players[0].VACBanned", kind: word, name: VAC banned, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: game_bans, from: bans, path: "players[0].NumberOfGameBans", name: Game bans, sample: 0}
+  - {id: community_banned, from: bans, path: "players[0].CommunityBanned", kind: word, name: Community banned, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: trade_ban, from: bans, path: "players[0].EconomyBan", kind: word, name: Trade ban, sample: none}
 recorded:
-  player: {"response": {"players": [{"steamid": "76561197960287930", "personaname": "Gabe", "personastate": 1, "gameextrainfo": "Half-Life 2", "gameid": "220"}]}}
+  player: {"response": {"players": [{"steamid": "76561197960287930", "communityvisibilitystate": 3, "profilestate": 1, "personaname": "Gabe", "profileurl": "https://steamcommunity.com/id/gabelogannewell/", "avatar": "https://avatars.steamstatic.com/c5d56249ee5d28a07db4ac9f7f60af961fab5426.jpg", "avatarmedium": "https://avatars.steamstatic.com/c5d56249ee5d28a07db4ac9f7f60af961fab5426_medium.jpg", "avatarfull": "https://avatars.steamstatic.com/c5d56249ee5d28a07db4ac9f7f60af961fab5426_full.jpg", "avatarhash": "c5d56249ee5d28a07db4ac9f7f60af961fab5426", "lastlogoff": 1798880000, "personastate": 1, "realname": "Gabe Newell", "primaryclanid": "103582791429521408", "timecreated": 1063407589, "personastateflags": 0, "gameextrainfo": "Half-Life 2", "gameid": "220", "loccountrycode": "US", "locstatecode": "WA"}]}}
+  badges: {"response": {"badges": [{"badgeid": 13, "level": 418, "completion_time": 1700000000, "xp": 618, "scarcity": 1204100}, {"badgeid": 1, "level": 21, "completion_time": 1694559589, "xp": 1050, "scarcity": 2100440}], "player_xp": 11840, "player_level": 42, "player_xp_needed_to_level_up": 260, "player_xp_needed_current_level": 11600}}
+  owned: {"response": {"game_count": 418, "games": [{"appid": 220, "playtime_forever": 12720, "playtime_2weeks": 570}, {"appid": 620, "playtime_forever": 3840, "playtime_2weeks": 192}]}}
+  recent: {"response": {"total_count": 3, "games": [{"appid": 220, "name": "Half-Life 2", "playtime_2weeks": 570, "playtime_forever": 12720, "img_icon_url": "fcfb366051782b8ebf2aa297f3b746395858cb62"}, {"appid": 620, "name": "Portal 2", "playtime_2weeks": 192, "playtime_forever": 3840, "img_icon_url": "2e478fc6874d06ae5baf0d147f6f21203291aa02"}, {"appid": 570, "name": "Dota 2", "playtime_2weeks": 66, "playtime_forever": 90210, "img_icon_url": "0bbb630d63262dd66d2fdd0f7d37e8661a410075"}]}}
+  friends: {"friendslist": {"friends": [{"steamid": "76561197960265731", "relationship": "friend", "friend_since": 1189110000}, {"steamid": "76561197960265738", "relationship": "friend", "friend_since": 1224010000}]}}
+  bans: {"players": [{"SteamId": "76561197960287930", "CommunityBanned": false, "VACBanned": false, "NumberOfVACBans": 0, "DaysSinceLastBan": 0, "NumberOfGameBans": 0, "EconomyBan": "none"}]}

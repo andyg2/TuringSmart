@@ -4,12 +4,14 @@ name: Bluesound or NAD player (BluOS)
 category: Media / Music
 brand: Bluesound
 aliases: [bluos, nad, node, pulse, powernode, now playing]
-hint: What is playing, the volume and whether it is playing or paused, from any BluOS player. No sign-in.
+hint: What is playing and from which service, its quality, the volume, mute, shuffle, repeat and sleep timer, and the player's name and model, from any BluOS player. No sign-in.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.100, required: true}
 poll: {every: 5, at_least: 1}
 requests:
   status: {url: "http://{host}:11000/Status", parse: xml}
+  sync: {url: "http://{host}:11000/SyncStatus", parse: xml, optional: true}
+probe: status
 readings:
   - {id: title, path: status.title1, kind: word, name: Title, sample: So What}
   - {id: artist, path: status.artist, kind: word, name: Artist, sample: Miles Davis}
@@ -18,5 +20,30 @@ readings:
   - {id: volume, path: status.volume, name: Volume, unit: "%", sample: 32}
   - {id: position, path: status.secs, name: Seconds in, sample: 141}
   - {id: length, path: status.totlen, name: Length in seconds, sample: 562}
+  - {id: track, path: status.name, kind: word, name: Track name, sample: So What}
+  - {id: line_2, path: status.title2, kind: word, name: Second line of the display, sample: Miles Davis}
+  - {id: line_3, path: status.title3, kind: word, name: Third line of the display, sample: Kind of Blue}
+  - {id: position_min, path: status.secs, name: Minutes in, scale: 0.016666667, round: 1, unit: " min", sample: 2.4, moves: true}
+  - {id: length_min, path: status.totlen, name: Length, scale: 0.016666667, round: 1, unit: " min", sample: 9.4}
+  - {id: volume_db, path: status.db, name: Volume in decibels, round: 1, unit: " dB", sample: -36.1}
+  - {id: mute, path: status.mute, kind: word, name: Muted, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: service, path: status.service, kind: word, name: Playing from, sample: Qobuz}
+  - {id: service_name, path: status.serviceName, kind: word, name: Playing from (full name), sample: Qobuz}
+  - {id: quality, path: status.quality, kind: word, name: Quality, map: {cd: CD quality, hd: High resolution, dolbyAudio: Dolby, mqa: MQA, mqaAuthored: MQA Studio}, sample: CD quality}
+  - {id: format, path: status.streamFormat, kind: word, name: Format, sample: FLAC 44.1/16}
+  - {id: shuffle, path: status.shuffle, kind: word, name: Shuffle, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: repeat, path: status.repeat, kind: word, name: Repeat, map: {"0": Queue, "1": Track, "2": "Off"}, sample: "Off"}
+  - {id: queue_position, path: status.song, name: Position in the queue, offset: 1, sample: 1}
+  - {id: sleep_min, path: status.sleep, name: Sleep timer, unit: " min", sample: 30}
+  - {id: can_seek, path: status.canSeek, kind: word, name: Can skip within the track, map: {"0": "no", "1": "yes"}, sample: "yes"}
+  - {id: group, path: status.groupName, kind: word, name: Group, sample: Downstairs}
+  - {id: group_volume, path: status.groupVolume, name: Group volume, unit: "%", sample: 30}
+  - {id: player, from: sync, path: "SyncStatus.@name", kind: word, name: Player name, sample: Living room}
+  - {id: model, from: sync, path: "SyncStatus.@modelName", kind: word, name: Model, sample: NODE}
+  - {id: model_code, from: sync, path: "SyncStatus.@model", kind: word, name: Model code, sample: N130}
+  - {id: brand, from: sync, path: "SyncStatus.@brand", kind: word, name: Brand, sample: Bluesound}
+  - {id: mac_address, from: sync, path: "SyncStatus.@mac", kind: word, name: MAC address, sample: "90:56:82:00:00:01"}
+  - {id: grouped_with, from: sync, path: "SyncStatus.slave[].#", name: Players following this one, sample: 1}
 recorded:
-  status: '<status etag="4e266c9fbfba6d13d1a4d6ff4bd2e1e6"><album>Kind of Blue</album><artist>Miles Davis</artist><name>So What</name><state>play</state><title1>So What</title1><title2>Miles Davis</title2><secs>141</secs><totlen>562</totlen><volume>32</volume><service>Qobuz</service></status>'
+  status: '<status etag="4e266c9fbfba6d13d1a4d6ff4bd2e1e6"><album>Kind of Blue</album><artist>Miles Davis</artist><canMovePlayback>true</canMovePlayback><canSeek>1</canSeek><cursor>0</cursor><db>-36.1</db><fn>Qobuz:142986206</fn><groupName>Downstairs</groupName><groupVolume>30</groupVolume><image>/Artwork?service=Qobuz&amp;songid=Qobuz%3A142986206</image><indexing>0</indexing><mid>22</mid><mode>1</mode><mute>0</mute><name>So What</name><pid>13</pid><prid>0</prid><quality>cd</quality><repeat>2</repeat><service>Qobuz</service><serviceIcon>/Sources/images/QobuzIcon.png</serviceIcon><serviceName>Qobuz</serviceName><shuffle>0</shuffle><sid>5</sid><sleep>30</sleep><song>0</song><state>play</state><streamFormat>FLAC 44.1/16</streamFormat><syncStat>22</syncStat><title1>So What</title1><title2>Miles Davis</title2><title3>Kind of Blue</title3><totlen>562</totlen><volume>32</volume><secs>141</secs></status>'
+  sync: '<SyncStatus icon="/images/players/N130_nt.png" db="-36.1" volume="32" modelName="NODE" name="Living room" model="N130" brand="Bluesound" etag="23" schemaVersion="34" syncStat="23" id="192.168.1.100:11000" mac="90:56:82:00:00:01" group="Downstairs"><slave id="192.168.1.102" port="11000"/></SyncStatus>'

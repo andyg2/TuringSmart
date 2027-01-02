@@ -5,15 +5,26 @@ prefix: discord
 category: Social
 brand: Discord
 aliases: [discord, members, online, community, guild]
-hint: How many members a Discord server has and how many are online, read from an invite that does not expire. Give only the code at the end of the invite link.
+hint: How many members a Discord server has and how many are online, with its name, description, boosts and the channel the invite opens, read from an invite that does not expire. Give only the code at the end of the invite link.
 settings:
   - {key: invite, label: Invite code, placeholder: abc123, required: true}
 poll: {every: 300, at_least: 60}
 requests:
-  invite: {url: "https://discord.com/api/v10/invites/{invite}", query: {with_counts: "true"}}
+  invite: {url: "https://discord.com/api/v10/invites/{invite}", query: {with_counts: "true", with_expiration: "true"}}
 readings:
   - {id: members, path: approximate_member_count, name: Members, sample: 18420}
   - {id: online, path: approximate_presence_count, name: Online now, sample: 2140, moves: true}
   - {id: name, path: guild.name, kind: word, name: Server, sample: Makers}
+  - {id: description, path: guild.description, kind: word, name: Description, sample: "A place for people who build things, from first solder joint to finished product."}
+  - {id: boosts, path: guild.premium_subscription_count, name: Boosts, sample: 32}
+  - {id: boost_level, path: guild.premium_tier, name: Boost level, sample: 3}
+  - {id: channel, path: channel.name, kind: word, name: Channel the invite opens, sample: welcome}
+  - {id: vanity, path: guild.vanity_url_code, kind: word, name: Custom invite name, sample: makers}
+  - {id: tag, path: profile.tag, kind: word, name: Server tag, sample: make}
+  - {id: verification, path: guild.verification_level, kind: word, name: Checks on new members, map: {"0": None, "1": Low, "2": Medium, "3": High, "4": Highest}, sample: Medium}
+  - {id: adult, path: guild.nsfw, kind: word, name: Marked as adult, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: code, path: code, kind: word, name: Invite code, sample: abc123}
+  - {id: expires, path: expires_at, kind: word, name: Invite expires, sample: "2027-02-01T00:00:00+00:00"}
+  - {id: invited_by, path: inviter.username, kind: word, name: Invite made by, sample: sam}
 recorded:
-  invite: {"code": "abc123", "guild": {"id": "1", "name": "Makers"}, "approximate_member_count": 18420, "approximate_presence_count": 2140}
+  invite: {"type": 0, "code": "abc123", "expires_at": "2027-02-01T00:00:00+00:00", "inviter": {"id": "80351110224678912", "username": "sam", "global_name": "Sam"}, "guild": {"id": "267624335836053506", "name": "Makers", "splash": "b7099fe221153a7faff76048dc2e63ef", "banner": "c4d384c9534d0d7db2410c5005dbdc64", "description": "A place for people who build things, from first solder joint to finished product.", "icon": "4e9268b1303488f42ad8bd967ebbdcfb", "features": ["COMMUNITY", "VANITY_URL"], "verification_level": 2, "vanity_url_code": "makers", "nsfw_level": 0, "nsfw": false, "premium_subscription_count": 32, "premium_tier": 3}, "guild_id": "267624335836053506", "channel": {"id": "267631170882240512", "type": 0, "name": "welcome"}, "profile": {"id": "267624335836053506", "name": "Makers", "member_count": 18420, "online_count": 2140, "tag": "make", "premium_subscription_count": 32, "premium_tier": 3}, "approximate_member_count": 18420, "approximate_presence_count": 2140}

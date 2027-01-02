@@ -5,7 +5,7 @@ prefix: envoy
 category: Energy / Solar
 brand: Enphase
 aliases: [solar, microinverter, iq gateway, pv]
-hint: Solar power now and energy today and in total, from an Enphase Envoy or IQ Gateway on the local network. Newer firmware (7 and later) needs a token from entrez.enphaseenergy.com; older firmware needs nothing.
+hint: Solar power now and energy today and in total, with what the house is using, what goes to or from the grid, the battery, and each microinverter's output where the gateway measures them, from an Enphase Envoy or IQ Gateway on the local network. Newer firmware (7 and later) needs a token from entrez.enphaseenergy.com; older firmware needs nothing.
 settings:
   - {key: host, label: Address, default: envoy.local, required: true}
   - {key: token, label: Token, secret: true}
@@ -17,10 +17,47 @@ auth:
 poll: {every: 30, at_least: 5}
 requests:
   production: {url: "https://{host}/api/v1/production", verify: false}
+  meters: {url: "https://{host}/production.json", verify: false, optional: true}
+  inverters: {url: "https://{host}/api/v1/production/inverters", verify: false, optional: true}
+  battery: {url: "https://{host}/ivp/ensemble/inventory", verify: false, optional: true}
+  home: {url: "https://{host}/home.json", verify: false, optional: true}
+  info: {url: "https://{host}/info.xml", verify: false, parse: xml, optional: true}
 readings:
   - {id: power, path: wattsNow, name: Power now, unit: " W", sample: 2840, moves: true}
   - {id: today, path: wattHoursToday, name: Today, scale: 0.001, round: 1, unit: " kWh", sample: 14.2}
   - {id: week, path: wattHoursSevenDays, name: Last seven days, scale: 0.001, round: 0, unit: " kWh", sample: 96}
   - {id: total, path: wattHoursLifetime, name: In total, scale: 0.000001, round: 2, unit: " MWh", sample: 18.44}
+  - {id: inverters, from: meters, path: "production[type=inverters].activeCount", name: Microinverters reporting, sample: 16}
+  - {id: metered_power, from: meters, path: "production[type=eim].wNow", name: Solar power at the meter, round: 0, unit: " W", sample: 2851, moves: true}
+  - {id: voltage, from: meters, path: "production[type=eim].rmsVoltage", name: Voltage, round: 1, unit: " V", sample: 241.6, moves: true}
+  - {id: current, from: meters, path: "production[type=eim].rmsCurrent", name: Solar current, round: 1, unit: " A", sample: 11.9, moves: true}
+  - {id: power_factor, from: meters, path: "production[type=eim].pwrFactor", name: Power factor, round: 2, sample: 0.98}
+  - {id: use, from: meters, path: "consumption[measurementType=total-consumption].wNow", name: House is using, round: 0, unit: " W", sample: 1203, moves: true}
+  - {id: use_today, from: meters, path: "consumption[measurementType=total-consumption].whToday", name: House used today, scale: 0.001, round: 1, unit: " kWh", sample: 9.8}
+  - {id: use_week, from: meters, path: "consumption[measurementType=total-consumption].whLastSevenDays", name: House used in seven days, scale: 0.001, round: 0, unit: " kWh", sample: 112}
+  - {id: use_total, from: meters, path: "consumption[measurementType=total-consumption].whLifetime", name: House used in total, scale: 0.000001, round: 2, unit: " MWh", sample: 21.07}
+  - {id: grid, from: meters, path: "consumption[measurementType=net-consumption].wNow", name: From the grid (negative is to it), round: 0, unit: " W", sample: -1648, moves: true}
+  - {id: grid_total, from: meters, path: "consumption[measurementType=net-consumption].whLifetime", name: Net from the grid in total, scale: 0.000001, round: 2, unit: " MWh", sample: 2.63}
+  - {id: battery_power, from: meters, path: "storage[0].wNow", name: Battery power (negative is charging), round: 0, unit: " W", sample: -420, moves: true}
+  - {id: battery_stored, from: meters, path: "storage[0].whNow", name: Energy in the battery, scale: 0.001, round: 1, unit: " kWh", sample: 8.4}
+  - {id: battery_state, from: meters, path: "storage[0].state", kind: word, name: Battery is, sample: charging}
+  - {id: batteries, from: meters, path: "storage[0].activeCount", name: Batteries reporting, sample: 3}
+  - {id: battery_percent, from: battery, path: "[type=ENCHARGE].devices[0].percentFull", name: Battery charge, unit: "%", sample: 84, moves: true}
+  - {id: battery_temperature, from: battery, path: "[type=ENCHARGE].devices[0].temperature", name: Battery temperature, unit: " C", sample: 29}
+  - {id: grid_switch, from: battery, path: "[type=ENPOWER].devices[0].mains_oper_state", kind: word, name: Connection to the grid, map: {closed: connected, open: disconnected}, sample: connected}
+  - {id: "inverter_{item.serialNumber}", name: "Microinverter {item.serialNumber}", from: inverters, each: "[]", path: lastReportWatts, unit: " W", moves: true}
+  - {id: "inverter_{item.serialNumber}_max", name: "Microinverter {item.serialNumber} peak", from: inverters, each: "[]", path: maxReportWatts, unit: " W"}
+  - {id: reporting, from: home, path: comm.num, name: Devices in contact, sample: 16}
+  - {id: signal, from: home, path: comm.level, name: Signal to the devices out of five, sample: 5}
+  - {id: cloud, from: home, path: network.web_comm, kind: word, name: Reaching Enphase, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: connection, from: home, path: network.primary_interface, kind: word, name: Connected by, sample: wlan0}
+  - {id: update_status, from: home, path: update_status, kind: word, name: Update status, sample: satisfied}
+  - {id: firmware, from: info, path: envoy_info.device.software, kind: word, name: Firmware, sample: D7.6.175}
+  - {id: serial, from: info, path: envoy_info.device.sn, kind: word, name: Serial number, sample: "122012345678"}
 recorded:
   production: {"wattHoursToday": 14200, "wattHoursSevenDays": 96000, "wattHoursLifetime": 18440000, "wattsNow": 2840}
+  meters: {"production": [{"type": "inverters", "activeCount": 16, "readingTime": 1798894815, "wNow": 2840, "whLifetime": 18440000}, {"type": "eim", "activeCount": 1, "measurementType": "production", "readingTime": 1798894816, "wNow": 2851.3, "whLifetime": 18452113.2, "varhLeadLifetime": 0.0, "varhLagLifetime": 4120551.9, "vahLifetime": 20991370.4, "rmsCurrent": 11.92, "rmsVoltage": 241.6, "reactPwr": 412.7, "apprntPwr": 2880.5, "pwrFactor": 0.98, "whToday": 14212.5, "whLastSevenDays": 96011.0, "vahToday": 15930.0, "varhLeadToday": 0.0, "varhLagToday": 3120.0}], "consumption": [{"type": "eim", "activeCount": 1, "measurementType": "total-consumption", "readingTime": 1798894816, "wNow": 1203.4, "whLifetime": 21071220.6, "rmsCurrent": 6.1, "rmsVoltage": 241.5, "reactPwr": -310.2, "apprntPwr": 1470.1, "pwrFactor": 0.82, "whToday": 9800.2, "whLastSevenDays": 112040.0}, {"type": "eim", "activeCount": 1, "measurementType": "net-consumption", "readingTime": 1798894816, "wNow": -1647.9, "whLifetime": 2631107.4, "rmsCurrent": 7.4, "rmsVoltage": 241.6, "reactPwr": 102.5, "apprntPwr": 1790.3, "pwrFactor": -0.92, "whToday": 0, "whLastSevenDays": 0}], "storage": [{"type": "acb", "activeCount": 3, "readingTime": 1798894810, "wNow": -420, "whNow": 8400, "state": "charging"}]}
+  inverters: [{"serialNumber": "121935144671", "lastReportDate": 1798894790, "devType": 1, "lastReportWatts": 178, "maxReportWatts": 296}, {"serialNumber": "121935144702", "lastReportDate": 1798894791, "devType": 1, "lastReportWatts": 181, "maxReportWatts": 297}]
+  battery: [{"type": "ENCHARGE", "devices": [{"part_num": "830-00703-r67", "serial_num": "492203001234", "admin_state_str": "ENCHG_STATE_READY", "percentFull": 84, "temperature": 29, "maxCellTemp": 30, "encharge_capacity": 3500, "communicating": true, "operating": true, "led_status": 12}]}, {"type": "ENPOWER", "devices": [{"part_num": "860-00276-r28", "serial_num": "482129001234", "temperature": 31, "mains_admin_state": "closed", "mains_oper_state": "closed", "Enpwr_grid_mode": "multimode-ongrid", "communicating": true, "operating": true}]}]
+  home: {"software_build_epoch": 1719503966, "is_nonvoy": false, "db_size": "3 %", "db_percent_full": "3", "timezone": "Europe/London", "current_date": "01/02/2027", "current_time": "13:00", "network": {"web_comm": true, "ever_reported_to_enlighten": true, "last_enlighten_report_time": 1798894520, "primary_interface": "wlan0", "interfaces": [{"type": "wifi", "interface": "wlan0", "ip": "192.168.1.60", "signal_strength": 4, "carrier": true, "supported": true, "present": true, "configured": true, "status": "connected"}]}, "tariff": "single_rate", "comm": {"num": 16, "level": 5, "pcu": {"num": 16, "level": 5}, "acb": {"num": 0, "level": 0}, "nsrb": {"num": 0, "level": 0}}, "alerts": [], "update_status": "satisfied"}
+  info: "<?xml version='1.0' encoding='UTF-8'?><envoy_info><time>1798894815</time><device><sn>122012345678</sn><pn>800-00654-r08</pn><software>D7.6.175</software><euaid>4c8675</euaid><seqnum>0</seqnum><apiver>1</apiver><imeter>true</imeter></device><web-tokens>true</web-tokens><package name='rootfs'><pn>500-00001-r01</pn><version>02.00.00</version><build>1210</build></package><build_info><build_id>release-7.6.x-175</build_id><build_time_gmt>1719503966</build_time_gmt></build_info></envoy_info>"

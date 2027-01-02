@@ -5,15 +5,31 @@ prefix: iss
 category: Space
 brand: Where the ISS at
 aliases: [iss, space station, orbit, satellite]
-hint: Where the International Space Station is right now, how high and how fast. No account.
+hint: Where the International Space Station is right now, how high and how fast, which country and time zone it is over, how much of the ground can see it and where the sun is overhead. No account.
 poll: {every: 10, at_least: 2}
 requests:
   iss: {url: "https://api.wheretheiss.at/v1/satellites/25544"}
+  below: {url: "https://api.wheretheiss.at/v1/coordinates/{iss.latitude},{iss.longitude}", optional: true}
+probe: iss
 readings:
   - {id: latitude, path: latitude, name: Latitude, round: 2, unit: "°", sample: 19.39, moves: true}
   - {id: longitude, path: longitude, name: Longitude, round: 2, unit: "°", sample: -65.67, moves: true}
   - {id: altitude, path: altitude, name: Height, round: 1, unit: " km", sample: 418.6}
   - {id: speed, path: velocity, name: Speed, round: 0, unit: " km/h", sample: 27580}
   - {id: light, path: visibility, kind: word, name: In sunlight or shadow, sample: daylight}
+  - {id: light_words, path: visibility, kind: word, name: In sunlight or shadow in words, map: {daylight: In sunlight, eclipsed: In the Earth's shadow}, sample: In sunlight}
+  - {id: speed_kms, path: velocity, name: Speed in km a second, scale: 0.000277778, round: 2, unit: " km/s", sample: 7.66}
+  - {id: altitude_miles, path: altitude, name: Height in miles, scale: 0.621371, round: 1, unit: " mi", sample: 260.1}
+  - {id: speed_mph, path: velocity, name: Speed in miles an hour, scale: 0.621371, round: 0, unit: " mph", sample: 17137}
+  - {id: footprint, path: footprint, name: Width of ground that can see it, round: 0, unit: " km", sample: 4504}
+  - {id: time, path: timestamp, name: Time of this position (Unix time), sample: 1798894792}
+  - {id: day_number, path: daynum, name: Julian day, round: 4, sample: 2461408.0416}
+  - {id: sun_latitude, path: solar_lat, name: Latitude where the sun is overhead, round: 2, unit: "°", sample: -22.91}
+  - {id: sun_longitude, path: solar_lon, name: Longitude where the sun is overhead, round: 2, unit: "°", sample: 346.02}
+  - {id: name, path: name, kind: word, name: Satellite, sample: iss}
+  - {id: country, from: below, path: country_code, kind: word, name: Country below, map: {"??": Open sea}, sample: PR}
+  - {id: timezone, from: below, path: timezone_id, kind: word, name: Time zone below, sample: America/Puerto_Rico}
+  - {id: utc_offset, from: below, path: offset, name: Hours from UTC below, unit: " h", sample: -4}
 recorded:
-  iss: {"name": "iss", "id": 25544, "latitude": 19.3912, "longitude": -65.6734, "altitude": 418.62, "velocity": 27580.3, "visibility": "daylight"}
+  iss: {"name": "iss", "id": 25544, "latitude": 19.3912, "longitude": -65.6734, "altitude": 418.62, "velocity": 27580.3, "visibility": "daylight", "footprint": 4504.0962637201, "timestamp": 1798894792, "daynum": 2461408.0415741, "solar_lat": -22.906004659444, "solar_lon": 346.01582091988, "units": "kilometers"}
+  below: {"latitude": "19.3912", "longitude": "-65.6734", "timezone_id": "America/Puerto_Rico", "offset": -4, "country_code": "PR", "map_url": "https://maps.google.com/maps?q=19.3912,-65.6734&z=4"}

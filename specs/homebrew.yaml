@@ -5,7 +5,7 @@ prefix: brew
 category: Developer
 brand: Homebrew
 aliases: [brew, mac, formula, installs]
-hint: How many times a Homebrew formula was installed in the last 30, 90 and 365 days. No account.
+hint: How many times a Homebrew formula was installed in the last 30, 90 and 365 days, how many of those were asked for by name, its downloads, version, licence and what it is for. No account.
 settings:
   - {key: formula, label: Formula, default: wget, required: true}
 poll: {every: 21600, at_least: 3600}
@@ -16,5 +16,24 @@ readings:
   - {id: quarter, path: "analytics.install.90d.{formula}", name: Installs in 90 days, sample: 146800}
   - {id: year, path: "analytics.install.365d.{formula}", name: Installs in a year, sample: 601400}
   - {id: version, path: versions.stable, kind: word, name: Current version, sample: 1.25.0}
+  - {id: month_asked, path: "analytics.install_on_request.30d.{formula}", name: Installs asked for by name in 30 days, sample: 46700}
+  - {id: quarter_asked, path: "analytics.install_on_request.90d.{formula}", name: Installs asked for by name in 90 days, sample: 143900}
+  - {id: year_asked, path: "analytics.install_on_request.365d.{formula}", name: Installs asked for by name in a year, sample: 592300}
+  - {id: build_errors, path: "analytics.build_error.30d.{formula}", name: Failed builds in 30 days, sample: 7}
+  - {id: downloads, path: github_packages_downloads.all_time, name: Downloads ever, sample: 23120737}
+  - {id: downloads_month, path: github_packages_downloads.last_30_days, name: Downloads in 30 days, sample: 117181}
+  - {id: name, path: name, kind: word, name: Formula, sample: wget}
+  - {id: about, path: desc, kind: word, name: What it is, sample: Internet file retriever}
+  - {id: homepage, path: homepage, kind: word, name: Home page, sample: "https://www.gnu.org/software/wget/"}
+  - {id: licence, path: license, kind: word, name: Licence, sample: GPL-3.0-or-later}
+  - {id: tap, path: tap, kind: word, name: Tap, sample: homebrew/core}
+  - {id: revision, path: revision, name: Revision of this version, sample: 2}
+  - {id: bottled, path: versions.bottle, kind: word, name: Ready built, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: dependencies, path: "dependencies.#", name: Things it depends on, sample: 5}
+  - {id: first_dependency, path: "dependencies[0]", kind: word, name: First thing it depends on, sample: libidn2}
+  - {id: deprecated, path: deprecated, kind: word, name: Deprecated, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: disabled, path: disabled, kind: word, name: Disabled, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: keg_only, path: keg_only, kind: word, name: Kept out of the usual folders, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: counted_on, path: generated_date, kind: word, name: Figures from, sample: "2027-01-02"}
 recorded:
-  formula: {"name": "wget", "versions": {"stable": "1.25.0"}, "analytics": {"install": {"30d": {"wget": 48210}, "90d": {"wget": 146800}, "365d": {"wget": 601400}}}}
+  formula: {"name": "wget", "full_name": "wget", "tap": "homebrew/core", "desc": "Internet file retriever", "license": "GPL-3.0-or-later", "homepage": "https://www.gnu.org/software/wget/", "versions": {"stable": "1.25.0", "head": "HEAD", "bottle": true}, "revision": 2, "keg_only": false, "dependencies": ["libidn2", "libpsl", "openssl@4", "gettext", "libunistring"], "deprecated": false, "disabled": false, "github_packages_downloads": {"all_time": 23120737, "last_30_days": 117181, "start_date": "2026-12-03", "end_date": "2027-01-01"}, "analytics": {"install": {"30d": {"wget": 48210, "wget --HEAD": 24}, "90d": {"wget": 146800, "wget --HEAD": 137}, "365d": {"wget": 601400, "wget --HEAD": 567}}, "install_on_request": {"30d": {"wget": 46700, "wget --HEAD": 24}, "90d": {"wget": 143900, "wget --HEAD": 137}, "365d": {"wget": 592300, "wget --HEAD": 567}}, "build_error": {"30d": {"wget": 7}}}, "generated_date": "2027-01-02"}

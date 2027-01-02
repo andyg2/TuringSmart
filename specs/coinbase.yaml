@@ -4,15 +4,33 @@ name: Coinbase price
 category: Money
 brand: Coinbase
 aliases: [crypto, bitcoin, btc, eth, spot]
-hint: The going price of a coin on Coinbase, in the currency you choose. No account. A pair is written like BTC-USD.
+hint: The going, buying and selling price of a coin on Coinbase in the currency you choose and, for pairs Coinbase trades itself, the day's high, low, change and volume. No account. A pair is written like BTC-USD.
 settings:
   - {key: pair, label: Pair, default: BTC-USD, required: true}
 poll: {every: 60, at_least: 10}
 requests:
   spot: {url: "https://api.coinbase.com/v2/prices/{pair}/spot"}
+  buy: {url: "https://api.coinbase.com/v2/prices/{pair}/buy", optional: true}
+  sell: {url: "https://api.coinbase.com/v2/prices/{pair}/sell", optional: true}
+  product: {url: "https://api.coinbase.com/api/v3/brokerage/market/products/{pair}", optional: true}
 readings:
   - {id: price, path: data.amount, name: Price, round: 2, sample: 64878.12, moves: true}
   - {id: coin, path: data.base, kind: word, name: Coin, sample: BTC}
   - {id: currency, path: data.currency, kind: word, name: Currency, sample: USD}
+  - {id: buy, from: buy, path: data.amount, name: Price to buy, round: 2, sample: 65202.51, moves: true}
+  - {id: sell, from: sell, path: data.amount, name: Price to sell, round: 2, sample: 64553.73, moves: true}
+  - {id: change_24h, from: product, path: price_percentage_change_24h, name: Change in a day, round: 2, unit: "%", sample: 1.84, moves: true}
+  - {id: high_24h, from: product, path: high_24h, name: Highest in a day, round: 2, sample: 65410.0}
+  - {id: low_24h, from: product, path: low_24h, name: Lowest in a day, round: 2, sample: 63120.55}
+  - {id: volume_24h, from: product, path: volume_24h, name: Coins traded in a day, round: 1, sample: 8490.7, moves: true}
+  - {id: volume_change_24h, from: product, path: volume_percentage_change_24h, name: Change in trading in a day, round: 1, unit: "%", sample: -12.4}
+  - {id: turnover_24h_m, from: product, path: approximate_quote_24h_volume, name: Money traded in a day, scale: 0.000001, round: 1, unit: " M", sample: 550.9}
+  - {id: coin_name, from: product, path: base_name, kind: word, name: Name of the coin, sample: Bitcoin}
+  - {id: currency_name, from: product, path: quote_name, kind: word, name: Name of the currency, sample: US Dollar}
+  - {id: pair, from: product, path: display_name, kind: word, name: Pair, sample: BTC-USD}
+  - {id: trading, from: product, path: status, kind: word, name: Trading, sample: online}
 recorded:
   spot: {"data": {"amount": "64878.12", "base": "BTC", "currency": "USD"}}
+  buy: {"data": {"amount": "65202.51", "base": "BTC", "currency": "USD"}}
+  sell: {"data": {"amount": "64553.73", "base": "BTC", "currency": "USD"}}
+  product: {"product_id": "BTC-USD", "price": "64878.12", "price_percentage_change_24h": "1.84120629643442", "volume_24h": "8490.74759419", "volume_percentage_change_24h": "-12.39949829760125", "base_increment": "0.00000001", "quote_increment": "0.01", "base_name": "Bitcoin", "quote_name": "US Dollar", "watched": false, "is_disabled": false, "new": false, "status": "online", "trading_disabled": false, "product_type": "SPOT", "quote_currency_id": "USD", "base_currency_id": "BTC", "base_display_symbol": "BTC", "quote_display_symbol": "USD", "price_increment": "0.01", "display_name": "BTC-USD", "product_venue": "CBE", "approximate_quote_24h_volume": "550863751.63", "high_24h": "65410", "low_24h": "63120.55"}
