@@ -17,6 +17,7 @@ for nothing.
 from __future__ import annotations
 
 import sys
+from collections.abc import Mapping
 
 from .base import Probe, Sensor, parse_number, parse_unit
 from .coretemp import CoreTempConnector
@@ -48,13 +49,13 @@ __all__ = ["Probe", "Sensor", "parse_number", "parse_unit", "CoreTempConnector",
            "CheckConnector", "GitHubConnector", "MediaConnector", "PictureConnector",
            "RssConnector", "TelegramConnector", "UpsConnector", "CalendarConnector",
            "QuakeConnector", "CryptoConnector", "AirQualityConnector", "MarineConnector",
-           "build", "KINDS", "recommend", "cache_seconds", "sources_for",
+           "build", "KINDS", "BUILT_IN", "recommend", "cache_seconds", "sources_for",
            "available_kinds", "runs_here", "requirements_for", "missing_requirement"]
 
 ANY = None          # runs anywhere Python does
 WINDOWS = ("win32",)
 
-KINDS = {
+BUILT_IN = {
     # First because it asks least of the user: if Core Temp is running, it
     # works, with nothing to configure, no port to open, no package to install
     # and nothing of ours needing elevation.
@@ -364,19 +365,82 @@ CACHE_DEFAULTS = {
 }
 CACHE_MAX = 86400
 for _kind, _seconds in CACHE_DEFAULTS.items():
-    KINDS[_kind]["cache"] = _seconds
+    BUILT_IN[_kind]["cache"] = _seconds
+
+
+class _Kinds(Mapping):
+    """The built-in kinds, then every installed spec, looked up afresh.
+
+    A mapping rather than a dict so a spec dropped into the specs folder is a
+    kind at once, everywhere a kind is looked up, without a restart.
+    """
+
+    def _specs(self) -> dict:
+        try:
+            from .. import specs
+        except Exception:       # pragma: no cover - the runtime must still start
+            return {}
+        return {k: specs.kind_info(v) for k, v in specs.all_specs().items()
+                if k not in BUILT_IN}
+
+    def __getitem__(self, kind):
+        if kind in BUILT_IN:
+            return BUILT_IN[kind]
+        return self._specs()[kind]
+
+    def __iter__(self):
+        yield from BUILT_IN
+        yield from self._specs()
+
+    def __len__(self):
+        return len(BUILT_IN) + len(self._specs())
+
+    def __contains__(self, kind):
+        return kind in BUILT_IN or kind in self._specs()
+
+
+KINDS = _Kinds()
+
+
+def is_spec(entry_or_kind) -> bool:
+    """Whether a saved source (or a kind) is read through a spec."""
+    if isinstance(entry_or_kind, dict):
+        if isinstance(entry_or_kind.get("spec_doc"), dict):
+            return True
+        entry_or_kind = entry_or_kind.get("kind") or ""
+    return entry_or_kind not in BUILT_IN and entry_or_kind in KINDS
 
 
 def cache_seconds(entry: dict) -> int:
     """How long this source's readings are reused before it is asked again."""
-    default = CACHE_DEFAULTS.get(entry.get("kind") or "", 0)
+    kind = entry.get("kind") or ""
+    default = CACHE_DEFAULTS.get(kind, 0)
+    floor = 0
+    if kind not in BUILT_IN:
+        info = _spec_info(entry)
+        if info:
+            default, floor = info["cache"], info["cache_min"]
     raw = entry.get("cache")
     if raw is None or raw == "":
         return default
     try:
-        return max(0, min(CACHE_MAX, int(float(raw))))
+        # A vendor's floor is not the person's to go below: asking more often
+        # than its terms allow gets the account or the address blocked.
+        return max(floor, min(CACHE_MAX, int(float(raw))))
     except (TypeError, ValueError):
         return default
+
+
+def _spec_info(entry: dict) -> dict | None:
+    from .. import specs
+
+    doc = entry.get("spec_doc")
+    try:
+        spec = specs.Spec.model_validate(doc) if isinstance(doc, dict) \
+            else specs.get(entry.get("kind") or "")
+    except Exception:
+        return None
+    return specs.kind_info(spec) if spec else None
 
 
 def sources_for(connectors: list[dict], bound: set[str]) -> list[dict]:
@@ -502,6 +566,13 @@ def build(entry: dict, timeout: float | None = None):
         if timeout:
             c.timeout = timeout
         return c
+    if is_spec(entry):
+        from .. import specs
+
+        try:
+            return specs.source_for(entry, timeout=timeout)
+        except specs.SpecError as e:
+            raise ValueError(str(e)) from e
     raise ValueError(f"unknown connector kind {kind!r}")
 
 
@@ -530,7 +601,15 @@ SOURCE_NAMES = {
 
 
 def source_name(kind: str) -> str:
-    return SOURCE_NAMES.get(kind, kind.replace("-", "") or "source")
+    if kind in SOURCE_NAMES:
+        return SOURCE_NAMES[kind]
+    if kind not in BUILT_IN:
+        from .. import specs
+
+        spec = specs.get(kind)
+        if spec is not None:
+            return spec.source
+    return kind.replace("-", "") or "source"
 
 
 def next_instance(kind: str, existing) -> int:

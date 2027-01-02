@@ -92,7 +92,7 @@ main { flex: 1; display: grid; grid-template-columns: 300px 1fr 450px; min-heigh
 .props .empty { color: var(--dim); font-style: italic; padding: 10px 2px; }
 .field { margin-bottom: 9px; }
 .field > label { display: block; margin-bottom: 3px; color: var(--dim); font-size: 11px; }
-.field input[type=text], .field input[type=number], .field select, .field textarea {
+.field input[type=text], .field input[type=number], .field input[type=password], .field select, .field textarea {
   width: 100%; font-size: 12px;
 }
 .row { display: flex; gap: 6px; }
@@ -989,6 +989,11 @@ kbd {
 }
 .kind-body > .field { margin: 0; }
 .kind-said:empty { display: none; }
+.kind-search { width: 100%; margin-bottom: 2px; }
+.spec-install { display: grid; gap: 4px; margin-top: 8px; }
+.spec-pick { font-size: 12px; color: var(--accent); cursor: pointer; }
+.spec-pick input { display: none; }
+.spec-install .hint:empty { display: none; }
 
 /* A binding with nothing behind it gets a button beside it. The picker's own
    list ends with an offer to connect something, but nobody opens a dropdown

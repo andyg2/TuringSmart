@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: paperless-ngx
+name: Paperless-ngx
+prefix: paperless
+category: Computers / Documents
+brand: Paperless-ngx
+aliases: [documents, scanner, paperless]
+hint: How many documents Paperless-ngx holds and how many wait in the inbox. Make a token in your profile, under API Auth Token.
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.20:8000", required: true}
+  - {key: token, label: API token, secret: true, required: true}
+auth: {type: key, value: "{token}", send: {header: Authorization, prefix: "Token "}}
+poll: {every: 120, at_least: 15}
+requests:
+  stats: {url: "http://{host}/api/statistics/"}
+readings:
+  - {id: documents, path: documents_total, name: Documents, sample: 1842}
+  - {id: inbox, path: documents_inbox, name: In the inbox, sample: 7}
+  - {id: characters, path: character_count, name: Characters read, sample: 6120400}
+recorded:
+  stats: {"documents_total": 1842, "documents_inbox": 7, "inbox_tag": 1, "character_count": 6120400, "tag_count": 41, "correspondent_count": 86}

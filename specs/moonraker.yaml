@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: moonraker
+name: Klipper 3D printer (Moonraker)
+category: 3D printing
+brand: Klipper
+aliases: [klipper, mainsail, fluidd, voron, 3d printer]
+hint: Temperatures, progress and state of a Klipper printer, from Moonraker, which Mainsail and Fluidd also use. Usually no sign-in on a home network.
+settings:
+  - {key: host, label: Address, placeholder: "voron.local:7125", required: true}
+poll: {every: 5, at_least: 1}
+requests:
+  status: {url: "http://{host}/printer/objects/query?extruder&heater_bed&print_stats&display_status"}
+readings:
+  - {id: state, path: result.status.print_stats.state, kind: word, name: State, map: {printing: Printing, standby: Idle, paused: Paused, complete: Done, error: Error}, sample: Printing}
+  - {id: file, path: result.status.print_stats.filename, kind: word, name: File, sample: bracket.gcode}
+  - {id: progress, path: result.status.display_status.progress, name: Progress, scale: 100, round: 0, unit: "%", sample: 63, moves: true}
+  - {id: nozzle, path: result.status.extruder.temperature, name: Nozzle, round: 1, unit: " C", sample: 245.2, moves: true}
+  - {id: bed, path: result.status.heater_bed.temperature, name: Bed, round: 1, unit: " C", sample: 100.1, moves: true}
+  - {id: print_minutes, path: result.status.print_stats.print_duration, name: Printing for, scale: 0.0166667, round: 0, unit: " min", sample: 96}
+recorded:
+  status: {"result": {"eventtime": 1234.5, "status": {"extruder": {"temperature": 245.21, "target": 245.0}, "heater_bed": {"temperature": 100.08, "target": 100.0}, "print_stats": {"state": "printing", "filename": "bracket.gcode", "print_duration": 5760.0}, "display_status": {"progress": 0.63}}}}

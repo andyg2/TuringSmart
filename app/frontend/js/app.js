@@ -390,7 +390,8 @@ $("export-go").addEventListener("click", async () => {
   $("export-go").disabled = true;
   showExportStatus("Building. This takes about half a minute...");
   try {
-    await api.startExport(state.panel, name, $("export-console").checked);
+    await api.startExport(state.panel, name, $("export-console").checked,
+                          $("export-readable").checked);
   } catch (e) {
     $("export-go").disabled = false;
     return showExportStatus(e.message, "err");
@@ -411,10 +412,15 @@ $("export-go").addEventListener("click", async () => {
         `${job.fonts.length} font${job.fonts.length === 1 ? "" : "s"}`,
         job.images.length ? `${job.images.length} image${job.images.length === 1 ? "" : "s"}` : null,
       ].filter(Boolean).join(" and ");
+      const creds = {
+        locked: " Passwords and tokens are locked to your Windows account: on another "
+              + "PC or account the app asks for them once.",
+        readable: " Passwords and tokens are included readable: anyone with a copy can see them.",
+      }[job.credentials] || "";
       showExportStatus(
         `Built in ${job.seconds}s.\n\n{code}\n\n` +
         `${mb} MB, with the panel and ${embedded} embedded. ` +
-        `Copy it anywhere and run it.`, "ok", job.exe);
+        `Copy it anywhere and run it.${creds}`, "ok", job.exe);
       toast("export finished", "ok");
     } else {
       showExportStatus(job.error || "the build failed", "err");

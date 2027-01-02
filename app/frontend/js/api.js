@@ -41,11 +41,14 @@ export const api = {
   testConnector: (entry) =>
     post("/api/settings/test", { ...entry, suggest: true }),
   findMonitor: () => req("/api/settings/monitor"),
+  specs: () => req("/api/settings/specs"),
+  installSpec: (text, confirm = false) => post("/api/settings/specs", { text, confirm }),
   recommend: () => req("/api/settings/recommend"),
   push: (panel, phase, brightness = 50, forceFull = false) =>
     post("/api/device/push", { panel, phase, brightness, force_full: forceFull }),
-  startExport: (panel, name, consoleWindow) =>
-    post("/api/export", { panel, name, console: consoleWindow }),
+  startExport: (panel, name, consoleWindow, readableCredentials = false) =>
+    post("/api/export", { panel, name, console: consoleWindow,
+                          readable_credentials: readableCredentials }),
   exportStatus: () => req("/api/export"),
   releaseDevice: () => post("/api/device/release", {}),
 

@@ -1,0 +1,796 @@
+{
+  "$defs": {
+    "Auth": {
+      "additionalProperties": false,
+      "description": "One way of signing in. Which fields matter depends on the type.",
+      "properties": {
+        "challenge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Request"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "compute": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Compute",
+          "type": "object"
+        },
+        "cookie": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cookie"
+        },
+        "expires": {
+          "default": 3000,
+          "maximum": 2678400,
+          "minimum": 30,
+          "title": "Expires",
+          "type": "integer"
+        },
+        "fields": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Fields",
+          "type": "object"
+        },
+        "grant": {
+          "anyOf": [
+            {
+              "enum": [
+                "refresh_token",
+                "password",
+                "client_credentials"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Grant"
+        },
+        "id": {
+          "default": "",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "title": "Label",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        },
+        "password": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Password"
+        },
+        "readings": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Reading"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Readings"
+        },
+        "refuse": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Refuse",
+          "type": "array"
+        },
+        "request": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Request"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "requests": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/Request"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requests"
+        },
+        "send": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Send"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "settings": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Settings"
+        },
+        "token": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token"
+        },
+        "token_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Token Url"
+        },
+        "type": {
+          "default": "none",
+          "title": "Type",
+          "type": "string"
+        },
+        "username": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Username"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "title": "Auth",
+      "type": "object"
+    },
+    "AuthChoice": {
+      "additionalProperties": false,
+      "properties": {
+        "choose": {
+          "default": "ask",
+          "enum": [
+            "ask",
+            "try"
+          ],
+          "title": "Choose",
+          "type": "string"
+        },
+        "methods": {
+          "items": {
+            "$ref": "#/$defs/Auth"
+          },
+          "title": "Methods",
+          "type": "array"
+        }
+      },
+      "required": [
+        "methods"
+      ],
+      "title": "AuthChoice",
+      "type": "object"
+    },
+    "Poll": {
+      "additionalProperties": false,
+      "properties": {
+        "at_least": {
+          "default": 1,
+          "maximum": 86400,
+          "minimum": 1,
+          "title": "At Least",
+          "type": "integer"
+        },
+        "every": {
+          "default": 30,
+          "maximum": 86400,
+          "minimum": 1,
+          "title": "Every",
+          "type": "integer"
+        }
+      },
+      "title": "Poll",
+      "type": "object"
+    },
+    "Reading": {
+      "additionalProperties": false,
+      "description": "One reading, or one per item of a list with `each`.",
+      "properties": {
+        "category": {
+          "default": "",
+          "title": "Category",
+          "type": "string"
+        },
+        "each": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Each"
+        },
+        "format": {
+          "default": "",
+          "title": "Format",
+          "type": "string"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "default": "number",
+          "enum": [
+            "number",
+            "word",
+            "picture"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "map": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Map",
+          "type": "object"
+        },
+        "match": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Match"
+        },
+        "moves": {
+          "default": false,
+          "title": "Moves",
+          "type": "boolean"
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0.0,
+          "title": "Offset",
+          "type": "number"
+        },
+        "path": {
+          "default": "",
+          "title": "Path",
+          "type": "string"
+        },
+        "round": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Round"
+        },
+        "sample": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sample"
+        },
+        "scale": {
+          "default": 1.0,
+          "title": "Scale",
+          "type": "number"
+        },
+        "unit": {
+          "default": "",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Reading",
+      "type": "object"
+    },
+    "Request": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "items": {
+            "type": "string"
+          },
+          "title": "After",
+          "type": "array"
+        },
+        "body": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Body"
+        },
+        "content_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Content Type"
+        },
+        "form": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Form"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Headers",
+          "type": "object"
+        },
+        "json": {
+          "default": null,
+          "title": "Json"
+        },
+        "method": {
+          "default": "GET",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "parse": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "json",
+            "xml",
+            "text"
+          ],
+          "title": "Parse",
+          "type": "string"
+        },
+        "query": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Query",
+          "type": "object"
+        },
+        "sign": {
+          "items": {
+            "$ref": "#/$defs/Sign"
+          },
+          "title": "Sign",
+          "type": "array"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "verify": {
+          "default": true,
+          "title": "Verify",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "Request",
+      "type": "object"
+    },
+    "Send": {
+      "additionalProperties": false,
+      "description": "Where a credential goes on each request.",
+      "properties": {
+        "cookie": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cookie"
+        },
+        "header": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Header"
+        },
+        "prefix": {
+          "default": "",
+          "title": "Prefix",
+          "type": "string"
+        },
+        "query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Query"
+        }
+      },
+      "title": "Send",
+      "type": "object"
+    },
+    "Setting": {
+      "additionalProperties": false,
+      "description": "One box in the settings form.",
+      "properties": {
+        "default": {
+          "default": "",
+          "title": "Default",
+          "type": "string"
+        },
+        "hint": {
+          "default": "",
+          "title": "Hint",
+          "type": "string"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "placeholder": {
+          "default": "",
+          "title": "Placeholder",
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "secret": {
+          "default": false,
+          "title": "Secret",
+          "type": "boolean"
+        },
+        "type": {
+          "default": "text",
+          "enum": [
+            "text",
+            "number",
+            "select"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label"
+      ],
+      "title": "Setting",
+      "type": "object"
+    },
+    "Sign": {
+      "additionalProperties": false,
+      "description": "A value worked out from the request itself, sent with it.",
+      "properties": {
+        "header": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Header"
+        },
+        "query": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Query"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Sign",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/andyg2/TuringSmart/docs/spec.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "aliases": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Aliases",
+      "type": "array"
+    },
+    "auth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AuthChoice"
+        },
+        {
+          "$ref": "#/$defs/Auth"
+        }
+      ],
+      "title": "Auth"
+    },
+    "brand": {
+      "default": "",
+      "title": "Brand",
+      "type": "string"
+    },
+    "category": {
+      "default": "Other",
+      "title": "Category",
+      "type": "string"
+    },
+    "hint": {
+      "default": "",
+      "title": "Hint",
+      "type": "string"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "title": "Name",
+      "type": "string"
+    },
+    "needs": {
+      "default": "",
+      "title": "Needs",
+      "type": "string"
+    },
+    "params": {
+      "additionalProperties": true,
+      "title": "Params",
+      "type": "object"
+    },
+    "poll": {
+      "$ref": "#/$defs/Poll"
+    },
+    "prefix": {
+      "default": "",
+      "title": "Prefix",
+      "type": "string"
+    },
+    "probe": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Probe"
+    },
+    "protocol": {
+      "default": "http",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "readings": {
+      "items": {
+        "$ref": "#/$defs/Reading"
+      },
+      "title": "Readings",
+      "type": "array"
+    },
+    "recorded": {
+      "additionalProperties": true,
+      "title": "Recorded",
+      "type": "object"
+    },
+    "region": {
+      "default": "any",
+      "title": "Region",
+      "type": "string"
+    },
+    "requests": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Request"
+      },
+      "title": "Requests",
+      "type": "object"
+    },
+    "settings": {
+      "items": {
+        "$ref": "#/$defs/Setting"
+      },
+      "title": "Settings",
+      "type": "array"
+    },
+    "spec": {
+      "title": "Spec",
+      "type": "string"
+    }
+  },
+  "required": [
+    "spec",
+    "id",
+    "name"
+  ],
+  "title": "TuringSmart source spec (turingsmart-source/1)",
+  "type": "object"
+}

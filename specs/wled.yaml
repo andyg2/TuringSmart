@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: wled
+name: WLED light strip
+category: Smart home / Lighting
+brand: WLED
+aliases: [led strip, addressable led, esp32 lights]
+hint: Whether the lights are on, their brightness and how much power they draw, from a strip running WLED. No sign-in.
+settings:
+  - {key: host, label: Address, placeholder: wled.local, required: true}
+poll: {every: 10, at_least: 1}
+requests:
+  all: {url: "http://{host}/json"}
+readings:
+  - {id: switched, path: state.on, kind: word, name: Switched, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: brightness, path: state.bri, name: Brightness, scale: 0.392157, round: 0, unit: "%", sample: 50}
+  - {id: power, path: info.leds.pwr, name: Power, scale: 0.001, round: 2, unit: " W", sample: 2.4, moves: true}
+  - {id: leds, path: info.leds.count, name: LEDs, sample: 60}
+  - {id: fps, path: info.leds.fps, name: Frames a second, sample: 42}
+  - {id: wifi_signal, path: info.wifi.signal, name: Wi-Fi signal, unit: "%", sample: 84}
+recorded:
+  all: {"state": {"on": true, "bri": 128, "transition": 7}, "info": {"ver": "0.14.4", "leds": {"count": 60, "pwr": 2400, "fps": 42, "maxpwr": 5000}, "wifi": {"signal": 84, "rssi": -58}, "uptime": 86400, "name": "Desk"}}

@@ -229,7 +229,9 @@ def test_the_picker_says_which_sources_could_be_added(tmp_path, monkeypatch):
     actions = [o["action"] for o in got["offers"]]
     assert any("Exchange rates" in a for a in actions)
     assert any("Weather" in a for a in actions)
-    assert all(o["kind"] for o in got["offers"]), "an offer with no connector"
+    # Every offer names a source, except the one line that opens the full list.
+    nameless = [o["action"] for o in got["offers"] if not o["kind"]]
+    assert nameless == ["Find a source in the full list"], "an offer with no connector"
 
 
 def test_a_stub_value_is_still_offered_for_an_unavailable_reading():

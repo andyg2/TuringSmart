@@ -1,0 +1,24 @@
+spec: turingsmart-source/1
+id: tibber
+name: Tibber electricity price
+category: Energy / Prices
+brand: Tibber
+aliases: [electricity price, dynamic tariff, spot price]
+hint: The electricity price now and how it compares with the rest of the day, from your Tibber account. Make a personal token at developer.tibber.com, Settings.
+settings:
+  - {key: token, label: Personal access token, secret: true, required: true}
+  - {key: home, label: Home number, default: "0", hint: "0 for your first home, if the account has several."}
+auth: {type: bearer, value: "{token}"}
+poll: {every: 900, at_least: 300}
+requests:
+  price:
+    method: POST
+    url: "https://api.tibber.com/v1-beta/gql"
+    json: {query: "{viewer{homes{appNickname currentSubscription{priceInfo{current{total energy tax startsAt level currency}}}}}}"}
+readings:
+  - {id: price, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.current.total", name: Price now, round: 4, sample: 0.2841, moves: true}
+  - {id: level, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.current.level", kind: word, name: Price level, map: {VERY_CHEAP: Very cheap, CHEAP: Cheap, NORMAL: Normal, EXPENSIVE: Expensive, VERY_EXPENSIVE: Very expensive}, sample: Normal}
+  - {id: currency, path: "data.viewer.homes[{home}].currentSubscription.priceInfo.current.currency", kind: word, name: Currency, sample: EUR}
+  - {id: home_name, path: "data.viewer.homes[{home}].appNickname", kind: word, name: Home, sample: Home}
+recorded:
+  price: {"data": {"viewer": {"homes": [{"appNickname": "Home", "currentSubscription": {"priceInfo": {"current": {"total": 0.2841, "energy": 0.1652, "tax": 0.1189, "startsAt": "2027-01-02T11:00:00.000+01:00", "level": "NORMAL", "currency": "EUR"}}}}]}}}

@@ -196,6 +196,10 @@ def _self_check(url: str, server, thread) -> int:
             status, body = get(path)
             print(f"  {status} {path} ({len(body)} bytes)")
             ok &= status == 200
+        # The shipped spec files came along, and every one of them loaded.
+        found = json.loads(get("/api/settings/specs")[1])
+        print(f"  {len(found['specs'])} specs, {len(found['problems'])} refused")
+        ok &= len(found["specs"]) > 0 and not found["problems"]
         panel = json.loads(get("/api/examples/minimal.panel.yaml")[1])["panel"]
         status, body = post("/api/frame", {"panel": panel, "phase": 1.0})
         print(f"  {status} /api/frame ({len(body)} bytes)")

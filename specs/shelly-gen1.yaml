@@ -1,0 +1,29 @@
+spec: turingsmart-source/1
+id: shelly-gen1
+name: Shelly plug or relay (first generation)
+prefix: shellyone
+category: Smart home / Energy
+brand: Shelly
+aliases: [shelly plug s, shelly 1pm, shelly 2.5, smart plug]
+hint: Power, energy and whether it is on, from a first-generation Shelly such as the Plug S, 1PM or 2.5. Works with or without the device's sign-in switched on.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.41, required: true}
+  - {key: channel, label: Channel, default: "0"}
+  - {key: username, label: Username}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: try
+  methods:
+    - {id: open, label: Sign-in switched off on the device, type: none}
+    - {id: password, label: Sign-in switched on, type: basic, settings: [username, password]}
+poll: {every: 5, at_least: 1}
+requests:
+  status: {url: "http://{host}/status"}
+readings:
+  - {id: power, path: "meters[{channel}].power", name: Power, unit: " W", sample: 38.5, moves: true}
+  - {id: energy, path: "meters[{channel}].total", name: Energy in total, scale: 0.0000166667, round: 2, unit: " kWh", sample: 84.1}
+  - {id: switched_on, path: "relays[{channel}].ison", kind: word, name: Switched, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: temperature, path: temperature, name: Device temperature, unit: " C", sample: 39.6, moves: true}
+  - {id: wifi_rssi, path: wifi_sta.rssi, name: Wi-Fi signal, unit: " dBm", sample: -61}
+recorded:
+  status: {"wifi_sta": {"connected": true, "rssi": -61}, "relays": [{"ison": true}], "meters": [{"power": 38.5, "total": 5046000}], "temperature": 39.6, "uptime": 86400}

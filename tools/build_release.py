@@ -110,6 +110,7 @@ def main() -> None:
             "--collect-submodules", "uvicorn",
             "--add-data", f"{ROOT / 'app' / 'frontend'}{SEP}app/frontend",
             "--add-data", f"{ROOT / 'examples'}{SEP}examples",
+            "--add-data", f"{ROOT / 'specs'}{SEP}specs",
             "--add-data", f"{ROOT / 'assets' / 'fonts'}{SEP}assets/fonts",
             "--add-data", f"{library}{SEP}library",
             "--add-data", f"{player}{SEP}player",

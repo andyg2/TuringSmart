@@ -1,0 +1,29 @@
+spec: turingsmart-source/1
+id: shelly
+name: Shelly plug or relay (Gen2 and later)
+category: Smart home / Energy
+brand: Shelly
+aliases: [shelly plus, shelly pro, smart plug, relay, power meter]
+hint: Power, energy, voltage and whether it is switched on, from a Shelly Plus, Pro or Gen3 device on your network. Works with or without a password set on the device.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.40, required: true}
+  - {key: channel, label: Channel, default: "0", hint: "0 for a single plug or relay; 1 for the second relay of a two-channel device."}
+  - {key: password, label: Device password, secret: true}
+auth:
+  choose: try
+  methods:
+    - {id: open, label: No password set on the device, type: none}
+    - {id: password, label: Password protected, type: digest, username: admin, settings: [password]}
+poll: {every: 5, at_least: 1}
+requests:
+  status: {url: "http://{host}/rpc/Shelly.GetStatus"}
+readings:
+  - {id: power, path: "switch:{channel}.apower", name: Power, unit: " W", sample: 43.2, moves: true}
+  - {id: voltage, path: "switch:{channel}.voltage", name: Voltage, unit: " V", sample: 231.4, moves: true}
+  - {id: current, path: "switch:{channel}.current", name: Current, unit: " A", sample: 0.19, moves: true}
+  - {id: energy, path: "switch:{channel}.aenergy.total", name: Energy in total, scale: 0.001, round: 2, unit: " kWh", sample: 312.58}
+  - {id: switched_on, path: "switch:{channel}.output", kind: word, name: Switched, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: temperature, path: "switch:{channel}.temperature.tC", name: Device temperature, unit: " C", sample: 41.3, moves: true}
+  - {id: wifi_rssi, path: wifi.rssi, name: Wi-Fi signal, unit: " dBm", sample: -58}
+recorded:
+  status: {"switch:0": {"id": 0, "output": true, "apower": 43.2, "voltage": 231.4, "current": 0.19, "aenergy": {"total": 312580.1}, "temperature": {"tC": 41.3, "tF": 106.3}}, "wifi": {"sta_ip": "192.168.1.40", "rssi": -58}, "sys": {"uptime": 123456}}

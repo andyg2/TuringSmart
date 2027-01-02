@@ -1,0 +1,22 @@
+spec: turingsmart-source/1
+id: bluesound
+name: Bluesound or NAD player (BluOS)
+category: Media / Music
+brand: Bluesound
+aliases: [bluos, nad, node, pulse, powernode, now playing]
+hint: What is playing, the volume and whether it is playing or paused, from any BluOS player. No sign-in.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.100, required: true}
+poll: {every: 5, at_least: 1}
+requests:
+  status: {url: "http://{host}:11000/Status", parse: xml}
+readings:
+  - {id: title, path: status.title1, kind: word, name: Title, sample: So What}
+  - {id: artist, path: status.artist, kind: word, name: Artist, sample: Miles Davis}
+  - {id: album, path: status.album, kind: word, name: Album, sample: Kind of Blue}
+  - {id: state, path: status.state, kind: word, name: State, map: {play: Playing, stream: Playing, pause: Paused, stop: Stopped}, sample: Playing}
+  - {id: volume, path: status.volume, name: Volume, unit: "%", sample: 32}
+  - {id: position, path: status.secs, name: Seconds in, sample: 141}
+  - {id: length, path: status.totlen, name: Length in seconds, sample: 562}
+recorded:
+  status: '<status etag="4e266c9fbfba6d13d1a4d6ff4bd2e1e6"><album>Kind of Blue</album><artist>Miles Davis</artist><name>So What</name><state>play</state><title1>So What</title1><title2>Miles Davis</title2><secs>141</secs><totlen>562</totlen><volume>32</volume><service>Qobuz</service></status>'

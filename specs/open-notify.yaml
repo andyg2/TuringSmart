@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: open-notify
+name: People in space (Open Notify)
+prefix: space
+category: Science / Space
+aliases: [iss, astronauts, space station]
+hint: How many people are in space right now and where the space station is. No account and no key.
+poll: {every: 60, at_least: 10}
+requests:
+  astros: {url: "http://api.open-notify.org/astros.json"}
+  iss: {url: "http://api.open-notify.org/iss-now.json"}
+probe: astros
+readings:
+  - {id: people, from: astros, path: number, name: People in space, sample: 12}
+  - {id: on_iss, from: astros, path: "people[craft=ISS].craft", kind: word, name: First craft, sample: ISS}
+  - {id: first_name, from: astros, path: "people[0].name", kind: word, name: First person listed, sample: Sunita Williams}
+  - {id: iss_latitude, from: iss, path: iss_position.latitude, name: Station latitude, round: 2, sample: 19.43, moves: true}
+  - {id: iss_longitude, from: iss, path: iss_position.longitude, name: Station longitude, round: 2, sample: -65.44, moves: true}
+recorded:
+  astros: {"people": [{"craft": "ISS", "name": "Sunita Williams"}, {"craft": "Tiangong", "name": "Li Cong"}], "number": 12, "message": "success"}
+  iss: {"message": "success", "iss_position": {"longitude": "-65.4429", "latitude": "19.4334"}, "timestamp": 1798885974}

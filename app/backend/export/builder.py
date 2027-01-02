@@ -123,6 +123,9 @@ class BuildResult:
     images: list[str]
     log_tail: str
     external: list[str] = field(default_factory=list)
+    # What became of the sources' passwords and tokens: "none", "locked" to
+    # this Windows account, or "readable" because the person chose that.
+    credentials: str = "none"
 
 
 def _enabled_kinds() -> list[str]:
@@ -176,7 +179,7 @@ def unused_connector_modules() -> list[str]:
     return sorted(everything - used)
 
 
-def _stage_settings(target: Path, panel: Panel) -> None:
+def _stage_settings(target: Path, panel: Panel, readable_credentials: bool = False) -> str:
     """Copy in the settings of the sources this panel shows readings from.
 
     Only those: a source the panel never shows would still be read by the
@@ -189,11 +192,37 @@ def _stage_settings(target: Path, panel: Panel) -> None:
     from .. import settings as store
     from ..sensors import connectors as C
 
+    from .. import vault
+
     data = store.load()
     used = C.sources_for(data.get("connectors") or [], panel.bound_paths())
+    secrets = any(vault.get_field(c, f) or (c.get("sealed") or {}).get(f)
+                  for c in used for f in vault.secret_names(c))
+    if secrets and not readable_credentials and not vault.available():
+        raise RuntimeError("passwords and tokens cannot be locked to this account here; "
+                           "choose to include them readable, or remove them first")
+    out = []
+    for c in used:
+        # Locked to someone else: passed on as it is.
+        c = store.restore_sealed(c)
+        if C.is_spec(c) and not isinstance(c.get("spec_doc"), dict):
+            # The app has no specs folder, so it carries the spec it was
+            # built with, and reads exactly that.
+            from ..sensors import specs
+
+            spec = specs.get(c.get("kind") or "")
+            if spec is None:
+                raise RuntimeError(f"the spec for {c.get('kind')} is no longer installed")
+            c["spec_doc"] = spec.model_dump(mode="json", by_alias=True, exclude_none=True)
+        # By default every secret travels locked to this Windows account, so
+        # a copy of the exe is no copy of the credentials.
+        out.append(c if readable_credentials else vault.protect_entry(c))
     target.write_text(json.dumps(
-        {"connectors": used, "monitor_path": ""}, indent=2),
+        {"connectors": out, "monitor_path": ""}, indent=2),
         encoding="utf-8")
+    if not secrets:
+        return "none"
+    return "readable" if readable_credentials else "locked"
 
 
 def _write_icon(path: Path) -> None:
@@ -206,7 +235,7 @@ def player_available() -> bool:
 
 
 def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
-          onefile: bool = True) -> BuildResult:
+          onefile: bool = True, readable_credentials: bool = False) -> BuildResult:
     """Build the app: from the bundled player when there is one, else PyInstaller.
 
     The frozen editor always has a player and cannot run PyInstaller. Running
@@ -214,12 +243,15 @@ def build(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
     carrying only the connectors this panel uses.
     """
     if player_available() and (not console or getattr(sys, "frozen", False)):
-        return build_from_player(panel, name, source_dir=source_dir)
+        return build_from_player(panel, name, source_dir=source_dir,
+                                 readable_credentials=readable_credentials)
     return build_with_pyinstaller(panel, name, source_dir=source_dir,
-                                  console=console, onefile=onefile)
+                                  console=console, onefile=onefile,
+                                  readable_credentials=readable_credentials)
 
 
-def _stage(panel: Panel, staging: Path, source_dir: Path) -> tuple[list[str], list[str], list[str]]:
+def _stage(panel: Panel, staging: Path, source_dir: Path,
+           readable_credentials: bool = False) -> tuple[list[str], list[str], list[str], str]:
     """Write panel/, assets/fonts/ and settings.json into staging."""
     panel_dir = staging / "panel"
     fonts_dir = staging / "assets" / "fonts"
@@ -251,12 +283,13 @@ def _stage(panel: Panel, staging: Path, source_dir: Path) -> tuple[list[str], li
         dest = fonts_dir / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dest)
-    _stage_settings(staging / "settings.json", panel)
-    return fonts, images, external
+    credentials = _stage_settings(staging / "settings.json", panel, readable_credentials)
+    return fonts, images, external, credentials
 
 
 def build_from_player(panel: Panel, name: str, *, source_dir: Path,
-                      player: Path | None = None) -> BuildResult:
+                      player: Path | None = None,
+                      readable_credentials: bool = False) -> BuildResult:
     """Copy the prebuilt player and append the panel to it. Takes a second."""
     import io
     import zipfile
@@ -268,7 +301,8 @@ def build_from_player(panel: Panel, name: str, *, source_dir: Path,
     started = time.monotonic()
     staging = Path(tempfile.mkdtemp(prefix="turingsmart-build-"))
     try:
-        fonts, images, external = _stage(panel, staging, source_dir)
+        fonts, images, external, credentials = _stage(panel, staging, source_dir,
+                                                      readable_credentials)
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for f in sorted(staging.rglob("*")):
@@ -283,13 +317,14 @@ def build_from_player(panel: Panel, name: str, *, source_dir: Path,
         return BuildResult(exe=exe, size=exe.stat().st_size,
                            seconds=round(time.monotonic() - started, 1),
                            fonts=fonts, images=images, log_tail="built from the player",
-                           external=external)
+                           external=external, credentials=credentials)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
 
 def build_with_pyinstaller(panel: Panel, name: str, *, source_dir: Path, console: bool = False,
-                           onefile: bool = True) -> BuildResult:
+                           onefile: bool = True,
+                           readable_credentials: bool = False) -> BuildResult:
     """Stage the panel and run PyInstaller. Returns the finished exe."""
     exe_name = safe_name(name)
     started = time.monotonic()
@@ -331,7 +366,7 @@ def build_with_pyinstaller(panel: Panel, name: str, *, source_dir: Path, console
                          encoding="utf-8")
         icon = staging / "icon.ico"
         _write_icon(icon)
-        _stage_settings(staging / "settings.json", panel)
+        credentials = _stage_settings(staging / "settings.json", panel, readable_credentials)
 
         sep = ";" if sys.platform == "win32" else ":"
         cmd = [
@@ -385,6 +420,6 @@ def build_with_pyinstaller(panel: Panel, name: str, *, source_dir: Path, console
         return BuildResult(exe=exe, size=exe.stat().st_size,
                            seconds=round(time.monotonic() - started, 1),
                            fonts=fonts, images=images, log_tail=tail,
-                           external=external)
+                           external=external, credentials=credentials)
     finally:
         shutil.rmtree(staging, ignore_errors=True)

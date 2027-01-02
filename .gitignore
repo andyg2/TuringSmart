@@ -22,6 +22,7 @@ node_modules/
 app/frontend/dist/
 
 # Local config and runtime state
+my-specs/
 *.ini
 !assets/**/*.ini
 config.local.yaml

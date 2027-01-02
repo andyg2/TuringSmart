@@ -1,0 +1,24 @@
+spec: turingsmart-source/1
+id: bose-soundtouch
+name: Bose SoundTouch speaker
+prefix: soundtouch
+category: Media / Music
+brand: Bose
+aliases: [soundtouch, bose speaker, now playing]
+hint: What is playing, where from, and the volume, from a Bose SoundTouch speaker on port 8090. No sign-in.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.101, required: true}
+poll: {every: 5, at_least: 1}
+requests:
+  playing: {url: "http://{host}:8090/now_playing", parse: xml}
+  volume: {url: "http://{host}:8090/volume", parse: xml}
+probe: playing
+readings:
+  - {id: source, from: playing, path: "nowPlaying.@source", kind: word, name: Source, map: {STANDBY: Standby, SPOTIFY: Spotify, BLUETOOTH: Bluetooth, AUX: Aux, TUNEIN: TuneIn, INTERNET_RADIO: Radio}, sample: Spotify}
+  - {id: track, from: playing, path: nowPlaying.track, kind: word, name: Track, sample: Teardrop}
+  - {id: artist, from: playing, path: nowPlaying.artist, kind: word, name: Artist, sample: Massive Attack}
+  - {id: state, from: playing, path: nowPlaying.playStatus, kind: word, name: State, map: {PLAY_STATE: Playing, PAUSE_STATE: Paused, STOP_STATE: Stopped, BUFFERING_STATE: Loading}, sample: Playing}
+  - {id: volume, from: volume, path: volume.actualvolume, name: Volume, unit: "%", sample: 24}
+recorded:
+  playing: '<?xml version="1.0" encoding="UTF-8" ?><nowPlaying deviceID="A0F6FD000000" source="SPOTIFY"><ContentItem source="SPOTIFY" isPresetable="true"><itemName>Teardrop</itemName></ContentItem><track>Teardrop</track><artist>Massive Attack</artist><album>Mezzanine</album><playStatus>PLAY_STATE</playStatus></nowPlaying>'
+  volume: '<?xml version="1.0" encoding="UTF-8" ?><volume deviceID="A0F6FD000000"><targetvolume>24</targetvolume><actualvolume>24</actualvolume><muteenabled>false</muteenabled></volume>'

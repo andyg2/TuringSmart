@@ -201,4 +201,9 @@ def sample_for(path: str) -> Sample | None:
     for pattern, sample in SAMPLES.items():
         if "*" in pattern and fnmatchcase(key, pattern):
             return sample
-    return None
+    # A source described by a spec carries its own samples.
+    try:
+        from .specs import sample
+    except Exception:       # pragma: no cover
+        return None
+    return sample(m.group(1), m.group(2))

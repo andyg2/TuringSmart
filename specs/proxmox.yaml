@@ -1,0 +1,28 @@
+spec: turingsmart-source/1
+id: proxmox
+name: Proxmox VE node
+category: Computers / Servers
+brand: Proxmox
+aliases: [pve, hypervisor, homelab, virtual machines]
+hint: Processor load, memory, uptime and how many guests are running on one Proxmox VE node. Make an API token (Datacenter, Permissions, API Tokens) with read-only rights. The node's own certificate is accepted.
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.5:8006", required: true}
+  - {key: node, label: Node name, placeholder: pve, required: true}
+  - {key: token_id, label: Token ID, placeholder: "monitor@pve!panel", required: true}
+  - {key: token_secret, label: Token secret, secret: true, required: true}
+auth: {type: key, send: {header: Authorization, prefix: "PVEAPIToken="}, value: "{token_id}={token_secret}"}
+poll: {every: 15, at_least: 5}
+requests:
+  status: {url: "https://{host}/api2/json/nodes/{node}/status", verify: false}
+  guests: {url: "https://{host}/api2/json/nodes/{node}/qemu", verify: false}
+probe: status
+readings:
+  - {id: cpu, from: status, path: data.cpu, name: Processor load, scale: 100, round: 1, unit: "%", sample: 12.4, moves: true}
+  - {id: memory_used, from: status, path: data.memory.used, name: Memory used, scale: 0.000000001, round: 1, unit: " GB", sample: 41.2, moves: true}
+  - {id: memory_total, from: status, path: data.memory.total, name: Memory, scale: 0.000000001, round: 1, unit: " GB", sample: 67.3}
+  - {id: uptime_days, from: status, path: data.uptime, name: Up for, scale: 0.0000115741, round: 1, unit: " days", sample: 23.6}
+  - {id: load, from: status, path: "data.loadavg[0]", name: Load average, sample: 1.82, moves: true}
+  - {id: guests, from: guests, path: "data.#", name: Virtual machines, sample: 7}
+recorded:
+  status: {"data": {"cpu": 0.124, "loadavg": ["1.82", "1.64", "1.51"], "memory": {"used": 41200000000, "total": 67300000000, "free": 26100000000}, "uptime": 2039000, "pveversion": "pve-manager/8.2.4"}}
+  guests: {"data": [{"vmid": 100, "name": "web", "status": "running"}, {"vmid": 101, "name": "db", "status": "running"}]}

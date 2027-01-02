@@ -442,6 +442,7 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
     // it would bring back, so the gap is visible where the readings would be
     // rather than hidden in the settings dialog.
     for (const offer of OFFERS) {
+      if (offer.listed === false) continue;
       items.push({
         value: `connect:${offer.kind}`,
         label: offer.action,
@@ -449,7 +450,8 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
         // Not a count. What a source brings back is whatever it happens to
         // publish, which nothing here can know before it is set up, and
         // "0 readings once it works" read as a promise of nothing.
-        hint: offer.have
+        hint: !offer.kind ? "every source, searchable"
+          : offer.have
           ? `${offer.have} connected  -  set up another`
           : "set it up to see what it brings",
         alias: "connector add setup source",
@@ -461,7 +463,7 @@ export function sensorField(current, onPick, { allowNone = true } = {}) {
       // Not a reading: an offer to connect something. The picker leaves the
       // binding alone and opens the settings page at that connector.
       if (typeof v === "string" && v.startsWith("connect:")) {
-        openConnectorSettings(v.slice("connect:".length));
+        openConnectorSettings(v.slice("connect:".length) || null);
         return;
       }
       current = v;

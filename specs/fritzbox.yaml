@@ -1,0 +1,35 @@
+spec: turingsmart-source/1
+id: fritzbox
+name: FRITZ!Box smart home (DECT plugs and thermostats)
+prefix: fritz
+category: Smart home / Energy
+brand: AVM
+aliases: [fritz, fritzdect, dect 200, dect 301, avm]
+hint: Power and temperature from the DECT plugs and radiator thermostats a FRITZ!Box knows about, one reading for each. Give a FRITZ!Box user with the "Smart Home" right. The password never crosses the network, only a fingerprint made with the box's one-off challenge.
+settings:
+  - {key: host, label: Address, default: fritz.box, required: true}
+  - {key: username, label: Username, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth:
+  type: login
+  challenge: {url: "http://{host}/login_sid.lua", parse: xml}
+  compute:
+    proof: "{challenge.SessionInfo.Challenge}-{password}|utf16le|md5"
+  request:
+    url: "http://{host}/login_sid.lua"
+    query: {username: "{username}", response: "{challenge.SessionInfo.Challenge}-{proof}"}
+    parse: xml
+  token: SessionInfo.SID
+  refuse: ["0000000000000000"]
+  send: {query: sid}
+  expires: 1200
+poll: {every: 60, at_least: 15}
+requests:
+  devices: {url: "http://{host}/webservices/homeautoswitch.lua", query: {switchcmd: getdevicelistinfos}, parse: xml}
+readings:
+  - {id: "{item.name}_power", name: "{item.name} power", each: "devicelist.device[]", path: powermeter.power, scale: 0.001, round: 1, unit: " W"}
+  - {id: "{item.name}_energy", name: "{item.name} energy", each: "devicelist.device[]", path: powermeter.energy, scale: 0.001, round: 2, unit: " kWh"}
+  - {id: "{item.name}_temperature", name: "{item.name} temperature", each: "devicelist.device[]", path: temperature.celsius, scale: 0.1, round: 1, unit: " C"}
+  - {id: devices, path: "devicelist.device[].#", name: Devices, sample: 3}
+recorded:
+  devices: '<devicelist version="1"><device identifier="11657 0272633" id="16" functionbitmask="35712" fwversion="04.16" manufacturer="AVM" productname="FRITZ!DECT 200"><present>1</present><name>Kettle</name><switch><state>1</state></switch><powermeter><voltage>231862</voltage><power>61230</power><energy>212600</energy></powermeter><temperature><celsius>215</celsius><offset>0</offset></temperature></device><device identifier="09995 0335100" id="17" functionbitmask="320" fwversion="05.08" manufacturer="AVM" productname="FRITZ!DECT 301"><present>1</present><name>Study</name><temperature><celsius>195</celsius><offset>0</offset></temperature></device></devicelist>'

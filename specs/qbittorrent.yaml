@@ -1,0 +1,34 @@
+spec: turingsmart-source/1
+id: qbittorrent
+name: qBittorrent
+category: Computers / Downloads
+brand: qBittorrent
+aliases: [torrent, downloads, download speed]
+hint: Download and upload speed and how many torrents are downloading, from qBittorrent's web interface (Tools, Options, Web UI). Give the username and password set there.
+settings:
+  - {key: host, label: Address, default: "localhost:8080", required: true}
+  - {key: username, label: Username, default: admin}
+  - {key: password, label: Password, secret: true}
+auth:
+  type: login
+  request:
+    method: POST
+    url: "http://{host}/api/v2/auth/login"
+    headers: {Referer: "http://{host}"}
+    form: {username: "{username}", password: "{password}"}
+    parse: text
+  cookie: SID
+  expires: 3000
+poll: {every: 5, at_least: 1}
+requests:
+  transfer: {url: "http://{host}/api/v2/transfer/info"}
+  downloading: {url: "http://{host}/api/v2/torrents/info", query: {filter: downloading}}
+probe: transfer
+readings:
+  - {id: download, from: transfer, path: dl_info_speed, name: Download, scale: 0.000001, round: 2, unit: " MB/s", sample: 4.82, moves: true}
+  - {id: upload, from: transfer, path: up_info_speed, name: Upload, scale: 0.000001, round: 2, unit: " MB/s", sample: 0.41, moves: true}
+  - {id: status, from: transfer, path: connection_status, kind: word, name: Connection, sample: connected}
+  - {id: downloading, from: downloading, path: "#", name: Downloading, sample: 3}
+recorded:
+  transfer: {"connection_status": "connected", "dht_nodes": 384, "dl_info_data": 123456789, "dl_info_speed": 4820000, "up_info_data": 23456789, "up_info_speed": 410000}
+  downloading: [{"name": "ubuntu.iso", "progress": 0.42, "state": "downloading"}, {"name": "debian.iso", "progress": 0.1, "state": "downloading"}, {"name": "fedora.iso", "progress": 0.9, "state": "downloading"}]

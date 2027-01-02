@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: immich
+name: Immich photo server
+category: Media / Servers
+brand: Immich
+aliases: [photos, photo backup, google photos alternative]
+hint: How many photos and videos Immich holds and how much space they take. Needs an API key from an administrator account (Account Settings, API Keys).
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.20:2283", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {header: x-api-key}}
+poll: {every: 300, at_least: 30}
+requests:
+  stats: {url: "http://{host}/api/server/statistics"}
+readings:
+  - {id: photos, path: photos, name: Photos, sample: 48210}
+  - {id: videos, path: videos, name: Videos, sample: 2140}
+  - {id: usage_gb, path: usage, name: Space used, scale: 0.000000001, round: 1, unit: " GB", sample: 286.4}
+  - {id: users, path: "usageByUser.#", name: Users, sample: 3}
+recorded:
+  stats: {"photos": 48210, "videos": 2140, "usage": 286400000000, "usageByUser": [{"userName": "Sam", "photos": 30000, "videos": 1200, "usage": 180000000000}, {"userName": "Alex", "photos": 18210, "videos": 940, "usage": 106400000000}, {"userName": "Kit", "photos": 0, "videos": 0, "usage": 0}]}

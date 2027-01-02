@@ -88,7 +88,11 @@ function sourceName(entry) {
 function sourceTitle(entry) {
   // A rates source keeps its ticked currencies in its address as well, which
   // made the title a list of thirty codes. The base is what tells two apart.
-  const where = (KINDS[entry.kind] || {}).choices ? baseOf(entry) : entry.url;
+  const info = KINDS[entry.kind] || {};
+  // A spec source is told apart by its first plain setting: usually the
+  // address of the device.
+  const where = info.choices ? baseOf(entry)
+    : info.fields ? firstValue(info, entry) : entry.url;
   return where ? `${sourceName(entry)} (${where})` : sourceName(entry);
 }
 
@@ -101,7 +105,50 @@ function bindingPath(entry, sensorId) {
   return `/${name}${entry.instance || 1}/${tail}`;
 }
 
+/** The first non-secret setting a spec source has, for its title. */
+function firstValue(info, entry) {
+  for (const f of info.fields || []) {
+    const v = (entry.values || {})[f.key];
+    if (!f.secret && v) return v;
+  }
+  return "";
+}
+
 // ------------------------------------------------- the fields a kind needs
+
+/** The boxes a source described by a spec asks for, as its spec lists them.
+ *
+ *  Where it can be signed in to in more than one way, the way comes first,
+ *  and each box says which ways use it, so nobody is asked for a password a
+ *  method never sends.
+ */
+function specFields(info) {
+  const out = [];
+  if ((info.methods || []).length) {
+    const options = info.methods.map((m) => ({ value: m.id, text: m.label }));
+    if (info.choose === "try") {
+      options.unshift({ value: "", text: "Find out when it is checked" });
+    }
+    out.push({ key: "__method", label: "How do you sign in?", type: "select", options,
+               hint: info.choose === "try"
+                 ? "Each way is tried in turn and the first that answers is kept."
+                 : "" });
+  }
+  for (const f of info.fields || []) {
+    out.push({
+      key: f.key, label: f.label + (f.required ? "" : " (optional)"),
+      type: f.type === "select" ? "select" : f.secret ? "password" : f.type,
+      options: (f.options || []).map((o) => ({ value: o, text: o })),
+      placeholder: f.placeholder || f.default || "",
+      hint: (f.hint || "") + (f.secret
+        ? `${f.hint ? " " : ""}Locked to your Windows account when saved, and only `
+          + "sent where this source's requests go."
+        : ""),
+      methods: f.methods, secret: f.secret,
+    });
+  }
+  return out;
+}
 
 /** Which boxes this kind of source has any use for.
  *
@@ -112,8 +159,10 @@ function bindingPath(entry, sensorId) {
  */
 function fieldsFor(kind) {
   const info = KINDS[kind] || {};
-  const out = [];
-  if (info.choices) {
+  const out = info.fields ? specFields(info) : [];
+  if (info.fields) {
+    // nothing more: a spec lists every box it needs
+  } else if (info.choices) {
     out.push({ key: "base", label: "Base currency", type: "select",
                options: info.choices.map((c) => ({ value: c.code,
                                                    text: `${c.code} - ${c.name}` })),
@@ -133,7 +182,7 @@ function fieldsFor(kind) {
       hint: info.url_hint || "",
     });
   }
-  if (info.token) {
+  if (info.token && !info.fields) {
     out.push({ key: "token", label: "Access token", type: "password",
                hint: (info.token_hint
                       || "Home Assistant: your profile, Security, Create token.")
@@ -201,7 +250,20 @@ function buildFields(root, kind, values) {
       hint.textContent = f.hint;
       wrap.appendChild(hint);
     }
+    if (f.methods) wrap.dataset.methods = f.methods.join(" ");
     root.appendChild(wrap);
+  }
+  // Only the boxes the chosen way of signing in uses are shown.
+  const method = root.querySelector('[data-key="__method"]');
+  if (method) {
+    const show = () => {
+      for (const w of root.querySelectorAll("[data-methods]")) {
+        const uses = w.dataset.methods.split(" ");
+        w.classList.toggle("hidden", !!method.value && !uses.includes(method.value));
+      }
+    };
+    method.addEventListener("change", show);
+    show();
   }
 }
 
@@ -223,7 +285,17 @@ function readFields(root) {
 function entryFrom(kind, fields, instance) {
   const info = KINDS[kind] || {};
   const entry = { kind, instance: instance || 0, url: "" };
-  if (info.choices) {
+  if (info.fields) {
+    // Secrets are kept apart from the rest so they are locked like a token.
+    entry.values = {};
+    entry.secrets = {};
+    entry.method = fields.__method || "";
+    for (const f of info.fields) {
+      const v = fields[f.key] ?? "";
+      if (f.secret) entry.secrets[f.key] = v;
+      else if (v !== "") entry.values[f.key] = v;
+    }
+  } else if (info.choices) {
     // The base and nothing else. A base on its own asks the service for every
     // rate it publishes, and the ticks decide which of those a panel can
     // bind. Putting the ticked codes in the address as well meant the next
@@ -414,7 +486,9 @@ async function fillBody(section, body, entry, i) {
   fields.className = "conn-fields";
   buildFields(fields, entry.kind, info.choices
     ? { base: baseOf(entry) }
-    : { url: entry.url, token: entry.token, query: entry.query, topic: entry.topic });
+    : info.fields
+      ? { ...(entry.values || {}), ...(entry.secrets || {}), __method: entry.method || "" }
+      : { url: entry.url, token: entry.token, query: entry.query, topic: entry.topic });
   if (info.cache !== undefined && entry.cache != null) {
     fields.querySelector('[data-key="cache"]').value = String(entry.cache);
   }
@@ -547,6 +621,7 @@ async function fillBody(section, body, entry, i) {
     const mapping = {};
     for (const f of found) if (picked.has(f.source)) mapping[f.path] = f.source;
     saved[i] = { ...saved[i], ...next, instance: entry.instance, mapping };
+    if (r.method !== undefined && info.fields) saved[i].method = r.method;
     entry = saved[i];
     said.className = "hint ok";
     said.textContent = r.detail;
@@ -735,10 +810,27 @@ function renderAddForm(wanted) {
   const host = $("conn-add");
   host.textContent = "";
 
+  // With sources from spec files the list runs to dozens, so it can be
+  // searched by name, category, brand and the other names a source goes by.
+  const search = document.createElement("input");
+  search.type = "search";
+  search.className = "kind-search";
+  search.spellcheck = false;
+  search.placeholder = "Search sources, e.g. solar, printer, weather";
+  host.appendChild(search);
+  search.addEventListener("input", () => {
+    const needle = search.value.trim().toLowerCase();
+    for (const row of host.querySelectorAll(".kind-row")) {
+      row.classList.toggle("hidden", !!needle && !row.dataset.words.includes(needle));
+    }
+  });
+
   for (const [kind, info] of Object.entries(KINDS)) {
     const row = document.createElement("div");
     row.className = "kind-row";
     row.dataset.kind = kind;
+    row.dataset.words = [info.label, info.category, info.brand, ...(info.aliases || []),
+                         info.hint].join(" ").toLowerCase();
 
     const head = document.createElement("div");
     head.className = "kind-head";
@@ -748,7 +840,8 @@ function renderAddForm(wanted) {
     const name = document.createElement("strong");
     name.textContent = info.label;
     const about = document.createElement("span");
-    about.textContent = shortly(info);
+    about.textContent = (info.spec && info.category ? `${info.category}. ` : "")
+                      + shortly(info);
     text.appendChild(name);
     text.appendChild(about);
 
@@ -822,6 +915,7 @@ function buildAddBody(body, kind, addButton) {
   fields.className = "conn-fields";
   const info = KINDS[kind] || {};
   const start = {};
+  for (const f of info.fields || []) if (f.default) start[f.key] = f.default;
   if (info.choices) start.base = "EUR";
   else if (info.needs) start.url = info.default_url || "";
   if (info.topic) start.topic = "#";
@@ -894,6 +988,7 @@ async function attemptAdd(kind, fields, button, said, body, addButton) {
   // it, and cutting a list down is quicker than building one up.
   const entry = { ...draft, instance: r.instance || 1, enabled: true,
                   mapping: {} };
+  if (r.method && (KINDS[kind] || {}).fields) entry.method = r.method;
   for (const f of found) entry.mapping[f.path] = f.source;
   saved.push(entry);
   said.className = "hint ok kind-said";
@@ -925,6 +1020,11 @@ export function initSettings(toast) {
     renderSaved();
     renderAddForm(wanted);
     showMissing();
+    // Spec files that could not be used say why, rather than vanishing.
+    api.specs().then((r) => {
+      $("spec-problems").textContent = (r.problems || []).map(
+        (p) => `${p.file} was not loaded: ${p.error}`).join("\n");
+    }).catch(() => {});
 
     // Say where a monitor already is, if one is installed. Nothing is launched.
     api.findMonitor().then((m) => {
@@ -966,6 +1066,38 @@ export function initSettings(toast) {
   };
 
   $("settings").addEventListener("click", () => open(null));
+
+  // Installing a spec: checked first, then the addresses it contacts are
+  // shown and the person confirms before anything is written.
+  $("spec-file").addEventListener("change", async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!file) return;
+    const said = $("spec-said");
+    said.className = "hint";
+    let text;
+    try {
+      text = await file.text();
+      const r = await api.installSpec(text, false);
+      const where = r.hosts.length
+        ? `It contacts ${r.hosts.join(", ")} on its own, and the address you give it.`
+        : "It contacts only the address you give it.";
+      const again = r.replaces ? ` This replaces the ${r.name} already installed.` : "";
+      if (!confirm(`Install ${r.name}?\n\n${where}${again}`)) {
+        said.textContent = "Nothing was installed.";
+        return;
+      }
+      await api.installSpec(text, true);
+      const s = await api.settings();
+      KINDS = s.kinds || {};
+      renderAddForm(r.id);
+      said.className = "hint ok";
+      said.textContent = `${r.name} installed. Its row is open below the search box.`;
+    } catch (e) {
+      said.className = "hint warn";
+      said.textContent = `Not installed: ${e.message}`;
+    }
+  });
   document.addEventListener("turingsmart:connect", (ev) => {
     const d = ev.detail || {};
     open(d.kind || null, d.prefix || null);

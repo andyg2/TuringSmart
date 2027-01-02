@@ -1,0 +1,22 @@
+spec: turingsmart-source/1
+id: sabnzbd
+name: SABnzbd
+category: Computers / Downloads
+brand: SABnzbd
+aliases: [usenet, downloads, nzb]
+hint: Download speed, what is left in the queue and how long it will take, from SABnzbd. The API key is in Config, General, Security.
+settings:
+  - {key: host, label: Address, default: "localhost:8080", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: key, send: {query: apikey}}
+poll: {every: 5, at_least: 1}
+requests:
+  queue: {url: "http://{host}/api", query: {mode: queue, output: json}}
+readings:
+  - {id: status, path: queue.status, kind: word, name: Status, sample: Downloading}
+  - {id: speed, path: queue.kbpersec, name: Speed, scale: 0.001, round: 2, unit: " MB/s", sample: 11.6, moves: true}
+  - {id: left_mb, path: queue.mbleft, name: Left to download, round: 0, unit: " MB", sample: 2840}
+  - {id: jobs, path: queue.noofslots, name: Jobs in the queue, sample: 4}
+  - {id: time_left, path: queue.timeleft, kind: word, name: Time left, sample: "0:04:05"}
+recorded:
+  queue: {"queue": {"status": "Downloading", "speed": "11.6 M", "kbpersec": "11600.50", "mbleft": "2840.12", "mb": "5120.00", "noofslots": 4, "timeleft": "0:04:05", "paused": false}}

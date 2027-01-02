@@ -93,6 +93,8 @@
   </label>
   <label class="checkbox"><input id="export-console" type="checkbox" />
     Show a console window (for diagnosing a build that will not start)</label>
+  <label class="checkbox" title="Without this, passwords and tokens are locked to your Windows account: the app works on this PC, and on any other it asks for them once."><input id="export-readable" type="checkbox" />
+    Include my passwords and tokens so this app works anywhere. Anyone with a copy can read them.</label>
   <div id="export-status" class="export-status hidden"></div>
   <div class="dlg-actions">
     <button id="export-cancel">Close</button>
@@ -171,6 +173,18 @@
 
   <h3>Add a source</h3>
   <div id="conn-add" class="conn-add"></div>
+
+  <!-- A spec file describes one more source. Installing it says first which
+       addresses it contacts on its own, because a spec is told passwords and
+       decides where requests go. -->
+  <div class="spec-install">
+    <label class="spec-pick">
+      <input id="spec-file" type="file" accept=".yaml,.yml">
+      <span>Install a source from a spec file...</span>
+    </label>
+    <p id="spec-said" class="hint"></p>
+    <div id="spec-problems" class="hint warn"></div>
+  </div>
 
   <div id="settings-found" class="hint"></div>
 

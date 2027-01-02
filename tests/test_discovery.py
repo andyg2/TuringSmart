@@ -165,9 +165,22 @@ def test_a_second_source_of_a_kind_is_still_offered(client):
 
 
 def test_every_offer_names_a_connector(client):
-    for offer in client([])["offers"]:
-        assert offer["kind"]
+    """Except the one that opens the full list, which names none on purpose."""
+    offers = client([])["offers"]
+    assert [o for o in offers if not o["kind"]] == [
+        o for o in offers if o["action"] == "Find a source in the full list"]
+    for offer in offers:
         assert offer["action"]
+
+
+def test_a_source_from_a_spec_is_listed_in_the_picker_once_connected(client):
+    """Dozens of them would bury the picker; matching a dead binding still works."""
+    offers = {o["kind"]: o for o in client([])["offers"]}
+    assert "pihole" in offers and offers["pihole"]["source"] == "pihole"
+    assert offers["pihole"]["listed"] is False and offers["open-meteo"]["listed"] is True
+    offers = {o["kind"]: o for o in client([{"kind": "pihole", "enabled": True, "instance": 1,
+                                              "values": {"host": "pi"}, "mapping": {}}])["offers"]}
+    assert offers["pihole"]["listed"] is True
 
 
 def test_a_source_lists_everything_it_found_under_the_paths_it_will_use(

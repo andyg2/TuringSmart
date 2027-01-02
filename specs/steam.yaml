@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: steam
+name: Steam friend status
+category: Games
+brand: Valve
+aliases: [steam, pc gaming, now playing]
+hint: Whether a Steam account is online and which game it is playing. Needs a Steam Web API key (steamcommunity.com/dev/apikey) and the account's 17-digit Steam ID. The profile must be public.
+settings:
+  - {key: steam_id, label: Steam ID, placeholder: "76561197960287930", required: true}
+  - {key: api_key, label: Web API key, secret: true, required: true}
+auth: {type: key, send: {query: key}}
+poll: {every: 60, at_least: 10}
+requests:
+  player: {url: "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/", query: {steamids: "{steam_id}"}}
+readings:
+  - {id: name, path: "response.players[0].personaname", kind: word, name: Name, sample: Gabe}
+  - {id: status, path: "response.players[0].personastate", kind: word, name: Status, map: {"0": Offline, "1": Online, "2": Busy, "3": Away, "4": Snooze, "5": Looking to trade, "6": Looking to play}, sample: Online}
+  - {id: game, path: "response.players[0].gameextrainfo", kind: word, name: Playing, sample: Half-Life 2}
+recorded:
+  player: {"response": {"players": [{"steamid": "76561197960287930", "personaname": "Gabe", "personastate": 1, "gameextrainfo": "Half-Life 2", "gameid": "220"}]}}

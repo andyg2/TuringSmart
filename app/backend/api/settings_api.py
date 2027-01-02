@@ -43,6 +43,16 @@ class ConnectorSpec(BaseModel):
     # kind's own default, which suits a public service's free quota.
     cache: int | None = Field(default=None, ge=0, le=86400)
     mapping: dict = Field(default_factory=dict)
+    # A secret this Windows account cannot unlock: which fields, and their
+    # locked originals, so a save from the page keeps them rather than
+    # writing an empty password over one its owner can still open.
+    locked: list[str] = Field(default_factory=list)
+    sealed: dict[str, str] = Field(default_factory=dict)
+    # A source described by a spec: its settings, its secret settings (kept
+    # apart so they are locked like a token), and the sign-in method chosen.
+    values: dict[str, str] = Field(default_factory=dict)
+    secrets: dict[str, str] = Field(default_factory=dict)
+    method: str = ""
 
 
 class SettingsBody(BaseModel):
@@ -97,6 +107,38 @@ class TestBody(BaseModel):
     topic: str = ""
     username: str = ""
     password: str = ""
+    values: dict[str, str] = Field(default_factory=dict)
+    secrets: dict[str, str] = Field(default_factory=dict)
+    method: str = ""
+
+
+def _probe_spec(body: TestBody):
+    """Probe a spec source, trying each method in turn for `choose: try`.
+
+    Returns the probe and the method that answered. For `choose: ask` only
+    the chosen method is tried: the person said how they sign in.
+    """
+    from ..sensors import specs
+
+    spec = specs.get(body.kind)
+    entry = body.model_dump()
+    if spec is None:
+        return C.build(entry).probe(), body.method
+    methods = spec.methods()
+    choice = getattr(spec.auth, "choose", None)
+    order = [spec.method(body.method)]
+    if choice == "try" and not body.method:
+        order = methods
+    first = None
+    for m in order:
+        probe = C.build({**entry, "method": m.id}).probe()
+        if probe.ok:
+            return probe, m.id
+        if first is None:
+            first = probe
+        elif len(order) > 1:
+            first.detail += f" Tried {m.label or m.id} too: {probe.detail}"
+    return first, order[0].id
 
 
 @router.post("/test")
@@ -116,12 +158,16 @@ def test_connector(body: TestBody) -> dict:
         return {"ok": False,
                 "detail": f"Needs the {pip} package, which is not installed. "
                           f"Run: pip install {pip}"}
+    method = body.method
     try:
-        connector = C.build(body.model_dump())
+        if C.is_spec(body.kind):
+            probe, method = _probe_spec(body)
+        else:
+            probe = C.build(body.model_dump()).probe()
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
-    probe = connector.probe()
     out: dict = {
+        "method": method,
         "ok": probe.ok,
         "detail": probe.detail,
         "sensors": [
@@ -148,6 +194,52 @@ def test_connector(body: TestBody) -> dict:
             for s in probe.sensors
         ]
     return out
+
+
+class SpecUpload(BaseModel):
+    text: str = Field(max_length=512 * 1024)
+    # The person has seen the addresses it contacts and wants it anyway.
+    confirm: bool = False
+
+
+@router.get("/specs")
+def list_specs() -> dict:
+    """Installed specs, the folders they come from, and any that were refused."""
+    from ..sensors import specs
+
+    return {"folders": [str(f) for f in specs.folders()],
+            "specs": [{"id": k, "name": v.name, "category": v.category,
+                       "file": specs.file_of(k), "hosts": specs.written_hosts(v)}
+                      for k, v in sorted(specs.all_specs().items())],
+            "problems": specs.problems()}
+
+
+@router.post("/specs")
+def install_spec(body: SpecUpload) -> dict:
+    """Check a spec and, once confirmed, put it in the person's specs folder.
+
+    Installing lists every address the spec contacts on its own, before
+    anything is written: a spec is told passwords and decides where requests
+    go, so what it will talk to is the thing worth reading first.
+    """
+    from ..paths import USER_SPECS
+    from ..sensors import specs
+
+    try:
+        spec = specs.load_text(body.text, "that file")
+    except specs.SpecError as e:
+        raise HTTPException(400, str(e)) from e
+    if spec.id in C.BUILT_IN:
+        raise HTTPException(400, f"{spec.id} is the name of a built-in source")
+    hosts = specs.written_hosts(spec)
+    if not body.confirm:
+        return {"ok": True, "installed": False, "id": spec.id, "name": spec.name,
+                "hosts": hosts, "replaces": specs.get(spec.id) is not None}
+    folder = USER_SPECS
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{spec.id}.yaml").write_text(body.text, encoding="utf-8")
+    specs.refresh()
+    return {"ok": True, "installed": True, "id": spec.id, "name": spec.name, "hosts": hosts}
 
 
 @router.get("/recommend")

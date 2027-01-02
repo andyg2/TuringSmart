@@ -1,0 +1,27 @@
+spec: turingsmart-source/1
+id: openweathermap
+name: Weather (OpenWeatherMap)
+prefix: owm
+category: Weather
+brand: OpenWeather
+aliases: [weather, openweather, forecast]
+hint: The weather now for one place, from OpenWeatherMap. Needs a free API key from openweathermap.org. Open-Meteo, built in, needs none.
+settings:
+  - {key: lat, label: Latitude, placeholder: "51.5", required: true}
+  - {key: lon, label: Longitude, placeholder: "-0.13", required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+  - {key: units, label: Units, type: select, options: [metric, imperial], default: metric}
+auth: {type: key, send: {query: appid}}
+poll: {every: 600, at_least: 60}
+requests:
+  now: {url: "https://api.openweathermap.org/data/2.5/weather", query: {lat: "{lat}", lon: "{lon}", units: "{units}"}}
+readings:
+  - {id: temperature, path: main.temp, name: Temperature, round: 1, unit: " C", sample: 11.4, moves: true}
+  - {id: feels_like, path: main.feels_like, name: Feels like, round: 1, unit: " C", sample: 9.8, moves: true}
+  - {id: humidity, path: main.humidity, name: Humidity, unit: "%", sample: 76}
+  - {id: pressure, path: main.pressure, name: Pressure, unit: " hPa", sample: 1014}
+  - {id: wind, path: wind.speed, name: Wind, round: 1, unit: " m/s", sample: 4.6, moves: true}
+  - {id: description, path: "weather[0].description", kind: word, name: Conditions, sample: light rain}
+  - {id: place, path: name, kind: word, name: Place, sample: London}
+recorded:
+  now: {"coord": {"lon": -0.13, "lat": 51.5}, "weather": [{"id": 500, "main": "Rain", "description": "light rain", "icon": "10d"}], "main": {"temp": 11.42, "feels_like": 9.81, "pressure": 1014, "humidity": 76}, "wind": {"speed": 4.63, "deg": 240}, "name": "London", "cod": 200}
