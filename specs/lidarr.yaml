@@ -10,6 +10,7 @@ settings:
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 60, at_least: 10}
+picture_hosts: [images.lidarr.audio]
 requests:
   queue: {url: "http://{host}/api/v1/queue", query: {pageSize: "1", includeArtist: "true", includeAlbum: "true"}}
   missing: {url: "http://{host}/api/v1/wanted/missing", query: {pageSize: "1", includeArtist: "true"}}
@@ -21,6 +22,7 @@ requests:
   health: {url: "http://{host}/api/v1/health", optional: true}
   disks: {url: "http://{host}/api/v1/diskspace", optional: true}
   folders: {url: "http://{host}/api/v1/rootfolder", optional: true}
+  artists: {url: "http://{host}/api/v1/artist", optional: true}
 probe: status
 readings:
   - {id: queue, from: queue, path: totalRecords, name: In the queue, sample: 2}
@@ -35,7 +37,7 @@ readings:
   - {id: downloading_mb, from: queue, path: "records[0].size", name: Download size, scale: 0.000001, round: 0, unit: " MB", sample: 284}
   - {id: downloading_left_mb, from: queue, path: "records[0].sizeleft", name: Still to download, scale: 0.000001, round: 0, unit: " MB", sample: 96, moves: true}
   - {id: downloading_with, from: queue, path: "records[0].downloadClient", kind: word, name: Download program, sample: qBittorrent}
-  - {id: downloading_over, from: queue, path: "records[0].protocol", kind: word, name: Download method, sample: torrent}
+  - {id: downloading_over, from: queue, path: "records[0].protocol", kind: word, name: Download method, map: {TorrentDownloadProtocol: torrent, UsenetDownloadProtocol: usenet}, sample: torrent}
   - {id: queue_errors, from: queue_status, path: errors, kind: word, name: Queue has errors, map: {"true": "yes", "false": "no"}, sample: "no"}
   - {id: queue_warnings, from: queue_status, path: warnings, kind: word, name: Queue has warnings, map: {"true": "yes", "false": "no"}, sample: "no"}
   - {id: queue_unknown, from: queue_status, path: unknownCount, name: Downloads it cannot place, sample: 0}
@@ -75,14 +77,26 @@ readings:
   - {id: health_warnings, from: health, path: "[?type=warning].#", name: Health warnings that are not errors, sample: 1}
   - {id: disk_used_percent, calc: "(disk_total_gb - disk_free_gb) / disk_total_gb * 100", name: First disk used, round: 0, unit: "%", sample: 79}
   - {id: started_ago, from: status, path: startTime, time: iso, show: relative, kind: word, name: How long it has been running, sample: 5 d ago}
+  - {id: downloading_cover, from: queue, path: "records[0].album.images[coverType=cover].remoteUrl", kind: picture, url: "{raw}", name: Cover of the album downloading, sample: album.png}
+  - {id: missing_cover, from: missing, path: "records[0].images[coverType=cover].remoteUrl", kind: picture, url: "{raw}", name: Cover of a missing album, sample: album.png}
+  - {id: due_cover, from: calendar, path: "[0].images[coverType=cover].remoteUrl", kind: picture, url: "{raw}", name: Cover of the next album out, sample: album.png}
+  - {id: downloading_quality, from: queue, path: "records[0].quality.quality.name", kind: word, name: Download quality, sample: FLAC}
+  - {id: queue_tracked, from: queue_status, path: totalCount, name: Downloads being tracked, sample: 2}
+  - {id: artists, from: artists, path: "#", name: Artists, sample: 64}
+  - {id: albums, from: artists, path: "sum(statistics/albumCount)", name: Albums, sample: 412}
+  - {id: tracks, from: artists, path: "sum(statistics/trackCount)", name: Tracks wanted in all, sample: 5120}
+  - {id: tracks_have, from: artists, path: "sum(statistics/trackFileCount)", name: Tracks on disk, sample: 4986}
+  - {id: library_percent, calc: "tracks_have / tracks * 100", round: 0, unit: "%", name: Of the wanted tracks on disk, sample: 97}
+  - {id: library_size, from: artists, path: "sum(statistics/sizeOnDisk)", name: Size of the library, scale: 0.000000001, round: 1, unit: " GB", sample: 184.3}
 recorded:
-  queue: {"page": 1, "pageSize": 1, "sortKey": "timeleft", "sortDirection": "ascending", "totalRecords": 2, "records": [{"artistId": 12, "albumId": 301, "artist": {"artistName": "Joni Mitchell", "id": 12}, "album": {"title": "Blue", "id": 301}, "size": 284000000, "title": "Joni Mitchell - Blue (1971) [FLAC]", "sizeleft": 96000000, "timeleft": "00:12:30", "estimatedCompletionTime": "2027-01-02T10:55:00Z", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "protocol": "torrent", "downloadClient": "qBittorrent", "id": 1712}]}
-  missing: {"page": 1, "pageSize": 1, "sortKey": "releaseDate", "sortDirection": "descending", "totalRecords": 9, "records": [{"title": "Hejira", "artistId": 12, "releaseDate": "1976-11-22T00:00:00Z", "albumType": "Album", "monitored": true, "artist": {"artistName": "Joni Mitchell", "id": 12}, "id": 305}]}
+  queue: {"page": 1, "pageSize": 1, "sortKey": "timeleft", "sortDirection": "ascending", "totalRecords": 2, "records": [{"artistId": 12, "albumId": 301, "artist": {"artistName": "Joni Mitchell", "id": 12}, "album": {"title": "Blue", "artistId": 12, "albumType": "Album", "releaseDate": "1971-06-22T00:00:00Z", "images": [{"coverType": "cover", "url": "/MediaCover/Albums/301/cover.jpg?lastWrite=639344971897932068", "remoteUrl": "https://images.lidarr.audio/cache/https://coverartarchive.org/release/5f81ffe8-fd6c-409e-9441-6a978270d9fd/13521174881-1200.jpg", "extension": ".jpg"}], "id": 301}, "quality": {"quality": {"id": 6, "name": "FLAC"}, "revision": {"version": 1, "real": 0, "isRepack": false}}, "customFormats": [], "customFormatScore": 0, "size": 284000000, "title": "Joni Mitchell - Blue (1971) [FLAC]", "sizeleft": 96000000, "timeleft": "00:12:30", "estimatedCompletionTime": "2027-01-02T10:55:00Z", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "statusMessages": [], "protocol": "TorrentDownloadProtocol", "downloadClient": "qBittorrent", "trackFileCount": 10, "trackHasFileCount": 0, "downloadForced": false, "id": 1712}]}
+  missing: {"page": 1, "pageSize": 1, "sortKey": "releaseDate", "sortDirection": "descending", "totalRecords": 9, "records": [{"title": "Hejira", "artistId": 12, "releaseDate": "1976-11-22T00:00:00Z", "albumType": "Album", "monitored": true, "artist": {"artistName": "Joni Mitchell", "status": "continuing", "artistType": "Person", "images": [], "id": 12}, "images": [{"coverType": "cover", "url": "/MediaCover/Albums/305/cover.jpg?lastWrite=639344971897932068", "remoteUrl": "https://images.lidarr.audio/cache/https://coverartarchive.org/release/5f81ffe8-fd6c-409e-9441-6a978270d9fd/13521174881-1200.jpg", "extension": ".jpg"}], "statistics": {"trackFileCount": 0, "trackCount": 9, "totalTrackCount": 9, "sizeOnDisk": 0, "percentOfTracks": 0}, "id": 305}]}
   status: {"appName": "Lidarr", "instanceName": "Lidarr", "version": "2.5.3.4341", "buildTime": "2026-08-18T00:29:12Z", "isDebug": false, "isProduction": true, "isDocker": true, "osName": "debian", "branch": "master", "authentication": "forms", "startTime": "2026-12-28T06:02:11Z", "runtimeVersion": "6.0.32"}
   cutoff: {"page": 1, "pageSize": 1, "totalRecords": 14, "records": []}
   queue_status: {"totalCount": 2, "count": 2, "unknownCount": 0, "errors": false, "warnings": false, "unknownErrors": false, "unknownWarnings": false}
-  calendar: [{"title": "Small Changes", "artistId": 40, "releaseDate": "2027-01-03T00:00:00Z", "albumType": "Album", "monitored": true, "artist": {"artistName": "Michael Kiwanuka", "id": 40}, "id": 618}]
+  calendar: [{"title": "Small Changes", "artistId": 40, "releaseDate": "2027-01-03T00:00:00Z", "albumType": "Album", "monitored": true, "artist": {"artistName": "Michael Kiwanuka", "id": 40}, "images": [{"coverType": "cover", "url": "/MediaCover/Albums/618/cover.jpg?lastWrite=639344971897932068", "remoteUrl": "https://images.lidarr.audio/cache/https://coverartarchive.org/release/5f81ffe8-fd6c-409e-9441-6a978270d9fd/13521174881-1200.jpg", "extension": ".jpg"}], "id": 618}]
   history: {"page": 1, "pageSize": 1, "sortKey": "date", "sortDirection": "descending", "totalRecords": 5214, "records": [{"albumId": 301, "artistId": 12, "sourceTitle": "Joni Mitchell - Blue (1971) [FLAC]", "date": "2027-01-02T10:41:07Z", "eventType": "grabbed", "id": 5214}]}
   health: [{"source": "IndexerSearchCheck", "type": "warning", "message": "No indexers available with automatic search enabled", "wikiUrl": "https://wiki.servarr.com/lidarr/system#no-indexers-available-with-automatic-search-enabled-lidarr-will-not-provide-any-automatic-search-results"}]
   disks: [{"path": "/music", "label": "", "freeSpace": 412600000000, "totalSpace": 1967400000000}]
   folders: [{"name": "Music", "path": "/music/", "accessible": true, "freeSpace": 412600000000, "totalSpace": 1967400000000, "id": 1}]
+  artists: [{"status": "continuing", "ended": false, "artistName": "Joni Mitchell", "artistType": "Person", "path": "/music/Joni Mitchell", "monitored": true, "statistics": {"albumCount": 19, "trackFileCount": 186, "trackCount": 195, "totalTrackCount": 195, "sizeOnDisk": 6120000000, "percentOfTracks": 95.4}, "id": 12}, {"status": "continuing", "ended": false, "artistName": "Michael Kiwanuka", "artistType": "Person", "path": "/music/Michael Kiwanuka", "monitored": true, "statistics": {"albumCount": 4, "trackFileCount": 41, "trackCount": 52, "totalTrackCount": 52, "sizeOnDisk": 1480000000, "percentOfTracks": 78.8}, "id": 40}]

@@ -887,7 +887,8 @@ def test_a_path_can_keep_every_item_that_matches_and_count_them():
     # The older form still names the first match.
     assert pick(data, "checks[status=down].name") == "b"
     assert pick(data, "checks[ok=false].name") == "b"
-    assert pick({"checks": {}}, "checks[?status=down].#") is None
+    # Nothing listed is none that match, as Netdata's empty alarms showed.
+    assert pick({"checks": {}}, "checks[?status=down].#") == 0
 
 
 def test_a_count_of_matches_is_a_reading():
@@ -982,7 +983,7 @@ def test_a_reading_can_be_worked_out_from_others():
 
 
 @pytest.mark.parametrize("calc, why", [
-    ("__import__('os').system('x')", "min, max and abs"),
+    ("__import__('os').system('x')", "min, max, abs and km"),
     ("pos.real", "\\+ - \\* /"),
     ("pos ** 99", "\\+ - \\* /"),
     ("'a' * 9", "numbers"),
@@ -1171,3 +1172,180 @@ def test_a_github_source_saved_by_an_older_version_is_carried_over(tmp_path, mon
     assert second["values"] == {"owner": "octo", "repo": "plain"} and second["method"] == "open"
     # Carried over once: a source already in the new shape is left alone.
     assert settings._moved(first) == first
+
+
+# ----------------------------- bands, distances and "since" in a request
+
+def test_a_number_can_show_the_word_for_its_band():
+    spec = spec_of(readings=[
+        {"id": "aqi", "path": "aqi", "bands": [[20, "good"], [40, "fair"], [None, "poor"]]},
+        {"id": "wind", "path": "deg", "bands": [[22.5, "N"], [67.5, "NE"], [360, "N"]]},
+        {"id": "double", "calc": "aqi * 2", "bands": [[50, "low"], [None, "high"]]}])
+    got = {s.id: s for s in extract(spec, spec.readings, {"status": {"aqi": 20, "deg": 45}})}
+    assert (got["/thing/aqi"].text, got["/thing/aqi"].value) == ("good", 20.0)
+    assert got["/thing/wind"].text == "NE" and got["/thing/double"].text == "low"
+    got = {s.id: s for s in extract(spec, spec.readings, {"status": {"aqi": 77, "deg": 400}})}
+    assert got["/thing/aqi"].text == "poor" and got["/thing/wind"].text is None
+    with pytest.raises(Exception, match="lowest"):
+        spec_of(readings=[{"id": "x", "path": "x", "bands": [[40, "a"], [20, "b"]]}])
+
+
+def test_a_sum_can_use_a_setting_and_measure_a_distance():
+    spec = spec_of(settings=[{"key": "host", "label": "Address", "required": True},
+                             {"key": "lat", "label": "Latitude"}, {"key": "lon", "label": "Longitude"}],
+                   readings=[{"id": "qlat", "path": "lat"}, {"id": "qlon", "path": "lon"},
+                             {"id": "away", "calc": "km(lat, lon, qlat, qlon)", "round": 0, "unit": " km"}])
+    answers = {"status": {"lat": 48.8566, "lon": 2.3522}}
+    got = {s.id: s for s in extract(spec, spec.readings, answers,
+                                    {"host": "x", "lat": "51.5072", "lon": "-0.1276"})}
+    assert 338 <= got["/thing/away"].value <= 348          # London to Paris
+    # No place given: no distance, rather than one from nowhere.
+    got = {s.id for s in extract(spec, spec.readings, answers, {"host": "x", "lat": "", "lon": ""})}
+    assert "/thing/away" not in got
+
+
+def test_a_request_can_ask_for_what_happened_since_a_while_ago():
+    import time as _t
+    seen = []
+    spec = spec_of(requests={"status": {"url": "http://{host}/q", "query": {
+        "since": "{time.ago.86400}", "until": "{time.now}"}}})
+    SpecSource(spec=spec, values={"host": "10.0.0.5"},
+               transport=lambda url, *a: seen.append(url) or _answer({"power": 1})).probe()
+    query = dict(p.split("=") for p in seen[0].split("?")[1].split("&"))
+    stamp = _t.strftime("%Y-%m-%dT%H", _t.gmtime(_t.time() - 86400))
+    assert query["since"].startswith(stamp) and query["until"] > query["since"]
+
+
+def test_a_tally_reaches_into_a_nested_field():
+    from app.backend.sensors.specs.engine import pick
+    data = {"features": [{"properties": {"mag": 2.1}}, {"properties": {"mag": 5.4}}, {"properties": {}}]}
+    assert pick(data, "features.max(properties/mag)") == 5.4
+    assert pick(data, "features[?properties.mag>=2.5].#") == 1
+
+
+# ------------------- air quality, sea and earthquakes, which were built in
+
+def _one(kind, answers, values=None, method="", seen=None):
+    def transport(url, *a):
+        if seen is not None:
+            seen.append(url)
+        for part, data in answers.items():
+            if part in url:
+                return _answer(data)
+        return _answer({}, status=404)
+    src = specs.source_for({"kind": kind, "instance": 1, "values": values or {}, "method": method},
+                           specs.get(kind))
+    src.transport = transport
+    probe = src.probe()
+    return probe, {s.id: s for s in probe.sensors}
+
+
+def test_the_three_place_sources_are_specs_under_their_old_reading_names():
+    from app.backend.sensors import connectors
+    for old, new, prefix in (("air", "air-quality", "air"), ("sea", "sea-conditions", "sea"),
+                             ("quakes", "earthquakes", "quakes")):
+        assert old not in connectors.KINDS and new in connectors.KINDS
+        assert connectors.source_name(new) == prefix
+
+
+@pytest.mark.parametrize("aqi, word", [(0, "good"), (20, "good"), (21, "fair"), (40, "fair"),
+                                       (60, "moderate"), (80, "poor"), (100, "very poor"),
+                                       (140, "extremely poor")])
+def test_air_quality_says_its_band(aqi, word):
+    probe, got = _one("air-quality", {"air-quality": {"current": {"european_aqi": aqi, "uv_index": 6.2,
+                                                                    "pm2_5": 11, "birch_pollen": None}}},
+                      {"latitude": "51.5", "longitude": "-0.13"})
+    assert probe.ok and got["/air/quality"].text == word and got["/air/quality"].value == aqi
+    assert got["/air/uv_risk"].text == "high" and got["/air/pm2_5"].value == 11
+    # Outside Europe there is no pollen figure, which is not no pollen.
+    assert "/air/birch_pollen" not in got and "/air/pollen" not in got
+
+
+@pytest.mark.parametrize("deg, word", [(0, "N"), (22, "N"), (45, "NE"), (90, "E"), (135, "SE"),
+                                       (180, "S"), (225, "SW"), (270, "W"), (315, "NW"), (350, "N")])
+def test_the_sea_says_where_the_waves_come_from(deg, word):
+    _, got = _one("sea-conditions", {"marine": {"current": {"wave_height": 1.4, "wave_direction": deg}}},
+                  {"latitude": "50.1", "longitude": "-5.6"})
+    assert got["/sea/wave_direction_text"].text == word and got["/sea/sea_state"].text == "moderate"
+
+
+def test_a_point_on_land_is_not_a_flat_calm():
+    probe, got = _one("sea-conditions", {"marine": {"current": {"time": "2027-01-02T14:00",
+                                                                 "wave_height": None, "wave_direction": None}}},
+                      {"latitude": "51.5", "longitude": "-0.13"})
+    assert not got, "an inland point has no sea readings, not a 0 m sea"
+
+
+def _shake(mag, place, minutes_ago, lat, lon, **more):
+    import time as _t
+    return {"properties": {"mag": mag, "place": place, "time": int((_t.time() - minutes_ago * 60) * 1000),
+                           "tsunami": 0, **more},
+            "geometry": {"coordinates": [lon, lat, 12.0]}}
+
+
+def test_earthquakes_near_a_place_are_counted_ranked_and_measured():
+    seen = []
+    feed = {"features": [_shake(2.1, "near Calais", 30, 50.95, 1.85), _shake(4.6, "near Paris", 200, 48.86, 2.35, alert="yellow")]}
+    big = {"features": [feed["features"][1]]}
+    probe, got = _one("earthquakes", {"orderby=magnitude": big, "orderby=time": feed},
+                      {"latitude": "51.5072", "longitude": "-0.1276", "radius": "600"}, "near", seen)
+    assert probe.ok
+    assert got["/quakes/count_24h"].value == 2 and got["/quakes/count_m25"].value == 1
+    assert got["/quakes/count_m45"].value == 1
+    assert got["/quakes/latest_magnitude"].value == 2.1 and got["/quakes/latest_place"].text == "near Calais"
+    assert 29 <= got["/quakes/latest_age_minutes"].value <= 31
+    assert got["/quakes/largest_24h"].value == 4.6 and got["/quakes/largest_place"].text == "near Paris"
+    assert 335 <= got["/quakes/largest_distance_km"].value <= 350
+    assert got["/quakes/tsunami"].text == "no" and got["/quakes/alert"].text == "yellow"
+    assert all("latitude=51.5072" in u and "maxradiuskm=600" in u and "starttime=" in u for u in seen)
+
+
+def test_the_whole_world_sends_no_place_and_no_quake_is_not_a_fault():
+    seen = []
+    probe, got = _one("earthquakes", {"query": {"features": []}}, {}, "world", seen)
+    assert probe.ok and got["/quakes/count_24h"].value == 0
+    assert "/quakes/latest_magnitude" not in got and "/quakes/latest_distance_km" not in got
+    assert got["/quakes/tsunami"].text == "no" and got["/quakes/alert"].text == "none"
+    assert seen and all("latitude" not in u for u in seen)
+
+
+def test_place_sources_saved_by_an_older_version_are_carried_over(tmp_path, monkeypatch):
+    from app.backend import settings
+    file = tmp_path / "settings.json"
+    file.write_text(json.dumps({"connectors": [
+        {"kind": "air", "url": "51.5, -0.13", "instance": 1, "mapping": {"/air1/pm2_5": "/air/pm2_5"}},
+        {"kind": "sea", "url": "50.1/-5.6", "instance": 2},
+        {"kind": "quakes", "url": "35.68 139.69 1500km", "instance": 1},
+        {"kind": "quakes", "url": "", "instance": 2}]}), encoding="utf-8")
+    monkeypatch.setenv("TURINGSMART_SETTINGS", str(file))
+    air, sea, near, world = settings.load()["connectors"]
+    assert (air["kind"], air["values"]) == ("air-quality", {"latitude": "51.5", "longitude": "-0.13"})
+    assert air["instance"] == 1 and air["mapping"] == {"/air1/pm2_5": "/air/pm2_5"}
+    assert (sea["kind"], sea["values"], sea["instance"]) == ("sea-conditions", {"latitude": "50.1", "longitude": "-5.6"}, 2)
+    assert near["kind"] == "earthquakes" and near["method"] == "near"
+    assert near["values"] == {"latitude": "35.68", "longitude": "139.69", "radius": "1500"}
+    assert world["method"] == "world" and world["values"]["latitude"] == ""
+    assert settings._moved(air) == air
+
+
+def test_a_filter_over_an_empty_object_counts_none():
+    from app.backend.sensors.specs.engine import pick
+    assert pick({"alarms": {}}, "alarms[?status=CRITICAL].#") == 0
+    assert pick({"alarms": {}}, "alarms[?status=CRITICAL][0].name") is None
+    assert pick({}, "alarms[?status=CRITICAL].#") is None
+
+
+def test_a_list_given_as_null_counts_none_but_a_missing_one_is_missing():
+    from app.backend.sensors.specs.engine import pick
+    assert pick({"errors": None}, "errors.#") == 0
+    assert pick({}, "errors.#") is None
+    assert pick({"errors": None}, "errors[0].message") is None
+    assert pick({"a": {"errors": None}}, "a.errors.#") == 0
+
+
+def test_a_sign_in_cookie_may_be_renamed_by_the_server():
+    from app.backend.sensors.specs.engine import _cookie
+    assert _cookie({"set-cookie": "SID=abc; HttpOnly; path=/"}, "*SID*") == "SID=abc"
+    assert _cookie({"set-cookie": "QBT_SID_18300=xyz; HttpOnly"}, "*SID*") == "QBT_SID_18300=xyz"
+    assert _cookie({"set-cookie": "lang=en; path=/"}, "*SID*") is None
+    assert _cookie({"set-cookie": "SID=abc; HttpOnly"}, "SID") == "abc"

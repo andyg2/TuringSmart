@@ -1,0 +1,35 @@
+spec: turingsmart-source/1
+id: sea-conditions
+name: Sea conditions (Open-Meteo)
+category: Weather
+brand: Open-Meteo
+prefix: sea
+aliases: [sea, marine, waves, swell, surf, ocean, tide, sailing]
+hint: Waves, swell, sea temperature, current and sea level for one point on the coast or offshore, no account and no key. The coordinates are sent to Open-Meteo. Choose a point in the water - right-click the sea on a map to read its coordinates - because inland there is nothing to report.
+settings:
+  - {key: latitude, label: Latitude, placeholder: "50.1", required: true}
+  - {key: longitude, label: Longitude, placeholder: "-5.6", required: true}
+poll: {every: 900, at_least: 300}
+requests:
+  sea: {url: "https://marine-api.open-meteo.com/v1/marine", query: {latitude: "{latitude}", longitude: "{longitude}", current: "wave_height,wave_direction,wave_period,wind_wave_height,swell_wave_height,swell_wave_period,sea_surface_temperature,ocean_current_velocity,ocean_current_direction,swell_wave_direction,wind_wave_direction,wind_wave_period,wave_peak_period,sea_level_height_msl", timezone: auto}}
+readings:
+  - {id: wave_height, path: current.wave_height, name: Wave height, unit: " m", sample: 1.4}
+  - {id: wave_direction, path: current.wave_direction, name: Wave direction, unit: " deg", sample: 225}
+  - {id: wave_period, path: current.wave_period, name: Wave period, unit: " s", sample: 9}
+  - {id: wind_wave_height, path: current.wind_wave_height, name: Wind wave height, unit: " m", sample: 0.6}
+  - {id: swell_wave_height, path: current.swell_wave_height, name: Swell height, unit: " m", sample: 1.1}
+  - {id: swell_wave_period, path: current.swell_wave_period, name: Swell period, unit: " s", sample: 11}
+  - {id: sea_surface_temperature, path: current.sea_surface_temperature, name: Sea temperature, unit: " C", sample: 27}
+  - {id: ocean_current_velocity, path: current.ocean_current_velocity, name: Current speed, unit: " km/h", sample: 0.8}
+  - {id: ocean_current_direction, path: current.ocean_current_direction, name: Current direction, unit: " deg", sample: 140}
+  - {id: swell_wave_direction, path: current.swell_wave_direction, name: Swell direction, unit: " deg", sample: 240}
+  - {id: wind_wave_direction, path: current.wind_wave_direction, name: Wind wave direction, unit: " deg", sample: 210}
+  - {id: wind_wave_period, path: current.wind_wave_period, name: Wind wave period, unit: " s", sample: 4}
+  - {id: wave_peak_period, path: current.wave_peak_period, name: Peak wave period, unit: " s", sample: 10}
+  - {id: sea_level_height_msl, path: current.sea_level_height_msl, name: Sea level against the mean, unit: " m", sample: 0.4}
+  - {id: wave_direction_text, path: current.wave_direction, bands: [[22.5, N], [67.5, NE], [112.5, E], [157.5, SE], [202.5, S], [247.5, SW], [292.5, W], [337.5, NW], [360, N]], name: Waves from, sample: SW}
+  - {id: swell_wave_direction_text, path: current.swell_wave_direction, bands: [[22.5, N], [67.5, NE], [112.5, E], [157.5, SE], [202.5, S], [247.5, SW], [292.5, W], [337.5, NW], [360, N]], name: Swell from, sample: SW}
+  - {id: ocean_current_direction_text, path: current.ocean_current_direction, bands: [[22.5, N], [67.5, NE], [112.5, E], [157.5, SE], [202.5, S], [247.5, SW], [292.5, W], [337.5, NW], [360, N]], name: Current towards, sample: SE}
+  - {id: sea_state, path: current.wave_height, bands: [[0.1, calm], [0.5, smooth], [1.25, slight], [2.5, moderate], [4, rough], [6, very rough], [9, high], [null, very high]], name: Sea state, sample: moderate}
+recorded:
+  sea: {latitude: 50.125, longitude: -5.625, timezone: Europe/London, current: {time: "2027-01-02T14:00", interval: 3600, wave_height: 2.02, wave_direction: 282, wave_period: 7.9, wind_wave_height: 1.1, swell_wave_height: 1.22, swell_wave_period: 8.85, sea_surface_temperature: 11.4, ocean_current_velocity: 0.5, ocean_current_direction: 135, swell_wave_direction: 265, wind_wave_direction: 318, wind_wave_period: 4.2, wave_peak_period: 9.1, sea_level_height_msl: 0.88}}

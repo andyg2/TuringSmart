@@ -1044,7 +1044,7 @@ layers:
     at: {x: 68, y: 130, anchor: "center"}
     size: 26
     bind: "/quakes1/latest_magnitude"
-    format: "{value}"
+    format: "M{value}"
     font: "roboto/Roboto-Medium.ttf"
     fill: "#eef6fb"
 
@@ -1140,7 +1140,7 @@ layers:
     at: {x: 244, y: 195}
     size: 16
     bind: "/quakes1/largest_24h"
-    format: "{value}"
+    format: "M{value}"
     font: "roboto/Roboto-Medium.ttf"
     fill: "#eef6fb"
 

@@ -58,7 +58,7 @@ readings:
   - {id: albums, from: counts, path: AlbumCount, name: Albums, sample: 652}
   - {id: artists, from: counts, path: ArtistCount, name: Artists, sample: 214}
   - {id: collections, from: counts, path: BoxSetCount, name: Collections, sample: 18}
-  - {id: items, from: counts, path: ItemCount, name: Everything in the library, sample: 14120}
+  - {id: items, calc: "movies + episodes + songs", name: "Films, episodes and songs in all", sample: 13138}
   - {id: version, from: info, path: Version, kind: word, name: Version, sample: 4.8.10.0}
   - {id: server, from: info, path: ServerName, kind: word, name: Server name, sample: media}
   - {id: system, from: info, path: OperatingSystem, kind: word, name: Runs on, sample: Linux}
@@ -78,9 +78,17 @@ readings:
   - {id: last_event_ago, from: activity, path: "Items[0].Date", kind: word, time: iso, show: relative, name: Newest log entry (how long ago), sample: 3 min ago}
   - {id: sessions_playing, from: sessions, path: "[?NowPlayingItem.Name!=].#", name: Sessions with something playing, sample: 1}
   - {id: sessions_idle, from: sessions, path: "[?NowPlayingItem.Name=].#", name: Sessions with nothing playing, sample: 1}
+  - {id: studio, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Studios[0].Name", kind: word, name: Studio, sample: FilmNation Entertainment}
+  - {id: released, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.PremiereDate", kind: word, time: iso, show: "%d %b %Y", name: First shown, sample: 10 Nov 2016}
+  - {id: season, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.ParentIndexNumber", name: Season of the episode playing, sample: 1}
+  - {id: episode, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.IndexNumber", name: Number of the episode playing, sample: 3}
+  - {id: container, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Container", kind: word, name: File type playing, sample: mkv}
+  - {id: picture_height, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Height", name: Picture height of what is playing, unit: "p", sample: 1080}
+  - {id: music_videos, from: counts, path: MusicVideoCount, name: Music videos, sample: 12}
+  - {id: books, from: counts, path: BookCount, name: Books, sample: 0}
 recorded:
-  sessions: [{"UserName": "alex", "Client": "Emby Web", "DeviceName": "Firefox", "PlayState": {"IsPaused": false}}, {"UserName": "sam", "Client": "Emby Theater", "DeviceName": "Living room", "PlayState": {"PositionTicks": 28200000000, "IsPaused": false, "PlayMethod": "DirectPlay"}, "NowPlayingItem": {"Id": "4821", "SeriesId": "3310", "Overview": "A linguist is brought in to find a way of talking to the visitors whose ships have appeared around the world, before fear of them turns into war.", "Taglines": ["Why are they here?"], "Genres": ["Science Fiction", "Drama"], "CommunityRating": 7.6, "OfficialRating": "PG-13", "Name": "Arrival", "Type": "Movie", "MediaType": "Video", "ProductionYear": 2016, "RunTimeTicks": 69600000000, "SeriesName": ""}}]
-  counts: {"MovieCount": 388, "SeriesCount": 52, "EpisodeCount": 4410, "GameCount": 0, "ArtistCount": 214, "ProgramCount": 0, "GameSystemCount": 0, "TrailerCount": 0, "SongCount": 8340, "AlbumCount": 652, "MusicVideoCount": 0, "BoxSetCount": 18, "BookCount": 0, "ItemCount": 14120}
+  sessions: [{"UserName": "alex", "Client": "Emby Web", "DeviceName": "Firefox", "PlayState": {"IsPaused": false}}, {"UserName": "sam", "Client": "Emby Theater", "DeviceName": "Living room", "PlayState": {"PositionTicks": 28200000000, "IsPaused": false, "PlayMethod": "DirectPlay"}, "NowPlayingItem": {"Id": "4821", "SeriesId": "3310", "Overview": "A linguist is brought in to find a way of talking to the visitors whose ships have appeared around the world, before fear of them turns into war.", "Taglines": ["Why are they here?"], "Genres": ["Science Fiction", "Drama"], "CommunityRating": 7.6, "OfficialRating": "PG-13", "Name": "Arrival", "Type": "Movie", "MediaType": "Video", "ProductionYear": 2016, "PremiereDate": "2016-11-10T00:00:00.0000000Z", "Container": "mkv", "Width": 1920, "Height": 1080, "Studios": [{"Name": "FilmNation Entertainment", "Id": 99}], "ImageTags": {"Primary": "f0f5118d990c70cc987e69511ff44545"}, "BackdropImageTags": ["918bf4a29e01067c72d47f6fdd250d56"], "ParentIndexNumber": 1, "IndexNumber": 3, "RunTimeTicks": 69600000000, "SeriesName": ""}}]
+  counts: {"MovieCount": 388, "SeriesCount": 52, "EpisodeCount": 4410, "GameCount": 0, "ArtistCount": 214, "ProgramCount": 0, "GameSystemCount": 0, "TrailerCount": 0, "SongCount": 8340, "AlbumCount": 652, "MusicVideoCount": 0, "BoxSetCount": 18, "BookCount": 0, "ItemCount": 0}
   info: {"ServerName": "media", "Version": "4.8.10.0", "OperatingSystem": "Linux", "HasPendingRestart": false, "HasUpdateAvailable": false}
   ping: "Emby Server"
   item: {"Items": [{"Id": "4821", "People": [{"Name": "Ana Reyes", "Id": "9001", "Role": "The Linguist", "Type": "Actor"}, {"Name": "Tom Brandt", "Id": "9002", "Role": "The Physicist", "Type": "Actor"}, {"Name": "Mei Lin", "Id": "9003", "Role": "The Colonel", "Type": "Actor"}, {"Name": "Joe Okafor", "Id": "9004", "Role": "The Agent", "Type": "Actor"}]}], "TotalRecordCount": 1}

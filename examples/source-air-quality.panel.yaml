@@ -1,0 +1,193 @@
+meta:
+  name: "Air quality (Open-Meteo)"
+  category: "Weather"
+  description: >
+    The air at one place: the European air quality index, fine and coarse
+    particles, ozone and the UV index. Add the "Air quality (Open-Meteo)"
+    source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c1008"
+
+layers:
+  - id: "title"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "AIR QUALITY"
+    font: "roboto-mono/RobotoMono-Bold.ttf"
+    size: 15
+    fill: "#7fc241"
+
+  - id: "sub"
+    type: "text"
+    at: {x: 304, y: 17, anchor: "top-right"}
+    text: "OUTSIDE NOW"
+    font: "roboto-mono/RobotoMono-Bold.ttf"
+    size: 10
+    fill: "#5a6b4c"
+
+  - id: "hero-card"
+    type: "rect"
+    at: {x: 12, y: 46}
+    size: {w: 296, h: 150}
+    radius: 14
+    fill: {type: "linear", angle: 90, stops: [{at: 0, color: "#1c2b12"}, {at: 1, color: "#111a0c"}]}
+
+  - id: "stars-label"
+    type: "text"
+    at: {x: 28, y: 60}
+    text: "INDEX"
+    font: "roboto-mono/RobotoMono-Bold.ttf"
+    size: 10
+    fill: "#b9dc98"
+
+  - id: "stars"
+    type: "text"
+    at: {x: 160, y: 124, anchor: "center"}
+    bind: "/air1/european_aqi"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 72
+    fill: "#ffffff"
+
+  - id: "stars-note"
+    type: "text"
+    at: {x: 160, y: 168, anchor: "top"}
+    text: "European air quality index"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#7e9468"
+
+  - id: "forks-tile"
+    type: "rect"
+    at: {x: 12, y: 208}
+    size: {w: 143, h: 100}
+    radius: 12
+    fill: "#141a10"
+
+  - id: "forks-mark"
+    type: "rect"
+    at: {x: 26, y: 224}
+    size: {w: 18, h: 3}
+    radius: 1.5
+    fill: "#e8efe2"
+
+  - id: "forks-value"
+    type: "text"
+    at: {x: 26, y: 236}
+    bind: "/air1/pm2_5"
+    format: '{value}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 38
+    fill: "#e8efe2"
+
+  - id: "forks-label"
+    type: "text"
+    at: {x: 26, y: 284}
+    text: "PM2.5"
+    font: "roboto-mono/RobotoMono-Bold.ttf"
+    size: 9
+    fill: "#6f8060"
+
+  - id: "watchers-tile"
+    type: "rect"
+    at: {x: 165, y: 208}
+    size: {w: 143, h: 100}
+    radius: 12
+    fill: "#141a10"
+
+  - id: "watchers-mark"
+    type: "rect"
+    at: {x: 179, y: 224}
+    size: {w: 18, h: 3}
+    radius: 1.5
+    fill: "#e8efe2"
+
+  - id: "watchers-value"
+    type: "text"
+    at: {x: 179, y: 236}
+    bind: "/air1/pm10"
+    format: '{value}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 38
+    fill: "#e8efe2"
+
+  - id: "watchers-label"
+    type: "text"
+    at: {x: 179, y: 284}
+    text: "PM10"
+    font: "roboto-mono/RobotoMono-Bold.ttf"
+    size: 9
+    fill: "#6f8060"
+
+  - id: "issues-tile"
+    type: "rect"
+    at: {x: 12, y: 320}
+    size: {w: 143, h: 100}
+    radius: 12
+    fill: "#141a10"
+
+  - id: "issues-mark"
+    type: "rect"
+    at: {x: 26, y: 336}
+    size: {w: 18, h: 3}
+    radius: 1.5
+    fill: "#ffb454"
+
+  - id: "issues-value"
+    type: "text"
+    at: {x: 26, y: 348}
+    bind: "/air1/ozone"
+    format: '{value}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 38
+    fill: "#ffb454"
+
+  - id: "issues-label"
+    type: "text"
+    at: {x: 26, y: 396}
+    text: "OZONE"
+    font: "roboto-mono/RobotoMono-Bold.ttf"
+    size: 9
+    fill: "#6f8060"
+
+  - id: "pulls-tile"
+    type: "rect"
+    at: {x: 165, y: 320}
+    size: {w: 143, h: 100}
+    radius: 12
+    fill: "#141a10"
+
+  - id: "pulls-mark"
+    type: "rect"
+    at: {x: 179, y: 336}
+    size: {w: 18, h: 3}
+    radius: 1.5
+    fill: "#7cc4ff"
+
+  - id: "pulls-value"
+    type: "text"
+    at: {x: 179, y: 348}
+    bind: "/air1/uv_index"
+    format: '{value}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 38
+    fill: "#7cc4ff"
+
+  - id: "pulls-label"
+    type: "text"
+    at: {x: 179, y: 396}
+    text: "UV INDEX"
+    font: "roboto-mono/RobotoMono-Bold.ttf"
+    size: 9
+    fill: "#6f8060"
+
+  - id: "foot"
+    type: "text"
+    at: {x: 160, y: 440, anchor: "top"}
+    text: "air quality from Open-Meteo"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#4a583e"

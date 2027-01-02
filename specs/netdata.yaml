@@ -39,6 +39,8 @@ readings:
   - {id: hosts, path: "mirrored_hosts.#", name: Machines it holds data for, sample: 1}
   - {id: system, path: os_name, kind: word, name: Operating system, sample: Debian GNU/Linux}
   - {id: system_version, path: os_version, kind: word, name: Operating system version, sample: 12 (bookworm)}
+  - {id: container_system, path: container_os_name, kind: word, name: Operating system inside the container, sample: Debian GNU/Linux}
+  - {id: container_system_version, path: container_os_version, kind: word, name: Operating system version inside the container, sample: 13 (trixie)}
   - {id: kernel, path: kernel_version, kind: word, name: Kernel, sample: 6.1.0-28-amd64}
   - {id: architecture, path: architecture, kind: word, name: Architecture, sample: x86_64}
   - {id: virtualization, path: virtualization, kind: word, name: Virtual machine type, sample: none}
@@ -48,7 +50,7 @@ readings:
   - {id: cpu_mhz, path: cpu_freq, name: Processor speed, scale: 0.000001, round: 0, unit: " MHz", sample: 3400}
   - {id: charts, path: charts-count, name: Charts, sample: 412}
   - {id: metrics, path: metrics-count, name: Things it measures, sample: 2210}
-  - {id: channel, path: release_channel, kind: word, name: Release channel, sample: stable}
+  - {id: channel, path: release-channel, kind: word, name: Release channel, sample: stable}
   - {id: raised, from: alarms, path: "alarms.#", name: Alarms raised now, sample: 1}
   - {id: "alarm_{key}", name: "{item.name}", from: alarms, each: alarms, path: status, kind: word}
   - {id: "alarm_{key}_value", name: "{item.name} value", from: alarms, each: alarms, path: value_string, kind: word}
@@ -60,11 +62,13 @@ readings:
   - {id: first_critical, from: alarms, path: "alarms[?status=CRITICAL][0].name", kind: word, name: First critical alarm, sample: ram_in_use}
   - {id: first_critical_value, from: alarms, path: "alarms[?status=CRITICAL][0].value_string", kind: word, name: "First critical alarm's value", sample: "96.4%"}
   - {id: first_critical_since, from: alarms, path: "alarms[?status=CRITICAL][0].last_status_change", kind: word, time: unix, show: relative, name: First critical alarm has been so since, sample: 12 min ago}
+  - {id: first_critical_summary, from: alarms, path: "alarms[?status=CRITICAL][0].summary", kind: word, name: First critical alarm in words, sample: System memory utilization}
+  - {id: first_warning_summary, from: alarms, path: "alarms[?status=WARNING][0].summary", kind: word, name: First warning in words, sample: Disk / space usage}
   - {id: first_warning, from: alarms, path: "alarms[?status=WARNING][0].name", kind: word, name: First warning, sample: disk_space_usage}
   - {id: first_warning_value, from: alarms, path: "alarms[?status=WARNING][0].value_string", kind: word, name: "First warning's value", sample: "86.2%"}
 recorded:
-  info: {"version": "v1.47.0", "uid": "a1b2", "mirrored_hosts": ["homeserver"], "alarms": {"normal": 213, "warning": 1, "critical": 1}, "os_name": "Debian GNU/Linux", "os_id": "debian", "os_version": "12 (bookworm)", "kernel_name": "Linux", "kernel_version": "6.1.0-28-amd64", "architecture": "x86_64", "virtualization": "none", "container": "none", "cores_total": "8", "total_disk_space": "2000398934016", "cpu_freq": "3400000000", "ram_total": "16688308224", "release_channel": "stable", "charts-count": 412, "metrics-count": 2210}
-  alarms: {"hostname": "homeserver", "latest_alarm_log_unique_id": 1798894454, "status": true, "now": 1798894460, "alarms": {"disk_space._.disk_space_usage": {"id": 1798801123, "status": "WARNING", "name": "disk_space_usage", "chart": "disk_space._", "family": "/", "active": true, "units": "%", "info": "disk / space utilization", "value_string": "86.2%", "last_status_change": 1798890011, "value": 86.2}, "system.ram.ram_in_use": {"id": 1798801140, "status": "CRITICAL", "name": "ram_in_use", "chart": "system.ram", "family": "ram", "active": true, "units": "%", "info": "system memory utilization", "value_string": "96.4%", "last_status_change": 1798893740, "value": 96.4}}}
+  info: {"version": "v2.13.2", "uid": "00000000-0000-0000-0000-000000000000", "hosts-available": 1, "mirrored_hosts": ["homeserver"], "alarms": {"normal": 75, "warning": 1, "critical": 1}, "os_name": "unknown", "os_id": "unknown", "os_id_like": "unknown", "os_version": "unknown", "os_version_id": "unknown", "os_detection": "unknown", "cores_total": "4", "total_disk_space": "1103482228736", "cpu_freq": "3593000000", "ram_total": "12544360448", "container_os_name": "Debian GNU/Linux", "container_os_id": "debian", "container_os_id_like": "unknown", "container_os_version": "13 (trixie)", "container_os_version_id": "13", "container_os_detection": "/etc/os-release", "is_k8s_node": "false", "kernel_name": "Linux", "kernel_version": "6.12.48+deb13-amd64", "architecture": "x86_64", "virtualization": "none", "virt_detection": "systemd-detect-virt", "container": "docker", "container_detection": "systemd-detect-virt", "cloud_provider_type": "unknown", "cloud_instance_type": "unknown", "cloud_instance_region": "unknown", "cloud-enabled": true, "cloud-available": true, "agent-claimed": false, "aclk-available": false, "memory-mode": "dbengine", "multidb-disk-quota": 1024, "page-cache-size": 32, "web-enabled": true, "stream-enabled": false, "stream-compression": false, "https-enabled": true, "release-channel": "stable", "notification-methods": "SEND_EMAIL", "exporting-enabled": false, "exporting-connectors": "", "allmetrics-prometheus-used": 0, "allmetrics-shell-used": 0, "allmetrics-json-used": 0, "dashboard-used": 0, "charts-count": 657, "metrics-count": 1831}
+  alarms: {"hostname": "homeserver", "latest_alarm_log_unique_id": 1798899815, "status": true, "now": 1798899677, "alarms": {"disk_space./.disk_space_usage": {"id": 1798899556, "name": "disk_space_usage", "chart": "disk_space./", "class": "Utilization", "component": "Disk", "type": "System", "active": true, "disabled": false, "silenced": false, "units": "%", "summary": "Disk / space usage", "info": "Total space utilization of disk /", "status": "WARNING", "last_status_change": 1798899554, "last_updated": 1798899674, "next_update": 1798899734, "update_every": 60, "value_string": "86.2%", "value": 86.2}, "system.ram.ram_in_use": {"id": 1798899560, "name": "ram_in_use", "chart": "system.ram", "class": "Utilization", "component": "Memory", "type": "System", "active": true, "disabled": false, "silenced": false, "units": "%", "summary": "System memory utilization", "info": "System memory utilization", "status": "CRITICAL", "last_status_change": 1798899254, "last_updated": 1798899674, "next_update": 1798899684, "update_every": 10, "value_string": "96.4%", "value": 96.4}}}
   cpu: [12.41]
   ram: [5210.3]
   ram_free: [1840.2]

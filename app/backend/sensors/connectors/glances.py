@@ -129,7 +129,7 @@ class GlancesConnector:
                 add(f"load/{key}", f"Load average {label}", "load",
                     load.get(key), "", host)
 
-        for entry in data.get("sensors") or []:
+        for entry in self._items(data.get("sensors")):
             if not isinstance(entry, dict):
                 continue
             label = str(entry.get("label") or "sensor")
@@ -145,7 +145,7 @@ class GlancesConnector:
                 kind = str(entry.get("type") or "sensor")
             add(f"sensors/{label}", label, kind, parse_number(str(value)), unit, host)
 
-        for fs in data.get("fs") or []:
+        for fs in self._items(data.get("fs")):
             if not isinstance(fs, dict):
                 continue
             where = str(fs.get("mnt_point") or fs.get("device_name") or "disk")
@@ -155,21 +155,37 @@ class GlancesConnector:
                 add(f"fs{where}/{key}", f"Disk {where} {key}", "disk",
                     self._gb(fs.get(key)), " GB", host)
 
-        net = data.get("network")
-        if isinstance(net, list):
-            for nic in net:
-                if not isinstance(nic, dict):
-                    continue
-                name = str(nic.get("interface_name") or "net")
-                for key, label in (("bytes_recv_rate_per_sec", "down"),
-                                   ("bytes_sent_rate_per_sec", "up")):
+        for nic in self._items(data.get("network")):
+            if not isinstance(nic, dict):
+                continue
+            name = str(nic.get("interface_name") or "net")
+            for key, label in (("bytes_recv", "down"), ("bytes_sent", "up")):
+                rate = nic.get(f"{key}_rate_per_sec")
+                if rate is None and f"{key}_cumul" in nic:
+                    # Glances 5 renamed them: the bare name is the rate and
+                    # the running total moved to "_cumul". In 4 the bare name
+                    # was the bytes since the last look, which is not a rate,
+                    # so it is only read where the new total sits beside it.
                     rate = nic.get(key)
-                    if rate is None:
-                        continue
-                    add(f"net/{name}/{label}", f"{name} {label}", "network",
-                        round(float(rate) / 1_000_000, 3), " MB/s", host)
+                if rate is None:
+                    continue
+                add(f"net/{name}/{label}", f"{name} {label}", "network",
+                    round(float(rate) / 1_000_000, 3), " MB/s", host)
 
         return out[:MAX_SENSORS]
+
+    @staticmethod
+    def _items(section) -> list:
+        """The rows of a section that holds several things.
+
+        Glances 3 and 4 answer a bare list. Glances 5 wraps it, as
+        {"data": [...], "_key": "label", ...}, and reading only the old shape
+        lost every sensor, disk and network reading from a Glances 5 without a
+        word: the processor and memory still arrived, so it looked connected.
+        """
+        if isinstance(section, dict):
+            section = section.get("data")
+        return section if isinstance(section, list) else []
 
     @staticmethod
     def _mb(v):

@@ -79,6 +79,31 @@ def load() -> dict:
     return out
 
 
+# Sources that were built in and took "latitude, longitude" as their address.
+# Each is a spec file now, under a fuller name, with the same readings.
+_PLACES = {"air": "air-quality", "sea": "sea-conditions", "quakes": "earthquakes"}
+
+
+def _place_moved(entry: dict) -> dict:
+    """Air quality, sea conditions or earthquakes as an older version saved it."""
+    import re
+
+    out = dict(entry)
+    kind = out["kind"]
+    parts = [p for p in re.split(r"[\s,/]+", str(out.get("url") or "").strip()) if p]
+    out["kind"] = _PLACES[kind]
+    out["url"] = ""
+    values = {"latitude": parts[0] if len(parts) > 1 else "",
+              "longitude": parts[1] if len(parts) > 1 else ""}
+    if kind == "quakes":
+        radius = parts[2].lower().removesuffix("km") if len(parts) > 2 else "500"
+        values["radius"] = radius
+        # No place meant the whole world.
+        out["method"] = "near" if len(parts) > 1 else "world"
+    out["values"] = values
+    return out
+
+
 def _moved(entry: dict) -> dict:
     """A source saved by an older version, in the shape this one reads.
 
@@ -87,6 +112,8 @@ def _moved(entry: dict) -> dict:
     secrets in `secrets`. The source keeps its number, so every panel bound
     to /github1/... carries on reading the same repository.
     """
+    if entry.get("kind") in _PLACES and not entry.get("values"):
+        return _place_moved(entry)
     if entry.get("kind") != "github" or entry.get("values"):
         return entry
     import re

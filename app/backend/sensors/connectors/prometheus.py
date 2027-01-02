@@ -21,14 +21,17 @@ from .base import Probe, Sensor, open_url
 TIMEOUT = 4.0
 
 # Everything node_exporter offers that a panel might show, in one query.
-# `or` concatenates the vectors, so one request returns the lot.
+# The names are matched in one selector, not joined with `or`: `or` keeps a
+# series from its right side only when nothing on the left has the same labels,
+# and the metric name is not a label it compares. Every load and memory series
+# of one machine carries the same instance and job, so a chain of `or` returned
+# node_load1 and silently dropped the rest. Seen against a real Prometheus.
+# The filesystem can still be joined on, because its labels are its own.
 DEFAULT_QUERY = (
-    "node_hwmon_temp_celsius"
-    " or node_load1 or node_load5 or node_load15"
-    " or node_memory_MemAvailable_bytes or node_memory_MemTotal_bytes"
+    "{__name__=~\"node_hwmon_temp_celsius|node_hwmon_fan_rpm"
+    "|node_load1|node_load5|node_load15"
+    "|node_memory_MemAvailable_bytes|node_memory_MemTotal_bytes|up\"}"
     " or node_filesystem_avail_bytes{mountpoint=\"/\"}"
-    " or node_hwmon_fan_rpm"
-    " or up"
 )
 
 MAX_SERIES = 300

@@ -1,0 +1,42 @@
+spec: turingsmart-source/1
+id: air-quality
+name: Air quality (Open-Meteo)
+category: Weather
+brand: Open-Meteo
+prefix: air
+aliases: [air, aqi, pollution, particles, pm2.5, pollen, uv, ozone, smog]
+hint: Air quality index, particles, gases, UV and, in Europe, pollen for one place, no account and no key. The coordinates are sent to Open-Meteo, which is how it knows where to report on. Right-click a map to read them off.
+settings:
+  - {key: latitude, label: Latitude, placeholder: "51.5072", required: true}
+  - {key: longitude, label: Longitude, placeholder: "-0.1276", required: true}
+poll: {every: 900, at_least: 300}
+requests:
+  air: {url: "https://air-quality-api.open-meteo.com/v1/air-quality", query: {latitude: "{latitude}", longitude: "{longitude}", current: "european_aqi,us_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,ozone,uv_index,dust,sulphur_dioxide,uv_index_clear_sky,aerosol_optical_depth,ammonia,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen", timezone: auto}}
+readings:
+  - {id: european_aqi, path: current.european_aqi, name: European air quality index, sample: 32}
+  - {id: us_aqi, path: current.us_aqi, name: US air quality index, sample: 54}
+  - {id: pm10, path: current.pm10, name: PM10 particles, unit: " ug/m3", sample: 19}
+  - {id: pm2_5, path: current.pm2_5, name: PM2.5 particles, unit: " ug/m3", sample: 11}
+  - {id: carbon_monoxide, path: current.carbon_monoxide, name: Carbon monoxide, unit: " ug/m3", sample: 210}
+  - {id: nitrogen_dioxide, path: current.nitrogen_dioxide, name: Nitrogen dioxide, unit: " ug/m3", sample: 14}
+  - {id: ozone, path: current.ozone, name: Ozone, unit: " ug/m3", sample: 61}
+  - {id: uv_index, path: current.uv_index, name: UV index, sample: 6}
+  - {id: dust, path: current.dust, name: Dust, unit: " ug/m3", sample: 4}
+  - {id: sulphur_dioxide, path: current.sulphur_dioxide, name: Sulphur dioxide, unit: " ug/m3", sample: 3}
+  - {id: uv_index_clear_sky, path: current.uv_index_clear_sky, name: UV index under a clear sky, sample: 7}
+  - {id: aerosol_optical_depth, path: current.aerosol_optical_depth, name: Haze, sample: 0.18}
+  - {id: ammonia, path: current.ammonia, name: Ammonia, unit: " ug/m3", sample: 2}
+  - {id: alder_pollen, path: current.alder_pollen, name: Alder pollen, unit: " grains/m3", sample: 0}
+  - {id: birch_pollen, path: current.birch_pollen, name: Birch pollen, unit: " grains/m3", sample: 24}
+  - {id: grass_pollen, path: current.grass_pollen, name: Grass pollen, unit: " grains/m3", sample: 8}
+  - {id: mugwort_pollen, path: current.mugwort_pollen, name: Mugwort pollen, unit: " grains/m3", sample: 0}
+  - {id: olive_pollen, path: current.olive_pollen, name: Olive pollen, unit: " grains/m3", sample: 0}
+  - {id: ragweed_pollen, path: current.ragweed_pollen, name: Ragweed pollen, unit: " grains/m3", sample: 0}
+  - {id: quality, path: current.european_aqi, bands: [[20, good], [40, fair], [60, moderate], [80, poor], [100, very poor], [null, extremely poor]], name: Air quality, sample: fair}
+  - {id: uv_risk, path: current.uv_index, bands: [[2.99, low], [5.99, moderate], [7.99, high], [10.99, very high], [null, extreme]], name: UV risk, sample: high}
+  - {id: pollen_most, calc: "max(alder_pollen, birch_pollen, grass_pollen, mugwort_pollen, olive_pollen, ragweed_pollen)", unit: " grains/m3", name: Most of any pollen, sample: 24}
+  - {id: pollen, calc: "max(alder_pollen, birch_pollen, grass_pollen, mugwort_pollen, olive_pollen, ragweed_pollen)", bands: [[0.99, none], [9.99, low], [49.99, moderate], [null, high]], name: Pollen, sample: moderate}
+  - {id: measured_at, path: current.time, kind: word, time: iso, local: true, show: "%H:%M", name: Measured at, sample: "14:00"}
+  - {id: place_zone, path: timezone, kind: word, name: Time zone of the place, sample: Europe/London}
+recorded:
+  air: {latitude: 51.5, longitude: -0.1, timezone: Europe/London, elevation: 18.0, current: {time: "2027-01-02T14:00", interval: 3600, european_aqi: 33, us_aqi: 33, pm10: 8.5, pm2_5: 5.8, carbon_monoxide: 196.0, nitrogen_dioxide: 19.9, ozone: 46.0, uv_index: 0.45, dust: 0.0, sulphur_dioxide: 1.6, uv_index_clear_sky: 0.45, aerosol_optical_depth: 0.09, ammonia: 3.3, alder_pollen: 0.0, birch_pollen: 0.0, grass_pollen: 0.0, mugwort_pollen: 0.0, olive_pollen: 0.0, ragweed_pollen: 0.0}}

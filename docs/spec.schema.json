@@ -274,6 +274,30 @@
       "additionalProperties": false,
       "description": "One reading, or one per item of a list with `each`.",
       "properties": {
+        "bands": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Bands",
+          "type": "array"
+        },
         "calc": {
           "anyOf": [
             {

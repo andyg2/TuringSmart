@@ -30,11 +30,9 @@ from .lhm import WebConnector, WmiConnector
 from .mqtt import MqttConnector
 from .openmeteo import OpenMeteoConnector
 from .prometheus import PrometheusConnector
-from .airsea import AirQualityConnector, MarineConnector
 from .calendar import CalendarConnector
 from .checks import CheckConnector
 from .crypto import CryptoConnector
-from .quakes import QuakeConnector
 from .media import MediaConnector
 from .picture import PictureConnector
 from .rss import RssConnector
@@ -45,9 +43,9 @@ __all__ = ["Probe", "Sensor", "parse_number", "parse_unit", "CoreTempConnector",
            "HwinfoConnector", "JsonHttpConnector", "WebConnector", "WmiConnector",
            "GlancesConnector", "HomeAssistantConnector", "OpenMeteoConnector",
            "PrometheusConnector", "MqttConnector", "ExchangeConnector",
-           "CheckConnector", "GitHubConnector", "MediaConnector", "PictureConnector",
+           "CheckConnector", "MediaConnector", "PictureConnector",
            "RssConnector", "TelegramConnector", "UpsConnector", "CalendarConnector",
-           "QuakeConnector", "CryptoConnector", "AirQualityConnector", "MarineConnector",
+           "CryptoConnector",
            "build", "KINDS", "BUILT_IN", "recommend", "cache_seconds", "sources_for",
            "available_kinds", "runs_here", "requirements_for", "missing_requirement"]
 
@@ -251,39 +249,6 @@ BUILT_IN = {
                 "anyone holding it can read the calendar.",
         "default_url": "",
     },
-    "air": {
-        "label": "Air quality (Open-Meteo)",
-        "platforms": ANY,
-        "requires": (),
-        "needs": "coords",
-        "hint": "Air quality index, particles, gases and UV for one place, no "
-                "account and no key. The coordinates are sent to Open-Meteo.",
-        "default_url": "",
-    },
-    "sea": {
-        "label": "Sea conditions (Open-Meteo)",
-        "platforms": ANY,
-        "requires": (),
-        "needs": "coords",
-        "url_label": "Latitude, longitude at sea",
-        "url_hint": "A point on the coast or offshore. A point on land has no sea data.",
-        "hint": "Waves, swell, sea temperature and current for one point, no "
-                "account and no key. The coordinates are sent to Open-Meteo.",
-        "default_url": "",
-    },
-    "quakes": {
-        "label": "Earthquakes (USGS)",
-        "platforms": ANY,
-        "requires": (),
-        "needs": "url",
-        "url_label": "Place and radius (optional)",
-        "url_hint": "Latitude, longitude and radius in km, such as 51.5, -0.13, 500. "
-                    "Blank is the whole world.",
-        "hint": "Earthquakes in the last 24 hours from the US Geological Survey, no "
-                "account and no key. The whole world's list is downloaded and "
-                "filtered here, so your coordinates never leave this machine.",
-        "default_url": "",
-    },
     "crypto": {
         "label": "Crypto prices (Coinbase)",
         "platforms": ANY,
@@ -344,7 +309,7 @@ CACHE_DEFAULTS = {
     "check": 30, "ups": 10, "media": 0,
     # The calendar keeps its file for five minutes on its own and works the
     # readings out again each time, so "in 25 min" is never five minutes stale.
-    "calendar": 60, "quakes": 300, "crypto": 60, "air": 900, "sea": 900,
+    "calendar": 60, "crypto": 60,
 }
 CACHE_MAX = 86400
 for _kind, _seconds in CACHE_DEFAULTS.items():
@@ -532,10 +497,7 @@ def build(entry: dict, timeout: float | None = None):
         "check": lambda: CheckConnector(base=url),
         "ups": lambda: UpsConnector(base=url or KINDS["ups"]["default_url"]),
         "media": lambda: MediaConnector(),
-        "quakes": lambda: QuakeConnector(base=url),
         "crypto": lambda: CryptoConnector(base=url or KINDS["crypto"]["default_url"]),
-        "air": lambda: AirQualityConnector(base=url),
-        "sea": lambda: MarineConnector(base=url),
     }
     if kind == "calendar":
         c = CalendarConnector(base=url)
@@ -577,8 +539,7 @@ SOURCE_NAMES = {
     "mqtt": "mqtt", "json-http": "json",
     "telegram": "telegram", "rss": "rss", "picture": "picture",
     "check": "check", "ups": "ups", "media": "media",
-    "calendar": "calendar", "quakes": "quakes", "crypto": "crypto",
-    "air": "air", "sea": "sea",
+    "calendar": "calendar", "crypto": "crypto",
 }
 
 
