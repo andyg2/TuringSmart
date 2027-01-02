@@ -169,7 +169,7 @@ layers:
     type: text
     at: {x: 16, y: 414}
     bind: /quakes1/latest_magnitude
-    format: '{value}'
+    format: 'M{value}'
     font: roboto/Roboto-Bold.ttf
     size: 20
     fill: "#a5c7dc"

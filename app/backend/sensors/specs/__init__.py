@@ -247,6 +247,13 @@ def sample(source: str, reading: str):
                         from ..samples import EXAMPLES
                         shot = EXAMPLES / "samples" / plain_sample(str(r.sample))
                         return Sample(value=1.0, text=str(shot.resolve()))
+                    if r.bands and isinstance(r.sample, str):
+                        # A banded number previews as its word, with a number
+                        # from inside that band behind it for a bar or a rule.
+                        tops = [t for t, w in r.bands if w == r.sample and t is not None]
+                        below = [t for t, _ in r.bands if t is not None]
+                        number = tops[0] if tops else (below[-1] + 1 if below else 1.0)
+                        return Sample(value=float(number), text=r.sample, unit=r.unit)
                     if isinstance(r.sample, str) or r.kind != "number":
                         return Sample(value=1.0, text=str(r.sample), unit=r.unit)
                     return Sample(value=float(r.sample), unit=r.unit, moves=r.moves)
@@ -279,12 +286,15 @@ def check(spec: Spec) -> list[str]:
                 out.append(f"the recorded answer {name} cannot be read: {e}")
                 continue
         answers[name] = value
+    # A setting with nothing in it is given its example, so a sum that needs
+    # a latitude can be worked out.
+    values = {s.key: s.default or s.placeholder for s in spec.settings}
     for m in spec.methods():
         readings = m.readings or spec.readings
         first = next(iter({**spec.requests, **(m.requests or {})}), None)
         for r in readings:
             if r.calc is not None:
-                found = extract(spec, readings, answers)
+                found = extract(spec, readings, answers, values)
                 if not any(s.id.rsplit("/", 1)[-1] == r.id for s in found):
                     out.append(f"reading {r.id} cannot be worked out from the "
                                f"recorded answers")
@@ -297,6 +307,7 @@ def check(spec: Spec) -> list[str]:
                           else {src: answers.get(src)})
             if not got:
                 out.append(f"reading {r.id} is not in the recorded answer {src}")
-            elif r.kind == "number" and r.sample is not None and isinstance(r.sample, str):
+            elif r.kind == "number" and r.sample is not None and isinstance(r.sample, str) \
+                    and not r.bands:
                 out.append(f"reading {r.id} is a number but its sample is a word")
     return out

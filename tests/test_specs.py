@@ -1220,3 +1220,108 @@ def test_a_tally_reaches_into_a_nested_field():
     data = {"features": [{"properties": {"mag": 2.1}}, {"properties": {"mag": 5.4}}, {"properties": {}}]}
     assert pick(data, "features.max(properties/mag)") == 5.4
     assert pick(data, "features[?properties.mag>=2.5].#") == 1
+
+
+# ------------------- air quality, sea and earthquakes, which were built in
+
+def _one(kind, answers, values=None, method="", seen=None):
+    def transport(url, *a):
+        if seen is not None:
+            seen.append(url)
+        for part, data in answers.items():
+            if part in url:
+                return _answer(data)
+        return _answer({}, status=404)
+    src = specs.source_for({"kind": kind, "instance": 1, "values": values or {}, "method": method},
+                           specs.get(kind))
+    src.transport = transport
+    probe = src.probe()
+    return probe, {s.id: s for s in probe.sensors}
+
+
+def test_the_three_place_sources_are_specs_under_their_old_reading_names():
+    from app.backend.sensors import connectors
+    for old, new, prefix in (("air", "air-quality", "air"), ("sea", "sea-conditions", "sea"),
+                             ("quakes", "earthquakes", "quakes")):
+        assert old not in connectors.KINDS and new in connectors.KINDS
+        assert connectors.source_name(new) == prefix
+
+
+@pytest.mark.parametrize("aqi, word", [(0, "good"), (20, "good"), (21, "fair"), (40, "fair"),
+                                       (60, "moderate"), (80, "poor"), (100, "very poor"),
+                                       (140, "extremely poor")])
+def test_air_quality_says_its_band(aqi, word):
+    probe, got = _one("air-quality", {"air-quality": {"current": {"european_aqi": aqi, "uv_index": 6.2,
+                                                                    "pm2_5": 11, "birch_pollen": None}}},
+                      {"latitude": "51.5", "longitude": "-0.13"})
+    assert probe.ok and got["/air/quality"].text == word and got["/air/quality"].value == aqi
+    assert got["/air/uv_risk"].text == "high" and got["/air/pm2_5"].value == 11
+    # Outside Europe there is no pollen figure, which is not no pollen.
+    assert "/air/birch_pollen" not in got and "/air/pollen" not in got
+
+
+@pytest.mark.parametrize("deg, word", [(0, "N"), (22, "N"), (45, "NE"), (90, "E"), (135, "SE"),
+                                       (180, "S"), (225, "SW"), (270, "W"), (315, "NW"), (350, "N")])
+def test_the_sea_says_where_the_waves_come_from(deg, word):
+    _, got = _one("sea-conditions", {"marine": {"current": {"wave_height": 1.4, "wave_direction": deg}}},
+                  {"latitude": "50.1", "longitude": "-5.6"})
+    assert got["/sea/wave_direction_text"].text == word and got["/sea/sea_state"].text == "moderate"
+
+
+def test_a_point_on_land_is_not_a_flat_calm():
+    probe, got = _one("sea-conditions", {"marine": {"current": {"time": "2027-01-02T14:00",
+                                                                 "wave_height": None, "wave_direction": None}}},
+                      {"latitude": "51.5", "longitude": "-0.13"})
+    assert not got, "an inland point has no sea readings, not a 0 m sea"
+
+
+def _shake(mag, place, minutes_ago, lat, lon, **more):
+    import time as _t
+    return {"properties": {"mag": mag, "place": place, "time": int((_t.time() - minutes_ago * 60) * 1000),
+                           "tsunami": 0, **more},
+            "geometry": {"coordinates": [lon, lat, 12.0]}}
+
+
+def test_earthquakes_near_a_place_are_counted_ranked_and_measured():
+    seen = []
+    feed = {"features": [_shake(2.1, "near Calais", 30, 50.95, 1.85), _shake(4.6, "near Paris", 200, 48.86, 2.35, alert="yellow")]}
+    big = {"features": [feed["features"][1]]}
+    probe, got = _one("earthquakes", {"orderby=magnitude": big, "orderby=time": feed},
+                      {"latitude": "51.5072", "longitude": "-0.1276", "radius": "600"}, "near", seen)
+    assert probe.ok
+    assert got["/quakes/count_24h"].value == 2 and got["/quakes/count_m25"].value == 1
+    assert got["/quakes/count_m45"].value == 1
+    assert got["/quakes/latest_magnitude"].value == 2.1 and got["/quakes/latest_place"].text == "near Calais"
+    assert 29 <= got["/quakes/latest_age_minutes"].value <= 31
+    assert got["/quakes/largest_24h"].value == 4.6 and got["/quakes/largest_place"].text == "near Paris"
+    assert 335 <= got["/quakes/largest_distance_km"].value <= 350
+    assert got["/quakes/tsunami"].text == "no" and got["/quakes/alert"].text == "yellow"
+    assert all("latitude=51.5072" in u and "maxradiuskm=600" in u and "starttime=" in u for u in seen)
+
+
+def test_the_whole_world_sends_no_place_and_no_quake_is_not_a_fault():
+    seen = []
+    probe, got = _one("earthquakes", {"query": {"features": []}}, {}, "world", seen)
+    assert probe.ok and got["/quakes/count_24h"].value == 0
+    assert "/quakes/latest_magnitude" not in got and "/quakes/latest_distance_km" not in got
+    assert got["/quakes/tsunami"].text == "no" and got["/quakes/alert"].text == "none"
+    assert seen and all("latitude" not in u for u in seen)
+
+
+def test_place_sources_saved_by_an_older_version_are_carried_over(tmp_path, monkeypatch):
+    from app.backend import settings
+    file = tmp_path / "settings.json"
+    file.write_text(json.dumps({"connectors": [
+        {"kind": "air", "url": "51.5, -0.13", "instance": 1, "mapping": {"/air1/pm2_5": "/air/pm2_5"}},
+        {"kind": "sea", "url": "50.1/-5.6", "instance": 2},
+        {"kind": "quakes", "url": "35.68 139.69 1500km", "instance": 1},
+        {"kind": "quakes", "url": "", "instance": 2}]}), encoding="utf-8")
+    monkeypatch.setenv("TURINGSMART_SETTINGS", str(file))
+    air, sea, near, world = settings.load()["connectors"]
+    assert (air["kind"], air["values"]) == ("air-quality", {"latitude": "51.5", "longitude": "-0.13"})
+    assert air["instance"] == 1 and air["mapping"] == {"/air1/pm2_5": "/air/pm2_5"}
+    assert (sea["kind"], sea["values"], sea["instance"]) == ("sea-conditions", {"latitude": "50.1", "longitude": "-5.6"}, 2)
+    assert near["kind"] == "earthquakes" and near["method"] == "near"
+    assert near["values"] == {"latitude": "35.68", "longitude": "139.69", "radius": "1500"}
+    assert world["method"] == "world" and world["values"]["latitude"] == ""
+    assert settings._moved(air) == air

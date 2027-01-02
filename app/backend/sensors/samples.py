@@ -102,13 +102,13 @@ SAMPLES: dict[str, Sample] = {
     "calendar/next3_title": W("Call with Sam"),
     "calendar/next3_start": W("Fri 11:00"),
     # --- earthquakes
-    "quakes/latest_magnitude": Sample(4.3, "", "M4.3"),
+    "quakes/latest_magnitude": C(4.3),
     "quakes/latest_place": W("32 km SW of Lubang, Philippines"),
     "quakes/latest_time": W("11:18"),
     "quakes/latest_age_minutes": C(147, " min"),
     "quakes/latest_distance_km": C(118, " km"),
     "quakes/count_24h": C(3),
-    "quakes/largest_24h": Sample(4.9, "", "M4.9"),
+    "quakes/largest_24h": C(4.9),
     "quakes/largest_place": W("Near the coast of Mindoro, Philippines"),
     # --- crypto, priced in US dollars
     "crypto/BTC": N(96412.5, " USD"), "crypto/BTC_change": N(2.1, "%"),

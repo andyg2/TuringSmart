@@ -1,0 +1,65 @@
+spec: turingsmart-source/1
+id: earthquakes
+name: Earthquakes (USGS)
+category: Science
+brand: USGS
+prefix: quakes
+aliases: [earthquake, quake, seismic, tremor, usgs, tsunami]
+hint: Earthquakes in the last 24 hours from the US Geological Survey, no account and no key - the latest and the largest, how deep and how far away, how many there were and whether a tsunami was flagged. Choose the whole world, or a place and a distance around it. A place's coordinates are sent to the USGS, which is how it knows which earthquakes to return.
+settings:
+  - {key: latitude, label: Latitude, placeholder: "51.5072"}
+  - {key: longitude, label: Longitude, placeholder: "-0.1276"}
+  - {key: radius, label: Distance in km, default: "500"}
+auth:
+  choose: ask
+  methods:
+    - id: world
+      label: The whole world
+      type: none
+      settings: []
+    - id: near
+      label: Near a place
+      type: none
+      settings: [latitude, longitude, radius]
+      requests:
+        quakes: {url: "https://earthquake.usgs.gov/fdsnws/event/1/query", query: {format: geojson, starttime: "{time.ago.86400}", orderby: time, limit: "1000", latitude: "{latitude}", longitude: "{longitude}", maxradiuskm: "{radius}"}}
+        biggest: {url: "https://earthquake.usgs.gov/fdsnws/event/1/query", query: {format: geojson, starttime: "{time.ago.86400}", orderby: magnitude, limit: "1", latitude: "{latitude}", longitude: "{longitude}", maxradiuskm: "{radius}"}, optional: true}
+poll: {every: 300, at_least: 120}
+requests:
+  quakes: {url: "https://earthquake.usgs.gov/fdsnws/event/1/query", query: {format: geojson, starttime: "{time.ago.86400}", orderby: time, limit: "1000"}}
+  biggest: {url: "https://earthquake.usgs.gov/fdsnws/event/1/query", query: {format: geojson, starttime: "{time.ago.86400}", orderby: magnitude, limit: "1"}, optional: true}
+probe: quakes
+readings:
+  - {id: count_24h, from: quakes, path: "features.#", name: Earthquakes in 24 hours, sample: 3}
+  - {id: count_m25, from: quakes, path: "features[?properties.mag>=2.5].#", name: Magnitude 2.5 and over in 24 hours, sample: 38}
+  - {id: count_m45, from: quakes, path: "features[?properties.mag>=4.5].#", name: Magnitude 4.5 and over in 24 hours, sample: 6}
+  - {id: latest_magnitude, from: quakes, path: "features[0].properties.mag", round: 1, name: Latest magnitude, sample: 4.3}
+  - {id: latest_place, from: quakes, path: "features[0].properties.place", kind: word, name: Latest place, sample: "32 km SW of Lubang, Philippines"}
+  - {id: latest_title, from: quakes, path: "features[0].properties.title", kind: word, name: Latest in a line, sample: "M 4.3 - 32 km SW of Lubang, Philippines"}
+  - {id: latest_time, from: quakes, path: "features[0].properties.time", kind: word, time: unix_ms, show: "%H:%M", name: Latest time, sample: "11:18"}
+  - {id: latest_ago, from: quakes, path: "features[0].properties.time", kind: word, time: unix_ms, show: relative, name: Latest how long ago, sample: 2 h ago}
+  - {id: latest_age_minutes, calc: "(now - latest_time) / 60", round: 0, unit: " min", name: Minutes since the latest, sample: 147}
+  - {id: latest_depth_km, from: quakes, path: "features[0].geometry.coordinates[2]", round: 1, unit: " km", name: Depth of the latest, sample: 10.2}
+  - {id: latest_latitude, from: quakes, path: "features[0].geometry.coordinates[1]", round: 3, name: Latitude of the latest, sample: 13.612}
+  - {id: latest_longitude, from: quakes, path: "features[0].geometry.coordinates[0]", round: 3, name: Longitude of the latest, sample: 119.921}
+  - {id: latest_distance_km, calc: "km(latitude, longitude, latest_latitude, latest_longitude)", round: 1, unit: " km", name: Distance to the latest, sample: 118}
+  - {id: latest_felt, from: quakes, path: "features[0].properties.felt", name: People who reported feeling the latest, sample: 14}
+  - {id: latest_link, from: quakes, path: "features[0].properties.url", kind: word, name: Page about the latest, sample: "https://earthquake.usgs.gov/earthquakes/eventpage/us7000abcd"}
+  - {id: largest_24h, from: biggest, path: "features[0].properties.mag", round: 1, name: Largest in 24 hours, sample: 4.9}
+  - {id: largest_place, from: biggest, path: "features[0].properties.place", kind: word, name: Largest place, sample: "Near the coast of Mindoro, Philippines"}
+  - {id: largest_time, from: biggest, path: "features[0].properties.time", kind: word, time: unix_ms, show: "%H:%M", name: Largest time, sample: "04:12"}
+  - {id: largest_ago, from: biggest, path: "features[0].properties.time", kind: word, time: unix_ms, show: relative, name: Largest how long ago, sample: 9 h ago}
+  - {id: largest_depth_km, from: biggest, path: "features[0].geometry.coordinates[2]", round: 1, unit: " km", name: Depth of the largest, sample: 35}
+  - {id: largest_latitude, from: biggest, path: "features[0].geometry.coordinates[1]", round: 3, name: Latitude of the largest, sample: 13.21}
+  - {id: largest_longitude, from: biggest, path: "features[0].geometry.coordinates[0]", round: 3, name: Longitude of the largest, sample: 120.58}
+  - {id: largest_distance_km, calc: "km(latitude, longitude, largest_latitude, largest_longitude)", round: 1, unit: " km", name: Distance to the largest, sample: 212}
+  - {id: largest_felt, from: biggest, path: "features[0].properties.felt", name: People who reported feeling the largest, sample: 230}
+  - {id: tsunami, from: quakes, path: "features[?properties.tsunami=1].#", bands: [[0, "no"], [null, "yes"]], name: Tsunami flagged in 24 hours, sample: "no"}
+  - {id: alerts_green, from: quakes, path: "features[?properties.alert=green].#", name: Green alerts in 24 hours, sample: 1}
+  - {id: alerts_yellow, from: quakes, path: "features[?properties.alert=yellow].#", name: Yellow alerts in 24 hours, sample: 0}
+  - {id: alerts_orange, from: quakes, path: "features[?properties.alert=orange].#", name: Orange alerts in 24 hours, sample: 0}
+  - {id: alerts_red, from: quakes, path: "features[?properties.alert=red].#", name: Red alerts in 24 hours, sample: 0}
+  - {id: alert, calc: "max(min(alerts_red, 1) * 4, min(alerts_orange, 1) * 3, min(alerts_yellow, 1) * 2, min(alerts_green, 1))", bands: [[0, none], [1, green], [2, yellow], [3, orange], [null, red]], name: Highest alert level in 24 hours, sample: green}
+recorded:
+  quakes: {type: FeatureCollection, metadata: {generated: 1798899416000, title: USGS Earthquakes, status: 200, api: 2.9.0}, features: [{type: Feature, properties: {mag: 4.1, place: "153 km SSE of Shima, Japan", time: 1798876955124, updated: 1798878092040, url: "https://earthquake.usgs.gov/earthquakes/eventpage/us7000u9ux", felt: 3, alert: green, status: reviewed, tsunami: 0, sig: 259, magType: mb, type: earthquake, title: "M 4.1 - 153 km SSE of Shima, Japan"}, geometry: {type: Point, coordinates: [137.7308, 33.1751, 336.051]}, id: us7000u9ux}, {type: Feature, properties: {mag: 2.7, place: "12 km E of Ito, Japan", time: 1798861000000, felt: null, alert: null, tsunami: 0, type: earthquake, title: "M 2.7 - 12 km E of Ito, Japan"}, geometry: {type: Point, coordinates: [139.23, 34.97, 12.4]}, id: us7000u9aa}]}
+  biggest: {type: FeatureCollection, features: [{type: Feature, properties: {mag: 4.1, place: "153 km SSE of Shima, Japan", time: 1798876955124, felt: 3, alert: green, tsunami: 0, title: "M 4.1 - 153 km SSE of Shima, Japan"}, geometry: {type: Point, coordinates: [137.7308, 33.1751, 336.051]}, id: us7000u9ux}]}
