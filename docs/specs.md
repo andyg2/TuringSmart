@@ -128,7 +128,7 @@ without the device, and they are what the spec was written against.
 | `basic` | HTTP basic, from `username` and `password` (default `{username}`, `{password}`). |
 | `digest` | HTTP digest, MD5 or SHA-256, answered from the device's challenge. The password never crosses the network. |
 | `bearer` | `Authorization: Bearer {token}`, or `value`. |
-| `login` | A `request` whose answer holds a `token` (a path) or a `cookie` (a name), sent as `send` says, renewed after `expires` seconds or when a request is refused. A `challenge` request can come first, and `compute` works out values in order from templates, for logins that hash the password with a one-off challenge. `refuse` lists token values that mean it failed. |
+| `login` | A `request` whose answer holds a `token` (a path) or a `cookie` (a name, where `*` stands for any run of letters, as in `*SID*`, for a server that renames it), sent as `send` says, renewed after `expires` seconds or when a request is refused. A `challenge` request can come first, and `compute` works out values in order from templates, for logins that hash the password with a one-off challenge. `refuse` lists token values that mean it failed. |
 | `oauth2` | A `token_url` and a `grant` of `refresh_token`, `password` or `client_credentials`, with the extra `fields` the vendor wants. |
 | a named type | Written once in our code, below. |
 

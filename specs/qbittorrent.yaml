@@ -4,21 +4,28 @@ name: qBittorrent
 category: Computers / Downloads
 brand: qBittorrent
 aliases: [torrent, downloads, download speed]
-hint: Download and upload speed, how much has moved this session and in all, the share ratio, free disk space, how many torrents are downloading, seeding, active or in error, and the name, progress and time left of the fastest downloads, from qBittorrent's web interface (Tools, Options, Web UI). Give the username and password set there.
+hint: Download and upload speed, how much has moved this session and in all, the share ratio, free disk space, how many torrents are downloading, seeding, active or in error, and the name, progress and time left of the fastest downloads, from qBittorrent's web interface (Tools, Options, Web UI). Give the username and password set there, or from qBittorrent 5.2 an API key made on the same page, because those versions cannot be signed in to with a password from here. In Docker, the port in the address must be the one qBittorrent itself listens on (WEBUI_PORT), or it refuses the request.
 settings:
   - {key: host, label: Address, default: "localhost:8080", required: true}
   - {key: username, label: Username, default: admin}
   - {key: password, label: Password, secret: true}
+  - {key: api_key, label: API key, secret: true, hint: "Tools, Options, Web UI, API key: press Generate, then copy it."}
 auth:
-  type: login
-  request:
-    method: POST
-    url: "http://{host}/api/v2/auth/login"
-    headers: {Referer: "http://{host}"}
-    form: {username: "{username}", password: "{password}"}
-    parse: text
-  cookie: SID
-  expires: 3000
+  choose: ask
+  methods:
+    - id: password
+      label: "Username and password"
+      type: login
+      settings: [username, password]
+      request:
+        method: POST
+        url: "http://{host}/api/v2/auth/login"
+        headers: {Referer: "http://{host}"}
+        form: {username: "{username}", password: "{password}"}
+        parse: text
+      cookie: "*SID*"
+      expires: 3000
+    - {id: api_key, label: "API key (newer versions)", type: bearer, value: "{api_key}", settings: [api_key]}
 poll: {every: 5, at_least: 1}
 requests:
   transfer: {url: "http://{host}/api/v2/transfer/info"}
@@ -44,7 +51,7 @@ readings:
   - {id: first_speed, from: downloading, path: "[0].dlspeed", name: Its speed, scale: 0.000001, round: 2, unit: " MB/s", sample: 3.1, moves: true}
   - {id: first_eta_min, from: downloading, path: "[0].eta", name: Its time left, scale: 0.0166667, round: 0, unit: " min", sample: 19}
   - {id: first_size, from: downloading, path: "[0].size", name: Its size, scale: 0.000000001, round: 2, unit: " GB", sample: 6.2}
-  - {id: first_state, from: downloading, path: "[0].state", kind: word, name: Its state, map: {downloading: Downloading, stalledDL: Stalled, metaDL: Fetching details, forcedDL: Forced, queuedDL: Queued, checkingDL: Checking, allocating: Making room}, sample: Downloading}
+  - {id: first_state, from: downloading, path: "[0].state", kind: word, name: Its state, map: {downloading: Downloading, stalledDL: Stalled, metaDL: Fetching details, forcedDL: Forced, queuedDL: Queued, checkingDL: Checking, allocating: Making room, stoppedDL: Stopped, pausedDL: Paused, forcedMetaDL: Fetching details, moving: Moving, error: Error, missingFiles: Files missing, checkingResumeData: Checking}, sample: Downloading}
   - {id: first_seeds, from: downloading, path: "[0].num_seeds", name: Seeds it is connected to, sample: 48}
   - {id: first_peers, from: downloading, path: "[0].num_leechs", name: Peers it is connected to, sample: 7}
   - {id: first_category, from: downloading, path: "[0].category", kind: word, name: Its category, sample: linux}

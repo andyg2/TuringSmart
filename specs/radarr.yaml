@@ -23,6 +23,7 @@ requests:
   folders: {url: "http://{host}/api/v3/rootfolder", optional: true}
   health: {url: "http://{host}/api/v3/health", optional: true}
   update: {url: "http://{host}/api/v3/update", optional: true}
+  movies: {url: "http://{host}/api/v3/movie", optional: true}
 probe: status
 readings:
   - {id: queue, from: queue, path: totalRecords, name: In the queue, sample: 3}
@@ -94,8 +95,14 @@ readings:
   - {id: downloading_backdrop, from: queue, path: "records[0].movie.images[coverType=fanart].remoteUrl", kind: picture, url: "{raw}", name: Backdrop of the first download, sample: backdrop.jpg}
   - {id: missing_first_poster, from: missing, path: "records[0].images[coverType=poster].remoteUrl", kind: picture, url: "{raw}", name: Poster of the first missing film, sample: poster.jpg}
   - {id: due_first_poster, from: calendar, path: "[0].images[coverType=poster].remoteUrl", kind: picture, url: "{raw}", name: Poster of the first film due, sample: poster.jpg}
+  - {id: films, from: movies, path: "#", name: Films, sample: 412}
+  - {id: films_have, from: movies, path: "[?hasFile=true].#", name: Films on disk, sample: 400}
+  - {id: films_monitored, from: movies, path: "[?monitored=true].#", name: Films being watched for, sample: 398}
+  - {id: library_size, from: movies, path: "sum(sizeOnDisk)", name: Size of the library, scale: 0.000000000001, round: 2, unit: " TB", sample: 3.19}
+  - {id: queue_tracked, from: queue_status, path: totalCount, name: Downloads being tracked, sample: 3}
+  - {id: downloading_certification, from: queue, path: "records[0].movie.certification", kind: word, name: Certificate of the film being downloaded, sample: PG-13}
 recorded:
-  queue: {"page": 1, "pageSize": 1, "totalRecords": 3, "records": [{"id": 1412, "movieId": 88, "title": "Arrival.2016.1080p.BluRay.x264-GROUP", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "errorMessage": "", "size": 11200000000, "sizeleft": 4100000000, "timeleft": "00:12:40", "estimatedCompletionTime": "2027-01-02T20:14:40Z", "protocol": "torrent", "downloadClient": "qBittorrent", "indexer": "Example Indexer", "quality": {"quality": {"id": 7, "name": "Bluray-1080p", "resolution": 1080}}, "movie": {"id": 88, "title": "Arrival", "year": 2016, "runtime": 116, "overview": "A linguist is asked to find a way to talk to visitors whose ships have appeared around the world.", "studio": "Paramount", "images": [{"coverType": "poster", "remoteUrl": "https://image.tmdb.org/t/p/original/poster.jpg"}, {"coverType": "fanart", "remoteUrl": "https://image.tmdb.org/t/p/original/backdrop.jpg"}]}}]}
+  queue: {"page": 1, "pageSize": 1, "totalRecords": 3, "records": [{"id": 1412, "movieId": 88, "title": "Arrival.2016.1080p.BluRay.x264-GROUP", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "errorMessage": "", "size": 11200000000, "sizeleft": 4100000000, "timeleft": "00:12:40", "estimatedCompletionTime": "2027-01-02T20:14:40Z", "protocol": "torrent", "downloadClient": "qBittorrent", "indexer": "Example Indexer", "quality": {"quality": {"id": 7, "name": "Bluray-1080p", "resolution": 1080}}, "languages": [{"id": 1, "name": "English"}], "customFormats": [], "customFormatScore": 0, "statusMessages": [], "downloadId": "A1B2C3D4E5F60718293A4B5C6D7E8F9012345678", "movie": {"id": 88, "title": "Arrival", "originalTitle": "Arrival", "sortTitle": "arrival", "status": "released", "certification": "PG-13", "tmdbId": 329865, "year": 2016, "runtime": 116, "overview": "A linguist is asked to find a way to talk to visitors whose ships have appeared around the world.", "studio": "Paramount", "images": [{"coverType": "poster", "remoteUrl": "https://image.tmdb.org/t/p/original/poster.jpg"}, {"coverType": "fanart", "remoteUrl": "https://image.tmdb.org/t/p/original/backdrop.jpg"}]}}]}
   missing: {"page": 1, "pageSize": 1, "totalRecords": 12, "records": [{"id": 140, "title": "The Long Road", "year": 2027, "studio": "Example Pictures", "monitored": true, "hasFile": false, "status": "released", "images": [{"coverType": "poster", "url": "/MediaCover/140/poster.jpg?lastWrite=639029000000000000", "remoteUrl": "https://image.tmdb.org/t/p/original/poster.jpg"}]}]}
   status: {"appName": "Radarr", "instanceName": "Radarr", "version": "5.11.0.9244", "branch": "master", "osName": "debian", "isDocker": true, "startTime": "2026-12-28T06:00:12Z", "runtimeVersion": "8.0.11", "databaseType": "sqLite", "authentication": "forms"}
   cutoff: {"page": 1, "pageSize": 1, "totalRecords": 4, "records": []}
@@ -106,3 +113,4 @@ recorded:
   folders: [{"id": 1, "path": "/data/films", "accessible": true, "freeSpace": 812400000000}]
   health: [{"source": "IndexerStatusCheck", "type": "warning", "message": "Indexers unavailable due to failures - Example Indexer", "wikiUrl": "https://wiki.servarr.com/"}]
   update: [{"version": "5.11.0.9244", "branch": "master", "releaseDate": "2026-12-20T10:00:00Z", "installed": true, "installable": false, "latest": true}]
+  movies: [{"title": "Arrival", "year": 2016, "status": "released", "hasFile": true, "movieFileId": 61, "monitored": true, "isAvailable": true, "sizeOnDisk": 11200000000, "statistics": {"movieFileCount": 1, "sizeOnDisk": 11200000000, "releaseGroups": ["GROUP"]}, "tmdbId": 329865, "id": 88}, {"title": "The Long Road", "year": 2027, "status": "released", "hasFile": false, "movieFileId": 0, "monitored": true, "isAvailable": true, "sizeOnDisk": 0, "statistics": {"movieFileCount": 0, "sizeOnDisk": 0, "releaseGroups": []}, "tmdbId": 1000001, "id": 140}]

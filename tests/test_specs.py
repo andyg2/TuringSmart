@@ -1341,3 +1341,11 @@ def test_a_list_given_as_null_counts_none_but_a_missing_one_is_missing():
     assert pick({}, "errors.#") is None
     assert pick({"errors": None}, "errors[0].message") is None
     assert pick({"a": {"errors": None}}, "a.errors.#") == 0
+
+
+def test_a_sign_in_cookie_may_be_renamed_by_the_server():
+    from app.backend.sensors.specs.engine import _cookie
+    assert _cookie({"set-cookie": "SID=abc; HttpOnly; path=/"}, "*SID*") == "SID=abc"
+    assert _cookie({"set-cookie": "QBT_SID_18300=xyz; HttpOnly"}, "*SID*") == "QBT_SID_18300=xyz"
+    assert _cookie({"set-cookie": "lang=en; path=/"}, "*SID*") is None
+    assert _cookie({"set-cookie": "SID=abc; HttpOnly"}, "SID") == "abc"

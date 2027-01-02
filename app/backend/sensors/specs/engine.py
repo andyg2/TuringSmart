@@ -672,7 +672,11 @@ class SpecSource:
             send = m.send
             if send is None:
                 if m.cookie and t == "login":
-                    cookies[m.cookie] = token
+                    if "*" in m.cookie:
+                        name, _, token = token.partition("=")
+                        cookies[name] = token
+                    else:
+                        cookies[m.cookie] = token
                     return
                 headers["Authorization"] = f"Bearer {token}"
                 return
@@ -799,7 +803,17 @@ class SpecSource:
 
 
 def _cookie(headers: dict, name: str) -> str | None:
+    """The value of a cookie the answer set.
+
+    A name with a star matches whatever the server called it this time -
+    qBittorrent went from SID to QBT_SID_<port> - and the answer is then
+    "name=value", so it can be sent back under the name it came with.
+    """
     raw = headers.get("set-cookie", "")
+    if "*" in name:
+        loose = r"[^=;,\s]*".join(re.escape(p) for p in name.split("*"))
+        m = re.search(rf"(?:^|[,;\s])({loose})=([^;,\s]+)", raw)
+        return f"{m.group(1)}={m.group(2)}" if m else None
     m = re.search(rf"(?:^|[,;\s]){re.escape(name)}=([^;,\s]+)", raw)
     return m.group(1) if m else None
 
