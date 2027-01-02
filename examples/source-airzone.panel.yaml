@@ -1,0 +1,503 @@
+meta:
+  name: Airzone zoned climate (local)
+  category: Smart home
+  description: 'The house zone by zone: four tiles, each with the zone''s name, its temperature, what
+    it is set to and its humidity, lit when the zone is asking for heat, under the average across the
+    house and how many zones are on.
+
+
+    Add the Airzone zoned climate (local) source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#0e1726'
+layers:
+- id: title
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: AIRZONE
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#38d6c4'
+- id: mode
+  type: text
+  at:
+    x: 304
+    y: 14
+    anchor: top-right
+  bind: /airzone1/mode
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 14
+  fill: '#ff8a4c'
+- id: avg-card
+  type: rect
+  at:
+    x: 12
+    y: 44
+  size:
+    w: 296
+    h: 84
+  radius: 16
+  fill: '#17233a'
+- id: avg-label
+  type: text
+  at:
+    x: 28
+    y: 56
+  text: HOUSE AVERAGE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f92b3'
+- id: average
+  type: text
+  at:
+    x: 26
+    y: 70
+  bind: /airzone1/average
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 44
+  fill: '#eaf2ff'
+- id: on-label
+  type: text
+  at:
+    x: 292
+    y: 56
+    anchor: top-right
+  text: ZONES ON
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f92b3'
+- id: zones-on
+  type: text
+  at:
+    x: 292
+    y: 72
+    anchor: top-right
+  bind: /airzone1/zones_on
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#38d6c4'
+- id: hum
+  type: text
+  at:
+    x: 292
+    y: 108
+    anchor: top-right
+  bind: /airzone1/average_humidity
+  format: '{value:.0f}% humidity'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7f92b3'
+- id: z1-card
+  type: rect
+  at:
+    x: 12
+    y: 138
+  size:
+    w: 144
+    h: 158
+  radius: 16
+  fill: '#17233a'
+- id: z1-lamp
+  type: rect
+  at:
+    x: 130
+    y: 152
+  size:
+    w: 12
+    h: 12
+  radius: 6
+  fill: '#2a3a58'
+  rules:
+  - bind: /airzone1/zone1_calling
+    equals: 'yes'
+    fill: '#ff8a4c'
+- id: z1-name
+  type: text
+  at:
+    x: 26
+    y: 150
+  bind: /airzone1/zone1_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#eaf2ff'
+- id: z1-temp
+  type: text
+  at:
+    x: 24
+    y: 172
+  bind: /airzone1/zone1_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 40
+  fill: '#eaf2ff'
+  rules:
+  - bind: /airzone1/zone1_switched
+    equals: 'off'
+    fill: '#5d6f91'
+- id: z1-bar
+  type: bar
+  bind: /airzone1/zone1_temperature
+  min: 15
+  max: 30
+  at:
+    x: 26
+    y: 230
+  size:
+    w: 116
+    h: 5
+  radius: 2
+  track: '#24324f'
+  fill: '#38d6c4'
+- id: z1-set-label
+  type: text
+  at:
+    x: 26
+    y: 248
+  text: SET
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f92b3'
+- id: z1-set
+  type: text
+  at:
+    x: 26
+    y: 262
+  bind: /airzone1/zone1_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#38d6c4'
+- id: z1-hum-label
+  type: text
+  at:
+    x: 142
+    y: 248
+    anchor: top-right
+  text: HUMIDITY
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f92b3'
+- id: z1-hum
+  type: text
+  at:
+    x: 142
+    y: 262
+    anchor: top-right
+  bind: /airzone1/zone1_humidity
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#eaf2ff'
+- id: z2-card
+  type: rect
+  at:
+    x: 164
+    y: 138
+  size:
+    w: 144
+    h: 158
+  radius: 16
+  fill: '#17233a'
+- id: z2-lamp
+  type: rect
+  at:
+    x: 282
+    y: 152
+  size:
+    w: 12
+    h: 12
+  radius: 6
+  fill: '#2a3a58'
+  rules:
+  - bind: /airzone1/zone2_calling
+    equals: 'yes'
+    fill: '#ff8a4c'
+- id: z2-name
+  type: text
+  at:
+    x: 178
+    y: 150
+  bind: /airzone1/zone2_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#eaf2ff'
+- id: z2-temp
+  type: text
+  at:
+    x: 176
+    y: 172
+  bind: /airzone1/zone2_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 40
+  fill: '#eaf2ff'
+  rules:
+  - bind: /airzone1/zone2_switched
+    equals: 'off'
+    fill: '#5d6f91'
+- id: z2-bar
+  type: bar
+  bind: /airzone1/zone2_temperature
+  min: 15
+  max: 30
+  at:
+    x: 178
+    y: 230
+  size:
+    w: 116
+    h: 5
+  radius: 2
+  track: '#24324f'
+  fill: '#38d6c4'
+- id: z2-set-label
+  type: text
+  at:
+    x: 178
+    y: 248
+  text: SET
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f92b3'
+- id: z2-set
+  type: text
+  at:
+    x: 178
+    y: 262
+  bind: /airzone1/zone2_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#38d6c4'
+- id: z2-hum-label
+  type: text
+  at:
+    x: 294
+    y: 248
+    anchor: top-right
+  text: HUMIDITY
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f92b3'
+- id: z2-hum
+  type: text
+  at:
+    x: 294
+    y: 262
+    anchor: top-right
+  bind: /airzone1/zone2_humidity
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#eaf2ff'
+- id: z3-card
+  type: rect
+  at:
+    x: 12
+    y: 304
+  size:
+    w: 144
+    h: 158
+  radius: 16
+  fill: '#17233a'
+- id: z3-lamp
+  type: rect
+  at:
+    x: 130
+    y: 318
+  size:
+    w: 12
+    h: 12
+  radius: 6
+  fill: '#2a3a58'
+  rules:
+  - bind: /airzone1/zone3_calling
+    equals: 'yes'
+    fill: '#ff8a4c'
+- id: z3-name
+  type: text
+  at:
+    x: 26
+    y: 316
+  bind: /airzone1/zone3_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#eaf2ff'
+- id: z3-temp
+  type: text
+  at:
+    x: 24
+    y: 338
+  bind: /airzone1/zone3_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 40
+  fill: '#eaf2ff'
+  rules:
+  - bind: /airzone1/zone3_switched
+    equals: 'off'
+    fill: '#5d6f91'
+- id: z3-bar
+  type: bar
+  bind: /airzone1/zone3_temperature
+  min: 15
+  max: 30
+  at:
+    x: 26
+    y: 396
+  size:
+    w: 116
+    h: 5
+  radius: 2
+  track: '#24324f'
+  fill: '#38d6c4'
+- id: z3-set-label
+  type: text
+  at:
+    x: 26
+    y: 414
+  text: SET
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f92b3'
+- id: z3-set
+  type: text
+  at:
+    x: 26
+    y: 428
+  bind: /airzone1/zone3_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#38d6c4'
+- id: z3-hum-label
+  type: text
+  at:
+    x: 142
+    y: 414
+    anchor: top-right
+  text: HUMIDITY
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f92b3'
+- id: z3-hum
+  type: text
+  at:
+    x: 142
+    y: 428
+    anchor: top-right
+  bind: /airzone1/zone3_humidity
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#eaf2ff'
+- id: z4-card
+  type: rect
+  at:
+    x: 164
+    y: 304
+  size:
+    w: 144
+    h: 158
+  radius: 16
+  fill: '#17233a'
+- id: z4-lamp
+  type: rect
+  at:
+    x: 282
+    y: 318
+  size:
+    w: 12
+    h: 12
+  radius: 6
+  fill: '#2a3a58'
+  rules:
+  - bind: /airzone1/zone4_calling
+    equals: 'yes'
+    fill: '#ff8a4c'
+- id: z4-name
+  type: text
+  at:
+    x: 178
+    y: 316
+  bind: /airzone1/zone4_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#eaf2ff'
+- id: z4-temp
+  type: text
+  at:
+    x: 176
+    y: 338
+  bind: /airzone1/zone4_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 40
+  fill: '#eaf2ff'
+  rules:
+  - bind: /airzone1/zone4_switched
+    equals: 'off'
+    fill: '#5d6f91'
+- id: z4-bar
+  type: bar
+  bind: /airzone1/zone4_temperature
+  min: 15
+  max: 30
+  at:
+    x: 178
+    y: 396
+  size:
+    w: 116
+    h: 5
+  radius: 2
+  track: '#24324f'
+  fill: '#38d6c4'
+- id: z4-set-label
+  type: text
+  at:
+    x: 178
+    y: 414
+  text: SET
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f92b3'
+- id: z4-set
+  type: text
+  at:
+    x: 178
+    y: 428
+  bind: /airzone1/zone4_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#38d6c4'
+- id: z4-hum-label
+  type: text
+  at:
+    x: 294
+    y: 414
+    anchor: top-right
+  text: HUMIDITY
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7f92b3'
+- id: z4-hum
+  type: text
+  at:
+    x: 294
+    y: 428
+    anchor: top-right
+  bind: /airzone1/zone4_humidity
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#eaf2ff'

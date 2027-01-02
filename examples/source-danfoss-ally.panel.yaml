@@ -1,0 +1,545 @@
+meta:
+  name: Danfoss Ally
+  category: Smart home
+  description: 'Four radiator thermostats, one card each: the room temperature, what it is set to and
+    its mode, how far the valve is open as a bar, and the battery, which turns red when it runs low. The
+    header counts devices out of contact.
+
+
+    Add the Danfoss Ally source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#1a1a1d'
+layers:
+- id: band
+  type: rect
+  at:
+    x: 0
+    y: 0
+  size:
+    w: 320
+    h: 44
+  radius: 0
+  fill: '#e2001a'
+- id: title
+  type: text
+  at:
+    x: 16
+    y: 22
+    anchor: left
+  text: Danfoss Ally
+  font: roboto/Roboto-Black.ttf
+  size: 17
+  fill: '#ffffff'
+- id: lost
+  type: text
+  at:
+    x: 304
+    y: 22
+    anchor: right
+  bind: /ally1/out_of_contact
+  format: '{value:.0f} out of contact'
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#ffd9dd'
+- id: r1-card
+  type: rect
+  at:
+    x: 12
+    y: 54
+  size:
+    w: 296
+    h: 98
+  radius: 14
+  fill: '#26262b'
+- id: r1-name
+  type: text
+  at:
+    x: 26
+    y: 66
+  bind: /ally1/room1_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 14
+  fill: '#f4f4f6'
+- id: r1-mode
+  type: text
+  at:
+    x: 26
+    y: 86
+  bind: /ally1/room1_mode
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#92929c'
+- id: r1-temp
+  type: text
+  at:
+    x: 214
+    y: 62
+    anchor: top-right
+  bind: /ally1/room1_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 38
+  fill: '#f4f4f6'
+  rules:
+  - bind: /ally1/room1_online
+    equals: 'no'
+    fill: '#5c5c66'
+- id: r1-set-label
+  type: text
+  at:
+    x: 294
+    y: 68
+    anchor: top-right
+  text: SET
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r1-target
+  type: text
+  at:
+    x: 294
+    y: 81
+    anchor: top-right
+  bind: /ally1/room1_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#ff6b7a'
+- id: r1-valve-label
+  type: text
+  at:
+    x: 26
+    y: 116
+  text: VALVE
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r1-valve
+  type: bar
+  bind: /ally1/room1_valve
+  min: 0
+  max: 100
+  at:
+    x: 26
+    y: 132
+  size:
+    w: 150
+    h: 6
+  radius: 3
+  track: '#3a3a42'
+  fill: '#e2001a'
+- id: r1-valve-pct
+  type: text
+  at:
+    x: 184
+    y: 127
+  bind: /ally1/room1_valve
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#f4f4f6'
+- id: r1-batt-label
+  type: text
+  at:
+    x: 294
+    y: 116
+    anchor: top-right
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r1-battery
+  type: text
+  at:
+    x: 294
+    y: 127
+    anchor: top-right
+  bind: /ally1/room1_battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#4ade80'
+  rules:
+  - below: 25
+    fill: '#ff5a5a'
+  - below: 50
+    fill: '#ffd166'
+- id: r2-card
+  type: rect
+  at:
+    x: 12
+    y: 160
+  size:
+    w: 296
+    h: 98
+  radius: 14
+  fill: '#26262b'
+- id: r2-name
+  type: text
+  at:
+    x: 26
+    y: 172
+  bind: /ally1/room2_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 14
+  fill: '#f4f4f6'
+- id: r2-mode
+  type: text
+  at:
+    x: 26
+    y: 192
+  bind: /ally1/room2_mode
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#92929c'
+- id: r2-temp
+  type: text
+  at:
+    x: 214
+    y: 168
+    anchor: top-right
+  bind: /ally1/room2_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 38
+  fill: '#f4f4f6'
+  rules:
+  - bind: /ally1/room2_online
+    equals: 'no'
+    fill: '#5c5c66'
+- id: r2-set-label
+  type: text
+  at:
+    x: 294
+    y: 174
+    anchor: top-right
+  text: SET
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r2-target
+  type: text
+  at:
+    x: 294
+    y: 187
+    anchor: top-right
+  bind: /ally1/room2_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#ff6b7a'
+- id: r2-valve-label
+  type: text
+  at:
+    x: 26
+    y: 222
+  text: VALVE
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r2-valve
+  type: bar
+  bind: /ally1/room2_valve
+  min: 0
+  max: 100
+  at:
+    x: 26
+    y: 238
+  size:
+    w: 150
+    h: 6
+  radius: 3
+  track: '#3a3a42'
+  fill: '#e2001a'
+- id: r2-valve-pct
+  type: text
+  at:
+    x: 184
+    y: 233
+  bind: /ally1/room2_valve
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#f4f4f6'
+- id: r2-batt-label
+  type: text
+  at:
+    x: 294
+    y: 222
+    anchor: top-right
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r2-battery
+  type: text
+  at:
+    x: 294
+    y: 233
+    anchor: top-right
+  bind: /ally1/room2_battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#4ade80'
+  rules:
+  - below: 25
+    fill: '#ff5a5a'
+  - below: 50
+    fill: '#ffd166'
+- id: r3-card
+  type: rect
+  at:
+    x: 12
+    y: 266
+  size:
+    w: 296
+    h: 98
+  radius: 14
+  fill: '#26262b'
+- id: r3-name
+  type: text
+  at:
+    x: 26
+    y: 278
+  bind: /ally1/room3_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 14
+  fill: '#f4f4f6'
+- id: r3-mode
+  type: text
+  at:
+    x: 26
+    y: 298
+  bind: /ally1/room3_mode
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#92929c'
+- id: r3-temp
+  type: text
+  at:
+    x: 214
+    y: 274
+    anchor: top-right
+  bind: /ally1/room3_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 38
+  fill: '#f4f4f6'
+  rules:
+  - bind: /ally1/room3_online
+    equals: 'no'
+    fill: '#5c5c66'
+- id: r3-set-label
+  type: text
+  at:
+    x: 294
+    y: 280
+    anchor: top-right
+  text: SET
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r3-target
+  type: text
+  at:
+    x: 294
+    y: 293
+    anchor: top-right
+  bind: /ally1/room3_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#ff6b7a'
+- id: r3-valve-label
+  type: text
+  at:
+    x: 26
+    y: 328
+  text: VALVE
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r3-valve
+  type: bar
+  bind: /ally1/room3_valve
+  min: 0
+  max: 100
+  at:
+    x: 26
+    y: 344
+  size:
+    w: 150
+    h: 6
+  radius: 3
+  track: '#3a3a42'
+  fill: '#e2001a'
+- id: r3-valve-pct
+  type: text
+  at:
+    x: 184
+    y: 339
+  bind: /ally1/room3_valve
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#f4f4f6'
+- id: r3-batt-label
+  type: text
+  at:
+    x: 294
+    y: 328
+    anchor: top-right
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r3-battery
+  type: text
+  at:
+    x: 294
+    y: 339
+    anchor: top-right
+  bind: /ally1/room3_battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#4ade80'
+  rules:
+  - below: 25
+    fill: '#ff5a5a'
+  - below: 50
+    fill: '#ffd166'
+- id: r4-card
+  type: rect
+  at:
+    x: 12
+    y: 372
+  size:
+    w: 296
+    h: 98
+  radius: 14
+  fill: '#26262b'
+- id: r4-name
+  type: text
+  at:
+    x: 26
+    y: 384
+  bind: /ally1/room4_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 14
+  fill: '#f4f4f6'
+- id: r4-mode
+  type: text
+  at:
+    x: 26
+    y: 404
+  bind: /ally1/room4_mode
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#92929c'
+- id: r4-temp
+  type: text
+  at:
+    x: 214
+    y: 380
+    anchor: top-right
+  bind: /ally1/room4_temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 38
+  fill: '#f4f4f6'
+  rules:
+  - bind: /ally1/room4_online
+    equals: 'no'
+    fill: '#5c5c66'
+- id: r4-set-label
+  type: text
+  at:
+    x: 294
+    y: 386
+    anchor: top-right
+  text: SET
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r4-target
+  type: text
+  at:
+    x: 294
+    y: 399
+    anchor: top-right
+  bind: /ally1/room4_target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 17
+  fill: '#ff6b7a'
+- id: r4-valve-label
+  type: text
+  at:
+    x: 26
+    y: 434
+  text: VALVE
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r4-valve
+  type: bar
+  bind: /ally1/room4_valve
+  min: 0
+  max: 100
+  at:
+    x: 26
+    y: 450
+  size:
+    w: 150
+    h: 6
+  radius: 3
+  track: '#3a3a42'
+  fill: '#e2001a'
+- id: r4-valve-pct
+  type: text
+  at:
+    x: 184
+    y: 445
+  bind: /ally1/room4_valve
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#f4f4f6'
+- id: r4-batt-label
+  type: text
+  at:
+    x: 294
+    y: 434
+    anchor: top-right
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#92929c'
+- id: r4-battery
+  type: text
+  at:
+    x: 294
+    y: 445
+    anchor: top-right
+  bind: /ally1/room4_battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#4ade80'
+  rules:
+  - below: 25
+    fill: '#ff5a5a'
+  - below: 50
+    fill: '#ffd166'

@@ -1,0 +1,345 @@
+meta:
+  name: Palazzetti pellet stove
+  category: Smart home
+  description: 'The stove in the corner: the room temperature on a dial with what the stove is doing and
+    what it is set to, its power level, fan and flue gas temperature, and the pellets it has burned.
+
+
+    Add the "Palazzetti pellet stove (Connection Box)" source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#120c0a'
+layers:
+- id: l1
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: Stove
+  font: roboto/Roboto-Bold.ttf
+  size: 22
+  fill: '#fff3e6'
+- id: l2
+  type: text
+  at:
+    x: 16
+    y: 44
+  text: PALAZZETTI
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c7f6d'
+- id: l3
+  type: rect
+  at:
+    x: 304
+    y: 30
+    anchor: right
+  size:
+    w: 110
+    h: 26
+  radius: 13
+  fill: '#fb923c'
+  rules:
+  - equals: 'off'
+    fill: '#57463d'
+    bind: /palazzetti1/state
+  - equals: cooling down
+    fill: '#38bdf8'
+    bind: /palazzetti1/state
+- id: l4
+  type: text
+  at:
+    x: 249.0
+    y: 30
+    anchor: center
+  bind: /palazzetti1/state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#ffffff'
+- id: l5
+  type: radial
+  bind: /palazzetti1/room
+  min: 10
+  max: 30
+  at:
+    x: 160
+    y: 168
+  radius: 90
+  thickness: 12
+  start: 135
+  sweep: 270
+  cap: round
+  track: '#33231c'
+  fill: '#fb923c'
+- id: l6
+  type: text
+  at:
+    x: 160
+    y: 124
+    anchor: center
+  text: ROOM
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9c7f6d'
+- id: l7
+  type: text
+  at:
+    x: 160
+    y: 164
+    anchor: center
+  bind: /palazzetti1/room
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 54
+  fill: '#fff3e6'
+- id: l8
+  type: text
+  at:
+    x: 160
+    y: 210
+    anchor: center
+  bind: /palazzetti1/target
+  format: set to {value:.0f}°
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#fb923c'
+- id: l9
+  type: rect
+  at:
+    x: 12.0
+    y: 272
+  size:
+    w: 93.33333333333333
+    h: 70
+  radius: 12
+  fill: '#1f1512'
+- id: l10
+  type: text
+  at:
+    x: 24.0
+    y: 283
+  text: POWER
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#9c7f6d'
+- id: l11
+  type: text
+  at:
+    x: 24.0
+    y: 299
+  bind: /palazzetti1/power
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 19
+  fill: '#fff3e6'
+- id: l12
+  type: bar
+  bind: /palazzetti1/power
+  min: 0
+  max: 5
+  at:
+    x: 24.0
+    y: 329
+  size:
+    w: 69.33333333333333
+    h: 4
+  radius: 2.0
+  track: '#33231c'
+  fill: '#fb923c'
+- id: l13
+  type: rect
+  at:
+    x: 113.33333333333333
+    y: 272
+  size:
+    w: 93.33333333333333
+    h: 70
+  radius: 12
+  fill: '#1f1512'
+- id: l14
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 283
+  text: FAN
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#9c7f6d'
+- id: l15
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 299
+  bind: /palazzetti1/room_fan
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 19
+  fill: '#fff3e6'
+- id: l16
+  type: rect
+  at:
+    x: 214.66666666666666
+    y: 272
+  size:
+    w: 93.33333333333333
+    h: 70
+  radius: 12
+  fill: '#1f1512'
+- id: l17
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 283
+  text: FLUE GAS
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#9c7f6d'
+- id: l18
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 299
+  bind: /palazzetti1/flue
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 19
+  fill: '#fff3e6'
+- id: l19
+  type: bar
+  bind: /palazzetti1/flue
+  min: 0
+  max: 300
+  at:
+    x: 226.66666666666666
+    y: 329
+  size:
+    w: 69.33333333333333
+    h: 4
+  radius: 2.0
+  track: '#33231c'
+  fill: '#ef4444'
+- id: l20
+  type: rect
+  at:
+    x: 12
+    y: 350
+  size:
+    w: 296
+    h: 36
+  radius: 10
+  fill: '#1f1512'
+- id: l21
+  type: rect
+  at:
+    x: 12
+    y: 358
+  size:
+    w: 4
+    h: 20
+  radius: 2
+  fill: '#fb923c'
+- id: l22
+  type: text
+  at:
+    x: 28
+    y: 368.0
+    anchor: left
+  text: Pellets burned
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#d4b8a5'
+- id: l23
+  type: text
+  at:
+    x: 296
+    y: 368.0
+    anchor: right
+  bind: /palazzetti1/pellets_burned
+  format: '{value:,.0f} kg'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#fff3e6'
+- id: l24
+  type: rect
+  at:
+    x: 12
+    y: 392
+  size:
+    w: 296
+    h: 36
+  radius: 10
+  fill: '#1f1512'
+- id: l25
+  type: rect
+  at:
+    x: 12
+    y: 400
+  size:
+    w: 4
+    h: 20
+  radius: 2
+  fill: '#ef4444'
+- id: l26
+  type: text
+  at:
+    x: 28
+    y: 410.0
+    anchor: left
+  text: Hours burning
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#d4b8a5'
+- id: l27
+  type: text
+  at:
+    x: 296
+    y: 410.0
+    anchor: right
+  bind: /palazzetti1/hours_heating
+  format: '{value:,.0f} h'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#fff3e6'
+- id: l28
+  type: rect
+  at:
+    x: 12
+    y: 434
+  size:
+    w: 296
+    h: 36
+  radius: 10
+  fill: '#1f1512'
+- id: l29
+  type: rect
+  at:
+    x: 12
+    y: 442
+  size:
+    w: 4
+    h: 20
+  radius: 2
+  fill: '#fbbf24'
+- id: l30
+  type: text
+  at:
+    x: 28
+    y: 452.0
+    anchor: left
+  text: Times lit
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#d4b8a5'
+- id: l31
+  type: text
+  at:
+    x: 296
+    y: 452.0
+    anchor: right
+  bind: /palazzetti1/ignitions
+  format: '{value:,.0f}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#fff3e6'

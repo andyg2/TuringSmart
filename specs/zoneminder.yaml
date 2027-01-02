@@ -1,0 +1,74 @@
+spec: turingsmart-source/1
+id: zoneminder
+name: ZoneMinder
+category: Smart home / Cameras
+brand: ZoneMinder
+aliases: [zm, cctv, cameras, nvr, motion detection, video surveillance]
+hint: How many cameras are connected and which one is not, their frame rates, how many events were recorded in the last hour, day, week and month, the newest event with its camera, cause, time and score, the server's load and whether ZoneMinder is running. Type the address you open ZoneMinder at, ending in /zm as in http://192.168.1.30/zm. If ZoneMinder asks you to log in, give a user that has the API switched on (Options, Users).
+settings:
+  - {key: host, label: Address, placeholder: "http://192.168.1.30/zm", required: true, hint: "The address of the ZoneMinder web page, usually ending in /zm. Start with http:// when it has no https."}
+  - {key: username, label: User name, default: admin}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: try
+  methods:
+    - {id: open, label: ZoneMinder does not ask for a login, type: none}
+    - id: login
+      label: User name and password
+      type: login
+      settings: [username, password]
+      request: {method: POST, url: "{host}/api/host/login.json", form: {user: "{username}", pass: "{password}"}}
+      token: access_token
+      send: {query: token}
+      expires: 3000
+poll: {every: 30, at_least: 10}
+requests:
+  monitors: {url: "{host}/api/monitors.json"}
+  events: {url: "{host}/api/events.json", query: {sort: StartTime, direction: desc, limit: "1"}, optional: true}
+  camera: {url: "{host}/api/monitors/{events.events[0].Event.MonitorId}.json", optional: true}
+  version: {url: "{host}/api/host/getVersion.json", optional: true}
+  load: {url: "{host}/api/host/getLoad.json", optional: true}
+  daemon: {url: "{host}/api/host/daemonCheck.json", optional: true}
+probe: monitors
+readings:
+  - {id: cameras, path: "monitors.#", name: Cameras, sample: 4}
+  - {id: cameras_connected, path: "monitors[?Monitor_Status.Status=Connected].#", name: Cameras connected, sample: 3}
+  - {id: cameras_down, path: "monitors[?Monitor_Status.Status!=Connected].#", name: Cameras not connected, sample: 1}
+  - {id: camera_down_name, path: "monitors[?Monitor_Status.Status!=Connected][0].Monitor.Name", kind: word, name: First camera not connected, sample: Garden}
+  - {id: connected_percent, calc: "cameras_connected / cameras * 100", name: Share of cameras connected, unit: "%", round: 0, sample: 75}
+  - {id: capture_fps, path: "monitors.sum(Monitor_Status/CaptureFPS)", name: Frames a second captured in all, round: 1, unit: " fps", sample: 37.5, moves: true}
+  - {id: analysis_fps, path: "monitors.sum(Monitor_Status/AnalysisFPS)", name: Frames a second analysed in all, round: 1, unit: " fps", sample: 15.0, moves: true}
+  - {id: bandwidth, path: "monitors.sum(Monitor_Status/CaptureBandwidth)", name: Video coming in, scale: 0.000008, round: 2, unit: " Mbit/s", sample: 4.37, moves: true}
+  - {id: events_hour, path: "monitors.sum(Event_Summary/HourEvents)", name: Events in the last hour, sample: 3}
+  - {id: events_day, path: "monitors.sum(Event_Summary/DayEvents)", name: Events in the last day, sample: 41}
+  - {id: events_week, path: "monitors.sum(Event_Summary/WeekEvents)", name: Events in the last week, sample: 262}
+  - {id: events_month, path: "monitors.sum(Event_Summary/MonthEvents)", name: Events in the last month, sample: 1104}
+  - {id: events_kept, path: "monitors.sum(Event_Summary/TotalEvents)", name: Events kept, sample: 1893}
+  - {id: events_disk_gb, path: "monitors.sum(Event_Summary/TotalEventDiskSpace)", name: Disk space the events use, scale: 0.000000001, round: 1, unit: " GB", sample: 212.6}
+  - {id: "{item.Monitor.Name}_status", each: monitors, path: Monitor_Status.Status, kind: word, name: "{item.Monitor.Name} is"}
+  - {id: "{item.Monitor.Name}_fps", each: monitors, path: Monitor_Status.CaptureFPS, name: "{item.Monitor.Name} frames a second", round: 1, unit: " fps", moves: true}
+  - {id: "{item.Monitor.Name}_events_day", each: monitors, path: Event_Summary.DayEvents, name: "{item.Monitor.Name} events in the last day"}
+  - {id: last_event_camera, from: camera, path: monitor.Monitor.Name, kind: word, name: Newest event's camera, sample: Front door}
+  - {id: last_event_name, from: events, path: "events[0].Event.Name", kind: word, name: Newest event, sample: Event-1893}
+  - {id: last_event_cause, from: events, path: "events[0].Event.Cause", kind: word, name: Newest event's cause, sample: Motion}
+  - {id: last_event_notes, from: events, path: "events[0].Event.Notes", kind: word, name: Newest event's notes, sample: "Motion: Driveway"}
+  - {id: last_event_at, from: events, path: "events[0].Event.StartDateTime || events[0].Event.StartTime", kind: word, time: iso, local: true, show: "%H:%M", name: Newest event started at, sample: "17:55"}
+  - {id: last_event_day, from: events, path: "events[0].Event.StartDateTime || events[0].Event.StartTime", kind: word, time: iso, local: true, show: "%d %b", name: Newest event's day, sample: 02 Jan}
+  - {id: last_event_ago, from: events, path: "events[0].Event.StartDateTime || events[0].Event.StartTime", kind: word, time: iso, local: true, show: relative, name: Newest event (how long ago), sample: 10 min ago}
+  - {id: minutes_since_event, calc: "(now - last_event_at) / 60", name: Minutes since the newest event, unit: " min", round: 0, sample: 10}
+  - {id: last_event_length, from: events, path: "events[0].Event.Length", name: Newest event's length, round: 0, unit: " s", sample: 42}
+  - {id: last_event_alarm_frames, from: events, path: "events[0].Event.AlarmFrames", name: Newest event's alarm frames, sample: 38}
+  - {id: last_event_score, from: events, path: "events[0].Event.MaxScore", name: Newest event's highest score, sample: 61}
+  - {id: events_total, from: events, path: pagination.count, name: Events in all, sample: 1893}
+  - {id: version, from: version, path: version, kind: word, name: ZoneMinder version, sample: 1.36.35}
+  - {id: load, from: load, path: "load[0]", name: Server load over 1 minute, round: 2, sample: 0.37, moves: true}
+  - {id: load_5, from: load, path: "load[1]", name: Server load over 5 minutes, round: 2, sample: 0.44}
+  - {id: load_15, from: load, path: "load[2]", name: Server load over 15 minutes, round: 2, sample: 0.39}
+  - {id: running, from: daemon, path: result, kind: word, name: ZoneMinder is, map: {"1": "running", "0": "stopped"}, sample: running}
+recorded:
+  monitors: {"monitors": [{"Monitor": {"Id": "1", "Name": "Front door", "Type": "Ffmpeg", "Function": "Modect", "Enabled": "1", "Width": "1280", "Height": "720"}, "Monitor_Status": {"MonitorId": "1", "Status": "Connected", "CaptureFPS": "12.50", "AnalysisFPS": "5.00", "CaptureBandwidth": "182044"}, "Event_Summary": {"MonitorId": "1", "TotalEvents": "811", "TotalEventDiskSpace": "91500000000", "HourEvents": "2", "HourEventDiskSpace": "120000000", "DayEvents": "19", "DayEventDiskSpace": "1900000000", "WeekEvents": "120", "WeekEventDiskSpace": "12000000000", "MonthEvents": "502", "MonthEventDiskSpace": "50000000000", "ArchivedEvents": "0", "ArchivedEventDiskSpace": null}}, {"Monitor": {"Id": "2", "Name": "Driveway", "Type": "Ffmpeg", "Function": "Modect", "Enabled": "1", "Width": "1280", "Height": "720"}, "Monitor_Status": {"MonitorId": "2", "Status": "Connected", "CaptureFPS": "12.50", "AnalysisFPS": "5.00", "CaptureBandwidth": "181320"}, "Event_Summary": {"MonitorId": "2", "TotalEvents": "640", "TotalEventDiskSpace": "72100000000", "HourEvents": "1", "HourEventDiskSpace": "60000000", "DayEvents": "14", "DayEventDiskSpace": "1400000000", "WeekEvents": "88", "WeekEventDiskSpace": "8800000000", "MonthEvents": "371", "MonthEventDiskSpace": "37000000000", "ArchivedEvents": "0", "ArchivedEventDiskSpace": null}}, {"Monitor": {"Id": "3", "Name": "Hall", "Type": "Ffmpeg", "Function": "Monitor", "Enabled": "1", "Width": "704", "Height": "480"}, "Monitor_Status": {"MonitorId": "3", "Status": "Connected", "CaptureFPS": "12.50", "AnalysisFPS": "5.00", "CaptureBandwidth": "182900"}, "Event_Summary": {"MonitorId": "3", "TotalEvents": "442", "TotalEventDiskSpace": "49000000000", "HourEvents": "0", "HourEventDiskSpace": null, "DayEvents": "8", "DayEventDiskSpace": "800000000", "WeekEvents": "54", "WeekEventDiskSpace": "5400000000", "MonthEvents": "231", "MonthEventDiskSpace": "23000000000", "ArchivedEvents": "0", "ArchivedEventDiskSpace": null}}, {"Monitor": {"Id": "4", "Name": "Garden", "Type": "Ffmpeg", "Function": "Modect", "Enabled": "1", "Width": "704", "Height": "480"}, "Monitor_Status": {"MonitorId": "4", "Status": "NotRunning", "CaptureFPS": "0.00", "AnalysisFPS": "0.00", "CaptureBandwidth": "0"}, "Event_Summary": {"MonitorId": null, "TotalEvents": null, "TotalEventDiskSpace": null, "HourEvents": null, "HourEventDiskSpace": null, "DayEvents": null, "DayEventDiskSpace": null, "WeekEvents": null, "WeekEventDiskSpace": null, "MonthEvents": null, "MonthEventDiskSpace": null, "ArchivedEvents": null, "ArchivedEventDiskSpace": null}}]}
+  events: {"events": [{"Event": {"Id": "1893", "MonitorId": "1", "StorageId": "1", "SecondaryStorageId": "0", "Name": "Event-1893", "Cause": "Motion", "StartDateTime": "2027-01-02 17:55:00", "EndDateTime": "2027-01-02 17:56:00", "Width": "1280", "Height": "720", "Length": "42.50", "Frames": "210", "AlarmFrames": "38", "DefaultVideo": "", "SaveJPEGs": null, "TotScore": "900", "AvgScore": "23", "MaxScore": "61", "Archived": "0", "Videoed": "0", "Uploaded": "0", "Emailed": "0", "Messaged": "0", "Executed": "0", "Notes": "Motion: Driveway", "StateId": "1", "Orientation": "ROTATE_0", "DiskSpace": null, "Scheme": "Medium", "Locked": false, "StartTime": "2027-01-02 17:55:00", "EndTime": "2027-01-02 17:56:00", "MaxScoreFrameId": null, "FileSystemPath": "/var/cache/zoneminder/events/1/2027-01-02/1893"}}], "pagination": {"page": 1, "current": 1, "count": 1893, "prevPage": false, "nextPage": true, "pageCount": 1893, "order": {"StartTime": "desc"}, "limit": 1, "options": {"limit": 1, "order": {"StartTime": "desc"}, "sort": "StartTime", "direction": "desc"}, "paramType": "querystring", "queryScope": null}}
+  camera: {"monitor": {"Monitor": {"Id": "1", "Name": "Front door", "Type": "Ffmpeg", "Function": "Modect", "Enabled": "1"}, "Monitor_Status": {"MonitorId": "1", "Status": "Connected", "CaptureFPS": "12.50", "AnalysisFPS": "5.00", "CaptureBandwidth": "182044"}}}
+  version: {"version": "1.36.35", "apiversion": "2.0"}
+  load: {"load": [0.37, 0.44, 0.39]}
+  daemon: {"result": 1}

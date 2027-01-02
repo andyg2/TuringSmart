@@ -1,0 +1,330 @@
+meta:
+  name: "Luxtronik heat pump"
+  category: "Smart home"
+  description: >
+    An Alpha Innotec or Novelan heat pump with a Luxtronik controller: what
+    it is doing in words, the heat it gives against the electricity it draws
+    with the ratio between them as a dial, outside, flow, return and hot
+    water temperatures, and the electricity it has used for heating and for
+    hot water.
+
+    Needs the Luxtronik heat pump (Modbus) source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#071318"
+
+layers:
+  - id: "text-1"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "HEAT PUMP"
+    font: "roboto/Roboto-Black.ttf"
+    size: 14
+    fill: "#37d2e6"
+
+  - id: "rect-2"
+    type: "rect"
+    at: {x: 206, y: 10}
+    size: {w: 100, h: 24}
+    radius: 12
+    fill: "#16303b"
+    rules:
+      - {bind: "/luxtronik1/running", equals: "on", fill: "#0f6b78"}
+
+  - id: "text-3"
+    type: "text"
+    at: {x: 256, y: 22, anchor: "center"}
+    bind: "/luxtronik1/mode"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#ffffff"
+
+  - id: "radial-4"
+    type: "radial"
+    at: {x: 84, y: 122}
+    radius: 58
+    thickness: 10
+    start: 135
+    sweep: 270
+    cap: "round"
+    bind: "/luxtronik1/cop"
+    min: 0
+    max: 6
+    track: "#16303b"
+    fill: "#37d2e6"
+
+  - id: "text-5"
+    type: "text"
+    at: {x: 84, y: 112, anchor: "center"}
+    bind: "/luxtronik1/cop"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 40
+    fill: "#ffffff"
+
+  - id: "text-6"
+    type: "text"
+    at: {x: 84, y: 144, anchor: "center"}
+    text: "heat per kWh"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#6b8b97"
+
+  - id: "text-7"
+    type: "text"
+    at: {x: 84, y: 190, anchor: "top"}
+    text: "EFFICIENCY NOW"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b8b97"
+
+  - id: "text-8"
+    type: "text"
+    at: {x: 170, y: 56}
+    text: "HEAT GIVEN"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b8b97"
+
+  - id: "text-9"
+    type: "text"
+    at: {x: 170, y: 70}
+    bind: "/luxtronik1/heating_power"
+    format: '{value:.1f} kW'
+    font: "roboto/Roboto-Light.ttf"
+    size: 26
+    fill: "#ff9d4d"
+
+  - id: "bar-10"
+    type: "bar"
+    bind: "/luxtronik1/heating_power"
+    min: 0
+    max: 12
+    at: {x: 170, y: 106}
+    size: {w: 134, h: 6}
+    radius: 3.0
+    track: "#16303b"
+    fill: "#ff9d4d"
+
+  - id: "text-11"
+    type: "text"
+    at: {x: 170, y: 126}
+    text: "ELECTRICITY DRAWN"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b8b97"
+
+  - id: "text-12"
+    type: "text"
+    at: {x: 170, y: 140}
+    bind: "/luxtronik1/electric_power"
+    format: '{value:.1f} kW'
+    font: "roboto/Roboto-Light.ttf"
+    size: 26
+    fill: "#37d2e6"
+
+  - id: "bar-13"
+    type: "bar"
+    bind: "/luxtronik1/electric_power"
+    min: 0
+    max: 12
+    at: {x: 170, y: 176}
+    size: {w: 134, h: 6}
+    radius: 3.0
+    track: "#16303b"
+    fill: "#37d2e6"
+
+  - id: "rect-14"
+    type: "rect"
+    at: {x: 12, y: 214}
+    size: {w: 146, h: 60}
+    radius: 10
+    fill: "#0e2028"
+
+  - id: "text-15"
+    type: "text"
+    at: {x: 24, y: 224}
+    text: "OUTSIDE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b8b97"
+
+  - id: "text-16"
+    type: "text"
+    at: {x: 146, y: 248, anchor: "right"}
+    bind: "/luxtronik1/outdoor_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 26
+    fill: "#8fd8ff"
+
+  - id: "rect-17"
+    type: "rect"
+    at: {x: 162, y: 214}
+    size: {w: 146, h: 60}
+    radius: 10
+    fill: "#0e2028"
+
+  - id: "text-18"
+    type: "text"
+    at: {x: 174, y: 224}
+    text: "HOT WATER"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b8b97"
+
+  - id: "text-19"
+    type: "text"
+    at: {x: 296, y: 248, anchor: "right"}
+    bind: "/luxtronik1/dhw_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 26
+    fill: "#ff9d4d"
+
+  - id: "rect-20"
+    type: "rect"
+    at: {x: 12, y: 280}
+    size: {w: 146, h: 60}
+    radius: 10
+    fill: "#0e2028"
+
+  - id: "text-21"
+    type: "text"
+    at: {x: 24, y: 290}
+    text: "FLOW"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b8b97"
+
+  - id: "text-22"
+    type: "text"
+    at: {x: 146, y: 314, anchor: "right"}
+    bind: "/luxtronik1/flow_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 26
+    fill: "#ffffff"
+
+  - id: "rect-23"
+    type: "rect"
+    at: {x: 162, y: 280}
+    size: {w: 146, h: 60}
+    radius: 10
+    fill: "#0e2028"
+
+  - id: "text-24"
+    type: "text"
+    at: {x: 174, y: 290}
+    text: "RETURN"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b8b97"
+
+  - id: "text-25"
+    type: "text"
+    at: {x: 296, y: 314, anchor: "right"}
+    bind: "/luxtronik1/return_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 26
+    fill: "#c4d7de"
+
+  - id: "rect-26"
+    type: "rect"
+    at: {x: 12, y: 346}
+    size: {w: 296, h: 64}
+    radius: 10
+    fill: "#0e2028"
+
+  - id: "text-27"
+    type: "text"
+    at: {x: 24, y: 356}
+    text: "HEATING"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b8b97"
+
+  - id: "text-28"
+    type: "text"
+    at: {x: 24, y: 372}
+    bind: "/luxtronik1/heating_status"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 18
+    fill: "#ffffff"
+
+  - id: "text-29"
+    type: "text"
+    at: {x: 296, y: 356, anchor: "top-right"}
+    text: "HOT WATER"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b8b97"
+
+  - id: "text-30"
+    type: "text"
+    at: {x: 296, y: 372, anchor: "top-right"}
+    bind: "/luxtronik1/dhw_status"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 18
+    fill: "#ffffff"
+
+  - id: "text-31"
+    type: "text"
+    at: {x: 16, y: 422}
+    text: "ELECTRICITY USED"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#6b8b97"
+
+  - id: "text-32"
+    type: "text"
+    at: {x: 16, y: 436}
+    bind: "/luxtronik1/electricity_total"
+    format: '{value:,.0f} kWh'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 16
+    fill: "#e4f3f7"
+
+  - id: "text-33"
+    type: "text"
+    at: {x: 304, y: 424, anchor: "top-right"}
+    bind: "/luxtronik1/electricity_heating"
+    format: 'heating {value:,.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6b8b97"
+
+  - id: "text-34"
+    type: "text"
+    at: {x: 304, y: 440, anchor: "top-right"}
+    bind: "/luxtronik1/electricity_dhw"
+    format: 'hot water {value:,.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#6b8b97"
+
+  - id: "text-35"
+    type: "text"
+    at: {x: 16, y: 462}
+    bind: "/luxtronik1/fault"
+    format: 'fault: {value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 10
+    fill: "#4f6b76"
+    rules:
+      - {equals: "fault", fill: "#ff6b6b"}
+
+  - id: "text-36"
+    type: "text"
+    at: {x: 304, y: 462, anchor: "top-right"}
+    bind: "/luxtronik1/error_number"
+    format: 'error number {value:.0f}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 10
+    fill: "#4f6b76"

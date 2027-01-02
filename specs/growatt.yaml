@@ -1,0 +1,41 @@
+spec: turingsmart-source/1
+id: growatt
+name: Growatt solar plant
+category: Energy / Solar
+brand: Growatt
+aliases: [growatt, shineserver, shinephone, shine, min, mic, sph, spf, tlx, inverter, solar, pv, photovoltaic]
+hint: What a Growatt solar plant is making now and the energy it made today, this month, this year and in total, from Growatt's own OpenAPI with an API token rather than your password. The token is in the ShinePhone app under Me, your account name, API Token, or on server.growatt.com under Settings, Account management, API key. Choose the server your account lives on - openapi.growatt.com for Europe and most of the world, openapi-us for North America, openapi-au for Australia and New Zealand, openapi-cn for China. The first plant on the account is the one read. Growatt refuses anyone who asks more than once every five minutes.
+settings:
+  - {key: server, label: Server, type: select, options: [openapi.growatt.com, openapi-us.growatt.com, openapi-au.growatt.com, openapi-cn.growatt.com], default: openapi.growatt.com}
+  - {key: token, label: API token, secret: true, required: true}
+auth: {type: key, value: "{token}", send: {header: token}}
+poll: {every: 300, at_least: 300}
+requests:
+  plants: {url: "https://{server}/v1/plant/list"}
+  plant: {url: "https://{server}/v1/plant/data", query: {plant_id: "{plants.data.plants.0.plant_id}"}}
+probe: plant
+readings:
+  - {id: power, from: plant, path: data.current_power, name: Power now, round: 2, unit: " kW", sample: 2.84, moves: true}
+  - {id: today, from: plant, path: data.today_energy, name: Made today, round: 1, unit: " kWh", sample: 12.6}
+  - {id: month, from: plant, path: data.monthly_energy, name: Made this month, round: 0, unit: " kWh", sample: 41}
+  - {id: year, from: plant, path: data.yearly_energy, name: Made this year, round: 0, unit: " kWh", sample: 41}
+  - {id: total, from: plant, path: data.total_energy, name: Made in total, round: 0, unit: " kWh", sample: 15280}
+  - {id: total_mwh, from: plant, path: data.total_energy, name: Made in total in MWh, scale: 0.001, round: 2, unit: " MWh", sample: 15.28}
+  - {id: co2_saved, from: plant, path: data.carbon_offset, name: Carbon dioxide saved, round: 0, unit: " kg", sample: 15234}
+  - {id: peak_power, from: plant, path: data.peak_power_actual.peak_power, name: Highest power recorded, round: 2, unit: " kW", sample: 5.31}
+  - {id: peak_date, from: plant, path: data.peak_power_actual.date, kind: word, name: Day of the highest power, sample: "2026-06-14"}
+  - {id: updated, from: plant, path: data.last_update_time, kind: word, name: Last reported (plant's own clock), sample: "2027-01-03 13:55:08"}
+  - {id: updated_at, from: plant, path: data.last_update_time, kind: word, match: "(\\d\\d:\\d\\d):\\d\\d$", name: Last reported at (plant's own clock), sample: "13:55"}
+  - {id: timezone, from: plant, path: data.timezone, kind: word, name: Plant's time zone, sample: GMT+1}
+  - {id: name, from: plants, path: "data.plants[0].name", kind: word, name: Plant, sample: Rooftop}
+  - {id: size, from: plants, path: "data.plants[0].peak_power", name: Panels installed, round: 2, unit: " kW", sample: 6.4}
+  - {id: city, from: plants, path: "data.plants[0].city", kind: word, name: Town, sample: Utrecht}
+  - {id: installed, from: plants, path: "data.plants[0].create_date", kind: word, name: Plant created, sample: "2021-04-19"}
+  - {id: state, from: plants, path: "data.plants[0].status", kind: word, map: {0: offline, 1: online, 2: fault, 3: waiting}, name: Plant state, sample: online}
+  - {id: plants, from: plants, path: data.count, name: Plants on the account, sample: 1}
+  - {id: all_plants_total, from: plants, path: "data.plants.sum(total_energy)", name: Made in total by every plant, round: 0, unit: " kWh", sample: 15280}
+  - {id: output_share, calc: "power / size * 100", round: 0, unit: "%", name: Share of the installed size being made now, sample: 44}
+  - {id: hours_today, calc: "today / size", round: 1, unit: " h", name: Full-power hours today, sample: 2.0}
+recorded:
+  plants: {"data": {"count": 1, "plants": [{"status": 1, "locale": "en-US", "total_energy": "15280.4", "operator": "0", "country": "Netherlands", "city": "Utrecht", "current_power": "2840", "create_date": "2021-04-19", "image_url": null, "plant_id": 1234567, "name": "Rooftop", "installer": "0", "user_id": 7654321, "longitude": "5.1", "latitude": "52.1", "peak_power": 6.4, "latitude_d": null, "latitude_f": null}]}, "error_code": 0, "error_msg": ""}
+  plant: {"data": {"peak_power_actual": {"peak_power": 5.31, "date": "2026-06-14"}, "monthly_energy": "41.2", "last_update_time": "2027-01-03 13:55:08", "current_power": 2.84, "timezone": "GMT+1", "yearly_energy": "41.2", "today_energy": "12.6", "carbon_offset": "15234.5", "efficiency": "", "total_energy": "15280.4"}, "error_code": 0, "error_msg": ""}

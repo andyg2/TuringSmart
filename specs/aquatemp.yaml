@@ -1,0 +1,61 @@
+spec: turingsmart-source/1
+id: aquatemp
+name: Aquatemp pool heat pump
+category: Smart home / Pools, spas and saunas
+brand: Aquatemp
+aliases: [midas, poolsana, warmlink, fairland, hayward, pool heater, pool heat pump, swimming pool, inverter pool, linked-go]
+hint: The pool water temperature going in and coming out, what it is set to, the outside air temperature, whether the heat pump is on, its mode and silent setting, the compressor's temperatures, current and voltage, and any fault, from a pool heat pump that is run with the Aquatemp phone app (Midas, Poolsana and many other makes), through the app's own service. Sign in with the email and password of the Aquatemp app. It reads the first heat pump in the account. The heat pump must be registered to that account itself, not shared to it from another.
+settings:
+  - {key: username, label: Email, placeholder: you@example.com, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth:
+  type: login
+  request: {method: POST, url: "https://cloud.linked-go.com:449/crmservice/api/app/user/login", json: {userName: "{username}", password: "{password|md5}", type: "2"}}
+  token: objectResult.x-token
+  send: {header: x-token}
+  expires: 3000
+poll: {every: 120, at_least: 60}
+requests:
+  devices: {method: POST, url: "https://cloud.linked-go.com:449/crmservice/api/app/device/deviceList", json: {productIds: ["1132174963097280512", "1186904563333062656", "1158905952238313472", "1245226668902080512", "1442284873216843776", "1548963836789501952", "1640627152468598784", "1656269521923575808", "1663080854333558784", "1596427678569979904", "1674238226096406528", "1650063968998252544", "1668781858447085568", "1732565142225256450", "1669159229372477440", "1650758828508766208", "1664085465655808000"]}}
+  values: {method: POST, url: "https://cloud.linked-go.com:449/crmservice/api/app/device/getDataByCode", json: {deviceCode: "{devices.objectResult[0].deviceCode}", protocalCodes: ["Power", "Mode", "Manual-mute", "Set_Temp", "R01", "R02", "R03", "R08", "R09", "R10", "R11", "T01", "T02", "T03", "T04", "T05", "T06", "T07", "T14"]}}
+  status: {method: POST, url: "https://cloud.linked-go.com:449/crmservice/api/app/device/getDeviceStatus", json: {deviceCode: "{devices.objectResult[0].deviceCode}"}, optional: true}
+  faults: {method: POST, url: "https://cloud.linked-go.com:449/crmservice/api/app/device/getFaultDataByDeviceCode", json: {deviceCode: "{devices.objectResult[0].deviceCode}"}, optional: true}
+probe: devices
+readings:
+  - {id: water_in, from: values, path: "objectResult[code=T02].value", name: Pool water going in, round: 1, unit: " C", sample: 26.4, moves: true}
+  - {id: water_out, from: values, path: "objectResult[code=T03].value", name: Water coming out, round: 1, unit: " C", sample: 28.1, moves: true}
+  - {id: target, from: values, path: "objectResult[code=Set_Temp].value", name: Set to, round: 1, unit: " C", sample: 28.0}
+  - {id: air, from: values, path: "objectResult[code=T05].value", name: Outside air, round: 1, unit: " C", sample: 19.5, moves: true}
+  - {id: switched, from: values, path: "objectResult[code=Power].value", kind: word, name: Switched, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: mode, from: values, path: "objectResult[code=Mode].value", kind: word, name: Mode, map: {"0": Cooling, "1": Heating, "2": Auto}, sample: Heating}
+  - {id: silent, from: values, path: "objectResult[code=Manual-mute].value", kind: word, name: Silent mode, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: target_heating, from: values, path: "objectResult[code=R02].value", name: Heating set to, round: 1, unit: " C", sample: 28.0}
+  - {id: target_cooling, from: values, path: "objectResult[code=R01].value", name: Cooling set to, round: 1, unit: " C", sample: 27.0}
+  - {id: target_auto, from: values, path: "objectResult[code=R03].value", name: Auto set to, round: 1, unit: " C", sample: 28.0}
+  - {id: cooling_min, from: values, path: "objectResult[code=R08].value", name: Lowest cooling temperature allowed, round: 0, unit: " C", sample: 8}
+  - {id: cooling_max, from: values, path: "objectResult[code=R09].value", name: Highest cooling temperature allowed, round: 0, unit: " C", sample: 28}
+  - {id: heating_min, from: values, path: "objectResult[code=R10].value", name: Lowest heating temperature allowed, round: 0, unit: " C", sample: 15}
+  - {id: heating_max, from: values, path: "objectResult[code=R11].value", name: Highest heating temperature allowed, round: 0, unit: " C", sample: 40}
+  - {id: suction, from: values, path: "objectResult[code=T01].value", name: Suction gas, round: 1, unit: " C", sample: 14.0, moves: true}
+  - {id: coil, from: values, path: "objectResult[code=T04].value", name: Coil, round: 1, unit: " C", sample: 12.5, moves: true}
+  - {id: discharge, from: values, path: "objectResult[code=T06].value", name: Hot gas, round: 1, unit: " C", sample: 71.0, moves: true}
+  - {id: current, from: values, path: "objectResult[code=T07].value", name: Compressor current as reported, round: 1, sample: 4.6, moves: true}
+  - {id: voltage, from: values, path: "objectResult[code=T14].value", name: Mains voltage, round: 0, unit: " V", sample: 231, moves: true}
+  - {id: gain, calc: "water_out - water_in", name: Water warmed by, round: 1, unit: " C", sample: 1.7, moves: true}
+  - {id: below_target, calc: "target - water_in", name: Pool below the temperature set, round: 1, unit: " C", sample: 1.6, moves: true}
+  - {id: above_air, calc: "water_in - air", name: Pool against the air, round: 1, unit: " C", sample: 6.9, moves: true}
+  - {id: percent, calc: "min(water_in / target * 100, 100)", name: Way to the temperature set, round: 0, unit: "%", sample: 94}
+  - {id: name, from: devices, path: "objectResult[0].deviceNickName", kind: word, name: Heat pump name, sample: Pool}
+  - {id: model, from: devices, path: "objectResult[0].custModel || objectResult[0].model", kind: word, name: Model, sample: InverPool 12}
+  - {id: listed_as, from: devices, path: "objectResult[0].deviceStatus", kind: word, name: Connection, map: {ONLINE: Online, OFFLINE: Offline}, sample: Online}
+  - {id: heat_pumps, from: devices, path: "objectResult.#", name: Heat pumps in the account, sample: 1}
+  - {id: online, from: status, path: objectResult.status, kind: word, name: Reaching the service, map: {ONLINE: "yes", OFFLINE: "no"}, sample: "yes"}
+  - {id: fault, from: status, path: objectResult.isFault, kind: word, name: Fault, map: {"true": Fault, "false": None}, sample: None}
+  - {id: faults, from: faults, path: "objectResult.#", name: Faults listed, sample: 1}
+  - {id: fault_code, from: faults, path: "objectResult[0].faultCode", kind: word, name: Latest fault code, sample: E03}
+  - {id: fault_text, from: faults, path: "objectResult[0].description", kind: word, name: Latest fault, sample: Water flow too low}
+recorded:
+  devices: {"error_code": "0", "error_msg": "Success", "error_msg_code": "", "isReusltSuc": true, "objectResult": [{"deviceId": "1712200348127594497", "deviceCode": "0C7FEDCE12A4", "productId": "1442284873216843776", "deviceNickName": "Pool", "deviceStatus": "ONLINE", "isFault": false, "model": "InverPool 12", "custModel": "InverPool 12", "deviceType": "POOL_HEAT_PUMP", "sn": "AQ2406118842", "wifiSoftwareVer": "2.3.1"}]}
+  values: {"error_code": "0", "error_msg": "Success", "error_msg_code": "", "isReusltSuc": true, "objectResult": [{"code": "Power", "value": "1", "rangeStart": null, "rangeEnd": null}, {"code": "Mode", "value": "1", "rangeStart": null, "rangeEnd": null}, {"code": "Manual-mute", "value": "0", "rangeStart": null, "rangeEnd": null}, {"code": "Set_Temp", "value": "28.0", "rangeStart": null, "rangeEnd": null}, {"code": "R01", "value": "27.0", "rangeStart": null, "rangeEnd": null}, {"code": "R02", "value": "28.0", "rangeStart": null, "rangeEnd": null}, {"code": "R03", "value": "28.0", "rangeStart": null, "rangeEnd": null}, {"code": "R08", "value": "8", "rangeStart": null, "rangeEnd": null}, {"code": "R09", "value": "28", "rangeStart": null, "rangeEnd": null}, {"code": "R10", "value": "15", "rangeStart": null, "rangeEnd": null}, {"code": "R11", "value": "40", "rangeStart": null, "rangeEnd": null}, {"code": "T01", "value": "14.0", "rangeStart": null, "rangeEnd": null}, {"code": "T02", "value": "26.4", "rangeStart": null, "rangeEnd": null}, {"code": "T03", "value": "28.1", "rangeStart": null, "rangeEnd": null}, {"code": "T04", "value": "12.5", "rangeStart": null, "rangeEnd": null}, {"code": "T05", "value": "19.5", "rangeStart": null, "rangeEnd": null}, {"code": "T06", "value": "71.0", "rangeStart": null, "rangeEnd": null}, {"code": "T07", "value": "4.6", "rangeStart": null, "rangeEnd": null}, {"code": "T14", "value": "231", "rangeStart": null, "rangeEnd": null}]}
+  status: {"error_code": "0", "error_msg": "Success", "error_msg_code": "", "isReusltSuc": true, "objectResult": {"status": "ONLINE", "isFault": false}}
+  faults: {"error_code": "0", "error_msg": "Success", "error_msg_code": "", "isReusltSuc": true, "objectResult": [{"faultCode": "E03", "description": "Water flow too low", "errorLevel": "1", "createTime": "2027-01-01 15:12:40"}]}

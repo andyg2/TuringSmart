@@ -1,0 +1,49 @@
+spec: turingsmart-source/1
+id: huum
+name: HUUM sauna
+category: Smart home / Pools, spas and saunas
+brand: HUUM
+aliases: [sauna, sauna heater, uku, steamer, loyly]
+hint: How hot the sauna is and what it is heating to, whether the heater is on, when the session started and when it ends, whether the door is shut, the light, the humidity where a steamer is fitted and the limits set on the controller, from a HUUM UKU Wi-Fi or GSM controller through HUUM's own service. Sign in with the email and password of the HUUM phone app; the account must already be paired with a sauna there.
+settings:
+  - {key: username, label: Email, placeholder: you@example.com, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth: {type: basic}
+poll: {every: 60, at_least: 30}
+requests:
+  status: {url: "https://sauna.huum.eu/action/home/status"}
+probe: status
+readings:
+  - {id: temperature, path: temperature, name: Sauna temperature, unit: " C", sample: 64, moves: true}
+  - {id: target, path: targetTemperature, name: Heating to, unit: " C", sample: 80}
+  - {id: state, path: statusCode, kind: word, name: State, map: {"230": Offline, "231": Heating, "232": "Off", "233": In use by someone else, "400": Emergency stop}, sample: Heating}
+  - {id: heating, path: statusCode, kind: word, name: Heater on, map: {"230": "no", "231": "yes", "232": "no", "233": "no", "400": "no"}, sample: "yes"}
+  - {id: status_code, path: statusCode, name: Status code, sample: 231}
+  - {id: door, path: door, kind: word, name: Door, map: {"true": closed, "false": open}, sample: closed}
+  - {id: name, path: saunaName, kind: word, name: Sauna name, sample: Garden sauna}
+  - {id: started_at, path: startDate, kind: word, time: unix, show: "%H:%M", name: Heating started at, sample: "17:30"}
+  - {id: ends_at, path: endDate, kind: word, time: unix, show: "%H:%M", name: Heating ends at, sample: "20:30"}
+  - {id: started_ago, path: startDate, kind: word, time: unix, show: relative, name: Heating started, sample: 50 min ago}
+  - {id: ends_in, path: endDate, kind: word, time: unix, show: relative, name: Heating ends, sample: in 2 h}
+  - {id: duration, path: duration, name: Length of the session, unit: " min", sample: 180}
+  - {id: minutes_left, calc: "max((ends_at - now) / 60, 0)", name: Heating time left, round: 0, unit: " min", sample: 130}
+  - {id: minutes_on, calc: "max((now - started_at) / 60, 0)", name: Time since heating started, round: 0, unit: " min", sample: 50}
+  - {id: to_go, calc: "max(target - temperature, 0)", name: Still to climb, round: 0, unit: " C", sample: 16, moves: true}
+  - {id: percent, calc: "min(temperature / target * 100, 100)", name: Way to the temperature set, round: 0, unit: "%", sample: 80, moves: true}
+  - {id: light, path: light, kind: word, name: Light, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: humidity_level, path: humidity, name: Steam level set (0 to 10), sample: 4}
+  - {id: humidity_target, path: targetHumidity, name: Humidity set, scale: 10, unit: "%", sample: 40}
+  - {id: humidity, path: measuredHumidity, name: Humidity measured, unit: "%", sample: 32, moves: true}
+  - {id: steamer, path: steamerError, kind: word, name: Steamer water, map: {"0": ok, "1": empty}, sample: ok}
+  - {id: fitted, path: config, kind: word, name: Fitted with, map: {"1": Steamer, "2": Light, "3": Light and steamer}, sample: Light and steamer}
+  - {id: safety, path: remoteSafetyState, kind: word, name: Remote start safety, map: {safe: Safe, notSafe: Not safe, emergencyStop: Emergency stop}, sample: Safe}
+  - {id: private, path: isPrivate, kind: word, name: Private sauna, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: child_lock, path: saunaConfig.childLock, kind: word, name: Child lock, map: {"ON": "on", "OFF": "off"}, sample: "off"}
+  - {id: max_temperature, path: saunaConfig.maxTemp, name: Highest temperature allowed, unit: " C", sample: 110}
+  - {id: min_temperature, path: saunaConfig.minTemp, name: Lowest temperature allowed, unit: " C", sample: 40}
+  - {id: max_heating_hours, path: saunaConfig.maxHeatingTime, name: Longest session allowed, unit: " h", sample: 3}
+  - {id: min_heating_hours, path: saunaConfig.minHeatingTime, name: Shortest session allowed, unit: " h", sample: 0}
+  - {id: max_timer_hours, path: saunaConfig.maxTimer, name: Longest delayed start allowed, unit: " h", sample: 24}
+  - {id: paid_until, path: paymentEndDate, kind: word, name: Mobile plan paid until (GSM controllers), sample: "2027-06-30"}
+recorded:
+  status: {"statusCode": 231, "door": true, "temperature": "64", "maxHeatingTime": "3", "minHeatingTime": "0", "saunaName": "Garden sauna", "targetTemperature": "80", "startDate": 1798911000, "endDate": 1798921800, "duration": 180, "config": 3, "steamerError": 0, "paymentEndDate": "2027-06-30", "isPrivate": true, "showModal": false, "light": 1, "targetHumidity": 4, "humidity": 4, "maximumTargetHumidity": 10, "measuredHumidity": 32, "remoteSafetyState": "safe", "saunaConfig": {"childLock": "OFF", "maxHeatingTime": 3, "minHeatingTime": 0, "maxTemp": 110, "minTemp": 40, "maxTimer": 24, "minTimer": 0}}

@@ -1,0 +1,91 @@
+spec: turingsmart-source/1
+id: schwoerer-ventcube
+name: SchwoererHaus Ventcube ventilation
+category: Smart home / Ventilation
+brand: SchwoererHaus
+prefix: ventcube
+protocol: modbus-tcp
+aliases: [schwoerer, schworer, schwoererhaus, ventcube, fresh, ventilation, heat recovery, fresh air heating, frischluftheizung, heat pump]
+hint: Outdoor, supply and extract air temperatures, the fan level and speeds, the operating mode, what the heat pump, bypass and ground heat exchanger are doing, faults, and the days left on the filters, from the Ventcube ventilation unit in a SchwoererHaus, over Modbus on your network. The unit needs software 02.11 or later with its network interface switched to Modbus TCP, which the installer or Schwoerer's service can do. Give the unit's address; the port is 502 unless you add another, as in 192.168.1.75:502.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.75, required: true}
+poll: {every: 30, at_least: 10}
+params:
+  blocks:
+    - {name: r100, unit_id: 1, function: holding, start: 100, count: 5}
+    - {name: r110, unit_id: 1, function: holding, start: 110, count: 3}
+    - {name: r114, unit_id: 1, function: holding, start: 114, count: 1}
+    - {name: r116, unit_id: 1, function: holding, start: 116, count: 3}
+    - {name: r121, unit_id: 1, function: holding, start: 121, count: 1}
+    - {name: r123, unit_id: 1, function: holding, start: 123, count: 1}
+    - {name: r131, unit_id: 1, function: holding, start: 131, count: 1}
+    - {name: r133, unit_id: 1, function: holding, start: 133, count: 1}
+    - {name: r140, unit_id: 1, function: holding, start: 140, count: 6}
+    - {name: r200, unit_id: 1, function: holding, start: 200, count: 8}
+    - {name: r209, unit_id: 1, function: holding, start: 209, count: 1}
+    - {name: r230, unit_id: 1, function: holding, start: 230, count: 1}
+    - {name: r240, unit_id: 1, function: holding, start: 240, count: 1}
+    - {name: r242, unit_id: 1, function: holding, start: 242, count: 5}
+    - {name: r263, unit_id: 1, function: holding, start: 263, count: 1}
+    - {name: r265, unit_id: 1, function: holding, start: 265, count: 1}
+    - {name: r800, unit_id: 1, function: holding, start: 800, count: 5}
+  decode:
+    t1: {block: r200, at: 0, type: s16}
+    t2: {block: r200, at: 1, type: s16}
+    t3: {block: r200, at: 2, type: s16}
+    t4: {block: r200, at: 3, type: s16}
+    t5: {block: r200, at: 4, type: s16}
+    t6: {block: r200, at: 5, type: s16}
+    t7: {block: r200, at: 6, type: s16}
+    t8: {block: r200, at: 7, type: s16}
+    t10: {block: r209, at: 0, type: s16}
+readings:
+  - {id: outside, path: t10, name: Outside, scale: 0.1, round: 1, unit: " C", sample: -4.6, moves: true}
+  - {id: supply, path: t4, name: Supply air after the heat pump, scale: 0.1, round: 1, unit: " C", sample: 31.2, moves: true}
+  - {id: extract, path: t5, name: Extract air from the rooms, scale: 0.1, round: 1, unit: " C", sample: 22.1, moves: true}
+  - {id: after_ground, path: t1, name: Fresh air after the ground heat exchanger, scale: 0.1, round: 1, unit: " C", sample: 8.4, moves: true}
+  - {id: after_preheater, path: t2, name: Fresh air after the preheater, scale: 0.1, round: 1, unit: " C", sample: 8.4, moves: true}
+  - {id: before_heater, path: t3, name: Air after heat recovery, scale: 0.1, round: 1, unit: " C", sample: 19.3, moves: true}
+  - {id: heat_exchanger, path: t6, name: Inside the heat exchanger, scale: 0.1, round: 1, unit: " C", sample: 9.6, moves: true}
+  - {id: evaporator, path: t7, name: Heat pump evaporator, scale: 0.1, round: 1, unit: " C", sample: 2.1, moves: true}
+  - {id: condenser, path: t8, name: Heat pump condenser, scale: 0.1, round: 1, unit: " C", sample: 38.8, moves: true}
+  - {id: recovered, calc: "before_heater - after_preheater", name: Warmed by heat recovery, round: 1, unit: " K", sample: 10.9}
+  - {id: mode, path: "r100[0]", kind: word, name: Operating mode, map: {0: "off", 1: manual, 2: winter, 3: summer, 4: summer extract only}, sample: winter}
+  - {id: fan_level, path: "r100[2]", kind: word, name: Fan level now, map: {0: "off", 1: level 1, 2: level 2, 3: level 3, 4: level 4}, sample: level 2}
+  - {id: fan_level_number, path: "r100[2]", name: Fan level now (number), round: 0, sample: 2}
+  - {id: fan_setting, path: "r100[1]", kind: word, name: Fan level chosen, map: {0: "off", 1: level 1, 2: level 2, 3: level 3, 4: level 4, 5: automatic, 6: stepless}, sample: automatic}
+  - {id: fan_stepless, path: "r100[3]", name: Stepless fan setting, round: 0, unit: "%", sample: 45}
+  - {id: fan_override, path: "r100[4]", kind: word, name: Fan level override, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: fan_schedule_base, path: "r110[0]", kind: word, name: Base fan level of the schedule, map: {0: "off", 1: level 1, 2: level 2, 3: level 3, 4: level 4}, sample: level 2}
+  - {id: fan_schedule, path: "r140[0]", kind: word, name: Fan level the schedule asks for, map: {0: "off", 1: level 1, 2: level 2, 3: level 3, 4: level 4}, sample: level 2}
+  - {id: fan_sensors, path: "r140[1]", kind: word, name: Fan level the sensors ask for, map: {0: "off", 1: level 1, 2: level 2, 3: level 3, 4: level 4}, sample: level 1}
+  - {id: boost, path: "r110[1]", kind: word, name: Boost ventilation, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: boost_left, path: "r110[2]", name: Boost ventilation time left, round: 0, unit: " min", sample: 0}
+  - {id: supply_flow, path: "r140[2]", name: Supply fan output, round: 0, unit: "%", sample: 48, moves: true}
+  - {id: extract_flow, path: "r140[3]", name: Extract fan output, round: 0, unit: "%", sample: 46, moves: true}
+  - {id: supply_rpm, path: "r140[4]", name: Supply fan speed, round: 0, unit: " rpm", sample: 1620, moves: true}
+  - {id: extract_rpm, path: "r140[5]", name: Extract fan speed, round: 0, unit: " rpm", sample: 1580, moves: true}
+  - {id: supply_fan, path: "r116[1]", kind: word, name: Supply fan, map: {0: "off", 1: starting, 2: running, 5: standby, 6: fault}, sample: running}
+  - {id: extract_fan, path: "r116[2]", kind: word, name: Extract fan, map: {0: "off", 1: starting, 2: running, 5: standby, 6: fault}, sample: running}
+  - {id: heat_pump, path: "r114[0]", kind: word, name: Heat pump, map: {0: "off", 5: heating, 49: cooling}, sample: heating}
+  - {id: reheater, path: "r116[0]", kind: word, name: Electric reheater, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: preheater, path: "r133[0]", kind: word, name: Preheater, map: {0: "off", 1: stage 1, 2: stage 2, 3: both stages}, sample: "off"}
+  - {id: ground_exchanger, path: "r121[0]", kind: word, name: Ground heat exchanger, map: {0: closed, 1: warming the air, 2: cooling the air}, sample: warming the air}
+  - {id: bypass, path: "r123[0]", kind: word, name: Bypass, map: {0: closed, 1: open (cooling), 2: open (heating)}, sample: closed}
+  - {id: outside_flap, path: "r131[0]", kind: word, name: Outside air flap, map: {0: closed, 1: open}, sample: open}
+  - {id: heat_cool, path: "r230[0]", kind: word, name: Heating and cooling, map: {0: "off", 1: heating, 2: cooling, 3: automatic by outside temperature, 4: automatic by switch}, sample: automatic by outside temperature}
+  - {id: fault, path: "r240[0]", kind: word, name: Fault, map: {0: none, 257: supply fan not turning, 258: extract fan not turning, 259: supply fan too slow, 260: extract fan too slow, 261: supply fan too fast, 262: extract fan too fast, 513: control panel not answering, 514: second control panel not answering, 515: heating module not answering, 516: sensor not answering, 517: sensor adapter not answering, 518: receiver not answering, 770: sensor T1 fault, 771: sensor T2 fault, 772: sensor T3 fault, 773: sensor T4 fault, 774: sensor T5 fault, 775: sensor T6 fault, 776: sensor T7 fault, 777: sensor T8 fault, 779: outside sensor fault, 1025: settings memory fault, 1026: system bus fault, 1281: heat pump high pressure, 1282: heat pump low pressure, 1283: defrosting took too long, 1284: heat pump low pressure while cooling}, sample: none}
+  - {id: fault_code, path: "r240[0]", name: Fault code, round: 0, sample: 0}
+  - {id: pressure_alarm, path: "r242[0]", kind: word, name: Pressure monitor, map: {0: ok, 1: alarm}, sample: ok}
+  - {id: utility_lock, path: "r242[1]", kind: word, name: Power company lock, map: {0: "off", 1: active}, sample: "off"}
+  - {id: service_door, path: "r242[2]", kind: word, name: Service door, map: {0: closed, 1: open}, sample: closed}
+  - {id: filter, path: "r242[3]", kind: word, name: Unit filter, map: {0: clean, 1: dirty}, sample: clean}
+  - {id: prefilter, path: "r242[4]", kind: word, name: Prefilter, map: {0: clean, 1: dirty}, sample: clean}
+  - {id: filter_days, path: "r265[0]", name: Days until the unit filter is due, round: 0, unit: " days", sample: 41}
+  - {id: prefilter_days, path: "r263[0]", name: Days until the prefilter is due, round: 0, unit: " days", sample: 74}
+  - {id: hours, path: "r800[0]", name: Fan hours in total, round: 0, unit: " h", sample: 18250}
+  - {id: hours_level_1, path: "r800[1]", name: Fan hours at level 1, round: 0, unit: " h", sample: 9120}
+  - {id: hours_level_2, path: "r800[2]", name: Fan hours at level 2, round: 0, unit: " h", sample: 7340}
+  - {id: hours_level_3, path: "r800[3]", name: Fan hours at level 3, round: 0, unit: " h", sample: 1510}
+  - {id: hours_level_4, path: "r800[4]", name: Fan hours at level 4, round: 0, unit: " h", sample: 280}
+recorded: {"r100": [2, 5, 2, 45, 0], "r110": [2, 0, 0], "r114": [5], "r116": [0, 2, 2], "r121": [1], "r123": [0], "r131": [1], "r133": [0], "r140": [2, 1, 48, 46, 1620, 1580], "r200": [84, 84, 193, 312, 221, 96, 21, 388], "r209": [65490], "r230": [3], "r240": [0], "r242": [0, 0, 0, 0, 0], "r263": [74], "r265": [41], "r800": [18250, 9120, 7340, 1510, 280], "t1": 84, "t2": 84, "t3": 193, "t4": 312, "t5": 221, "t6": 96, "t7": 21, "t8": 388, "t10": -46}

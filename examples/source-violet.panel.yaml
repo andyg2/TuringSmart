@@ -1,0 +1,463 @@
+meta:
+  name: PoolDigital Violet pool controller
+  category: Smart home
+  description: 'The pool at a glance: water temperature, pH, redox and chlorine with whether the pH is
+    good, the outside air and the solar absorber, and what the filter pump, heater, solar heating and
+    cover are doing.
+
+
+    Add the "PoolDigital Violet pool controller" source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#e8f6fb'
+layers:
+- id: l1
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: Pool
+  font: roboto/Roboto-Bold.ttf
+  size: 22
+  fill: '#0b3954'
+- id: l2
+  type: text
+  at:
+    x: 16
+    y: 44
+  text: POOLDIGITAL VIOLET
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6b98ad'
+- id: l3
+  type: rect
+  at:
+    x: 304
+    y: 30
+    anchor: right
+  size:
+    w: 76
+    h: 26
+  radius: 13
+  fill: '#0ea5e9'
+  rules:
+  - equals: closed
+    fill: '#64748b'
+    bind: /violet1/cover
+- id: l4
+  type: text
+  at:
+    x: 266.0
+    y: 30
+    anchor: center
+  bind: /violet1/cover
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#ffffff'
+- id: l5
+  type: rect
+  at:
+    x: 12
+    y: 68
+  size:
+    w: 296
+    h: 128
+  radius: 16
+  fill: '#ffffff'
+- id: l6
+  type: text
+  at:
+    x: 28
+    y: 82
+  text: WATER
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6b98ad'
+- id: l7
+  type: text
+  at:
+    x: 28
+    y: 98
+  bind: /violet1/water
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 56
+  fill: '#0b3954'
+- id: l8
+  type: text
+  at:
+    x: 292
+    y: 84
+    anchor: right
+  text: OUTSIDE AIR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6b98ad'
+- id: l9
+  type: text
+  at:
+    x: 292
+    y: 120
+    anchor: right
+  bind: /violet1/air
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#0ea5e9'
+- id: l10
+  type: linegraph
+  bind: /violet1/water
+  autoscale: true
+  at:
+    x: 28
+    y: 156
+  size:
+    w: 264
+    h: 28
+  history: 60
+  stroke:
+    width: 1.5
+    fill: '#0ea5e9'
+    cap: round
+    join: round
+- id: l11
+  type: rect
+  at:
+    x: 12.0
+    y: 204
+  size:
+    w: 93.33333333333333
+    h: 70
+  radius: 12
+  fill: '#ffffff'
+- id: l12
+  type: text
+  at:
+    x: 24.0
+    y: 215
+  text: PH
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#6b98ad'
+- id: l13
+  type: text
+  at:
+    x: 24.0
+    y: 231
+  bind: /violet1/ph
+  format: '{value:.2f}'
+  font: roboto/Roboto-Light.ttf
+  size: 19
+  fill: '#0b3954'
+- id: l14
+  type: bar
+  bind: /violet1/ph
+  min: 6.6
+  max: 7.8
+  at:
+    x: 24.0
+    y: 261
+  size:
+    w: 69.33333333333333
+    h: 4
+  radius: 2.0
+  track: '#d5ecf5'
+  fill: '#22c55e'
+- id: l15
+  type: rect
+  at:
+    x: 113.33333333333333
+    y: 204
+  size:
+    w: 93.33333333333333
+    h: 70
+  radius: 12
+  fill: '#ffffff'
+- id: l16
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 215
+  text: REDOX
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#6b98ad'
+- id: l17
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 231
+  bind: /violet1/redox
+  format: '{value:.0f} mV'
+  font: roboto/Roboto-Light.ttf
+  size: 20
+  fill: '#0b3954'
+- id: l18
+  type: bar
+  bind: /violet1/redox
+  min: 500
+  max: 850
+  at:
+    x: 125.33333333333333
+    y: 261
+  size:
+    w: 69.33333333333333
+    h: 4
+  radius: 2.0
+  track: '#d5ecf5'
+  fill: '#a855f7'
+- id: l19
+  type: rect
+  at:
+    x: 214.66666666666666
+    y: 204
+  size:
+    w: 93.33333333333333
+    h: 70
+  radius: 12
+  fill: '#ffffff'
+- id: l20
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 215
+  text: CHLORINE
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#6b98ad'
+- id: l21
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 231
+  bind: /violet1/chlorine
+  format: '{value:.2f}'
+  font: roboto/Roboto-Light.ttf
+  size: 19
+  fill: '#0b3954'
+- id: l22
+  type: bar
+  bind: /violet1/chlorine
+  min: 0
+  max: 1.5
+  at:
+    x: 226.66666666666666
+    y: 261
+  size:
+    w: 69.33333333333333
+    h: 4
+  radius: 2.0
+  track: '#d5ecf5'
+  fill: '#f59e0b'
+- id: l23
+  type: rect
+  at:
+    x: 12
+    y: 282
+  size:
+    w: 296
+    h: 32
+  radius: 10
+  fill: '#ffffff'
+- id: l24
+  type: rect
+  at:
+    x: 12
+    y: 290
+  size:
+    w: 4
+    h: 16
+  radius: 2
+  fill: '#0ea5e9'
+- id: l25
+  type: text
+  at:
+    x: 28
+    y: 298.0
+    anchor: left
+  text: Filter pump
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#3f6b80'
+- id: l26
+  type: text
+  at:
+    x: 296
+    y: 298.0
+    anchor: right
+  bind: /violet1/pump
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#0ea5e9'
+  rules: &id001
+  - equals: 'off'
+    fill: '#94a3b8'
+- id: l27
+  type: rect
+  at:
+    x: 12
+    y: 319
+  size:
+    w: 296
+    h: 32
+  radius: 10
+  fill: '#ffffff'
+- id: l28
+  type: rect
+  at:
+    x: 12
+    y: 327
+  size:
+    w: 4
+    h: 16
+  radius: 2
+  fill: '#94a3b8'
+- id: l29
+  type: text
+  at:
+    x: 28
+    y: 335.0
+    anchor: left
+  text: Ran today
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#3f6b80'
+- id: l30
+  type: text
+  at:
+    x: 296
+    y: 335.0
+    anchor: right
+  bind: /violet1/pump_today
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#0b3954'
+- id: l31
+  type: rect
+  at:
+    x: 12
+    y: 356
+  size:
+    w: 296
+    h: 32
+  radius: 10
+  fill: '#ffffff'
+- id: l32
+  type: rect
+  at:
+    x: 12
+    y: 364
+  size:
+    w: 4
+    h: 16
+  radius: 2
+  fill: '#f59e0b'
+- id: l33
+  type: text
+  at:
+    x: 28
+    y: 372.0
+    anchor: left
+  text: Solar heating
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#3f6b80'
+- id: l34
+  type: text
+  at:
+    x: 296
+    y: 372.0
+    anchor: right
+  bind: /violet1/solar
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#f59e0b'
+  rules: *id001
+- id: l35
+  type: rect
+  at:
+    x: 12
+    y: 393
+  size:
+    w: 296
+    h: 32
+  radius: 10
+  fill: '#ffffff'
+- id: l36
+  type: rect
+  at:
+    x: 12
+    y: 401
+  size:
+    w: 4
+    h: 16
+  radius: 2
+  fill: '#f59e0b'
+- id: l37
+  type: text
+  at:
+    x: 28
+    y: 409.0
+    anchor: left
+  text: Absorber
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#3f6b80'
+- id: l38
+  type: text
+  at:
+    x: 296
+    y: 409.0
+    anchor: right
+  bind: /violet1/absorber
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#0b3954'
+- id: l39
+  type: rect
+  at:
+    x: 12
+    y: 430
+  size:
+    w: 296
+    h: 32
+  radius: 10
+  fill: '#ffffff'
+- id: l40
+  type: rect
+  at:
+    x: 12
+    y: 438
+  size:
+    w: 4
+    h: 16
+  radius: 2
+  fill: '#ef4444'
+- id: l41
+  type: text
+  at:
+    x: 28
+    y: 446.0
+    anchor: left
+  text: Heater
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#3f6b80'
+- id: l42
+  type: text
+  at:
+    x: 296
+    y: 446.0
+    anchor: right
+  bind: /violet1/heater
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#ef4444'
+  rules: *id001

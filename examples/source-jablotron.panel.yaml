@@ -1,0 +1,389 @@
+meta:
+  name: "Jablotron alarm"
+  category: "Smart home"
+  description: >
+    A Jablotron JA-100 alarm: armed or disarmed in large letters, a red band
+    with the message while an alarm is running, each of the first four
+    sections with its own state, the temperatures of two thermometers and how
+    many programmable outputs are on.
+
+    Needs the Jablotron alarm (MyJABLOTRON) source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0d1117"
+
+layers:
+  - id: "text-1"
+    type: "text"
+    at: {x: 16, y: 14}
+    text: "JABLOTRON"
+    font: "roboto/Roboto-Black.ttf"
+    size: 13
+    fill: "#ffffff"
+
+  - id: "text-2"
+    type: "text"
+    at: {x: 304, y: 14, anchor: "top-right"}
+    bind: "/jablotron1/name"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#c6cfdb"
+
+  - id: "rect-3"
+    type: "rect"
+    at: {x: 12, y: 40}
+    size: {w: 296, h: 86}
+    radius: 14
+    fill: "#12301f"
+    rules:
+      - {bind: "/jablotron1/armed", equals: "armed", fill: "#3a1214"}
+
+  - id: "text-4"
+    type: "text"
+    at: {x: 28, y: 52}
+    text: "THE ALARM IS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#b8c4d2"
+
+  - id: "text-5"
+    type: "text"
+    at: {x: 28, y: 66}
+    bind: "/jablotron1/armed"
+    format: '{value}'
+    font: "roboto/Roboto-Black.ttf"
+    size: 40
+    fill: "#2ecc71"
+    rules:
+      - {equals: "armed", fill: "#ff6b6e"}
+
+  - id: "text-6"
+    type: "text"
+    at: {x: 292, y: 54, anchor: "top-right"}
+    bind: "/jablotron1/sections_armed"
+    format: '{value:.0f} armed'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 11
+    fill: "#c6cfdb"
+
+  - id: "text-7"
+    type: "text"
+    at: {x: 292, y: 72, anchor: "top-right"}
+    bind: "/jablotron1/sections_partly_armed"
+    format: '{value:.0f} partly'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#c6cfdb"
+
+  - id: "text-8"
+    type: "text"
+    at: {x: 292, y: 90, anchor: "top-right"}
+    bind: "/jablotron1/sections_disarmed"
+    format: '{value:.0f} off'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#7d8797"
+
+  - id: "rect-9"
+    type: "rect"
+    at: {x: 12, y: 134}
+    size: {w: 296, h: 40}
+    radius: 8
+    fill: "#e5383b"
+    show_when: {bind: "/jablotron1/active_events", above: 0}
+
+  - id: "text-10"
+    type: "text"
+    at: {x: 24, y: 141}
+    bind: "/jablotron1/event_type"
+    format: '{value}'
+    font: "roboto/Roboto-Black.ttf"
+    size: 11
+    fill: "#ffffff"
+    show_when: {bind: "/jablotron1/active_events", above: 0}
+
+  - id: "text-11"
+    type: "text"
+    at: {x: 296, y: 141, anchor: "top-right"}
+    bind: "/jablotron1/event_at"
+    format: 'since {value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 11
+    fill: "#ffd6d7"
+    show_when: {bind: "/jablotron1/active_events", above: 0}
+
+  - id: "text-12"
+    type: "text"
+    at: {x: 24, y: 156}
+    bind: "/jablotron1/event_message"
+    format: '{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#ffffff"
+    width: 272
+    max_lines: 1
+    show_when: {bind: "/jablotron1/active_events", above: 0}
+
+  - id: "rect-13"
+    type: "rect"
+    at: {x: 12, y: 184}
+    size: {w: 296, h: 38}
+    radius: 8
+    fill: "#151b24"
+
+  - id: "rect-14"
+    type: "rect"
+    at: {x: 12, y: 184}
+    size: {w: 5, h: 38}
+    radius: 2
+    fill: "#2a3240"
+    rules:
+      - {bind: "/jablotron1/section1_state", equals: "armed", fill: "#e5383b"}
+      - {bind: "/jablotron1/section1_state", equals: "partly armed", fill: "#f5a623"}
+      - {bind: "/jablotron1/section1_state", equals: "disarmed", fill: "#2ecc71"}
+
+  - id: "text-15"
+    type: "text"
+    at: {x: 30, y: 203, anchor: "left"}
+    bind: "/jablotron1/section1_name"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#ffffff"
+
+  - id: "text-16"
+    type: "text"
+    at: {x: 296, y: 203, anchor: "right"}
+    bind: "/jablotron1/section1_state"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#7d8797"
+    rules:
+      - {equals: "armed", fill: "#ff8a8c"}
+      - {equals: "partly armed", fill: "#f5a623"}
+
+  - id: "rect-17"
+    type: "rect"
+    at: {x: 12, y: 228}
+    size: {w: 296, h: 38}
+    radius: 8
+    fill: "#151b24"
+
+  - id: "rect-18"
+    type: "rect"
+    at: {x: 12, y: 228}
+    size: {w: 5, h: 38}
+    radius: 2
+    fill: "#2a3240"
+    rules:
+      - {bind: "/jablotron1/section2_state", equals: "armed", fill: "#e5383b"}
+      - {bind: "/jablotron1/section2_state", equals: "partly armed", fill: "#f5a623"}
+      - {bind: "/jablotron1/section2_state", equals: "disarmed", fill: "#2ecc71"}
+
+  - id: "text-19"
+    type: "text"
+    at: {x: 30, y: 247, anchor: "left"}
+    bind: "/jablotron1/section2_name"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#ffffff"
+
+  - id: "text-20"
+    type: "text"
+    at: {x: 296, y: 247, anchor: "right"}
+    bind: "/jablotron1/section2_state"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#7d8797"
+    rules:
+      - {equals: "armed", fill: "#ff8a8c"}
+      - {equals: "partly armed", fill: "#f5a623"}
+
+  - id: "rect-21"
+    type: "rect"
+    at: {x: 12, y: 272}
+    size: {w: 296, h: 38}
+    radius: 8
+    fill: "#151b24"
+
+  - id: "rect-22"
+    type: "rect"
+    at: {x: 12, y: 272}
+    size: {w: 5, h: 38}
+    radius: 2
+    fill: "#2a3240"
+    rules:
+      - {bind: "/jablotron1/section3_state", equals: "armed", fill: "#e5383b"}
+      - {bind: "/jablotron1/section3_state", equals: "partly armed", fill: "#f5a623"}
+      - {bind: "/jablotron1/section3_state", equals: "disarmed", fill: "#2ecc71"}
+
+  - id: "text-23"
+    type: "text"
+    at: {x: 30, y: 291, anchor: "left"}
+    bind: "/jablotron1/section3_name"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#ffffff"
+
+  - id: "text-24"
+    type: "text"
+    at: {x: 296, y: 291, anchor: "right"}
+    bind: "/jablotron1/section3_state"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#7d8797"
+    rules:
+      - {equals: "armed", fill: "#ff8a8c"}
+      - {equals: "partly armed", fill: "#f5a623"}
+
+  - id: "rect-25"
+    type: "rect"
+    at: {x: 12, y: 316}
+    size: {w: 296, h: 38}
+    radius: 8
+    fill: "#151b24"
+
+  - id: "rect-26"
+    type: "rect"
+    at: {x: 12, y: 316}
+    size: {w: 5, h: 38}
+    radius: 2
+    fill: "#2a3240"
+    rules:
+      - {bind: "/jablotron1/section4_state", equals: "armed", fill: "#e5383b"}
+      - {bind: "/jablotron1/section4_state", equals: "partly armed", fill: "#f5a623"}
+      - {bind: "/jablotron1/section4_state", equals: "disarmed", fill: "#2ecc71"}
+
+  - id: "text-27"
+    type: "text"
+    at: {x: 30, y: 335, anchor: "left"}
+    bind: "/jablotron1/section4_name"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#ffffff"
+
+  - id: "text-28"
+    type: "text"
+    at: {x: 296, y: 335, anchor: "right"}
+    bind: "/jablotron1/section4_state"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#7d8797"
+    rules:
+      - {equals: "armed", fill: "#ff8a8c"}
+      - {equals: "partly armed", fill: "#f5a623"}
+
+  - id: "rect-29"
+    type: "rect"
+    at: {x: 12, y: 366}
+    size: {w: 96, h: 70}
+    radius: 10
+    fill: "#151b24"
+
+  - id: "text-30"
+    type: "text"
+    at: {x: 24, y: 376}
+    bind: "/jablotron1/temperature_name"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#7d8797"
+    width: 76
+    max_lines: 1
+
+  - id: "text-31"
+    type: "text"
+    at: {x: 24, y: 394}
+    bind: "/jablotron1/temperature"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 24
+    fill: "#ffffff"
+
+  - id: "rect-32"
+    type: "rect"
+    at: {x: 112, y: 366}
+    size: {w: 96, h: 70}
+    radius: 10
+    fill: "#151b24"
+
+  - id: "text-33"
+    type: "text"
+    at: {x: 124, y: 376}
+    bind: "/jablotron1/temperature2_name"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#7d8797"
+    width: 76
+    max_lines: 1
+
+  - id: "text-34"
+    type: "text"
+    at: {x: 124, y: 394}
+    bind: "/jablotron1/temperature2"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 24
+    fill: "#ffffff"
+
+  - id: "rect-35"
+    type: "rect"
+    at: {x: 212, y: 366}
+    size: {w: 96, h: 70}
+    radius: 10
+    fill: "#151b24"
+
+  - id: "text-36"
+    type: "text"
+    at: {x: 224, y: 376}
+    text: "OUTPUTS ON"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#7d8797"
+
+  - id: "text-37"
+    type: "text"
+    at: {x: 224, y: 394}
+    bind: "/jablotron1/outputs_on"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 24
+    fill: "#f5a623"
+
+  - id: "text-38"
+    type: "text"
+    at: {x: 246, y: 404}
+    bind: "/jablotron1/outputs"
+    format: 'of {value:.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#7d8797"
+
+  - id: "text-39"
+    type: "text"
+    at: {x: 16, y: 452}
+    bind: "/jablotron1/last_event"
+    format: 'newest event {value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#7d8797"
+
+  - id: "text-40"
+    type: "text"
+    at: {x: 304, y: 452, anchor: "top-right"}
+    bind: "/jablotron1/service_status"
+    format: 'service {value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#7d8797"

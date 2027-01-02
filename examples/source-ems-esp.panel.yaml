@@ -1,0 +1,369 @@
+meta:
+  name: "EMS-ESP boiler gateway"
+  category: "Smart home"
+  description: >
+    A boiler at a glance: the flow temperature large with its trace, whether the
+    burner is lit and how hard it is working, return, outside and hot water
+    temperatures, the system pressure, the room against what the thermostat
+    wants, and the burner's starts and hours.
+
+    Needs the EMS-ESP boiler gateway source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#120c0a"
+
+layers:
+  - id: "text-1"
+    type: "text"
+    at: {x: 16, y: 15}
+    text: "BOILER"
+    font: "roboto/Roboto-Black.ttf"
+    size: 16
+    fill: "#ff6b3d"
+
+  - id: "rect-2"
+    type: "rect"
+    at: {x: 238, y: 10}
+    size: {w: 68, h: 26}
+    radius: 13
+    fill: "#3b2a24"
+    rules:
+      - {bind: "/emsesp1/burner", equals: "on", fill: "#d9480f"}
+
+  - id: "text-3"
+    type: "text"
+    at: {x: 250, y: 23, anchor: "left"}
+    text: "FLAME"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#ffd9c7"
+
+  - id: "text-4"
+    type: "text"
+    at: {x: 298, y: 23, anchor: "right"}
+    bind: "/emsesp1/burner"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 12
+    fill: "#ffffff"
+
+  - id: "text-5"
+    type: "text"
+    at: {x: 16, y: 50}
+    text: "FLOW"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#9a7f72"
+
+  - id: "text-6"
+    type: "text"
+    at: {x: 14, y: 60}
+    bind: "/emsesp1/flow_temp"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 72
+    fill: "#ffffff"
+
+  - id: "text-7"
+    type: "text"
+    at: {x: 304, y: 112, anchor: "top-right"}
+    text: "°C"
+    font: "roboto/Roboto-Light.ttf"
+    size: 28
+    fill: "#ff6b3d"
+
+  - id: "text-8"
+    type: "text"
+    at: {x: 304, y: 62, anchor: "top-right"}
+    text: "wants"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#9a7f72"
+
+  - id: "text-9"
+    type: "text"
+    at: {x: 304, y: 76, anchor: "top-right"}
+    bind: "/emsesp1/flow_target"
+    format: '{value:.0f}°'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 18
+    fill: "#ffb454"
+
+  - id: "linegraph-10"
+    type: "linegraph"
+    bind: "/emsesp1/flow_temp"
+    min: 52
+    max: 68
+    at: {x: 16, y: 150}
+    size: {w: 288, h: 54}
+    history: 90
+    stroke: {width: 2.5, fill: "#ff6b3d", cap: "round", join: "round"}
+    under: "#ff6b3d22"
+    baseline: "#2c1d18"
+
+  - id: "text-11"
+    type: "text"
+    at: {x: 16, y: 216}
+    text: "BURNER POWER"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#9a7f72"
+
+  - id: "text-12"
+    type: "text"
+    at: {x: 304, y: 213, anchor: "top-right"}
+    bind: "/emsesp1/burner_power"
+    format: '{value:.0f}%'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 14
+    fill: "#ffb454"
+
+  - id: "bar-13"
+    type: "bar"
+    bind: "/emsesp1/burner_power"
+    min: 0
+    max: 100
+    at: {x: 16, y: 234}
+    size: {w: 288, h: 10}
+    radius: 5.0
+    track: "#2a1c17"
+    fill: "#ffb454"
+
+  - id: "rect-14"
+    type: "rect"
+    at: {x: 12, y: 256}
+    size: {w: 96, h: 68}
+    radius: 10
+    fill: "#1e1512"
+
+  - id: "text-15"
+    type: "text"
+    at: {x: 24, y: 266}
+    text: "RETURN"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#9a7f72"
+
+  - id: "text-16"
+    type: "text"
+    at: {x: 24, y: 284}
+    bind: "/emsesp1/return_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 24
+    fill: "#ffd9c7"
+
+  - id: "rect-17"
+    type: "rect"
+    at: {x: 112, y: 256}
+    size: {w: 96, h: 68}
+    radius: 10
+    fill: "#1e1512"
+
+  - id: "text-18"
+    type: "text"
+    at: {x: 124, y: 266}
+    text: "OUTSIDE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#9a7f72"
+
+  - id: "text-19"
+    type: "text"
+    at: {x: 124, y: 284}
+    bind: "/emsesp1/outdoor_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 24
+    fill: "#6cc4ff"
+
+  - id: "rect-20"
+    type: "rect"
+    at: {x: 212, y: 256}
+    size: {w: 96, h: 68}
+    radius: 10
+    fill: "#1e1512"
+
+  - id: "text-21"
+    type: "text"
+    at: {x: 224, y: 266}
+    text: "HOT WATER"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#9a7f72"
+
+  - id: "text-22"
+    type: "text"
+    at: {x: 224, y: 284}
+    bind: "/emsesp1/dhw_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 24
+    fill: "#ffb454"
+
+  - id: "rect-23"
+    type: "rect"
+    at: {x: 12, y: 332}
+    size: {w: 146, h: 74}
+    radius: 10
+    fill: "#1e1512"
+
+  - id: "text-24"
+    type: "text"
+    at: {x: 24, y: 342}
+    text: "PRESSURE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#9a7f72"
+
+  - id: "text-25"
+    type: "text"
+    at: {x: 24, y: 358}
+    bind: "/emsesp1/pressure"
+    format: '{value:.1f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 28
+    fill: "#ffffff"
+
+  - id: "text-26"
+    type: "text"
+    at: {x: 72, y: 370}
+    text: "bar"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#9a7f72"
+
+  - id: "bar-27"
+    type: "bar"
+    bind: "/emsesp1/pressure"
+    min: 0
+    max: 3
+    at: {x: 24, y: 392}
+    size: {w: 122, h: 6}
+    radius: 3.0
+    track: "#2a1c17"
+    fill: "#7bd88f"
+    rules:
+      - {below: 0.8, fill: "#ff5a6a"}
+      - {above: 2.5, fill: "#ff5a6a"}
+
+  - id: "rect-28"
+    type: "rect"
+    at: {x: 162, y: 332}
+    size: {w: 146, h: 74}
+    radius: 10
+    fill: "#1e1512"
+
+  - id: "text-29"
+    type: "text"
+    at: {x: 174, y: 342}
+    text: "ROOM"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#9a7f72"
+
+  - id: "text-30"
+    type: "text"
+    at: {x: 174, y: 358}
+    bind: "/emsesp1/room_temp"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 28
+    fill: "#ffffff"
+
+  - id: "text-31"
+    type: "text"
+    at: {x: 296, y: 342, anchor: "top-right"}
+    text: "wants"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 9
+    fill: "#9a7f72"
+
+  - id: "text-32"
+    type: "text"
+    at: {x: 296, y: 356, anchor: "top-right"}
+    bind: "/emsesp1/room_target"
+    format: '{value:.1f}°'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#ffb454"
+
+  - id: "text-33"
+    type: "text"
+    at: {x: 296, y: 384, anchor: "top-right"}
+    bind: "/emsesp1/room_mode"
+    format: '{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#9a7f72"
+
+  - id: "text-34"
+    type: "text"
+    at: {x: 16, y: 420}
+    text: "STARTS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#9a7f72"
+
+  - id: "text-35"
+    type: "text"
+    at: {x: 16, y: 434}
+    bind: "/emsesp1/burner_starts"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#ffd9c7"
+
+  - id: "text-36"
+    type: "text"
+    at: {x: 124, y: 420}
+    text: "BURNER HOURS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#9a7f72"
+
+  - id: "text-37"
+    type: "text"
+    at: {x: 124, y: 434}
+    bind: "/emsesp1/burner_hours"
+    format: '{value:,.0f}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#ffd9c7"
+
+  - id: "text-38"
+    type: "text"
+    at: {x: 304, y: 420, anchor: "top-right"}
+    text: "HEAT MADE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#9a7f72"
+
+  - id: "text-39"
+    type: "text"
+    at: {x: 304, y: 434, anchor: "top-right"}
+    bind: "/emsesp1/energy_total"
+    format: '{value:,.0f} kWh'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 15
+    fill: "#ffd9c7"
+
+  - id: "text-40"
+    type: "text"
+    at: {x: 16, y: 460}
+    bind: "/emsesp1/service_code"
+    format: 'code {value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 10
+    fill: "#6e5a50"
+
+  - id: "text-41"
+    type: "text"
+    at: {x: 304, y: 460, anchor: "top-right"}
+    bind: "/emsesp1/bus_status"
+    format: 'EMS bus {value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 10
+    fill: "#6e5a50"

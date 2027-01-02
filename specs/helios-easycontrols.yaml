@@ -1,0 +1,54 @@
+spec: turingsmart-source/1
+id: helios-easycontrols
+name: Helios KWL easyControls ventilation
+category: Smart home / Ventilation
+brand: Helios
+aliases: [helios, kwl, easycontrols, ventilation, heat recovery, mvhr, hrv, fresh air, lueftung]
+hint: Outside, supply, extract and exhaust air temperatures, how much heat the unit is recovering, the fan level and speed, party and quiet mode with the time left, the days until the filter is due, and the humidity, CO2 and air quality sensors where they are fitted, from a Helios KWL ventilation unit with easyControls answering on the local network. Give the unit's address, which the router lists, and the password of its own web page, which is helios unless it was changed. The unit remembers a sign-in by the computer it came from, so this signs in each time it reads. Only easyControls 2.x units with the built-in web page answer this way.
+prefix: helios
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.58, required: true}
+  - {key: password, label: Password, secret: true, default: helios, hint: "The password of the unit's own web page."}
+poll: {every: 60, at_least: 20}
+requests:
+  login: {method: POST, url: "http://{host}/info.htm", body: "v00402={password}", content_type: application/x-www-form-urlencoded, parse: text}
+  values: {method: POST, url: "http://{host}/data/werte8.xml", body: "xml=/data/werte8.xml", content_type: application/x-www-form-urlencoded, parse: text}
+probe: values
+readings:
+  - {id: outside, from: values, match: "<ID>v00104</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Outside air", round: 1, unit: " C", sample: 4.2, moves: true}
+  - {id: supply, from: values, match: "<ID>v00105</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Supply air (into the rooms)", round: 1, unit: " C", sample: 18.9, moves: true}
+  - {id: extract, from: values, match: "<ID>v00107</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Extract air (out of the rooms)", round: 1, unit: " C", sample: 21.6, moves: true}
+  - {id: exhaust, from: values, match: "<ID>v00106</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Exhaust air (leaving the house)", round: 1, unit: " C", sample: 7.1, moves: true}
+  - {id: fan_level, from: values, match: "<ID>v00102</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Fan level", sample: 2}
+  - {id: fan_percent, from: values, match: "<ID>v00103</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Fan speed", unit: "%", sample: 55, moves: true}
+  - {id: mode, from: values, match: "<ID>v00101</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Mode", kind: word, map: {"0": Automatic, "1": Manual}, sample: "Automatic"}
+  - {id: supply_rpm, from: values, match: "<ID>v00348</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Supply fan", unit: " rpm", sample: 1480, moves: true}
+  - {id: extract_rpm, from: values, match: "<ID>v00349</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Extract fan", unit: " rpm", sample: 1510, moves: true}
+  - {id: party, from: values, match: "<ID>v00094</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Party mode", kind: word, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: party_left, from: values, match: "<ID>v00093</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Party mode time left", unit: " min", sample: 0}
+  - {id: quiet, from: values, match: "<ID>v00099</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Quiet mode", kind: word, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: quiet_left, from: values, match: "<ID>v00098</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Quiet mode time left", unit: " min", sample: 0}
+  - {id: holiday, from: values, match: "<ID>v00601</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Holiday programme", kind: word, map: {"0": "off", "1": Airing at intervals, "2": Constant}, sample: "off"}
+  - {id: filter_due, from: values, match: "<ID>v01031</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Filter change due", kind: word, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: filter_days, from: values, match: "<ID>v01033</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Days until the filter change", scale: 0.000694444, round: 0, unit: " d", sample: 42}
+  - {id: filter_interval, from: values, match: "<ID>v01032</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Filter change interval", unit: " months", sample: 3}
+  - {id: preheater, from: values, match: "<ID>v00024</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Preheater", kind: word, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: preheater_duct, from: values, match: "<ID>v00108</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Preheater duct sensor", round: 1, unit: " C", sample: 5.0, moves: true}
+  - {id: humidity_control, from: values, match: "<ID>v00033</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Humidity control", kind: word, map: {"0": "off", "1": Stepped, "2": Stepless}, sample: "Stepless"}
+  - {id: humidity_target, from: values, match: "<ID>v00034</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Humidity wanted", unit: "%", sample: 45}
+  - {id: co2_control, from: values, match: "<ID>v00037</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "CO2 control", kind: word, map: {"0": "off", "1": Stepped, "2": Stepless}, sample: "off"}
+  - {id: humidity_1, from: values, match: "<ID>v00111</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Humidity sensor 1", unit: "%", sample: 47, moves: true}
+  - {id: humidity_2, from: values, match: "<ID>v00112</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Humidity sensor 2", unit: "%", sample: 52, moves: true}
+  - {id: sensor_temp_1, from: values, match: "<ID>v00119</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Humidity sensor 1 temperature", round: 1, unit: " C", sample: 21.4, moves: true}
+  - {id: co2_1, from: values, match: "<ID>v00128</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "CO2 sensor 1", unit: " ppm", sample: 640, moves: true}
+  - {id: voc_1, from: values, match: "<ID>v00136</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "VOC sensor 1", unit: " ppm", sample: 410, moves: true}
+  - {id: comfort_temperature, from: values, match: "<ID>v00043</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Comfort temperature", round: 1, unit: " C", sample: 21.0}
+  - {id: bypass_room, from: values, match: "<ID>v01035</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Bypass opens above a room temperature of", unit: " C", sample: 23}
+  - {id: bypass_outside, from: values, match: "<ID>v01036</ID>\\s*<VA>(-?[\\d.]+)</VA>", name: "Bypass needs an outside temperature of at least", unit: " C", sample: 12}
+  - {id: recovery, calc: "(supply - outside) / (extract - outside) * 100", name: Heat recovered, round: 0, unit: "%", sample: 84, moves: true}
+  - {id: supply_gain, calc: "supply - outside", name: Supply air warmed by, round: 1, unit: " C", sample: 14.7, moves: true}
+  - {id: supply_below_room, calc: "extract - supply", name: Supply air below room air, round: 1, unit: " C", sample: 2.7, moves: true}
+  - {id: fan_balance, calc: "supply_rpm - extract_rpm", name: Supply fan against extract fan, unit: " rpm", sample: -30}
+recorded:
+  login: '<html><head><title>Helios KWL</title></head><body></body></html>'
+  values: '<?xml version="1.0" encoding="UTF-8"?><PARAMETER><LANG>de</LANG><ID>v00104</ID><VA>4.2</VA><ID>v00105</ID><VA>18.9</VA><ID>v00107</ID><VA>21.6</VA><ID>v00106</ID><VA>7.1</VA><ID>v00102</ID><VA>2</VA><ID>v00103</ID><VA>55</VA><ID>v00101</ID><VA>0</VA><ID>v00348</ID><VA>1480</VA><ID>v00349</ID><VA>1510</VA><ID>v00094</ID><VA>0</VA><ID>v00093</ID><VA>0</VA><ID>v00099</ID><VA>0</VA><ID>v00098</ID><VA>0</VA><ID>v00601</ID><VA>0</VA><ID>v01031</ID><VA>0</VA><ID>v01033</ID><VA>60480</VA><ID>v01032</ID><VA>3</VA><ID>v00024</ID><VA>1</VA><ID>v00108</ID><VA>5.0</VA><ID>v00033</ID><VA>2</VA><ID>v00034</ID><VA>45</VA><ID>v00037</ID><VA>0</VA><ID>v00111</ID><VA>47</VA><ID>v00112</ID><VA>52</VA><ID>v00119</ID><VA>21.4</VA><ID>v00128</ID><VA>640</VA><ID>v00136</ID><VA>410</VA><ID>v00043</ID><VA>21.0</VA><ID>v01035</ID><VA>23</VA><ID>v01036</ID><VA>12</VA></PARAMETER>'

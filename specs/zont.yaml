@@ -1,0 +1,91 @@
+spec: turingsmart-source/1
+id: zont
+name: ZONT heating controller
+category: Smart home / Heating
+brand: ZONT (Microline)
+region: Russia
+aliases: [zont, zont online, microline, zont h-1, zont h-2, h1000, h2000, zont smart, zont connect, heating controller, gsm thermostat, boiler, opentherm]
+hint: Room, boiler and hot water temperatures with what each is set to, whether the boiler is firing, its modulation and any fault, system pressure, supply voltage, pumps, leak and other alarms and the SIM balance, from a ZONT heating controller or thermostat through ZONT's online service. Sign in with the email, login and password of your ZONT account, or with a token if you already have one. It reads the first controller on the account unless you give another number, counting from 0. Each start signs in afresh, which adds a line called TuringSmart under the account's access tokens.
+settings:
+  - {key: server, label: Server, type: select, default: my.zont.online, options: [my.zont.online, lk.zont-online.ru, zont-online.com], hint: "The three names lead to the same service; change it only if the first cannot be reached."}
+  - {key: email, label: Email of the account, placeholder: you@example.com, required: true}
+  - {key: username, label: Login}
+  - {key: password, label: Password, secret: true}
+  - {key: token, label: Access token, secret: true}
+  - {key: device, label: Controller, default: "0", type: number, hint: "0 is the first controller on the account, 1 the second."}
+auth:
+  choose: ask
+  methods:
+    - id: password
+      label: Login and password
+      type: login
+      settings: [username, password]
+      compute: {basic: "{username}:{password}|base64"}
+      request:
+        method: POST
+        url: "https://{server}/api/widget/v3/authtokens"
+        headers: {Authorization: "Basic {basic}", X-ZONT-Client: "{email}"}
+        json: {client_name: TuringSmart}
+      token: token
+      send: {header: X-ZONT-Token}
+      expires: 2592000
+    - {id: token, label: Access token, type: key, value: "{token}", send: {header: X-ZONT-Token}, settings: [token]}
+poll: {every: 60, at_least: 30}
+requests:
+  devices:
+    url: "https://{server}/api/widget/v3/devices"
+    headers: {X-ZONT-Client: "{email}"}
+readings:
+  - {id: name, path: "devices[{device}].name", kind: word, name: Controller, sample: Home}
+  - {id: online, path: "devices[{device}].online", kind: word, name: Connection, map: {"true": online, "false": offline}, sample: online}
+  - {id: model, path: "devices[{device}].device_info.model", kind: word, name: Model, sample: H2000+ PRO}
+  - {id: serial, path: "devices[{device}].device_info.serial", kind: word, name: Serial number, sample: "A1B2C3D4E5F6"}
+  - {id: firmware, path: "devices[{device}].device_info.version.software", kind: word, name: Firmware, sample: "432"}
+  - {id: room, path: "devices[{device}].circuits[type=consumer].actual_temp", name: Heating circuit, round: 1, unit: " C", sample: 21.6, moves: true}
+  - {id: room_target, path: "devices[{device}].circuits[type=consumer].target_temp", name: Heating circuit set to, round: 1, unit: " C", sample: 22}
+  - {id: room_name, path: "devices[{device}].circuits[type=consumer].name", kind: word, name: Heating circuit name, sample: Radiators}
+  - {id: room_heating, path: "devices[{device}].circuits[type=consumer].active", kind: word, name: Heating circuit calling for heat, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: room_state, path: "devices[{device}].circuits[type=consumer].status", kind: word, name: Heating circuit state, sample: ok}
+  - {id: room_off, path: "devices[{device}].circuits[type=consumer].is_off", kind: word, name: Heating circuit, map: {"true": "off", "false": "on"}, sample: "on"}
+  - {id: summer, path: "devices[{device}].circuits[type=consumer].in_summer_mode", kind: word, name: Summer mode, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: room_2, path: "devices[{device}].circuits[?type=consumer][1].actual_temp", name: Second heating circuit, round: 1, unit: " C", sample: 27.4, moves: true}
+  - {id: room_2_target, path: "devices[{device}].circuits[?type=consumer][1].target_temp", name: Second heating circuit set to, round: 1, unit: " C", sample: 28}
+  - {id: room_2_name, path: "devices[{device}].circuits[?type=consumer][1].name", kind: word, name: Second heating circuit name, sample: Warm floor}
+  - {id: boiler, path: "devices[{device}].circuits[type=boiler].actual_temp", name: Boiler, round: 1, unit: " C", sample: 58.3, moves: true}
+  - {id: boiler_target, path: "devices[{device}].circuits[type=boiler].target_temp", name: Boiler set to, round: 1, unit: " C", sample: 62}
+  - {id: boiler_firing, path: "devices[{device}].circuits[type=boiler].active", kind: word, name: Boiler, map: {"true": firing, "false": idle}, sample: firing}
+  - {id: boiler_state, path: "devices[{device}].circuits[type=boiler].status", kind: word, name: Boiler state, sample: ok}
+  - {id: boiler_fault, path: "devices[{device}].circuits[type=boiler].error.text", kind: word, name: Boiler fault, map: {"": none}, sample: none}
+  - {id: boiler_fault_code, path: "devices[{device}].circuits[type=boiler].error.oem", kind: word, name: Boiler fault code, map: {"": none}, sample: none}
+  - {id: hot_water, path: "devices[{device}].circuits[type=dhw].actual_temp", name: Hot water, round: 1, unit: " C", sample: 47.2, moves: true}
+  - {id: hot_water_target, path: "devices[{device}].circuits[type=dhw].target_temp", name: Hot water set to, round: 1, unit: " C", sample: 50}
+  - {id: hot_water_heating, path: "devices[{device}].circuits[type=dhw].active", kind: word, name: Hot water heating, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: temperature_1, path: "devices[{device}].sensors[?type=temperature][0].value", name: First temperature sensor, round: 1, unit: " C", sample: 21.6, moves: true}
+  - {id: temperature_1_name, path: "devices[{device}].sensors[?type=temperature][0].name", kind: word, name: First temperature sensor name, sample: Living room}
+  - {id: temperature_2, path: "devices[{device}].sensors[?type=temperature][1].value", name: Second temperature sensor, round: 1, unit: " C", sample: -6.4, moves: true}
+  - {id: temperature_2_name, path: "devices[{device}].sensors[?type=temperature][1].name", kind: word, name: Second temperature sensor name, sample: Outside}
+  - {id: temperature_3, path: "devices[{device}].sensors[?type=temperature][2].value", name: Third temperature sensor, round: 1, unit: " C", sample: 38.9, moves: true}
+  - {id: temperature_3_name, path: "devices[{device}].sensors[?type=temperature][2].name", kind: word, name: Third temperature sensor name, sample: Return pipe}
+  - {id: humidity, path: "devices[{device}].sensors[type=humidity].value", name: Humidity, round: 0, unit: "%", sample: 41, moves: true}
+  - {id: pressure, path: "devices[{device}].sensors[type=pressure].value", name: System pressure, round: 2, unit: " bar", sample: 1.62, moves: true}
+  - {id: voltage, path: "devices[{device}].sensors[type=voltage].value", name: Supply voltage, round: 1, unit: " V", sample: 12.4, moves: true}
+  - {id: modulation, path: "devices[{device}].sensors[type=modulation].value", name: Burner modulation, round: 0, unit: "%", sample: 46, moves: true}
+  - {id: hot_water_flow, path: "devices[{device}].sensors[type=dhw_speed].value", name: Hot water flow, round: 1, unit: " l/min", sample: 0}
+  - {id: power_source, path: "devices[{device}].sensors[type=power_source].value", kind: word, name: Running on, sample: mains}
+  - {id: boiler_failure_text, path: "devices[{device}].sensors[type=boiler_failure_text].value", kind: word, name: Boiler fault message, map: {"": none}, sample: none}
+  - {id: signal, path: "devices[{device}].sensors[type=signal_strength].value", name: Mobile signal, round: 0, unit: " dBm", sample: -71}
+  - {id: sensors_in_alarm, path: "devices[{device}].sensors[?status=alarm].#", name: Sensors in alarm, sample: 0}
+  - {id: sensors_failed, path: "devices[{device}].sensors[?status=failure].#", name: Sensors not working, sample: 0}
+  - {id: leaks, path: "devices[{device}].sensors[?triggered=true].#", name: Alarm sensors triggered, sample: 0}
+  - {id: sensors, path: "devices[{device}].sensors.#", name: Sensors, sample: 9}
+  - {id: pumps_on, path: "devices[{device}].actuators.pumps[?on=true].#", name: Pumps running, sample: 1}
+  - {id: pumps, path: "devices[{device}].actuators.pumps.#", name: Pumps, sample: 2}
+  - {id: relays_on, path: "devices[{device}].actuators.relays[?on=true].#", name: Relays switched on, sample: 1}
+  - {id: guard, path: "devices[{device}].guard_zones[0].state", kind: word, name: Alarm system, sample: disabled}
+  - {id: sim_balance, path: "devices[{device}].sim_info.balance", name: SIM balance, round: 2, sample: 184.5}
+  - {id: sim_paid_until, path: "devices[{device}].sim_info.sim_paid_until", kind: word, name: SIM paid until, sample: "2027-03-01"}
+  - {id: controllers, path: "devices.#", name: Controllers on the account, sample: 1}
+  - {id: "sensor_{item.id}", each: "devices[0].sensors", path: value, name: "{item.name}", unit: " {item.unit}", round: 2, samples: {sensor_4101: 21.6, sensor_4102: -6.4}}
+  - {id: "circuit_{item.id}", each: "devices[0].circuits", path: actual_temp, name: "{item.name}", unit: " C", round: 1, samples: {circuit_8101: 21.6, circuit_8103: 58.3}}
+recorded:
+  devices: {"ok": true, "devices": [{"id": 310045, "name": "Home", "online": true, "device_info": {"id": "310045", "model": "H2000+ PRO", "serial": "A1B2C3D4E5F6", "widget_type": "heating", "version": {"hardware": "2", "software": "432"}}, "circuits": [{"id": 8101, "name": "Radiators", "status": "ok", "type": "consumer", "active": true, "actual_temp": 21.6, "is_off": false, "target_temp": 22.0, "current_mode": 8201, "in_summer_mode": false, "min": 5.0, "max": 35.0, "error": null}, {"id": 8102, "name": "Warm floor", "status": "ok", "type": "consumer", "active": false, "actual_temp": 27.4, "is_off": false, "target_temp": 28.0, "current_mode": 8201, "in_summer_mode": false, "min": 15.0, "max": 45.0, "error": null}, {"id": 8103, "name": "Boiler", "status": "ok", "type": "boiler", "active": true, "actual_temp": 58.3, "is_off": false, "target_temp": 62.0, "current_mode": null, "in_summer_mode": false, "min": 25.0, "max": 80.0, "error": {"oem": "", "text": ""}}, {"id": 8104, "name": "Hot water", "status": "ok", "type": "dhw", "active": false, "actual_temp": 47.2, "is_off": false, "target_temp": 50.0, "current_mode": 8201, "in_summer_mode": false, "min": 25.0, "max": 75.0, "error": null}], "modes": [{"id": 8201, "name": "Comfort", "can_be_applied": [8101, 8102, 8104], "applied": [8101, 8102, 8104]}, {"id": 8202, "name": "Economy", "can_be_applied": [8101, 8102, 8104], "applied": []}], "sensors": [{"id": 4101, "name": "Living room", "type": "temperature", "status": "ok", "value": 21.6, "triggered": null, "unit": "C", "battery": null, "rssi": null}, {"id": 4102, "name": "Outside", "type": "temperature", "status": "ok", "value": -6.4, "triggered": null, "unit": "C", "battery": 92, "rssi": -64.0}, {"id": 4103, "name": "Return pipe", "type": "temperature", "status": "ok", "value": 38.9, "triggered": null, "unit": "C"}, {"id": 4104, "name": "Humidity", "type": "humidity", "status": "ok", "value": 41, "triggered": null, "unit": "%"}, {"id": 4105, "name": "Pressure", "type": "pressure", "status": "ok", "value": 1.62, "triggered": null, "unit": "bar"}, {"id": 4106, "name": "Supply", "type": "voltage", "status": "ok", "value": 12.4, "triggered": null, "unit": "V"}, {"id": 4107, "name": "Modulation", "type": "modulation", "status": "ok", "value": 46, "triggered": null, "unit": "%"}, {"id": 4108, "name": "Hot water flow", "type": "dhw_speed", "status": "ok", "value": 0.0, "triggered": null, "unit": "l/min"}, {"id": 4109, "name": "Leak under the boiler", "type": "leakage", "status": "ok", "value": null, "triggered": false, "unit": null}, {"id": 4110, "name": "Power", "type": "power_source", "status": "ok", "value": "mains", "triggered": null, "unit": null}, {"id": 4111, "name": "Boiler fault", "type": "boiler_failure_text", "status": "ok", "value": "", "triggered": null, "unit": null}, {"id": 4112, "name": "GSM", "type": "signal_strength", "status": "ok", "value": -71, "triggered": null, "unit": "dBm", "signal_strength": "good"}], "guard_zones": [{"id": 6101, "name": "House", "state": "disabled", "alarm": false}], "controls": {"buttons": [], "regulators": [], "statuses": [], "toggle_buttons": []}, "sim_info": {"tariff": "ZONT", "sim_paid_until": "2027-03-01", "msisdn": "", "balance": "184.50", "limit": null, "ussd": null}, "scenarios": [], "actuators": {"relays": [{"id": 7101, "name": "Burner", "on": true, "failed": false}], "pumps": [{"id": 7201, "name": "Radiator pump", "on": true, "summer_mode": false}, {"id": 7202, "name": "Floor pump", "on": false, "summer_mode": false}], "taps": [], "adapters": []}}]}

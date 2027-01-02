@@ -1,0 +1,423 @@
+meta:
+  name: HDG Bavaria boiler
+  category: Smart home
+  description: 'A wood boiler and its buffer tank: the boiler temperature with the phase it is in, the
+    tank at the top, middle and bottom as three bars, flue gas, output, the outside temperature and the
+    hours until cleaning.
+
+
+    Add the "HDG Bavaria boiler (HDG Control)" source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#1a1412'
+layers:
+- id: l1
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: Boiler
+  font: roboto/Roboto-Bold.ttf
+  size: 22
+  fill: '#fbeee6'
+- id: l2
+  type: text
+  at:
+    x: 16
+    y: 44
+  text: HDG CONTROL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a58a7c'
+- id: l3
+  type: text
+  at:
+    x: 304
+    y: 22
+    anchor: right
+  bind: /hdg1/outside
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#fbeee6'
+- id: l4
+  type: text
+  at:
+    x: 304
+    y: 46
+    anchor: right
+  text: OUTSIDE
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#a58a7c'
+- id: l5
+  type: rect
+  at:
+    x: 12
+    y: 68
+  size:
+    w: 296
+    h: 126
+  radius: 16
+  fill: '#2a201c'
+- id: l6
+  type: text
+  at:
+    x: 28
+    y: 82
+  text: BOILER
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a58a7c'
+- id: l7
+  type: text
+  at:
+    x: 28
+    y: 98
+  bind: /hdg1/boiler
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 56
+  fill: '#fbeee6'
+- id: l8
+  type: text
+  at:
+    x: 292
+    y: 84
+    anchor: right
+  text: PHASE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a58a7c'
+- id: l9
+  type: text
+  at:
+    x: 292
+    y: 120
+    anchor: right
+  bind: /hdg1/phase
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#ef4444'
+- id: l10
+  type: linegraph
+  bind: /hdg1/boiler
+  autoscale: true
+  at:
+    x: 28
+    y: 154
+  size:
+    w: 264
+    h: 28
+  history: 60
+  stroke:
+    width: 1.5
+    fill: '#ef4444'
+    cap: round
+    join: round
+- id: l11
+  type: rect
+  at:
+    x: 12
+    y: 202
+  size:
+    w: 296
+    h: 112
+  radius: 14
+  fill: '#2a201c'
+- id: l12
+  type: text
+  at:
+    x: 28
+    y: 214
+  text: BUFFER TANK
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a58a7c'
+- id: l13
+  type: text
+  at:
+    x: 292
+    y: 220
+    anchor: right
+  bind: /hdg1/buffer_charge
+  format: '{value:.0f}% charged'
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#d9c2b5'
+- id: l14
+  type: text
+  at:
+    x: 28
+    y: 242
+    anchor: left
+  text: Top
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#d9c2b5'
+- id: l15
+  type: bar
+  bind: /hdg1/buffer_top
+  min: 20
+  max: 90
+  at:
+    x: 86
+    y: 238
+  size:
+    w: 150
+    h: 8
+  radius: 4.0
+  track: '#3d2f29'
+  fill: '#ef4444'
+- id: l16
+  type: text
+  at:
+    x: 292
+    y: 242
+    anchor: right
+  bind: /hdg1/buffer_top
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#fbeee6'
+- id: l17
+  type: text
+  at:
+    x: 28
+    y: 266
+    anchor: left
+  text: Middle
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#d9c2b5'
+- id: l18
+  type: bar
+  bind: /hdg1/buffer_middle
+  min: 20
+  max: 90
+  at:
+    x: 86
+    y: 262
+  size:
+    w: 150
+    h: 8
+  radius: 4.0
+  track: '#3d2f29'
+  fill: '#f59e0b'
+- id: l19
+  type: text
+  at:
+    x: 292
+    y: 266
+    anchor: right
+  bind: /hdg1/buffer_middle
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#fbeee6'
+- id: l20
+  type: text
+  at:
+    x: 28
+    y: 290
+    anchor: left
+  text: Bottom
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#d9c2b5'
+- id: l21
+  type: bar
+  bind: /hdg1/buffer_bottom
+  min: 20
+  max: 90
+  at:
+    x: 86
+    y: 286
+  size:
+    w: 150
+    h: 8
+  radius: 4.0
+  track: '#3d2f29'
+  fill: '#3b82f6'
+- id: l22
+  type: text
+  at:
+    x: 292
+    y: 290
+    anchor: right
+  bind: /hdg1/buffer_bottom
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#fbeee6'
+- id: l23
+  type: rect
+  at:
+    x: 12.0
+    y: 322
+  size:
+    w: 93.33333333333333
+    h: 62
+  radius: 12
+  fill: '#2a201c'
+- id: l24
+  type: text
+  at:
+    x: 24.0
+    y: 333
+  text: FLUE GAS
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#a58a7c'
+- id: l25
+  type: text
+  at:
+    x: 24.0
+    y: 349
+  bind: /hdg1/flue_gas
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 21
+  fill: '#fbeee6'
+- id: l26
+  type: rect
+  at:
+    x: 113.33333333333333
+    y: 322
+  size:
+    w: 93.33333333333333
+    h: 62
+  radius: 12
+  fill: '#2a201c'
+- id: l27
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 333
+  text: OUTPUT
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#a58a7c'
+- id: l28
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 349
+  bind: /hdg1/output
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 21
+  fill: '#fbeee6'
+- id: l29
+  type: rect
+  at:
+    x: 214.66666666666666
+    y: 322
+  size:
+    w: 93.33333333333333
+    h: 62
+  radius: 12
+  fill: '#2a201c'
+- id: l30
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 333
+  text: RETURN
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#a58a7c'
+- id: l31
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 349
+  bind: /hdg1/boiler_return
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 21
+  fill: '#fbeee6'
+- id: l32
+  type: rect
+  at:
+    x: 12
+    y: 392
+  size:
+    w: 296
+    h: 34
+  radius: 10
+  fill: '#2a201c'
+- id: l33
+  type: rect
+  at:
+    x: 12
+    y: 400
+  size:
+    w: 4
+    h: 18
+  radius: 2
+  fill: '#ef4444'
+- id: l34
+  type: text
+  at:
+    x: 28
+    y: 409.0
+    anchor: left
+  text: Cleaning due in
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#d9c2b5'
+- id: l35
+  type: text
+  at:
+    x: 296
+    y: 409.0
+    anchor: right
+  bind: /hdg1/service_in
+  format: '{value:.0f} h'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#fbeee6'
+- id: l36
+  type: rect
+  at:
+    x: 12
+    y: 432
+  size:
+    w: 296
+    h: 34
+  radius: 10
+  fill: '#2a201c'
+- id: l37
+  type: rect
+  at:
+    x: 12
+    y: 440
+  size:
+    w: 4
+    h: 18
+  radius: 2
+  fill: '#38bdf8'
+- id: l38
+  type: text
+  at:
+    x: 28
+    y: 449.0
+    anchor: left
+  text: Hot water
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#d9c2b5'
+- id: l39
+  type: text
+  at:
+    x: 296
+    y: 449.0
+    anchor: right
+  bind: /hdg1/hot_water
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#fbeee6'

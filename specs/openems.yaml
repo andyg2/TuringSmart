@@ -1,0 +1,77 @@
+spec: turingsmart-source/1
+id: openems
+name: FENECON / OpenEMS energy system
+category: Energy / Battery
+brand: FENECON
+aliases: [fenecon, fems, openems, fenecon home, home 10, home 20, commercial, battery, storage, speicher, solar, pv, energy management]
+hint: Battery charge and the power flowing between the panels, the battery, the house and the grid on a FENECON system or any other running OpenEMS, with the energy counters and self-sufficiency, read from the system itself on your own network. Give the address of the FEMS box; for a plain OpenEMS Edge add :8084. The password is "user" for the read-only guest unless it was changed (an installer's is "owner"). FENECON only answers when the free app "FEMS App REST/JSON Lesezugriff" is active on the system.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.90, required: true, hint: "The FEMS box; add :8084 for OpenEMS Edge"}
+  - {key: password, label: Password, secret: true, required: true, hint: "user, unless it was changed"}
+auth: {type: basic, username: x, password: "{password}"}
+poll: {every: 10, at_least: 2}
+requests:
+  sum: {url: "http://{host}/rest/channel/_sum/.*"}
+readings:
+  - {id: battery_level, path: "[address=_sum/EssSoc].value", name: Battery charge, round: 0, unit: "%", sample: 71}
+  - {id: battery_power, path: "[address=_sum/EssActivePower].value", name: Out of the battery (negative is charging), unit: " W", sample: -1480, moves: true}
+  - {id: battery_charging, calc: "max(0 - battery_power, 0)", unit: " W", name: Charging the battery, sample: 1480}
+  - {id: battery_discharging, calc: "max(battery_power, 0)", unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: solar_power, path: "[address=_sum/ProductionActivePower].value", name: From the panels, unit: " W", sample: 4620, moves: true}
+  - {id: solar_kw, path: "[address=_sum/ProductionActivePower].value", name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 4.62, moves: true}
+  - {id: solar_dc_power, path: "[address=_sum/ProductionDcActualPower].value", name: From panels on the battery inverter, unit: " W", sample: 4620}
+  - {id: solar_ac_power, path: "[address=_sum/ProductionAcActivePower].value", name: From separate solar inverters, unit: " W", sample: 0}
+  - {id: solar_peak, path: "[address=_sum/ProductionMaxActivePower].value", name: Highest solar power seen, unit: " W", sample: 9840}
+  - {id: house_power, path: "[address=_sum/ConsumptionActivePower].value", name: House is using, unit: " W", sample: 1310, moves: true}
+  - {id: house_kw, path: "[address=_sum/ConsumptionActivePower].value", name: House is using in kW, scale: 0.001, round: 2, unit: " kW", sample: 1.31, moves: true}
+  - {id: house_l1, path: "[address=_sum/ConsumptionActivePowerL1].value", name: House on phase 1, unit: " W", sample: 520}
+  - {id: house_l2, path: "[address=_sum/ConsumptionActivePowerL2].value", name: House on phase 2, unit: " W", sample: 410}
+  - {id: house_l3, path: "[address=_sum/ConsumptionActivePowerL3].value", name: House on phase 3, unit: " W", sample: 380}
+  - {id: house_peak, path: "[address=_sum/ConsumptionMaxActivePower].value", name: Highest use seen, unit: " W", sample: 11260}
+  - {id: grid_power, path: "[address=_sum/GridActivePower].value", name: From the grid (negative is to the grid), unit: " W", sample: -1830, moves: true}
+  - {id: grid_import, calc: "max(grid_power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: grid_export, calc: "max(0 - grid_power, 0)", unit: " W", name: Sending to the grid, sample: 1830}
+  - {id: grid_l1, path: "[address=_sum/GridActivePowerL1].value", name: Grid on phase 1, unit: " W", sample: -640}
+  - {id: grid_l2, path: "[address=_sum/GridActivePowerL2].value", name: Grid on phase 2, unit: " W", sample: -600}
+  - {id: grid_l3, path: "[address=_sum/GridActivePowerL3].value", name: Grid on phase 3, unit: " W", sample: -590}
+  - {id: grid_mode, path: "[address=_sum/GridMode].value", kind: word, map: {"-1": unknown, 0: unknown, 1: on the grid, 2: off the grid}, name: Grid connection, sample: on the grid}
+  - {id: state, path: "[address=_sum/State].value", kind: word, map: {0: ok, 1: info, 2: warning, 3: fault}, name: System state, sample: ok}
+  - {id: autarky, calc: "max(min((1 - max(grid_power, 0) / house_power) * 100, 100), 0)", round: 0, unit: "%", name: Self-sufficiency now, sample: 100}
+  - {id: own_use, calc: "max(min((1 - max(0 - grid_power, 0) / solar_power) * 100, 100), 0)", round: 0, unit: "%", name: Own use of the solar power now, sample: 60}
+  - {id: battery_size, path: "[address=_sum/EssCapacity].value", name: Battery size, scale: 0.001, round: 1, unit: " kWh", sample: 8.8}
+  - {id: battery_stored, calc: "battery_size * battery_level / 100", round: 1, unit: " kWh", name: Energy held in the battery, sample: 6.2}
+  - {id: battery_max_power, path: "[address=_sum/EssMaxApparentPower].value", name: Most the battery inverter can deliver, unit: " VA", sample: 10000}
+  - {id: solar_total, path: "[address=_sum/ProductionActiveEnergy].value", name: Solar made in total, scale: 0.001, round: 0, unit: " kWh", sample: 12480}
+  - {id: house_total, path: "[address=_sum/ConsumptionActiveEnergy].value", name: House used in total, scale: 0.001, round: 0, unit: " kWh", sample: 9730}
+  - {id: imported_total, path: "[address=_sum/GridBuyActiveEnergy].value", name: Taken from the grid in total, scale: 0.001, round: 0, unit: " kWh", sample: 2210}
+  - {id: exported_total, path: "[address=_sum/GridSellActiveEnergy].value", name: Sent to the grid in total, scale: 0.001, round: 0, unit: " kWh", sample: 4790}
+  - {id: charged_total, path: "[address=_sum/EssActiveChargeEnergy].value", name: Charged in total, scale: 0.001, round: 0, unit: " kWh", sample: 3120}
+  - {id: discharged_total, path: "[address=_sum/EssActiveDischargeEnergy].value", name: Discharged in total, scale: 0.001, round: 0, unit: " kWh", sample: 2950}
+  - {id: autarky_total, calc: "(1 - imported_total / house_total) * 100", round: 0, unit: "%", name: Self-sufficiency over its lifetime, sample: 77}
+recorded:
+  sum:
+    - {"address": "_sum/State", "type": "INTEGER", "accessMode": "RO", "text": "0:Ok, 1:Info, 2:Warning, 3:Fault", "unit": "", "value": 0}
+    - {"address": "_sum/EssSoc", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "%", "value": 71}
+    - {"address": "_sum/EssActivePower", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": -1480}
+    - {"address": "_sum/EssCapacity", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "Wh", "value": 8800}
+    - {"address": "_sum/EssMaxApparentPower", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "VA", "value": 10000}
+    - {"address": "_sum/GridActivePower", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": -1830}
+    - {"address": "_sum/GridActivePowerL1", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": -640}
+    - {"address": "_sum/GridActivePowerL2", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": -600}
+    - {"address": "_sum/GridActivePowerL3", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": -590}
+    - {"address": "_sum/GridMode", "type": "INTEGER", "accessMode": "RO", "text": "-1:Undefined, 1:On-Grid, 2:Off-Grid", "unit": "", "value": 1}
+    - {"address": "_sum/ProductionActivePower", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": 4620}
+    - {"address": "_sum/ProductionDcActualPower", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": 4620}
+    - {"address": "_sum/ProductionAcActivePower", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": 0}
+    - {"address": "_sum/ProductionMaxActivePower", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": 9840}
+    - {"address": "_sum/ConsumptionActivePower", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": 1310}
+    - {"address": "_sum/ConsumptionActivePowerL1", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": 520}
+    - {"address": "_sum/ConsumptionActivePowerL2", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": 410}
+    - {"address": "_sum/ConsumptionActivePowerL3", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": 380}
+    - {"address": "_sum/ConsumptionMaxActivePower", "type": "INTEGER", "accessMode": "RO", "text": "", "unit": "W", "value": 11260}
+    - {"address": "_sum/ProductionActiveEnergy", "type": "LONG", "accessMode": "RO", "text": "", "unit": "Wh_Σ", "value": 12480000}
+    - {"address": "_sum/ConsumptionActiveEnergy", "type": "LONG", "accessMode": "RO", "text": "", "unit": "Wh_Σ", "value": 9730000}
+    - {"address": "_sum/GridBuyActiveEnergy", "type": "LONG", "accessMode": "RO", "text": "", "unit": "Wh_Σ", "value": 2210000}
+    - {"address": "_sum/GridSellActiveEnergy", "type": "LONG", "accessMode": "RO", "text": "", "unit": "Wh_Σ", "value": 4790000}
+    - {"address": "_sum/EssActiveChargeEnergy", "type": "LONG", "accessMode": "RO", "text": "", "unit": "Wh_Σ", "value": 3120000}
+    - {"address": "_sum/EssActiveDischargeEnergy", "type": "LONG", "accessMode": "RO", "text": "", "unit": "Wh_Σ", "value": 2950000}

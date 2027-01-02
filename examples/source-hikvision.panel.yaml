@@ -1,0 +1,344 @@
+meta:
+  name: "Hikvision recorder health"
+  category: "Smart home"
+  description: >
+    The health of a Hikvision recorder or camera: how full its disks are as a
+    dial, with a warning when one is not in order, how many cameras are
+    online, processor and memory use, how long it has been up and whether the
+    alarm input is triggered.
+
+    Needs the Hikvision camera or recorder source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0e0e10"
+
+layers:
+  - id: "rect-1"
+    type: "rect"
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 44}
+    radius: 0
+    fill: "#e60012"
+
+  - id: "text-2"
+    type: "text"
+    at: {x: 16, y: 12}
+    text: "HIKVISION"
+    font: "roboto/Roboto-Black.ttf"
+    size: 17
+    fill: "#ffffff"
+
+  - id: "text-3"
+    type: "text"
+    at: {x: 304, y: 8, anchor: "top-right"}
+    bind: "/hikvision1/name"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#ffffff"
+
+  - id: "text-4"
+    type: "text"
+    at: {x: 304, y: 25, anchor: "top-right"}
+    bind: "/hikvision1/model"
+    format: '{value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 9
+    fill: "#ffd5d8"
+
+  - id: "radial-5"
+    type: "radial"
+    at: {x: 90, y: 136}
+    radius: 64
+    thickness: 12
+    start: 135
+    sweep: 270
+    cap: "round"
+    bind: "/hikvision1/disk_used_percent"
+    min: 0
+    max: 100
+    track: "#26262c"
+    fill: "#f4f4f6"
+    rules:
+      - {above: 95, fill: "#ffb020"}
+
+  - id: "text-6"
+    type: "text"
+    at: {x: 90, y: 126, anchor: "center"}
+    bind: "/hikvision1/disk_used_percent"
+    format: '{value:.0f}%'
+    font: "roboto/Roboto-Light.ttf"
+    size: 38
+    fill: "#f4f4f6"
+
+  - id: "text-7"
+    type: "text"
+    at: {x: 90, y: 156, anchor: "center"}
+    text: "disks used"
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#86868f"
+
+  - id: "text-8"
+    type: "text"
+    at: {x: 90, y: 196, anchor: "center"}
+    bind: "/hikvision1/disk_free_gb"
+    format: '{value:,.0f} GB free'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 11
+    fill: "#c9c9d1"
+
+  - id: "text-9"
+    type: "text"
+    at: {x: 176, y: 64}
+    text: "DISKS"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#86868f"
+
+  - id: "text-10"
+    type: "text"
+    at: {x: 176, y: 78}
+    bind: "/hikvision1/disks"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 26
+    fill: "#f4f4f6"
+
+  - id: "text-11"
+    type: "text"
+    at: {x: 198, y: 90}
+    bind: "/hikvision1/disk_size_gb"
+    format: '{value:,.0f} GB'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#86868f"
+
+  - id: "text-12"
+    type: "text"
+    at: {x: 176, y: 118}
+    text: "FIRST DISK"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#86868f"
+
+  - id: "text-13"
+    type: "text"
+    at: {x: 176, y: 132}
+    bind: "/hikvision1/disk_status"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 20
+    fill: "#4cd37b"
+    rules:
+      - {not_equals: "ok", fill: "#ff6b6b"}
+
+  - id: "rect-14"
+    type: "rect"
+    at: {x: 176, y: 166}
+    size: {w: 132, h: 26}
+    radius: 8
+    fill: "#3a1517"
+    show_when: {bind: "/hikvision1/disks_faulty", above: 0}
+
+  - id: "text-15"
+    type: "text"
+    at: {x: 242, y: 179, anchor: "center"}
+    bind: "/hikvision1/disk_faulty_name"
+    format: 'check {value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#ff9a9d"
+    show_when: {bind: "/hikvision1/disks_faulty", above: 0}
+
+  - id: "rect-16"
+    type: "rect"
+    at: {x: 12, y: 222}
+    size: {w: 296, h: 74}
+    radius: 10
+    fill: "#19191d"
+
+  - id: "text-17"
+    type: "text"
+    at: {x: 24, y: 232}
+    text: "CAMERAS ONLINE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#86868f"
+
+  - id: "text-18"
+    type: "text"
+    at: {x: 24, y: 246}
+    bind: "/hikvision1/cameras_online"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 34
+    fill: "#f4f4f6"
+
+  - id: "text-19"
+    type: "text"
+    at: {x: 50, y: 264}
+    bind: "/hikvision1/cameras"
+    format: 'of {value:.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 13
+    fill: "#86868f"
+
+  - id: "text-20"
+    type: "text"
+    at: {x: 296, y: 232, anchor: "top-right"}
+    bind: "/hikvision1/cameras_offline"
+    format: '{value:.0f} offline'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 12
+    fill: "#ff9a9d"
+    show_when: {bind: "/hikvision1/cameras_offline", above: 0}
+
+  - id: "text-21"
+    type: "text"
+    at: {x: 296, y: 250, anchor: "top-right"}
+    bind: "/hikvision1/camera_offline_channel"
+    format: 'channel {value:.0f}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#86868f"
+    show_when: {bind: "/hikvision1/cameras_offline", above: 0}
+
+  - id: "bar-22"
+    type: "bar"
+    bind: "/hikvision1/cameras_online_percent"
+    min: 0
+    max: 100
+    at: {x: 120, y: 274}
+    size: {w: 176, h: 8}
+    radius: 4.0
+    track: "#26262c"
+    fill: "#4cd37b"
+    rules:
+      - {below: 99, fill: "#ffb020"}
+
+  - id: "rect-23"
+    type: "rect"
+    at: {x: 12, y: 304}
+    size: {w: 146, h: 84}
+    radius: 10
+    fill: "#19191d"
+
+  - id: "text-24"
+    type: "text"
+    at: {x: 24, y: 314}
+    text: "PROCESSOR"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#86868f"
+
+  - id: "text-25"
+    type: "text"
+    at: {x: 24, y: 328}
+    bind: "/hikvision1/cpu"
+    format: '{value:.0f}%'
+    font: "roboto/Roboto-Light.ttf"
+    size: 28
+    fill: "#f4f4f6"
+
+  - id: "bar-26"
+    type: "bar"
+    bind: "/hikvision1/cpu"
+    min: 0
+    max: 100
+    at: {x: 24, y: 370}
+    size: {w: 122, h: 6}
+    radius: 3.0
+    track: "#26262c"
+    fill: "#ff5964"
+
+  - id: "rect-27"
+    type: "rect"
+    at: {x: 162, y: 304}
+    size: {w: 146, h: 84}
+    radius: 10
+    fill: "#19191d"
+
+  - id: "text-28"
+    type: "text"
+    at: {x: 174, y: 314}
+    text: "MEMORY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#86868f"
+
+  - id: "text-29"
+    type: "text"
+    at: {x: 174, y: 328}
+    bind: "/hikvision1/memory"
+    format: '{value:.0f}%'
+    font: "roboto/Roboto-Light.ttf"
+    size: 28
+    fill: "#f4f4f6"
+
+  - id: "bar-30"
+    type: "bar"
+    bind: "/hikvision1/memory"
+    min: 0
+    max: 100
+    at: {x: 174, y: 370}
+    size: {w: 122, h: 6}
+    radius: 3.0
+    track: "#26262c"
+    fill: "#8ab4ff"
+
+  - id: "text-31"
+    type: "text"
+    at: {x: 16, y: 402}
+    text: "UP FOR"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#86868f"
+
+  - id: "text-32"
+    type: "text"
+    at: {x: 16, y: 416}
+    bind: "/hikvision1/uptime_days"
+    format: '{value:.1f} days'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 16
+    fill: "#f4f4f6"
+
+  - id: "text-33"
+    type: "text"
+    at: {x: 304, y: 402, anchor: "top-right"}
+    text: "ALARM INPUT"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#86868f"
+
+  - id: "text-34"
+    type: "text"
+    at: {x: 304, y: 416, anchor: "top-right"}
+    bind: "/hikvision1/alarm_input"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 16
+    fill: "#4cd37b"
+    rules:
+      - {equals: "triggered", fill: "#ff6b6b"}
+
+  - id: "text-35"
+    type: "text"
+    at: {x: 16, y: 456}
+    bind: "/hikvision1/firmware"
+    format: 'firmware {value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 10
+    fill: "#55555e"
+
+  - id: "text-36"
+    type: "text"
+    at: {x: 304, y: 456, anchor: "top-right"}
+    bind: "/hikvision1/firmware_build"
+    format: '{value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 10
+    fill: "#55555e"

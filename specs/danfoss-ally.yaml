@@ -1,0 +1,77 @@
+spec: turingsmart-source/1
+id: danfoss-ally
+name: Danfoss Ally
+category: Smart home / Climate
+brand: Danfoss
+aliases: [danfoss, ally, radiator thermostat, trv, icon, icon2, room thermostat, underfloor heating, etrv]
+hint: Room temperature, the temperature set, battery level, mode and how far open the valve is for the radiator thermostats, room sensors and Icon room thermostats on a Danfoss Ally gateway, with which of them are out of contact, through Danfoss's official service. Sign in at developer.danfoss.com with a free account, open My apps, create an app with the Danfoss Ally API switched on, and copy its consumer key and consumer secret here. The Ally phone app must already be linked to the same Danfoss account. The first four thermostats have readings of their own and every device has a set named after it.
+prefix: ally
+settings:
+  - {key: api_key, label: Consumer key, secret: true, required: true}
+  - {key: api_secret, label: Consumer secret, secret: true, required: true}
+auth:
+  type: login
+  compute: {basic: "{api_key}:{api_secret}|base64"}
+  request:
+    method: POST
+    url: "https://api.danfoss.com/oauth2/token"
+    headers: {Authorization: "Basic {basic}", Accept: application/json}
+    form: {grant_type: client_credentials}
+  token: access_token
+  expires: 1800
+poll: {every: 120, at_least: 60}
+requests:
+  devices: {url: "https://api.danfoss.com/ally/devices", headers: {Accept: application/json}}
+probe: devices
+readings:
+  - {id: room1_name, path: "result[?sub=True][0].name", kind: word, name: Thermostat 1 name, sample: Living room}
+  - {id: room1_temperature, path: "result[?sub=True][0].status[code=temp_current].value", name: Thermostat 1 room temperature, scale: 0.1, round: 1, unit: " C", sample: 21.4, moves: true}
+  - {id: room1_target, path: "result[?sub=True][0].status[code=temp_set].value", name: Thermostat 1 set to, scale: 0.1, round: 1, unit: " C", sample: 21.0}
+  - {id: room1_battery, path: "result[?sub=True][0].status[code=battery_percentage].value", name: Thermostat 1 battery, unit: "%", sample: 86}
+  - {id: room1_mode, path: "result[?sub=True][0].status[code=mode].value", kind: word, name: Thermostat 1 mode, map: {at_home: At home, leaving_home: Away, pause: Paused, manual: Manual, holiday: Holiday, holiday_sat: Holiday}, sample: At home}
+  - {id: room1_valve, path: "result[?sub=True][0].status[code=pi_heating_demand].value", name: Thermostat 1 valve open, unit: "%", sample: 35, moves: true}
+  - {id: room1_online, path: "result[?sub=True][0].online", kind: word, name: Thermostat 1 in contact, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: room1_below, calc: "room1_target - room1_temperature", name: Thermostat 1 room below the temperature set, round: 1, unit: " C", sample: -0.4}
+  - {id: room2_name, path: "result[?sub=True][1].name", kind: word, name: Thermostat 2 name, sample: Kitchen}
+  - {id: room2_temperature, path: "result[?sub=True][1].status[code=temp_current].value", name: Thermostat 2 room temperature, scale: 0.1, round: 1, unit: " C", sample: 20.2, moves: true}
+  - {id: room2_target, path: "result[?sub=True][1].status[code=temp_set].value", name: Thermostat 2 set to, scale: 0.1, round: 1, unit: " C", sample: 21.0}
+  - {id: room2_battery, path: "result[?sub=True][1].status[code=battery_percentage].value", name: Thermostat 2 battery, unit: "%", sample: 72}
+  - {id: room2_mode, path: "result[?sub=True][1].status[code=mode].value", kind: word, name: Thermostat 2 mode, map: {at_home: At home, leaving_home: Away, pause: Paused, manual: Manual, holiday: Holiday, holiday_sat: Holiday}, sample: At home}
+  - {id: room2_valve, path: "result[?sub=True][1].status[code=pi_heating_demand].value", name: Thermostat 2 valve open, unit: "%", sample: 64, moves: true}
+  - {id: room2_online, path: "result[?sub=True][1].online", kind: word, name: Thermostat 2 in contact, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: room2_below, calc: "room2_target - room2_temperature", name: Thermostat 2 room below the temperature set, round: 1, unit: " C", sample: 0.8}
+  - {id: room3_name, path: "result[?sub=True][2].name", kind: word, name: Thermostat 3 name, sample: Bedroom}
+  - {id: room3_temperature, path: "result[?sub=True][2].status[code=temp_current].value", name: Thermostat 3 room temperature, scale: 0.1, round: 1, unit: " C", sample: 17.9, moves: true}
+  - {id: room3_target, path: "result[?sub=True][2].status[code=temp_set].value", name: Thermostat 3 set to, scale: 0.1, round: 1, unit: " C", sample: 17.0}
+  - {id: room3_battery, path: "result[?sub=True][2].status[code=battery_percentage].value", name: Thermostat 3 battery, unit: "%", sample: 41}
+  - {id: room3_mode, path: "result[?sub=True][2].status[code=mode].value", kind: word, name: Thermostat 3 mode, map: {at_home: At home, leaving_home: Away, pause: Paused, manual: Manual, holiday: Holiday, holiday_sat: Holiday}, sample: Away}
+  - {id: room3_valve, path: "result[?sub=True][2].status[code=pi_heating_demand].value", name: Thermostat 3 valve open, unit: "%", sample: 0, moves: true}
+  - {id: room3_online, path: "result[?sub=True][2].online", kind: word, name: Thermostat 3 in contact, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: room3_below, calc: "room3_target - room3_temperature", name: Thermostat 3 room below the temperature set, round: 1, unit: " C", sample: -0.9}
+  - {id: room4_name, path: "result[?sub=True][3].name", kind: word, name: Thermostat 4 name, sample: Bathroom}
+  - {id: room4_temperature, path: "result[?sub=True][3].status[code=temp_current].value", name: Thermostat 4 room temperature, scale: 0.1, round: 1, unit: " C", sample: 22.6, moves: true}
+  - {id: room4_target, path: "result[?sub=True][3].status[code=temp_set].value", name: Thermostat 4 set to, scale: 0.1, round: 1, unit: " C", sample: 23.0}
+  - {id: room4_battery, path: "result[?sub=True][3].status[code=battery_percentage].value", name: Thermostat 4 battery, unit: "%", sample: 93}
+  - {id: room4_mode, path: "result[?sub=True][3].status[code=mode].value", kind: word, name: Thermostat 4 mode, map: {at_home: At home, leaving_home: Away, pause: Paused, manual: Manual, holiday: Holiday, holiday_sat: Holiday}, sample: Manual}
+  - {id: room4_valve, path: "result[?sub=True][3].status[code=pi_heating_demand].value", name: Thermostat 4 valve open, unit: "%", sample: 48, moves: true}
+  - {id: room4_online, path: "result[?sub=True][3].online", kind: word, name: Thermostat 4 in contact, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: room4_below, calc: "room4_target - room4_temperature", name: Thermostat 4 room below the temperature set, round: 1, unit: " C", sample: 0.4}
+  - {id: room1_window, path: "result[?sub=True][0].status[code=window_state].value", kind: word, name: Thermostat 1 window, map: {open: Open, close: Closed, closed: Closed, quarantine: Waiting, external_open: Open}, sample: Closed}
+  - {id: room1_child_lock, path: "result[?sub=True][0].status[code=child_lock].value", kind: word, name: Thermostat 1 child lock, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: room1_heating, path: "result[?sub=True][0].status[code=work_state].value", kind: word, name: Thermostat 1 doing, map: {Heat: Heating, NoHeat: Idle, heat_active: Heating, heat_inactive: Idle, Cool: Cooling, NoHeatCool: Idle}, sample: Heating}
+  - {id: room1_humidity, path: "result[?sub=True][0].status[code=humidity_value].value", name: Thermostat 1 humidity, scale: 0.1, round: 0, unit: "%", sample: 46, moves: true}
+  - {id: room1_home_target, path: "result[?sub=True][0].status[code=at_home_setting].value", name: Thermostat 1 at-home temperature, scale: 0.1, round: 1, unit: " C", sample: 21.0}
+  - {id: room1_away_target, path: "result[?sub=True][0].status[code=leaving_home_setting].value", name: Thermostat 1 away temperature, scale: 0.1, round: 1, unit: " C", sample: 17.0}
+  - {id: room1_type, path: "result[?sub=True][0].device_type", kind: word, name: Thermostat 1 type, sample: Danfoss Ally Radiator Thermostat}
+  - {id: room1_seen, path: "result[?sub=True][0].update_time", kind: word, time: unix, show: relative, name: Thermostat 1 last reported, sample: 4 min ago}
+  - {id: thermostats, path: "result[?sub=True].#", name: Thermostats and sensors, sample: 4}
+  - {id: out_of_contact, path: "result[?online=False].#", name: Devices out of contact, sample: 1}
+  - {id: first_out_of_contact, path: "result[?online=False][0].name", kind: word, name: First device out of contact, sample: Bedroom}
+  - {id: gateway, path: "result[?sub=False][0].name", kind: word, name: Gateway name, sample: Danfoss Ally Gateway}
+  - {id: gateway_online, path: "result[?sub=False][0].online", kind: word, name: Gateway in contact, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: devices, path: "result.#", name: Devices in all, sample: 5}
+  - {id: "{item.name}_temperature", each: result, path: "status[code=temp_current].value", name: "{item.name} temperature", scale: 0.1, round: 1, unit: " C"}
+  - {id: "{item.name}_target", each: result, path: "status[code=temp_set].value", name: "{item.name} set to", scale: 0.1, round: 1, unit: " C"}
+  - {id: "{item.name}_battery", each: result, path: "status[code=battery_percentage].value", name: "{item.name} battery", unit: "%"}
+recorded:
+  devices: {"result": [{"active_time": 1790100000, "create_time": 1760000000, "id": "bf3a71c09e1d4a8c92gwxy", "name": "Danfoss Ally Gateway", "online": true, "status": [], "sub": false, "time_zone": "+00:00", "update_time": 1798887000, "device_type": "Danfoss Ally Gateway"}, {"active_time": 1790100200, "create_time": 1760000300, "id": "bf9c04e7a1b23d5f60rtxy", "name": "Living room", "online": true, "status": [{"code": "temp_current", "value": 214}, {"code": "temp_set", "value": 210}, {"code": "battery_percentage", "value": 86}, {"code": "mode", "value": "at_home"}, {"code": "pi_heating_demand", "value": 35}, {"code": "window_state", "value": "close"}, {"code": "child_lock", "value": false}, {"code": "work_state", "value": "Heat"}, {"code": "at_home_setting", "value": 210}, {"code": "leaving_home_setting", "value": 170}, {"code": "pause_setting", "value": 50}, {"code": "holiday_setting", "value": 150}, {"code": "manual_mode_fast", "value": 210}, {"code": "upper_temp", "value": 350}, {"code": "lower_temp", "value": 50}, {"code": "window_toggle", "value": true}, {"code": "humidity_value", "value": 460}], "sub": true, "time_zone": "+00:00", "update_time": 1798887300, "device_type": "Danfoss Ally Radiator Thermostat"}, {"active_time": 1790100201, "create_time": 1760000301, "id": "bf9c04e7a1b23d5f61rtxy", "name": "Kitchen", "online": true, "status": [{"code": "temp_current", "value": 202}, {"code": "temp_set", "value": 210}, {"code": "battery_percentage", "value": 72}, {"code": "mode", "value": "at_home"}, {"code": "pi_heating_demand", "value": 64}, {"code": "window_state", "value": "close"}, {"code": "child_lock", "value": false}, {"code": "work_state", "value": "Heat"}, {"code": "at_home_setting", "value": 210}, {"code": "leaving_home_setting", "value": 170}, {"code": "pause_setting", "value": 50}, {"code": "holiday_setting", "value": 150}, {"code": "manual_mode_fast", "value": 210}, {"code": "upper_temp", "value": 350}, {"code": "lower_temp", "value": 50}, {"code": "window_toggle", "value": true}], "sub": true, "time_zone": "+00:00", "update_time": 1798887320, "device_type": "Danfoss Ally Radiator Thermostat"}, {"active_time": 1790100202, "create_time": 1760000302, "id": "bf9c04e7a1b23d5f62rtxy", "name": "Bedroom", "online": false, "status": [{"code": "temp_current", "value": 179}, {"code": "temp_set", "value": 170}, {"code": "battery_percentage", "value": 41}, {"code": "mode", "value": "leaving_home"}, {"code": "pi_heating_demand", "value": 0}, {"code": "window_state", "value": "close"}, {"code": "child_lock", "value": false}, {"code": "work_state", "value": "NoHeat"}, {"code": "at_home_setting", "value": 210}, {"code": "leaving_home_setting", "value": 170}, {"code": "pause_setting", "value": 50}, {"code": "holiday_setting", "value": 150}, {"code": "manual_mode_fast", "value": 170}, {"code": "upper_temp", "value": 350}, {"code": "lower_temp", "value": 50}, {"code": "window_toggle", "value": true}], "sub": true, "time_zone": "+00:00", "update_time": 1798887340, "device_type": "Danfoss Ally Radiator Thermostat"}, {"active_time": 1790100203, "create_time": 1760000303, "id": "bf9c04e7a1b23d5f63rtxy", "name": "Bathroom", "online": true, "status": [{"code": "temp_current", "value": 226}, {"code": "temp_set", "value": 230}, {"code": "battery_percentage", "value": 93}, {"code": "mode", "value": "manual"}, {"code": "pi_heating_demand", "value": 48}, {"code": "window_state", "value": "close"}, {"code": "child_lock", "value": false}, {"code": "work_state", "value": "Heat"}, {"code": "at_home_setting", "value": 210}, {"code": "leaving_home_setting", "value": 170}, {"code": "pause_setting", "value": 50}, {"code": "holiday_setting", "value": 150}, {"code": "manual_mode_fast", "value": 230}, {"code": "upper_temp", "value": 350}, {"code": "lower_temp", "value": 50}, {"code": "window_toggle", "value": true}], "sub": true, "time_zone": "+00:00", "update_time": 1798887360, "device_type": "Danfoss Ally Radiator Thermostat"}], "t": 1798887400}

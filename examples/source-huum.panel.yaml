@@ -1,0 +1,270 @@
+meta:
+  name: HUUM sauna
+  category: Smart home
+  description: 'Is the sauna ready? The temperature inside a dial that fills as it climbs to what was
+    set, whether the heater is on, when the session ends, and the door, light and steam.
+
+
+    Add the HUUM sauna source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#1b120d'
+layers:
+- id: title
+  type: text
+  at:
+    x: 20
+    y: 18
+  text: SAUNA
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#ff9a3d'
+- id: name
+  type: text
+  at:
+    x: 20
+    y: 40
+  bind: /huum1/name
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#a58a72'
+- id: state-pill
+  type: rect
+  at:
+    x: 300
+    y: 34
+    anchor: right
+  size:
+    w: 96
+    h: 28
+  radius: 14
+  fill: '#4a3527'
+  rules:
+  - bind: /huum1/state
+    equals: Heating
+    fill: '#d9531e'
+- id: state
+  type: text
+  at:
+    x: 252
+    y: 34
+    anchor: center
+  bind: /huum1/state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#ffffff'
+- id: dial-plate
+  type: rect
+  at:
+    x: 160
+    y: 186
+    anchor: center
+  size:
+    w: 232
+    h: 232
+  radius: 116
+  fill: '#2a1c14'
+- id: climb
+  type: radial
+  bind: /huum1/temperature
+  min: 20
+  max: 110
+  at:
+    x: 160
+    y: 186
+  radius: 100
+  thickness: 14
+  start: 135
+  sweep: 270
+  cap: round
+  track: '#3a281d'
+  fill:
+    type: sweep
+    stops:
+    - at: 0.0
+      color: '#ffd166'
+    - at: 0.5
+      color: '#ff9a3d'
+    - at: 1.0
+      color: '#e5383b'
+- id: temp-label
+  type: text
+  at:
+    x: 160
+    y: 128
+    anchor: center
+  text: INSIDE
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#a58a72'
+- id: temperature
+  type: text
+  at:
+    x: 160
+    y: 182
+    anchor: center
+  bind: /huum1/temperature
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Thin.ttf
+  size: 78
+  fill: '#f6e7d3'
+- id: target
+  type: text
+  at:
+    x: 160
+    y: 240
+    anchor: center
+  bind: /huum1/target
+  format: heating to {value:.0f}°
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#ff9a3d'
+- id: time-card
+  type: rect
+  at:
+    x: 12
+    y: 316
+  size:
+    w: 296
+    h: 70
+  radius: 14
+  fill: '#2a1c14'
+- id: left-label
+  type: text
+  at:
+    x: 28
+    y: 330
+  text: TIME LEFT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a58a72'
+- id: minutes-left
+  type: text
+  at:
+    x: 28
+    y: 346
+  bind: /huum1/minutes_left
+  format: '{value:.0f} min'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#f6e7d3'
+- id: ends-label
+  type: text
+  at:
+    x: 292
+    y: 330
+    anchor: top-right
+  text: ENDS AT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a58a72'
+- id: ends-at
+  type: text
+  at:
+    x: 292
+    y: 346
+    anchor: top-right
+  bind: /huum1/ends_at
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#ff9a3d'
+- id: door-card
+  type: rect
+  at:
+    x: 12
+    y: 396
+  size:
+    w: 96
+    h: 70
+  radius: 14
+  fill: '#2a1c14'
+- id: door-label
+  type: text
+  at:
+    x: 60
+    y: 414
+    anchor: center
+  text: DOOR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a58a72'
+- id: door
+  type: text
+  at:
+    x: 60
+    y: 442
+    anchor: center
+  bind: /huum1/door
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#f6e7d3'
+  rules:
+  - equals: open
+    fill: '#ff6b6b'
+- id: light-card
+  type: rect
+  at:
+    x: 112
+    y: 396
+  size:
+    w: 96
+    h: 70
+  radius: 14
+  fill: '#2a1c14'
+- id: light-label
+  type: text
+  at:
+    x: 160
+    y: 414
+    anchor: center
+  text: LIGHT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a58a72'
+- id: light
+  type: text
+  at:
+    x: 160
+    y: 442
+    anchor: center
+  bind: /huum1/light
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#f6e7d3'
+- id: humidity_target-card
+  type: rect
+  at:
+    x: 212
+    y: 396
+  size:
+    w: 96
+    h: 70
+  radius: 14
+  fill: '#2a1c14'
+- id: humidity_target-label
+  type: text
+  at:
+    x: 260
+    y: 414
+    anchor: center
+  text: STEAM
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a58a72'
+- id: humidity_target
+  type: text
+  at:
+    x: 260
+    y: 442
+    anchor: center
+  bind: /huum1/humidity_target
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#f6e7d3'

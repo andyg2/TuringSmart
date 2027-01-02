@@ -1,0 +1,312 @@
+meta:
+  name: Victron VRM portal
+  category: Energy
+  description: >-
+    A Victron installation somewhere else, as the VRM portal reports it: the battery's charge and state,
+    solar and loads right now, what was made and used today and this week, and when the installation was
+    last heard from. An alarm turns the badge red.
+
+
+    Add the Victron VRM portal source in Settings, with an access token from VRM.
+canvas: {size: 3.5", orientation: portrait, background: '#0a101c'}
+
+layers:
+
+- id: name
+  type: text
+  at: {x: 16, y: 16}
+  bind: /vrm1/name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 19
+  width: 200
+  max_lines: 1
+  fill: '#f2f7ff'
+
+- id: seen
+  type: text
+  at: {x: 16, y: 42}
+  bind: /vrm1/last_seen
+  format: heard from {value}
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7d8fae'
+
+- id: alarm-pill
+  type: rect
+  at: {x: 304, y: 16, anchor: top-right}
+  size: {w: 70, h: 24}
+  radius: 12
+  fill: '#143524'
+  rules:
+  - {bind: /vrm1/alarm, equals: alarm, fill: '#5a1a1a'}
+
+- id: alarm
+  type: text
+  at: {x: 269, y: 28, anchor: center}
+  bind: /vrm1/alarm
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#5ef2a8'
+  rules:
+  - {equals: alarm, fill: '#ff7a6b'}
+
+- id: bat-card
+  type: rect
+  at: {x: 12, y: 66}
+  size: {w: 296, h: 120}
+  radius: 12
+  fill:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: '#14305c'}
+    - {at: 1.0, color: '#121b2c'}
+
+- id: bat-label
+  type: text
+  at: {x: 26, y: 78}
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8fae'
+
+- id: bat-state
+  type: text
+  at: {x: 294, y: 76, anchor: top-right}
+  bind: /vrm1/battery_state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#5ef2a8'
+  rules:
+  - {equals: discharging, fill: '#ffb347'}
+
+- id: soc
+  type: text
+  at: {x: 26, y: 92}
+  bind: /vrm1/battery_level
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 54
+  fill: '#f2f7ff'
+
+- id: volts
+  type: text
+  at: {x: 294, y: 104, anchor: top-right}
+  bind: /vrm1/battery_voltage
+  format: '{value:.1f} V'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f2f7ff'
+
+- id: watts
+  type: text
+  at: {x: 294, y: 126, anchor: top-right}
+  bind: /vrm1/battery_power
+  format: '{value:+.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#5ef2a8'
+  rules:
+  - {below: 0, fill: '#ffb347'}
+
+- id: soc-bar
+  type: bar
+  bind: /vrm1/battery_level
+  min: 0
+  max: 100
+  at: {x: 26, y: 164}
+  size: {w: 268, h: 8}
+  radius: 4
+  track: '#202d47'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#4f9bff'}
+    - {at: 1.0, color: '#5ef2a8'}
+  rules:
+  - {below: 20, fill: '#ff6a5a'}
+
+- id: solar-card
+  type: rect
+  at: {x: 12, y: 194}
+  size: {w: 144, h: 80}
+  radius: 12
+  fill: '#121b2c'
+
+- id: solar-label
+  type: text
+  at: {x: 26, y: 206}
+  text: SOLAR NOW
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8fae'
+
+- id: solar
+  type: text
+  at: {x: 26, y: 222}
+  bind: /vrm1/solar_power
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 30
+  fill: '#ffd23f'
+
+- id: solar-unit
+  type: text
+  at: {x: 142, y: 252, anchor: top-right}
+  text: W
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7d8fae'
+
+- id: loads-card
+  type: rect
+  at: {x: 164, y: 194}
+  size: {w: 144, h: 80}
+  radius: 12
+  fill: '#121b2c'
+
+- id: loads-label
+  type: text
+  at: {x: 178, y: 206}
+  text: LOADS NOW
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8fae'
+
+- id: loads
+  type: text
+  at: {x: 178, y: 222}
+  bind: /vrm1/loads_power
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 30
+  fill: '#f2f7ff'
+
+- id: loads-unit
+  type: text
+  at: {x: 294, y: 252, anchor: top-right}
+  text: W
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7d8fae'
+
+- id: solar-graph
+  type: linegraph
+  bind: /vrm1/solar_power
+  min: 1200
+  max: 1800
+  at: {x: 12, y: 284}
+  size: {w: 296, h: 44}
+  history: 90
+  stroke: {width: 2, fill: '#ffd23f', cap: round, join: round}
+  under: '#ffd23f22'
+
+- id: rows
+  type: rect
+  at: {x: 12, y: 338}
+  size: {w: 296, h: 130}
+  radius: 12
+  fill: '#121b2c'
+
+- id: h-today
+  type: text
+  at: {x: 206, y: 350, anchor: top-right}
+  text: TODAY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8fae'
+
+- id: h-week
+  type: text
+  at: {x: 294, y: 350, anchor: top-right}
+  text: WEEK
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8fae'
+
+- id: r1
+  type: text
+  at: {x: 26, y: 376}
+  text: SOLAR MADE, kWh
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8fae'
+
+- id: solar-today
+  type: text
+  at: {x: 206, y: 372, anchor: top-right}
+  bind: /vrm1/solar_today
+  format: '{value:.1f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#ffd23f'
+
+- id: solar-week
+  type: text
+  at: {x: 294, y: 372, anchor: top-right}
+  bind: /vrm1/solar_week
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#ffd23f'
+
+- id: l1
+  type: rect
+  at: {x: 26, y: 398}
+  size: {w: 268, h: 1}
+  radius: 0
+  fill: '#202d47'
+
+- id: r2
+  type: text
+  at: {x: 26, y: 410}
+  text: USED, kWh
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8fae'
+
+- id: used-today
+  type: text
+  at: {x: 206, y: 406, anchor: top-right}
+  bind: /vrm1/used_today
+  format: '{value:.1f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f2f7ff'
+
+- id: used-week
+  type: text
+  at: {x: 294, y: 406, anchor: top-right}
+  bind: /vrm1/used_week
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f2f7ff'
+
+- id: l2
+  type: rect
+  at: {x: 26, y: 432}
+  size: {w: 268, h: 1}
+  radius: 0
+  fill: '#202d47'
+
+- id: r3
+  type: text
+  at: {x: 26, y: 444}
+  text: SYSTEM
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8fae'
+
+- id: sys
+  type: text
+  at: {x: 294, y: 440, anchor: top-right}
+  bind: /vrm1/system_state
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#4f9bff'

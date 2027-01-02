@@ -1,0 +1,255 @@
+meta:
+  name: inexogy smart meter
+  category: Energy
+  description: >-
+    What the house is drawing from the grid this second, from an inexogy (Discovergy) smart meter: the
+    total as a large figure with its trace, each of the three phases as a bar, and the meter's import
+    and feed-in counters. The figure turns green while the house is feeding in.
+
+
+    Add the inexogy smart meter source in Settings.
+canvas: {size: 3.5", orientation: portrait, background: '#0b110e'}
+
+layers:
+
+- id: top
+  type: rect
+  at: {x: 0, y: 0}
+  size: {w: 320, h: 4}
+  radius: 0
+  fill: '#a6e22e'
+
+- id: title
+  type: text
+  at: {x: 16, y: 18}
+  text: Grid meter
+  font: roboto/Roboto-Bold.ttf
+  size: 18
+  fill: '#f4f7f4'
+
+- id: ago
+  type: text
+  at: {x: 304, y: 22, anchor: top-right}
+  bind: /inexogy1/read_at
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7f9186'
+
+- id: now-label
+  type: text
+  at: {x: 16, y: 58}
+  text: DRAWING NOW
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f9186'
+
+- id: power
+  type: text
+  at: {x: 16, y: 70}
+  bind: /inexogy1/power
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 84
+  fill: '#f4f7f4'
+  rules:
+  - {below: 0, fill: '#a6e22e'}
+  - {above: 3000, fill: '#ff8a5c'}
+
+- id: power-unit
+  type: text
+  at: {x: 304, y: 128, anchor: top-right}
+  text: W
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#7f9186'
+
+- id: power-graph
+  type: linegraph
+  bind: /inexogy1/power
+  min: 300
+  max: 520
+  at: {x: 0, y: 168}
+  size: {w: 320, h: 64}
+  history: 90
+  stroke: {width: 2, fill: '#a6e22e', cap: round, join: round}
+  under: '#a6e22e22'
+
+- id: phases
+  type: rect
+  at: {x: 12, y: 244}
+  size: {w: 296, h: 112}
+  radius: 12
+  fill: '#141d18'
+
+- id: l1-label
+  type: text
+  at: {x: 26, y: 261}
+  text: L1
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f9186'
+
+- id: l1-bar
+  type: bar
+  bind: /inexogy1/power_l1
+  min: 0
+  max: 400
+  at: {x: 52, y: 261}
+  size: {w: 170, h: 8}
+  radius: 4
+  track: '#223029'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#5cc8ff'}
+    - {at: 1.0, color: '#a6e22e'}
+
+- id: l1
+  type: text
+  at: {x: 294, y: 256, anchor: top-right}
+  bind: /inexogy1/power_l1
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f4f7f4'
+
+- id: l2-label
+  type: text
+  at: {x: 26, y: 293}
+  text: L2
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f9186'
+
+- id: l2-bar
+  type: bar
+  bind: /inexogy1/power_l2
+  min: 0
+  max: 400
+  at: {x: 52, y: 293}
+  size: {w: 170, h: 8}
+  radius: 4
+  track: '#223029'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#5cc8ff'}
+    - {at: 1.0, color: '#a6e22e'}
+
+- id: l2
+  type: text
+  at: {x: 294, y: 288, anchor: top-right}
+  bind: /inexogy1/power_l2
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f4f7f4'
+
+- id: l3-label
+  type: text
+  at: {x: 26, y: 325}
+  text: L3
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f9186'
+
+- id: l3-bar
+  type: bar
+  bind: /inexogy1/power_l3
+  min: 0
+  max: 400
+  at: {x: 52, y: 325}
+  size: {w: 170, h: 8}
+  radius: 4
+  track: '#223029'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#5cc8ff'}
+    - {at: 1.0, color: '#a6e22e'}
+
+- id: l3
+  type: text
+  at: {x: 294, y: 320, anchor: top-right}
+  bind: /inexogy1/power_l3
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f4f7f4'
+
+- id: in-card
+  type: rect
+  at: {x: 12, y: 364}
+  size: {w: 144, h: 104}
+  radius: 12
+  fill: '#141d18'
+
+- id: in-label
+  type: text
+  at: {x: 26, y: 376}
+  text: METER READING
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f9186'
+
+- id: in
+  type: text
+  at: {x: 26, y: 392}
+  bind: /inexogy1/imported
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 28
+  fill: '#f4f7f4'
+
+- id: in-unit
+  type: text
+  at: {x: 142, y: 446, anchor: top-right}
+  text: kWh
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7f9186'
+
+- id: out-card
+  type: rect
+  at: {x: 164, y: 364}
+  size: {w: 144, h: 104}
+  radius: 12
+  fill: '#141d18'
+
+- id: out-label
+  type: text
+  at: {x: 178, y: 376}
+  text: FED IN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f9186'
+
+- id: out
+  type: text
+  at: {x: 178, y: 392}
+  bind: /inexogy1/exported
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 28
+  fill: '#a6e22e'
+
+- id: out-unit
+  type: text
+  at: {x: 294, y: 446, anchor: top-right}
+  text: kWh
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7f9186'
+
+- id: volts
+  type: text
+  at: {x: 26, y: 444}
+  bind: /inexogy1/voltage_l1
+  format: '{value:.0f} V'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7f9186'

@@ -1,0 +1,58 @@
+spec: turingsmart-source/1
+id: iobroker
+name: ioBroker
+category: Smart home / Hubs
+brand: ioBroker
+aliases: [iobroker, io broker, simple-api, simple api, rest-api, rest api, smart home hub, homematic, hm-rpc, zigbee, shelly, sonoff, alias, 0_userdata, javascript adapter]
+hint: Any value your ioBroker already collects, from any of its adapters, so whatever ioBroker can read can go on the panel. ioBroker needs one of two adapters installed and running, simple-api (port 8087) or rest-api (port 8093); give its address with that port, as in 192.168.1.20:8087. Then say which states to fetch with a pattern, where a star stands for anything; alias.0.* is everything under your aliases, hm-rpc.0.* one adapter, and zigbee.0.*.temperature every temperature of one. Keep the pattern narrow, since a large install has tens of thousands of states, and add this source again for another branch. Each state comes in under its ioBroker id, as a number, and as a word for states that hold text. A username and password are needed only if you switched on authentication in the adapter.
+settings:
+  - {key: host, label: Address and port, placeholder: "192.168.1.20:8087", required: true, hint: "Port 8087 for simple-api, 8093 for rest-api."}
+  - {key: pattern, label: States to fetch, default: "system.host.*", required: true, hint: "A star stands for anything, as in alias.0.* or hm-rpc.0.*.TEMPERATURE."}
+  - {key: username, label: Username}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: ask
+  methods:
+    - id: simple
+      label: simple-api adapter
+      type: none
+      settings: []
+      requests:
+        states: {url: "http://{host}/states", query: {pattern: "{pattern}"}}
+      readings:
+        - {from: states, id: "{key}", each: "[][0]", path: val, name: "{key}", round: 2, moves: true, samples: {"system.host.iobroker.cpu": 4.8, "system.host.iobroker.mem": 38, "system.host.iobroker.memAvailable": 4812, "system.host.iobroker.freemem": 4390, "system.host.iobroker.memHeapUsed": 52.4, "system.host.iobroker.memRss": 118.6, "system.host.iobroker.load": 0.42, "system.host.iobroker.uptime": 86412, "system.host.iobroker.diskFree": 48211, "system.host.iobroker.diskSize": 59600, "system.host.iobroker.diskWarning": 5, "system.host.iobroker.alive": 1, "system.host.iobroker.inputCount": 12, "system.host.iobroker.outputCount": 31, "system.host.iobroker.compactModeEnabled": 0}}
+        - {from: states, id: "{key}.text", each: "[][0]", path: val, kind: word, name: "{key} (as a word)", samples: {"system.host.iobroker.nodeVersion.text": "22.12.0", "system.host.iobroker.versions.npmCurrent.text": "10.9.0"}}
+        - {from: states, id: states, path: "#", name: States matching the pattern, sample: 17}
+    - id: simple-login
+      label: simple-api adapter with a login
+      type: none
+      settings: [username, password]
+      requests:
+        states: {url: "http://{host}/states", query: {pattern: "{pattern}", user: "{username}", pass: "{password}"}}
+      readings:
+        - {from: states, id: "{key}", each: "[][0]", path: val, name: "{key}", round: 2, moves: true, samples: {"system.host.iobroker.cpu": 4.8, "system.host.iobroker.mem": 38, "system.host.iobroker.memAvailable": 4812, "system.host.iobroker.freemem": 4390, "system.host.iobroker.memHeapUsed": 52.4, "system.host.iobroker.memRss": 118.6, "system.host.iobroker.load": 0.42, "system.host.iobroker.uptime": 86412, "system.host.iobroker.diskFree": 48211, "system.host.iobroker.diskSize": 59600, "system.host.iobroker.diskWarning": 5, "system.host.iobroker.alive": 1, "system.host.iobroker.inputCount": 12, "system.host.iobroker.outputCount": 31, "system.host.iobroker.compactModeEnabled": 0}}
+        - {from: states, id: "{key}.text", each: "[][0]", path: val, kind: word, name: "{key} (as a word)", samples: {"system.host.iobroker.nodeVersion.text": "22.12.0", "system.host.iobroker.versions.npmCurrent.text": "10.9.0"}}
+        - {from: states, id: states, path: "#", name: States matching the pattern, sample: 17}
+    - id: rest
+      label: rest-api adapter
+      type: none
+      settings: []
+      requests:
+        states: {url: "http://{host}/v1/states", query: {filter: "{pattern}"}}
+      readings:
+        - {from: states, id: "{key}", each: "[][0]", path: val, name: "{key}", round: 2, moves: true, samples: {"system.host.iobroker.cpu": 4.8, "system.host.iobroker.mem": 38, "system.host.iobroker.memAvailable": 4812, "system.host.iobroker.freemem": 4390, "system.host.iobroker.memHeapUsed": 52.4, "system.host.iobroker.memRss": 118.6, "system.host.iobroker.load": 0.42, "system.host.iobroker.uptime": 86412, "system.host.iobroker.diskFree": 48211, "system.host.iobroker.diskSize": 59600, "system.host.iobroker.diskWarning": 5, "system.host.iobroker.alive": 1, "system.host.iobroker.inputCount": 12, "system.host.iobroker.outputCount": 31, "system.host.iobroker.compactModeEnabled": 0}}
+        - {from: states, id: "{key}.text", each: "[][0]", path: val, kind: word, name: "{key} (as a word)", samples: {"system.host.iobroker.nodeVersion.text": "22.12.0", "system.host.iobroker.versions.npmCurrent.text": "10.9.0"}}
+        - {from: states, id: states, path: "#", name: States matching the pattern, sample: 17}
+    - id: rest-login
+      label: rest-api adapter with a login
+      type: basic
+      settings: [username, password]
+      requests:
+        states: {url: "http://{host}/v1/states", query: {filter: "{pattern}"}}
+      readings:
+        - {from: states, id: "{key}", each: "[][0]", path: val, name: "{key}", round: 2, moves: true, samples: {"system.host.iobroker.cpu": 4.8, "system.host.iobroker.mem": 38, "system.host.iobroker.memAvailable": 4812, "system.host.iobroker.freemem": 4390, "system.host.iobroker.memHeapUsed": 52.4, "system.host.iobroker.memRss": 118.6, "system.host.iobroker.load": 0.42, "system.host.iobroker.uptime": 86412, "system.host.iobroker.diskFree": 48211, "system.host.iobroker.diskSize": 59600, "system.host.iobroker.diskWarning": 5, "system.host.iobroker.alive": 1, "system.host.iobroker.inputCount": 12, "system.host.iobroker.outputCount": 31, "system.host.iobroker.compactModeEnabled": 0}}
+        - {from: states, id: "{key}.text", each: "[][0]", path: val, kind: word, name: "{key} (as a word)", samples: {"system.host.iobroker.nodeVersion.text": "22.12.0", "system.host.iobroker.versions.npmCurrent.text": "10.9.0"}}
+        - {from: states, id: states, path: "#", name: States matching the pattern, sample: 17}
+poll: {every: 15, at_least: 5}
+recorded:
+  states: {"system.host.iobroker.cpu": {"val": 4.8, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.mem": {"val": 38, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.memAvailable": {"val": 4812, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.freemem": {"val": 4390, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.memHeapUsed": {"val": 52.4, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.memRss": {"val": 118.6, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.load": {"val": 0.42, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.uptime": {"val": 86412, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.diskFree": {"val": 48211, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.diskSize": {"val": 59600, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.diskWarning": {"val": 5, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.alive": {"val": true, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.inputCount": {"val": 12, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.outputCount": {"val": 31, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.compactModeEnabled": {"val": false, "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.nodeVersion": {"val": "22.12.0", "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}, "system.host.iobroker.versions.npmCurrent": {"val": "10.9.0", "ack": true, "ts": 1798961525120, "q": 0, "from": "system.host.iobroker", "user": "system.user.admin", "lc": 1798961465077}}

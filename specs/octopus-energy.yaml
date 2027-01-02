@@ -1,0 +1,107 @@
+spec: turingsmart-source/1
+id: octopus-energy
+name: Octopus Energy
+category: Energy / Prices
+brand: Octopus Energy
+prefix: octopus
+region: gb
+aliases: [agile, octopus agile, tracker, go, flexible octopus, electricity price, half hourly, smart meter, gas, kraken, outgoing, export]
+hint: What a unit of electricity costs this half hour on an Octopus Energy tariff and for the hours ahead, the standing charge, and with an API key what your smart meter recorded for the latest day and week, for electricity and gas. Prices need no account - choose the product (AGILE-24-10-01 is Agile Octopus) and the letter of your region, A Eastern England, B East Midlands, C London, D Merseyside and North Wales, E West Midlands, F North East, G North West, H Southern, J South East, K South Wales, L South West, M Yorkshire, N South Scotland, P North Scotland. The API key, the MPAN, the meter serial number and the product codes of your own tariffs are on one page of your Octopus account, under Personal details, API access. Meter readings arrive a day behind.
+settings:
+  - {key: product, label: Electricity product code, default: AGILE-24-10-01, placeholder: AGILE-24-10-01, required: true, hint: "The middle of a tariff code: E-1R-AGILE-24-10-01-C is the product AGILE-24-10-01"}
+  - {key: region, label: Region letter, type: select, options: [A, B, C, D, E, F, G, H, J, K, L, M, N, P], default: C}
+  - {key: export_product, label: Export product code, placeholder: AGILE-OUTGOING-19-05-13, hint: Leave empty if you do not sell electricity back}
+  - {key: gas_product, label: Gas product code, placeholder: VAR-22-11-01, hint: Leave empty for no gas price}
+  - {key: api_key, label: API key, secret: true, required: true, placeholder: sk_live_...}
+  - {key: mpan, label: Electricity meter point (MPAN), placeholder: "1200012345678", required: true}
+  - {key: serial, label: Electricity meter serial number, placeholder: 21L1234567, required: true}
+  - {key: mprn, label: Gas meter point (MPRN), placeholder: "1234567890", hint: Leave empty for no gas}
+  - {key: gas_serial, label: Gas meter serial number, placeholder: E6S12345678901}
+auth:
+  choose: ask
+  methods:
+    - id: prices
+      label: Prices only, no account
+      type: none
+      settings: [product, region, export_product, gas_product]
+    - id: account
+      label: Prices and my smart meter, with an API key
+      type: basic
+      username: "{api_key}"
+      password: "-"
+      settings: [product, region, export_product, gas_product, api_key, mpan, serial, mprn, gas_serial]
+      requests:
+        used: {url: "https://api.octopus.energy/v1/electricity-meter-points/{mpan}/meters/{serial}/consumption/", query: {group_by: day, page_size: "7"}}
+poll: {every: 600, at_least: 120}
+requests:
+  rates: {url: "https://api.octopus.energy/v1/products/{product}/electricity-tariffs/E-1R-{product}-{region}/standard-unit-rates/", query: {period_from: "{time.now}Z", page_size: "100"}}
+  standing: {url: "https://api.octopus.energy/v1/products/{product}/electricity-tariffs/E-1R-{product}-{region}/standing-charges/", query: {period_from: "{time.now}Z"}, optional: true}
+  about: {url: "https://api.octopus.energy/v1/products/{product}/", optional: true}
+  export: {url: "https://api.octopus.energy/v1/products/{export_product}/electricity-tariffs/E-1R-{export_product}-{region}/standard-unit-rates/", query: {period_from: "{time.now}Z", page_size: "100"}, optional: true}
+  gas_rates: {url: "https://api.octopus.energy/v1/products/{gas_product}/gas-tariffs/G-1R-{gas_product}-{region}/standard-unit-rates/", query: {period_from: "{time.now}Z"}, optional: true}
+  gas_standing: {url: "https://api.octopus.energy/v1/products/{gas_product}/gas-tariffs/G-1R-{gas_product}-{region}/standing-charges/", query: {period_from: "{time.now}Z"}, optional: true}
+  used: {url: "https://api.octopus.energy/v1/electricity-meter-points/{mpan}/meters/{serial}/consumption/", query: {group_by: day, page_size: "7"}, optional: true}
+  gas_used: {url: "https://api.octopus.energy/v1/gas-meter-points/{mprn}/meters/{gas_serial}/consumption/", query: {group_by: day, page_size: "7"}, optional: true}
+probe: rates
+readings:
+  - {id: price_now, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-1].value_inc_vat", name: Price this half hour, round: 2, unit: " p/kWh", sample: 20.16, moves: true}
+  - {id: price_now_ex_vat, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-1].value_exc_vat", name: Price this half hour before VAT, round: 2, unit: " p/kWh", sample: 19.2}
+  - {id: price_next, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-2].value_inc_vat", name: Price next half hour, round: 2, unit: " p/kWh", sample: 19.4}
+  - {id: price_in_1h, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-3].value_inc_vat", name: Price in an hour, round: 2, unit: " p/kWh", sample: 18.95}
+  - {id: price_in_90m, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-4].value_inc_vat", name: Price in an hour and a half, round: 2, unit: " p/kWh", sample: 21.3}
+  - {id: price_in_2h, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-5].value_inc_vat", name: Price in 2 hours, round: 2, unit: " p/kWh", sample: 24.78}
+  - {id: price_in_3h, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-7].value_inc_vat", name: Price in 3 hours, round: 2, unit: " p/kWh", sample: 31.5}
+  - {id: price_in_4h, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-9].value_inc_vat", name: Price in 4 hours, round: 2, unit: " p/kWh", sample: 27.09}
+  - {id: price_in_6h, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-13].value_inc_vat", name: Price in 6 hours, round: 2, unit: " p/kWh", sample: 16.2}
+  - {id: price_since, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-1].valid_from", kind: word, time: iso, show: "%H:%M", name: This price began at, sample: "17:30"}
+  - {id: price_until, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-1].valid_to", kind: word, time: iso, show: "%H:%M", name: This price lasts until, sample: "18:00"}
+  - {id: minutes_left, calc: "(price_until - now) / 60", round: 0, unit: " min", name: Minutes left at this price, sample: 17}
+  - {id: next_since, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-2].valid_from", kind: word, time: iso, show: "%H:%M", name: Next price begins at, sample: "18:00"}
+  - {id: cheapest_ahead, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT].min(value_inc_vat)", name: Cheapest price published ahead, round: 2, unit: " p/kWh", sample: 9.87}
+  - {id: dearest_ahead, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT].max(value_inc_vat)", name: Dearest price published ahead, round: 2, unit: " p/kWh", sample: 38.4}
+  - {id: average_ahead, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT].avg(value_inc_vat)", name: Average price published ahead, round: 2, unit: " p/kWh", sample: 21.73}
+  - {id: against_average, calc: "price_now - average_ahead", round: 2, unit: " p/kWh", name: This half hour against the average ahead, sample: -1.57}
+  - {id: price_level, calc: "price_now * 1", round: 2, bands: [[0, paid to use], [12, very cheap], [20, cheap], [28, normal], [36, high], [null, very high]], name: How dear this half hour is, sample: normal}
+  - {id: change_next, calc: "price_next - price_now", round: 2, unit: " p/kWh", name: Change at the next half hour, sample: -0.76}
+  - {id: slots_ahead, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT].#", name: Half hours of prices published, sample: 47}
+  - {id: slots_free, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][?value_inc_vat<=0].#", name: Half hours ahead at zero or below, sample: 0}
+  - {id: slots_cheap, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][?value_inc_vat<=12].#", name: Half hours ahead at 12p or under, sample: 6}
+  - {id: known_until, from: rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][0].valid_to", kind: word, time: iso, show: "%a %H:%M", name: Prices are published up to, sample: "Sun 23:00"}
+  - {id: standing_charge, from: standing, path: "results[?payment_method!=NON_DIRECT_DEBIT][-1].value_inc_vat", name: Standing charge, round: 2, unit: " p/day", sample: 47.85}
+  - {id: standing_charge_ex_vat, from: standing, path: "results[?payment_method!=NON_DIRECT_DEBIT][-1].value_exc_vat", name: Standing charge before VAT, round: 2, unit: " p/day", sample: 45.57}
+  - {id: tariff, from: about, path: display_name, kind: word, name: Tariff, sample: Agile Octopus}
+  - {id: tariff_full, from: about, path: full_name, kind: word, name: Tariff in full, sample: Agile Octopus October 2024 v1}
+  - {id: tariff_code, from: about, path: code, kind: word, name: Product code, sample: AGILE-24-10-01}
+  - {id: variable, from: about, path: is_variable, kind: word, map: {"true": "yes", "false": "no"}, name: Price can change, sample: "yes"}
+  - {id: green, from: about, path: is_green, kind: word, map: {"true": "yes", "false": "no"}, name: Green tariff, sample: "yes"}
+  - {id: tracker, from: about, path: is_tracker, kind: word, map: {"true": "yes", "false": "no"}, name: Tracker tariff, sample: "no"}
+  - {id: term_months, from: about, path: term, name: Contract length, unit: " months", sample: 12}
+  - {id: export_now, from: export, path: "results[?payment_method!=NON_DIRECT_DEBIT][-1].value_inc_vat", name: Export price this half hour, round: 2, unit: " p/kWh", sample: 11.42, moves: true}
+  - {id: export_next, from: export, path: "results[?payment_method!=NON_DIRECT_DEBIT][-2].value_inc_vat", name: Export price next half hour, round: 2, unit: " p/kWh", sample: 12.05}
+  - {id: export_best_ahead, from: export, path: "results[?payment_method!=NON_DIRECT_DEBIT].max(value_inc_vat)", name: Best export price published ahead, round: 2, unit: " p/kWh", sample: 24.6}
+  - {id: export_average_ahead, from: export, path: "results[?payment_method!=NON_DIRECT_DEBIT].avg(value_inc_vat)", name: Average export price published ahead, round: 2, unit: " p/kWh", sample: 10.9}
+  - {id: gas_price, from: gas_rates, path: "results[?payment_method!=NON_DIRECT_DEBIT][-1].value_inc_vat", name: Gas price, round: 2, unit: " p/kWh", sample: 5.93}
+  - {id: gas_standing_charge, from: gas_standing, path: "results[?payment_method!=NON_DIRECT_DEBIT][-1].value_inc_vat", name: Gas standing charge, round: 2, unit: " p/day", sample: 34.02}
+  - {id: used_latest_day, from: used, path: "results[0].consumption", name: Electricity used on the latest day recorded, round: 2, unit: " kWh", sample: 9.84}
+  - {id: used_day_before, from: used, path: "results[1].consumption", name: Electricity used the day before that, round: 2, unit: " kWh", sample: 11.27}
+  - {id: used_latest_date, from: used, path: "results[0].interval_start", kind: word, time: iso, show: "%a %d %b", name: Latest day recorded, sample: Sat 02 Jan}
+  - {id: used_7_days, from: used, path: "results.sum(consumption)", name: Electricity used in the last 7 days recorded, round: 1, unit: " kWh", sample: 71.3}
+  - {id: used_daily_average, from: used, path: "results.avg(consumption)", name: Electricity used a day on average, round: 2, unit: " kWh", sample: 10.19}
+  - {id: used_highest_day, from: used, path: "results.max(consumption)", name: Highest day of the last 7, round: 2, unit: " kWh", sample: 13.6}
+  - {id: used_lowest_day, from: used, path: "results.min(consumption)", name: Lowest day of the last 7, round: 2, unit: " kWh", sample: 7.92}
+  - {id: used_change, calc: "used_latest_day - used_day_before", round: 2, unit: " kWh", name: Latest day against the day before, sample: -1.43}
+  - {id: days_recorded, from: used, path: count, name: Days of electricity readings held, sample: 412}
+  - {id: gas_latest_day, from: gas_used, path: "results[0].consumption", name: Gas used on the latest day recorded, round: 2, sample: 38.4}
+  - {id: gas_day_before, from: gas_used, path: "results[1].consumption", name: Gas used the day before that, round: 2, sample: 41.9}
+  - {id: gas_latest_date, from: gas_used, path: "results[0].interval_start", kind: word, time: iso, show: "%a %d %b", name: Latest day of gas recorded, sample: Sat 02 Jan}
+  - {id: gas_7_days, from: gas_used, path: "results.sum(consumption)", name: Gas used in the last 7 days recorded, round: 1, sample: 263.5}
+  - {id: gas_daily_average, from: gas_used, path: "results.avg(consumption)", name: Gas used a day on average, round: 2, sample: 37.64}
+recorded:
+  rates: {"count": 5, "next": null, "previous": null, "results": [{"value_exc_vat": 15.43, "value_inc_vat": 16.2, "valid_from": "2027-01-03T19:30:00Z", "valid_to": "2027-01-03T20:00:00Z", "payment_method": null}, {"value_exc_vat": 30.0, "value_inc_vat": 31.5, "valid_from": "2027-01-03T19:00:00Z", "valid_to": "2027-01-03T19:30:00Z", "payment_method": null}, {"value_exc_vat": 28.3, "value_inc_vat": 29.72, "valid_from": "2027-01-03T18:30:00Z", "valid_to": "2027-01-03T19:00:00Z", "payment_method": null}, {"value_exc_vat": 25.8, "value_inc_vat": 27.09, "valid_from": "2027-01-03T18:00:00Z", "valid_to": "2027-01-03T18:30:00Z", "payment_method": null}, {"value_exc_vat": 26.1, "value_inc_vat": 27.41, "valid_from": "2027-01-03T17:30:00Z", "valid_to": "2027-01-03T18:00:00Z", "payment_method": null}, {"value_exc_vat": 30.0, "value_inc_vat": 31.5, "valid_from": "2027-01-03T17:00:00Z", "valid_to": "2027-01-03T17:30:00Z", "payment_method": null}, {"value_exc_vat": 27.2, "value_inc_vat": 28.56, "valid_from": "2027-01-03T16:30:00Z", "valid_to": "2027-01-03T17:00:00Z", "payment_method": null}, {"value_exc_vat": 23.6, "value_inc_vat": 24.78, "valid_from": "2027-01-03T16:00:00Z", "valid_to": "2027-01-03T16:30:00Z", "payment_method": null}, {"value_exc_vat": 20.29, "value_inc_vat": 21.3, "valid_from": "2027-01-03T15:30:00Z", "valid_to": "2027-01-03T16:00:00Z", "payment_method": null}, {"value_exc_vat": 18.05, "value_inc_vat": 18.95, "valid_from": "2027-01-03T15:00:00Z", "valid_to": "2027-01-03T15:30:00Z", "payment_method": null}, {"value_exc_vat": 18.48, "value_inc_vat": 19.4, "valid_from": "2027-01-03T14:30:00Z", "valid_to": "2027-01-03T15:00:00Z", "payment_method": null}, {"value_exc_vat": 19.2, "value_inc_vat": 20.16, "valid_from": "2027-01-03T14:00:00Z", "valid_to": "2027-01-03T14:30:00Z", "payment_method": null}, {"value_exc_vat": 9.4, "value_inc_vat": 9.87, "valid_from": "2027-01-03T13:30:00Z", "valid_to": "2027-01-03T14:00:00Z", "payment_method": null}]}
+  standing: {"count": 1, "next": null, "previous": null, "results": [{"value_exc_vat": 45.57, "value_inc_vat": 47.85, "valid_from": "2024-09-30T23:00:00Z", "valid_to": null, "payment_method": null}]}
+  about: {"code": "AGILE-24-10-01", "full_name": "Agile Octopus October 2024 v1", "display_name": "Agile Octopus", "description": "With Agile Octopus, you get access to half-hourly energy prices, tied to wholesale prices and updated daily.", "is_variable": true, "is_green": true, "is_tracker": false, "is_prepay": false, "is_business": false, "is_restricted": false, "term": 12, "available_from": "2024-10-01T00:00:00+01:00", "available_to": null, "brand": "OCTOPUS_ENERGY"}
+  export: {"count": 3, "next": null, "previous": null, "results": [{"value_exc_vat": 24.6, "value_inc_vat": 24.6, "valid_from": "2027-01-03T15:00:00Z", "valid_to": "2027-01-03T15:30:00Z", "payment_method": null}, {"value_exc_vat": 12.05, "value_inc_vat": 12.05, "valid_from": "2027-01-03T14:30:00Z", "valid_to": "2027-01-03T15:00:00Z", "payment_method": null}, {"value_exc_vat": 11.42, "value_inc_vat": 11.42, "valid_from": "2027-01-03T14:00:00Z", "valid_to": "2027-01-03T14:30:00Z", "payment_method": null}]}
+  gas_rates: {"count": 2, "next": null, "previous": null, "results": [{"value_exc_vat": 5.65, "value_inc_vat": 5.93, "valid_from": "2027-01-01T00:00:00Z", "valid_to": null, "payment_method": "DIRECT_DEBIT"}, {"value_exc_vat": 5.94, "value_inc_vat": 6.24, "valid_from": "2027-01-01T00:00:00Z", "valid_to": null, "payment_method": "NON_DIRECT_DEBIT"}]}
+  gas_standing: {"count": 2, "next": null, "previous": null, "results": [{"value_exc_vat": 32.4, "value_inc_vat": 34.02, "valid_from": "2027-01-01T00:00:00Z", "valid_to": null, "payment_method": "DIRECT_DEBIT"}, {"value_exc_vat": 38.1, "value_inc_vat": 40.0, "valid_from": "2027-01-01T00:00:00Z", "valid_to": null, "payment_method": "NON_DIRECT_DEBIT"}]}
+  used: {"count": 412, "next": "https://api.octopus.energy/v1/electricity-meter-points/1200012345678/meters/21L1234567/consumption/?group_by=day&page=2&page_size=7", "previous": null, "results": [{"consumption": 9.84, "interval_start": "2027-01-02T00:00:00Z", "interval_end": "2027-01-03T00:00:00Z"}, {"consumption": 11.27, "interval_start": "2027-01-01T00:00:00Z", "interval_end": "2027-01-02T00:00:00Z"}, {"consumption": 13.6, "interval_start": "2026-12-31T00:00:00Z", "interval_end": "2027-01-01T00:00:00Z"}, {"consumption": 7.92, "interval_start": "2026-12-30T00:00:00Z", "interval_end": "2026-12-31T00:00:00Z"}, {"consumption": 9.1, "interval_start": "2026-12-29T00:00:00Z", "interval_end": "2026-12-30T00:00:00Z"}, {"consumption": 10.42, "interval_start": "2026-12-28T00:00:00Z", "interval_end": "2026-12-29T00:00:00Z"}, {"consumption": 9.15, "interval_start": "2026-12-27T00:00:00Z", "interval_end": "2026-12-28T00:00:00Z"}]}
+  gas_used: {"count": 398, "next": null, "previous": null, "results": [{"consumption": 38.4, "interval_start": "2027-01-02T00:00:00Z", "interval_end": "2027-01-03T00:00:00Z"}, {"consumption": 41.9, "interval_start": "2027-01-01T00:00:00Z", "interval_end": "2027-01-02T00:00:00Z"}, {"consumption": 36.2, "interval_start": "2026-12-31T00:00:00Z", "interval_end": "2027-01-01T00:00:00Z"}]}

@@ -1,0 +1,281 @@
+meta:
+  name: Intesis air conditioner Wi-Fi adapter (local)
+  category: Smart home
+  description: 'The air conditioner like a wall controller: what it is set to in the middle of a dial
+    that shows the room catching up, the mode and fan under it, then outside temperature, power draw,
+    running hours and the filter.
+
+
+    Add the Intesis air conditioner Wi-Fi adapter (local) source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#e9eef0'
+layers:
+- id: title
+  type: text
+  at:
+    x: 18
+    y: 16
+  text: AIR CONDITIONER
+  font: roboto/Roboto-Black.ttf
+  size: 14
+  fill: '#14323b'
+- id: model
+  type: text
+  at:
+    x: 18
+    y: 36
+  bind: /intesis1/model
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7b8e95'
+- id: on-pill
+  type: rect
+  at:
+    x: 304
+    y: 30
+    anchor: right
+  size:
+    w: 56
+    h: 26
+  radius: 13
+  fill: '#b8c4c8'
+  rules:
+  - bind: /intesis1/switched
+    equals: 'on'
+    fill: '#0c9aa6'
+- id: switched
+  type: text
+  at:
+    x: 276
+    y: 30
+    anchor: center
+  bind: /intesis1/switched
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#ffffff'
+- id: dial-plate
+  type: rect
+  at:
+    x: 160
+    y: 170
+    anchor: center
+  size:
+    w: 216
+    h: 216
+  radius: 108
+  fill: '#ffffff'
+- id: room-dial
+  type: radial
+  bind: /intesis1/room
+  min: 16
+  max: 30
+  at:
+    x: 160
+    y: 170
+  radius: 92
+  thickness: 10
+  start: 135
+  sweep: 270
+  cap: round
+  track: '#dfe7ea'
+  fill: '#0c9aa6'
+- id: set-label
+  type: text
+  at:
+    x: 160
+    y: 118
+    anchor: center
+  text: SET TO
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8e95'
+- id: target
+  type: text
+  at:
+    x: 160
+    y: 164
+    anchor: center
+  bind: /intesis1/target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Thin.ttf
+  size: 60
+  fill: '#14323b'
+- id: room
+  type: text
+  at:
+    x: 160
+    y: 214
+    anchor: center
+  bind: /intesis1/room
+  format: room {value:.1f}°
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#0c9aa6'
+- id: mode-card
+  type: rect
+  at:
+    x: 12
+    y: 292
+  size:
+    w: 144
+    h: 56
+  radius: 14
+  fill: '#14323b'
+- id: mode-label
+  type: text
+  at:
+    x: 26
+    y: 320
+    anchor: left
+  text: MODE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8fb3bc'
+- id: mode
+  type: text
+  at:
+    x: 142
+    y: 320
+    anchor: right
+  bind: /intesis1/mode
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#ffffff'
+  rules:
+  - equals: Heat
+    fill: '#ffb27a'
+  - equals: Cool
+    fill: '#8fe3ff'
+- id: fan-card
+  type: rect
+  at:
+    x: 164
+    y: 292
+  size:
+    w: 144
+    h: 56
+  radius: 14
+  fill: '#14323b'
+- id: fan-label
+  type: text
+  at:
+    x: 178
+    y: 320
+    anchor: left
+  text: FAN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8fb3bc'
+- id: fan
+  type: text
+  at:
+    x: 294
+    y: 320
+    anchor: right
+  bind: /intesis1/fan
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#ffffff'
+- id: rows-card
+  type: rect
+  at:
+    x: 12
+    y: 358
+  size:
+    w: 296
+    h: 110
+  radius: 14
+  fill: '#ffffff'
+- id: outside-label
+  type: text
+  at:
+    x: 26
+    y: 376
+    anchor: left
+  text: Outside
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#7b8e95'
+- id: outside
+  type: text
+  at:
+    x: 294
+    y: 376
+    anchor: right
+  bind: /intesis1/outside
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#14323b'
+- id: power-label
+  type: text
+  at:
+    x: 26
+    y: 400
+    anchor: left
+  text: Drawing
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#7b8e95'
+- id: power
+  type: text
+  at:
+    x: 294
+    y: 400
+    anchor: right
+  bind: /intesis1/power
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f08a24'
+- id: hours-label
+  type: text
+  at:
+    x: 26
+    y: 424
+    anchor: left
+  text: Running hours
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#7b8e95'
+- id: hours
+  type: text
+  at:
+    x: 294
+    y: 424
+    anchor: right
+  bind: /intesis1/running_hours
+  format: '{value:.0f} h'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#14323b'
+- id: filter-label
+  type: text
+  at:
+    x: 26
+    y: 448
+    anchor: left
+  text: Filter
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#7b8e95'
+- id: filter
+  type: text
+  at:
+    x: 294
+    y: 448
+    anchor: right
+  bind: /intesis1/filter
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#14323b'
+  rules:
+  - equals: Needs cleaning
+    fill: '#d6402b'

@@ -1,0 +1,61 @@
+spec: turingsmart-source/1
+id: schlueter-ditra-heat
+name: Schlueter DITRA-HEAT floor thermostat
+category: Smart home / Heating
+brand: Schlueter-Systems
+prefix: schlueter
+aliases: [schluter, schlueter, ditra heat, ditra-heat-e, heat control, floor heating, underfloor heating, oj microline, oj electronics, wd5, owd5, mwd5, swatt, microtemp, thermostat]
+hint: Floor and room temperature, what the floor is set to, whether it is heating right now, the mode and whether the thermostat is online, from a Schlueter DITRA-HEAT-E Wi-Fi thermostat through the service behind the Schlueter HEAT CONTROL app. Sign in with the email and password of that app. The same service runs the OJ Microline, SWATT and Microtemp apps for the same family of thermostats (WD5); for those choose the other server and the app's number (OJ Microline 1, SWATT 99, Microtemp 111; Schlueter is 3). With several thermostats, count groups and thermostats from 0 in the order the app lists them. The service is not published for outside use and may change.
+settings:
+  - {key: server, label: Server, type: select, default: owd5-sl003-app.ojelectronics.com, options: [owd5-sl003-app.ojelectronics.com, owd5-mh015-app.ojelectronics.com], hint: "sl003 for the Schlueter HEAT CONTROL app in Europe; mh015 for the OJ Microline, SWATT and Microtemp apps."}
+  - {key: customer, label: App number, type: select, default: "3", options: ["3", "1", "99", "111"], hint: "3 Schlueter, 1 OJ Microline, 99 SWATT, 111 Microtemp."}
+  - {key: email, label: Email, placeholder: you@example.com, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+  - {key: group, label: Group, default: "0", type: number, hint: "0 is the first group (room or zone) in the app."}
+  - {key: thermostat, label: Thermostat in that group, default: "0", type: number, hint: "0 is the first thermostat in the group."}
+auth:
+  type: login
+  request:
+    method: POST
+    url: "https://{server}/api/UserProfile/SignIn"
+    json: {APIKEY: f219aab4-9ac0-4343-8422-b72203e2fac9, UserName: "{email}", Password: "{password}", CustomerId: "{customer}"}
+  token: SessionId
+  send: {query: sessionid}
+  expires: 3600
+poll: {every: 60, at_least: 30}
+requests:
+  groups:
+    url: "https://{server}/api/Group/GroupContents"
+    query: {APIKEY: f219aab4-9ac0-4343-8422-b72203e2fac9}
+readings:
+  - {id: floor, path: "GroupContents[{group}].Thermostats[{thermostat}].FloorTemperature", name: Floor, scale: 0.01, round: 1, unit: " C", sample: 26.4, moves: true}
+  - {id: room, path: "GroupContents[{group}].Thermostats[{thermostat}].RoomTemperature", name: Room, scale: 0.01, round: 1, unit: " C", sample: 21.8, moves: true}
+  - {id: heating, path: "GroupContents[{group}].Thermostats[{thermostat}].Heating", kind: word, name: Heating, map: {"true": heating, "false": idle}, sample: heating}
+  - {id: mode, path: "GroupContents[{group}].Thermostats[{thermostat}].RegulationMode", kind: word, name: Mode, map: {1: schedule, 2: comfort, 3: manual, 4: holiday, 6: frost protection, 8: boost, 9: eco}, sample: schedule}
+  - {id: manual_target, path: "GroupContents[{group}].Thermostats[{thermostat}].ManualModeSetpoint", name: Manual setting, scale: 0.01, round: 1, unit: " C", sample: 27}
+  - {id: comfort_target, path: "GroupContents[{group}].Thermostats[{thermostat}].ComfortSetpoint", name: Comfort setting, scale: 0.01, round: 1, unit: " C", sample: 28}
+  - {id: comfort_until, path: "GroupContents[{group}].Thermostats[{thermostat}].ComfortEndTime", kind: word, time: iso, local: true, show: "%H:%M", name: Comfort mode until, sample: "22:00"}
+  - {id: boost_until, path: "GroupContents[{group}].Thermostats[{thermostat}].BoostEndTime", kind: word, time: iso, local: true, show: "%H:%M", name: Boost until, sample: "19:30"}
+  - {id: frost_target, path: "GroupContents[{group}].Thermostats[{thermostat}].FrostProtectionTemperature", name: Frost protection setting, scale: 0.01, round: 1, unit: " C", sample: 5}
+  - {id: holiday_target, path: "GroupContents[{group}].Thermostats[{thermostat}].VacationTemperature", name: Holiday setting, scale: 0.01, round: 1, unit: " C", sample: 12}
+  - {id: holiday, path: "GroupContents[{group}].Thermostats[{thermostat}].VacationEnabled", kind: word, name: Holiday mode, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: holiday_from, path: "GroupContents[{group}].Thermostats[{thermostat}].VacationBeginDay", kind: word, time: iso, local: true, show: "%d %b", name: Holiday from, sample: "14 Feb"}
+  - {id: holiday_to, path: "GroupContents[{group}].Thermostats[{thermostat}].VacationEndDay", kind: word, time: iso, local: true, show: "%d %b", name: Holiday to, sample: "21 Feb"}
+  - {id: min_target, path: "GroupContents[{group}].Thermostats[{thermostat}].MinSetpoint", name: Lowest it can be set to, scale: 0.01, round: 0, unit: " C", sample: 5}
+  - {id: max_target, path: "GroupContents[{group}].Thermostats[{thermostat}].MaxSetpoint", name: Highest it can be set to, scale: 0.01, round: 0, unit: " C", sample: 40}
+  - {id: online, path: "GroupContents[{group}].Thermostats[{thermostat}].Online", kind: word, name: Thermostat, map: {"true": online, "false": offline}, sample: online}
+  - {id: sensor, path: "GroupContents[{group}].Thermostats[{thermostat}].SensorAppl", kind: word, name: Regulates by, map: {1: floor sensor, 2: room sensor, 3: room with floor limit, 4: room with floor limit}, sample: floor sensor}
+  - {id: open_window, path: "GroupContents[{group}].Thermostats[{thermostat}].OpenWindow", kind: word, name: Open window detection, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: adaptive, path: "GroupContents[{group}].Thermostats[{thermostat}].AdaptiveMode", kind: word, name: Adaptive start, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: name, path: "GroupContents[{group}].Thermostats[{thermostat}].ThermostatName", kind: word, name: Thermostat name, sample: Bathroom}
+  - {id: group_name, path: "GroupContents[{group}].GroupName", kind: word, name: Group name, sample: Upstairs}
+  - {id: serial, path: "GroupContents[{group}].Thermostats[{thermostat}].SerialNumber", kind: word, name: Serial number, sample: "10012345"}
+  - {id: firmware, path: "GroupContents[{group}].Thermostats[{thermostat}].SWversion", kind: word, name: Firmware, sample: 1013W212}
+  - {id: error, path: "GroupContents[{group}].Thermostats[{thermostat}].ErrorCode", kind: word, name: Fault, map: {0: none}, sample: none}
+  - {id: groups, path: "GroupContents.#", name: Groups, sample: 2}
+  - {id: thermostats, path: "GroupContents[{group}].Thermostats.#", name: Thermostats in the group, sample: 2}
+  - {id: heating_now, path: "GroupContents[{group}].Thermostats[?Heating=true].#", name: Thermostats in the group heating now, sample: 1}
+  - {id: "{item.ThermostatName}_floor", each: "GroupContents[0].Thermostats", path: FloorTemperature, name: "{item.ThermostatName} floor", scale: 0.01, round: 1, unit: " C", moves: true, samples: {Bathroom_floor: 26.4, Ensuite_floor: 24.1}}
+  - {id: "{item.ThermostatName}_room", each: "GroupContents[0].Thermostats", path: RoomTemperature, name: "{item.ThermostatName} room", scale: 0.01, round: 1, unit: " C", moves: true, samples: {Bathroom_room: 21.8, Ensuite_room: 21.2}}
+recorded:
+  groups: {"GroupContents": [{"GroupId": 41021, "GroupName": "Upstairs", "GroupColor": "#F39200", "RegulationMode": 1, "Schedule": null, "Thermostats": [{"Id": 88123, "Action": 0, "SerialNumber": "10012345", "GroupName": "Upstairs", "GroupId": 41021, "CustomerId": 3, "SWversion": "1013W212", "Online": true, "Heating": true, "RoomTemperature": 2180, "FloorTemperature": 2640, "RegulationMode": 1, "ComfortSetpoint": 2800, "ComfortEndTime": "2027-01-02T22:00:00", "ManualModeSetpoint": 2700, "VacationEnabled": false, "VacationBeginDay": "2027-02-14T00:00:00", "VacationEndDay": "2027-02-21T00:00:00", "VacationTemperature": 1200, "LastPrimaryModeIsAuto": true, "BoostEndTime": "2027-01-02T19:30:00", "FrostProtectionTemperature": 500, "ErrorCode": 0, "ThermostatName": "Bathroom", "OpenWindow": true, "AdaptiveMode": true, "DaylightSavingActive": false, "SensorAppl": 1, "MinSetpoint": 500, "MaxSetpoint": 4000, "TimeZone": 3600, "ChildLock": false}, {"Id": 88124, "Action": 0, "SerialNumber": "10012346", "GroupName": "Upstairs", "GroupId": 41021, "CustomerId": 3, "SWversion": "1013W212", "Online": true, "Heating": false, "RoomTemperature": 2120, "FloorTemperature": 2410, "RegulationMode": 1, "ComfortSetpoint": 2600, "ComfortEndTime": "2027-01-02T22:00:00", "ManualModeSetpoint": 2500, "VacationEnabled": false, "VacationBeginDay": "2027-02-14T00:00:00", "VacationEndDay": "2027-02-21T00:00:00", "VacationTemperature": 1200, "LastPrimaryModeIsAuto": true, "BoostEndTime": "2027-01-02T19:30:00", "FrostProtectionTemperature": 500, "ErrorCode": 0, "ThermostatName": "Ensuite", "OpenWindow": true, "AdaptiveMode": true, "DaylightSavingActive": false, "SensorAppl": 1, "MinSetpoint": 500, "MaxSetpoint": 4000, "TimeZone": 3600, "ChildLock": false}]}, {"GroupId": 41022, "GroupName": "Kitchen", "GroupColor": "#009FE3", "RegulationMode": 1, "Schedule": null, "Thermostats": []}], "ErrorCode": 0}

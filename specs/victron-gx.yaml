@@ -1,0 +1,73 @@
+spec: turingsmart-source/1
+id: victron-gx
+name: Victron GX device (Cerbo, Venus OS)
+category: Energy / Battery
+brand: Victron Energy
+prefix: victron
+aliases: [victron, cerbo gx, ekrano, venus os, venus gx, color control, ccgx, multiplus, quattro, mppt, smartsolar, boat, van, camper, off grid, battery, solar, modbus]
+hint: The system overview of a Victron installation, read from its GX device (Cerbo GX, Ekrano, Venus GX or a Raspberry Pi running Venus OS) over Modbus TCP on your own network - battery charge, voltage, current and time left, solar power, what the loads use, the grid or shore power and the generator. Switch it on first, on the GX device under Settings, Services, Modbus TCP. The address is under Settings, Ethernet or Wi-Fi. A reading the system does not have (a second or third phase, a generator) shows 65535 or 32767, which is how the GX device says "not available". For an installation away from this network, use the Victron VRM portal source.
+protocol: modbus-tcp
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.80, required: true, hint: "The GX device's address; venus.local also works on many networks"}
+poll: {every: 5, at_least: 1}
+params:
+  port: 502
+  blocks:
+    - {name: ac, unit_id: 100, function: holding, start: 808, count: 19}
+    - {name: bat, unit_id: 100, function: holding, start: 840, count: 7}
+    - {name: dc, unit_id: 100, function: holding, start: 850, count: 17}
+  decode:
+    grid_l1: {block: ac, at: 12, type: s16}
+    grid_l2: {block: ac, at: 13, type: s16}
+    grid_l3: {block: ac, at: 14, type: s16}
+    genset_l1: {block: ac, at: 15, type: s16}
+    battery_current: {block: bat, at: 1, type: s16}
+    battery_power: {block: bat, at: 2, type: s16}
+    solar_current: {block: dc, at: 1, type: s16}
+    dc_system: {block: dc, at: 10, type: s16}
+    vebus_current: {block: dc, at: 15, type: s16}
+    vebus_power: {block: dc, at: 16, type: s16}
+readings:
+  - {id: battery_level, path: "bat[3]", name: Battery charge, unit: "%", sample: 82}
+  - {id: battery_voltage, path: "bat[0]", name: Battery voltage, scale: 0.1, round: 1, unit: " V", sample: 26.4, moves: true}
+  - {id: battery_current, path: battery_current, name: Battery current (negative is discharging), scale: 0.1, round: 1, unit: " A", sample: 11.8, moves: true}
+  - {id: battery_power, path: battery_power, name: Into the battery (negative is out of it), unit: " W", sample: 312, moves: true}
+  - {id: battery_charging, calc: "max(battery_power, 0)", unit: " W", name: Charging the battery, sample: 312}
+  - {id: battery_discharging, calc: "max(0 - battery_power, 0)", unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: battery_state, path: "bat[4]", kind: word, map: {0: idle, 1: charging, 2: discharging}, name: Battery state, sample: charging}
+  - {id: battery_used_ah, path: "bat[5]", name: Amp hours used since full, scale: 0.1, round: 1, unit: " Ah", sample: 36.5}
+  - {id: time_to_go_hours, path: "bat[6]", name: Time left on the battery, scale: 0.0277777778, round: 1, unit: " h", sample: 14.5}
+  - {id: time_to_go_minutes, path: "bat[6]", name: Time left on the battery in minutes, scale: 1.6666666667, round: 0, unit: " min", sample: 870}
+  - {id: solar_power, path: "dc[0]", name: Solar chargers, unit: " W", sample: 486, moves: true}
+  - {id: solar_current, path: solar_current, name: Solar charge current, scale: 0.1, round: 1, unit: " A", sample: 18.2, moves: true}
+  - {id: solar_ac_power, path: "ac[0]", name: Solar inverters on the output L1, unit: " W", sample: 0}
+  - {id: solar_ac_grid_power, path: "ac[3]", name: Solar inverters on the grid side L1, unit: " W", sample: 0}
+  - {id: solar_total, calc: "solar_power + solar_ac_power + solar_ac_grid_power", unit: " W", name: Solar in total on L1 and DC, sample: 486}
+  - {id: loads_power, path: "ac[9]", name: AC loads L1, unit: " W", sample: 164, moves: true}
+  - {id: loads_l2, path: "ac[10]", name: AC loads L2, unit: " W", sample: 0}
+  - {id: loads_l3, path: "ac[11]", name: AC loads L3, unit: " W", sample: 0}
+  - {id: loads_3phase, calc: "loads_power + loads_l2 + loads_l3", unit: " W", name: AC loads on all three phases, sample: 164}
+  - {id: grid_power, path: grid_l1, name: Grid or shore power L1 (negative is feeding in), unit: " W", sample: 0, moves: true}
+  - {id: grid_l2, path: grid_l2, name: Grid L2, unit: " W", sample: 0}
+  - {id: grid_l3, path: grid_l3, name: Grid L3, unit: " W", sample: 0}
+  - {id: grid_3phase, calc: "grid_power + grid_l2 + grid_l3", unit: " W", name: Grid on all three phases, sample: 0}
+  - {id: generator_power, path: genset_l1, name: Generator L1, unit: " W", sample: 0}
+  - {id: input_source, path: "ac[18]", kind: word, map: {0: not available, 1: grid, 2: generator, 3: shore power, 240: not connected}, name: AC input in use, sample: not connected}
+  - {id: dc_loads_power, path: dc_system, name: DC loads, unit: " W", sample: 38, moves: true}
+  - {id: charger_power, path: "dc[5]", name: AC chargers, unit: " W", sample: 0}
+  - {id: inverter_dc_power, path: vebus_power, name: Inverter/charger on the battery side (negative is inverting), unit: " W", sample: -172, moves: true}
+  - {id: inverter_dc_current, path: vebus_current, name: Inverter/charger battery current, scale: 0.1, round: 1, unit: " A", sample: -6.5}
+recorded:
+  ac: [0, 0, 0, 0, 0, 0, 0, 0, 0, 164, 0, 0, 0, 0, 0, 0, 0, 0, 240]
+  bat: [264, 118, 312, 82, 1, 365, 522]
+  dc: [486, 182, 0, 0, 0, 0, 0, 0, 0, 0, 38, 0, 0, 0, 0, 65471, 65364]
+  grid_l1: 0
+  grid_l2: 0
+  grid_l3: 0
+  genset_l1: 0
+  battery_current: 118
+  battery_power: 312
+  solar_current: 182
+  dc_system: 38
+  vebus_current: -65
+  vebus_power: -172

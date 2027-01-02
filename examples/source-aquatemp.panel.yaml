@@ -1,0 +1,268 @@
+meta:
+  name: Aquatemp pool heat pump
+  category: Smart home
+  description: 'Is the pool warm yet? The water temperature large over a trace, a bar running to what
+    it is set to, the water coming back out of the heat pump, the air outside, and whether it is heating
+    and quietly.
+
+
+    Add the Aquatemp pool heat pump source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#04293a'
+layers:
+- id: title
+  type: text
+  at:
+    x: 18
+    y: 16
+  text: POOL
+  font: roboto/Roboto-Black.ttf
+  size: 18
+  fill: '#41e0d0'
+- id: name
+  type: text
+  at:
+    x: 18
+    y: 42
+  bind: /aquatemp1/model
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7fb4c4'
+- id: mode-pill
+  type: rect
+  at:
+    x: 304
+    y: 32
+    anchor: right
+  size:
+    w: 92
+    h: 26
+  radius: 13
+  fill: '#0b5d80'
+  rules:
+  - bind: /aquatemp1/switched
+    equals: 'off'
+    fill: '#24414d'
+- id: mode
+  type: text
+  at:
+    x: 258
+    y: 32
+    anchor: center
+  bind: /aquatemp1/mode
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#ffffff'
+- id: water-label
+  type: text
+  at:
+    x: 20
+    y: 72
+  text: WATER
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#7fb4c4'
+- id: water
+  type: text
+  at:
+    x: 16
+    y: 84
+  bind: /aquatemp1/water_in
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Thin.ttf
+  size: 88
+  fill: '#ecfbff'
+- id: water-graph
+  type: linegraph
+  bind: /aquatemp1/water_in
+  autoscale: true
+  at:
+    x: 0
+    y: 186
+  size:
+    w: 320
+    h: 60
+  history: 60
+  stroke:
+    width: 2.5
+    fill: '#41e0d0'
+    cap: round
+    join: round
+  under: '#41e0d02a'
+- id: target-card
+  type: rect
+  at:
+    x: 12
+    y: 258
+  size:
+    w: 296
+    h: 70
+  radius: 16
+  fill: '#064663'
+- id: target-label
+  type: text
+  at:
+    x: 28
+    y: 272
+  text: SET TO
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7fb4c4'
+- id: target
+  type: text
+  at:
+    x: 28
+    y: 286
+  bind: /aquatemp1/target
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#ffc857'
+- id: below
+  type: text
+  at:
+    x: 292
+    y: 274
+    anchor: top-right
+  bind: /aquatemp1/below_target
+  format: '{value:.1f}° to go'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#ecfbff'
+- id: target-bar
+  type: bar
+  bind: /aquatemp1/percent
+  min: 70
+  max: 100
+  at:
+    x: 110
+    y: 306
+  size:
+    w: 182
+    h: 6
+  radius: 3
+  track: '#0a3a52'
+  fill: '#ffc857'
+- id: out-card
+  type: rect
+  at:
+    x: 12
+    y: 338
+  size:
+    w: 144
+    h: 62
+  radius: 12
+  fill: '#064663'
+- id: out-label
+  type: text
+  at:
+    x: 26
+    y: 350
+  text: COMING OUT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7fb4c4'
+- id: out
+  type: text
+  at:
+    x: 26
+    y: 366
+  bind: /aquatemp1/water_out
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#41e0d0'
+- id: air-card
+  type: rect
+  at:
+    x: 164
+    y: 338
+  size:
+    w: 144
+    h: 62
+  radius: 12
+  fill: '#064663'
+- id: air-label
+  type: text
+  at:
+    x: 178
+    y: 350
+  text: AIR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7fb4c4'
+- id: air
+  type: text
+  at:
+    x: 178
+    y: 366
+  bind: /aquatemp1/air
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#ecfbff'
+- id: silent-card
+  type: rect
+  at:
+    x: 12
+    y: 408
+  size:
+    w: 144
+    h: 60
+  radius: 12
+  fill: '#064663'
+- id: silent-label
+  type: text
+  at:
+    x: 26
+    y: 420
+  text: SILENT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7fb4c4'
+- id: silent
+  type: text
+  at:
+    x: 26
+    y: 436
+  bind: /aquatemp1/silent
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#ecfbff'
+- id: fault-card
+  type: rect
+  at:
+    x: 164
+    y: 408
+  size:
+    w: 144
+    h: 60
+  radius: 12
+  fill: '#064663'
+- id: fault-label
+  type: text
+  at:
+    x: 178
+    y: 420
+  text: FAULT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7fb4c4'
+- id: fault
+  type: text
+  at:
+    x: 178
+    y: 436
+  bind: /aquatemp1/fault
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#ecfbff'
+  rules:
+  - equals: Fault
+    fill: '#ff7a7a'

@@ -1,0 +1,163 @@
+spec: turingsmart-source/1
+id: idm-heat-pump
+name: iDM heat pump (Navigator, Modbus)
+category: Smart home / Climate
+brand: iDM
+aliases: [idm, idm energiesysteme, navigator, navigator 2.0, aero, terra, ipump, heat pump, modbus]
+hint: Outside, flow, return, buffer and hot water temperatures, what the heat pump is doing, the electricity it is drawing against the heat it is putting out with the efficiency worked out, the compressor and pumps, heat made in total for heating and for hot water, and faults, from an iDM heat pump with Navigator 2.0 control read over Modbus TCP on the local network. On the heat pump's own screen open the settings for building management and switch Modbus TCP on, then give the heat pump's address here, which the same screen or the router shows. The unit number is 1 unless it was changed. A value the heat pump has no sensor for reads as -1.
+prefix: idm
+protocol: modbus-tcp
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.44, required: true, hint: "Add :port after the address if it is not 502."}
+  - {key: unit, label: Unit number, default: "1", type: number}
+poll: {every: 30, at_least: 10}
+params:
+  blocks:
+    - {"name": "sys", "unit_id": "{unit}", "function": "input", "start": 1000, "count": 7}
+    - {"name": "store", "unit_id": "{unit}", "function": "input", "start": 1008, "count": 8}
+    - {"name": "dhw", "unit_id": "{unit}", "function": "input", "start": 1030, "count": 5}
+    - {"name": "hp", "unit_id": "{unit}", "function": "input", "start": 1050, "count": 18}
+    - {"name": "state", "unit_id": "{unit}", "function": "input", "start": 1090, "count": 4}
+    - {"name": "run", "unit_id": "{unit}", "function": "input", "start": 1098, "count": 9}
+    - {"name": "hc_flow", "unit_id": "{unit}", "function": "input", "start": 1350, "count": 2}
+    - {"name": "hc_room", "unit_id": "{unit}", "function": "input", "start": 1364, "count": 2}
+    - {"name": "hc_target", "unit_id": "{unit}", "function": "input", "start": 1378, "count": 2}
+    - {"name": "hc_mode", "unit_id": "{unit}", "function": "input", "start": 1393, "count": 1}
+    - {"name": "hc_room_target", "unit_id": "{unit}", "function": "input", "start": 1401, "count": 2}
+    - {"name": "hc_active", "unit_id": "{unit}", "function": "input", "start": 1498, "count": 1}
+    - {"name": "energy", "unit_id": "{unit}", "function": "input", "start": 1748, "count": 16}
+    - {"name": "thermal", "unit_id": "{unit}", "function": "input", "start": 1790, "count": 2}
+    - {"name": "electric", "unit_id": "{unit}", "function": "input", "start": 4122, "count": 2}
+  decode:
+    outside: {"block": "sys", "at": 0, "type": "f32", "order": "little"}
+    outside_average: {"block": "sys", "at": 2, "type": "f32", "order": "little"}
+    buffer: {"block": "store", "at": 0, "type": "f32", "order": "little"}
+    cold_buffer: {"block": "store", "at": 2, "type": "f32", "order": "little"}
+    hot_water_bottom: {"block": "store", "at": 4, "type": "f32", "order": "little"}
+    hot_water: {"block": "store", "at": 6, "type": "f32", "order": "little"}
+    hot_water_tap: {"block": "dhw", "at": 0, "type": "f32", "order": "little"}
+    flow: {"block": "hp", "at": 0, "type": "f32", "order": "little"}
+    return_temp: {"block": "hp", "at": 2, "type": "f32", "order": "little"}
+    hot_gas_flow: {"block": "hp", "at": 4, "type": "f32", "order": "little"}
+    source_in: {"block": "hp", "at": 6, "type": "f32", "order": "little"}
+    source_out: {"block": "hp", "at": 8, "type": "f32", "order": "little"}
+    air_in: {"block": "hp", "at": 10, "type": "f32", "order": "little"}
+    air_exchanger: {"block": "hp", "at": 12, "type": "f32", "order": "little"}
+    air_in_2: {"block": "hp", "at": 14, "type": "f32", "order": "little"}
+    charging_sensor: {"block": "hp", "at": 16, "type": "f32", "order": "little"}
+    charging_pump: {"block": "run", "at": 6, "type": "s16"}
+    brine_pump: {"block": "run", "at": 7, "type": "s16"}
+    source_pump: {"block": "run", "at": 8, "type": "s16"}
+    circuit_flow: {"block": "hc_flow", "at": 0, "type": "f32", "order": "little"}
+    room: {"block": "hc_room", "at": 0, "type": "f32", "order": "little"}
+    circuit_flow_target: {"block": "hc_target", "at": 0, "type": "f32", "order": "little"}
+    room_target: {"block": "hc_room_target", "at": 0, "type": "f32", "order": "little"}
+    heat_heating: {"block": "energy", "at": 0, "type": "f32", "order": "little"}
+    heat_total: {"block": "energy", "at": 2, "type": "f32", "order": "little"}
+    heat_cooling: {"block": "energy", "at": 4, "type": "f32", "order": "little"}
+    heat_hot_water: {"block": "energy", "at": 6, "type": "f32", "order": "little"}
+    heat_defrost: {"block": "energy", "at": 8, "type": "f32", "order": "little"}
+    heat_electric: {"block": "energy", "at": 14, "type": "f32", "order": "little"}
+    heat_power: {"block": "thermal", "at": 0, "type": "f32", "order": "little"}
+    power: {"block": "electric", "at": 0, "type": "f32", "order": "little"}
+readings:
+  - {id: outside, path: "outside", name: "Outside temperature", round: 1, unit: " C", sample: 3.4, moves: true}
+  - {id: outside_average, path: "outside_average", name: "Outside temperature, averaged", round: 1, unit: " C", sample: 4.1, moves: true}
+  - {id: message, path: "sys[4]", name: "Message number", sample: 0}
+  - {id: system_mode, path: "sys[5]", name: "System mode", kind: word, map: {"0": Standby, "1": Automatic, "2": Away, "4": Hot water only, "5": Heating and cooling only}, sample: "Automatic"}
+  - {id: utility, path: "sys[6]", name: "Electricity supply signal", kind: word, map: {"0": Locked by the utility, "1": Normal, "2": Cheap power, "4": Locked and cheap power}, sample: "Normal"}
+  - {id: buffer, path: "buffer", name: "Heating buffer tank", round: 1, unit: " C", sample: 41.2, moves: true}
+  - {id: cold_buffer, path: "cold_buffer", name: "Cooling buffer tank", round: 1, unit: " C", sample: -1}
+  - {id: hot_water_bottom, path: "hot_water_bottom", name: "Hot water, bottom of the tank", round: 1, unit: " C", sample: 44.8, moves: true}
+  - {id: hot_water, path: "hot_water", name: "Hot water, top of the tank", round: 1, unit: " C", sample: 50.6, moves: true}
+  - {id: hot_water_tap, path: "hot_water_tap", name: "Hot water at the tap", round: 1, unit: " C", sample: 47.9, moves: true}
+  - {id: hot_water_target, path: "dhw[2]", name: "Hot water set to", unit: " C", sample: 50}
+  - {id: hot_water_on, path: "dhw[3]", name: "Hot water charging starts below", unit: " C", sample: 46}
+  - {id: hot_water_off, path: "dhw[4]", name: "Hot water charging stops at", unit: " C", sample: 50}
+  - {id: flow, path: "flow", name: "Heat pump flow", round: 1, unit: " C", sample: 38.6, moves: true}
+  - {id: return_temp, path: "return_temp", name: "Heat pump return", round: 1, unit: " C", sample: 33.1, moves: true}
+  - {id: hot_gas_flow, path: "hot_gas_flow", name: "Hot gas charging flow", round: 1, unit: " C", sample: 52.3, moves: true}
+  - {id: source_in, path: "source_in", name: "Heat source coming in", round: 1, unit: " C", sample: 6.8, moves: true}
+  - {id: source_out, path: "source_out", name: "Heat source going out", round: 1, unit: " C", sample: 3.2, moves: true}
+  - {id: air_in, path: "air_in", name: "Air intake", round: 1, unit: " C", sample: 3.1, moves: true}
+  - {id: air_exchanger, path: "air_exchanger", name: "Air heat exchanger", round: 1, unit: " C", sample: -1.4, moves: true}
+  - {id: air_in_2, path: "air_in_2", name: "Air intake 2", round: 1, unit: " C", sample: 3.0, moves: true}
+  - {id: charging_sensor, path: "charging_sensor", name: "Charging sensor", round: 1, unit: " C", sample: 39.0, moves: true}
+  - {id: state, path: "state[0]", name: "Heat pump is", kind: word, map: {"0": "Off", "1": Heating, "2": Cooling, "4": Hot water, "8": Defrosting}, sample: "Heating"}
+  - {id: heating_demand, path: "state[1]", name: "Heating wanted", kind: word, map: {"0": "no", "1": "yes"}, sample: "yes"}
+  - {id: cooling_demand, path: "state[2]", name: "Cooling wanted", kind: word, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: hot_water_demand, path: "state[3]", name: "Hot water wanted", kind: word, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: utility_lock, path: "run[0]", name: "Utility lock", kind: word, map: {"0": Locked, "1": Not locked}, sample: "Not locked"}
+  - {id: fault, path: "run[1]", name: "Fault", kind: word, map: {"0": None, "1": Fault}, sample: "None"}
+  - {id: compressor, path: "run[2]", name: "Compressor 1", kind: word, map: {"0": "off", "1": "on"}, sample: "on"}
+  - {id: compressor_2, path: "run[3]", name: "Compressor 2", kind: word, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: charging_pump, path: "charging_pump", name: "Charging pump", unit: "%", sample: 62, moves: true}
+  - {id: brine_pump, path: "brine_pump", name: "Brine pump", unit: "%", sample: -1}
+  - {id: source_pump, path: "source_pump", name: "Heat source pump", unit: "%", sample: 55, moves: true}
+  - {id: circuit_flow, path: "circuit_flow", name: "Heating circuit A flow", round: 1, unit: " C", sample: 31.8, moves: true}
+  - {id: room, path: "room", name: "Room temperature, circuit A", round: 1, unit: " C", sample: 21.3, moves: true}
+  - {id: circuit_flow_target, path: "circuit_flow_target", name: "Heating circuit A flow wanted", round: 1, unit: " C", sample: 32.0}
+  - {id: circuit_mode, path: "hc_mode[0]", name: "Heating circuit A set to", kind: word, map: {"0": "Off", "1": Time programme, "2": Normal, "3": Eco, "4": Manual heating, "5": Manual cooling}, sample: "Time programme"}
+  - {id: room_target, path: "room_target", name: "Room set to, circuit A", round: 1, unit: " C", sample: 21.5}
+  - {id: circuit_state, path: "hc_active[0]", name: "Heating circuit A is", kind: word, map: {"0": "Off", "1": Heating, "2": Cooling}, sample: "Heating"}
+  - {id: heat_heating, path: "heat_heating", name: "Heat made for heating, in total", round: 0, unit: " kWh", sample: 18340}
+  - {id: heat_total, path: "heat_total", name: "Heat made in total", round: 0, unit: " kWh", sample: 24910}
+  - {id: heat_cooling, path: "heat_cooling", name: "Cooling delivered in total", round: 0, unit: " kWh", sample: 0}
+  - {id: heat_hot_water, path: "heat_hot_water", name: "Heat made for hot water, in total", round: 0, unit: " kWh", sample: 6120}
+  - {id: heat_defrost, path: "heat_defrost", name: "Heat spent defrosting, in total", round: 0, unit: " kWh", sample: 450}
+  - {id: heat_electric, path: "heat_electric", name: "Heat from the electric heater, in total", round: 0, unit: " kWh", sample: 38}
+  - {id: heat_power, path: "heat_power", name: "Heat output now", round: 2, unit: " kW", sample: 6.84, moves: true}
+  - {id: power, path: "power", name: "Electricity drawn now", round: 2, unit: " kW", sample: 1.72, moves: true}
+  - {id: cop, calc: "heat_power / power", name: Heat out for each unit of electricity now, round: 2, sample: 3.98, moves: true}
+  - {id: spread, calc: "flow - return_temp", name: Flow above return, round: 1, unit: " C", sample: 5.5, moves: true}
+  - {id: source_drop, calc: "source_in - source_out", name: Heat taken from the source, round: 1, unit: " C", sample: 3.6, moves: true}
+  - {id: hot_water_below, calc: "hot_water_target - hot_water", name: Hot water below the temperature set, round: 1, unit: " C", sample: -0.6}
+  - {id: room_below, calc: "room_target - room", name: Room below the temperature set, round: 1, unit: " C", sample: 0.2}
+  - {id: heat_total_mwh, calc: "heat_total / 1000", name: Heat made in total (MWh), round: 2, unit: " MWh", sample: 24.91}
+recorded:
+  outside: 3.4000000953674316
+  outside_average: 4.099999904632568
+  sys: [39322, 16473, 13107, 16515, 0, 1, 1]
+  buffer: 41.20000076293945
+  cold_buffer: -1.0
+  hot_water_bottom: 44.79999923706055
+  hot_water: 50.599998474121094
+  store: [52429, 16932, 0, 49024, 13107, 16947, 26214, 16970]
+  hot_water_tap: 47.900001525878906
+  dhw: [39322, 16959, 50, 46, 50]
+  flow: 38.599998474121094
+  return_temp: 33.099998474121094
+  hot_gas_flow: 52.29999923706055
+  source_in: 6.800000190734863
+  source_out: 3.200000047683716
+  air_in: 3.0999999046325684
+  air_exchanger: -1.399999976158142
+  air_in_2: 3.0
+  charging_sensor: 39.0
+  hp: [26214, 16922, 26214, 16900, 13107, 16977, 39322, 16601, 52429, 16460, 26214, 16454, 13107, 49075, 0, 16448, 0, 16924]
+  state: [1, 1, 0, 0]
+  charging_pump: 62
+  brine_pump: -1
+  source_pump: 55
+  run: [1, 0, 1, 0, 0, 0, 62, 65535, 55]
+  circuit_flow: 31.799999237060547
+  hc_flow: [26214, 16894]
+  room: 21.299999237060547
+  hc_room: [26214, 16810]
+  circuit_flow_target: 32.0
+  hc_target: [0, 16896]
+  hc_mode: [1]
+  room_target: 21.5
+  hc_room_target: [0, 16812]
+  hc_active: [1]
+  heat_heating: 18340.0
+  heat_total: 24910.0
+  heat_cooling: 0.0
+  heat_hot_water: 6120.0
+  heat_defrost: 450.0
+  heat_electric: 38.0
+  energy: [18432, 18063, 39936, 18114, 0, 0, 16384, 17855, 0, 17377, 0, 0, 0, 0, 0, 16920]
+  heat_power: 6.840000152587891
+  thermal: [57672, 16602]
+  power: 1.7200000286102295
+  electric: [10486, 16348]

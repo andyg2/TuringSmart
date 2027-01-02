@@ -1,0 +1,75 @@
+spec: turingsmart-source/1
+id: reolink
+name: Reolink camera or recorder
+category: Smart home / Cameras
+brand: Reolink
+aliases: [reolink nvr, ip camera, cctv, doorbell, motion detection, person detection, poe camera, rlc, rln]
+hint: Whether a Reolink camera sees motion, a person, a vehicle or an animal right now, whether the doorbell is being pressed, how full its card or disk is, its processor load and video bit rate, its battery and Wi-Fi where it has them, and on a recorder how many cameras are online. Type the camera's or recorder's address and a user made in the Reolink app (Settings, Advanced, User Management; an ordinary user is enough). HTTPS must be switched on in the Reolink app under Network, Advanced, Server Settings; if you switched on HTTP instead, type the address starting with http://. Battery cameras only answer through a Reolink hub or recorder.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.60, required: true, hint: "Start with http:// if the camera only has HTTP switched on."}
+  - {key: username, label: User name, default: admin, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+  - {key: channel, label: Channel, default: "0", hint: "0 for a camera on its own. On a recorder, the camera's channel counting from 0."}
+auth: {type: key, value: "{password}", send: {query: password}}
+poll: {every: 10, at_least: 3}
+requests:
+  dev: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetDevInfo, channel: "{channel}", user: "{username}"}, verify: false, parse: json}
+  md: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetMdState, channel: "{channel}", user: "{username}"}, verify: false, parse: json, optional: true}
+  ai: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetAiState, channel: "{channel}", user: "{username}"}, verify: false, parse: json, optional: true}
+  perf: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetPerformance, channel: "{channel}", user: "{username}"}, verify: false, parse: json, optional: true}
+  hdd: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetHddInfo, channel: "{channel}", user: "{username}"}, verify: false, parse: json, optional: true}
+  channels: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetChannelstatus, channel: "{channel}", user: "{username}"}, verify: false, parse: json, optional: true}
+  link: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetLocalLink, channel: "{channel}", user: "{username}"}, verify: false, parse: json, optional: true}
+  wifi: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetWifiSignal, channel: "{channel}", user: "{username}"}, verify: false, parse: json, optional: true}
+  battery: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetBatteryInfo, channel: "{channel}", user: "{username}"}, verify: false, parse: json, optional: true}
+  led: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetWhiteLed, channel: "{channel}", user: "{username}"}, verify: false, parse: json, optional: true}
+  ir: {url: "{host}/cgi-bin/api.cgi", query: {cmd: GetIrLights, channel: "{channel}", user: "{username}"}, verify: false, parse: json, optional: true}
+probe: dev
+readings:
+  - {id: model, path: "[0].value.DevInfo.model", kind: word, name: Model, sample: RLC-811A}
+  - {id: name, path: "[0].value.DevInfo.name", kind: word, name: Camera name, sample: Front door}
+  - {id: firmware, path: "[0].value.DevInfo.firmVer", kind: word, name: Firmware, sample: v3.1.0.2368_23062700}
+  - {id: hardware, path: "[0].value.DevInfo.hardVer", kind: word, name: Hardware version, sample: IPC_523128M8MP}
+  - {id: type, path: "[0].value.DevInfo.type", kind: word, name: Device type, sample: IPC}
+  - {id: channel_count, path: "[0].value.DevInfo.channelNum", name: Channels, sample: 1}
+  - {id: disks, path: "[0].value.DevInfo.diskNum", name: Disks or cards, sample: 1}
+  - {id: motion, from: md, path: "[0].value.state", kind: word, name: Motion, map: {"1": "motion", "0": "clear"}, sample: clear}
+  - {id: person, from: ai, path: "[0].value.people.alarm_state", kind: word, name: Person detection, map: {"1": "person", "0": "clear"}, sample: person}
+  - {id: vehicle, from: ai, path: "[0].value.vehicle.alarm_state", kind: word, name: Vehicle detection, map: {"1": "vehicle", "0": "clear"}, sample: clear}
+  - {id: pet, from: ai, path: "[0].value.dog_cat.alarm_state", kind: word, name: Animal detection, map: {"1": "animal", "0": "clear"}, sample: clear}
+  - {id: face, from: ai, path: "[0].value.face.alarm_state", kind: word, name: Face detection, map: {"1": "face", "0": "clear"}, sample: clear}
+  - {id: visitor, from: ai, path: "[0].value.visitor.alarm_state", kind: word, name: Doorbell pressed, map: {"1": "ringing", "0": "clear"}, sample: clear}
+  - {id: package, from: ai, path: "[0].value.package.alarm_state", kind: word, name: Package detection, map: {"1": "package", "0": "clear"}, sample: clear}
+  - {id: cpu, from: perf, path: "[0].value.Performance.cpuUsed", name: Processor load, unit: "%", round: 0, sample: 31, moves: true}
+  - {id: video_bitrate, from: perf, path: "[0].value.Performance.codecRate", name: Video bit rate, scale: 0.001, round: 2, unit: " Mbit/s", sample: 6.14, moves: true}
+  - {id: network_rate, from: perf, path: "[0].value.Performance.netThroughput", name: Network traffic, scale: 0.001, round: 2, unit: " Mbit/s", sample: 2.31, moves: true}
+  - {id: disk_size_gb, from: hdd, path: "[0].value.HddInfo[0].capacity", name: Disk or card size, scale: 0.000976563, round: 1, unit: " GB", sample: 119.1}
+  - {id: disk_free_gb, from: hdd, path: "[0].value.HddInfo[0].size", name: Disk or card free, scale: 0.000976563, round: 1, unit: " GB", sample: 21.9}
+  - {id: disk_used_percent, calc: "(disk_size_gb - disk_free_gb) / disk_size_gb * 100", name: Disk or card used, unit: "%", round: 0, sample: 82}
+  - {id: disk_mounted, from: hdd, path: "[0].value.HddInfo[0].mount", kind: word, name: Disk or card, map: {"1": "mounted", "0": "not mounted"}, sample: mounted}
+  - {id: cameras, from: channels, path: "[0].value.count", name: Cameras on the recorder, sample: 4}
+  - {id: cameras_online, from: channels, path: "[0].value.status[?online=1].#", name: Cameras online, sample: 3}
+  - {id: cameras_offline, from: channels, path: "[0].value.status[?online=0].#", name: Cameras offline, sample: 1}
+  - {id: camera_offline_name, from: channels, path: "[0].value.status[?online=0][0].name", kind: word, name: First camera offline, sample: Garage}
+  - {id: "channel_{item.channel}_online", each: "[0].value.status", from: channels, path: online, kind: word, name: "{item.name} is", map: {"1": "online", "0": "offline"}}
+  - {id: link, from: link, path: "[0].value.LocalLink.activeLink", kind: word, name: Connected by, sample: LAN}
+  - {id: address_type, from: link, path: "[0].value.LocalLink.type", kind: word, name: Address is, sample: DHCP}
+  - {id: wifi_signal, from: wifi, path: "[0].value.wifiSignal", name: Wi-Fi signal, sample: 3, bands: [[1, weak], [2, fair], [3, good], [null, strong]]}
+  - {id: battery, from: battery, path: "[0].value.Battery.batteryPercent", name: Battery, unit: "%", round: 0, sample: 84}
+  - {id: battery_temp, from: battery, path: "[0].value.Battery.temperature", name: Battery temperature, unit: "°C", round: 0, sample: 18}
+  - {id: charging, from: battery, path: "[0].value.Battery.chargeStatus", kind: word, name: Battery is, map: {"0": "not charging", "1": "charging", "2": "charged"}, sample: charging}
+  - {id: spotlight, from: led, path: "[0].value.WhiteLed.state", kind: word, name: Spotlight, map: {"1": "on", "0": "off"}, sample: "off"}
+  - {id: spotlight_brightness, from: led, path: "[0].value.WhiteLed.bright", name: Spotlight brightness, unit: "%", round: 0, sample: 85}
+  - {id: night_vision, from: ir, path: "[0].value.IrLights.state", kind: word, name: Infrared lights, sample: Auto}
+recorded:
+  dev: [{"cmd": "GetDevInfo", "code": 0, "value": {"DevInfo": {"B485": 0, "IOInputNum": 0, "IOOutputNum": 0, "audioNum": 1, "buildDay": "build 23062700", "cfgVer": "v3.1.0.0", "channelNum": 1, "detail": "IPC_523128M8MPS28E1W01100000001", "diskNum": 1, "exactType": "IPC", "firmVer": "v3.1.0.2368_23062700", "frameworkVer": 1, "hardVer": "IPC_523128M8MP", "model": "RLC-811A", "name": "Front door", "pakSuffix": "pak,paks", "serial": "00000000000000", "type": "IPC", "wifi": 0}}}]
+  md: [{"cmd": "GetMdState", "code": 0, "value": {"state": 0}}]
+  ai: [{"cmd": "GetAiState", "code": 0, "value": {"channel": 0, "dog_cat": {"alarm_state": 0, "support": 1}, "face": {"alarm_state": 0, "support": 0}, "people": {"alarm_state": 1, "support": 1}, "vehicle": {"alarm_state": 0, "support": 1}, "visitor": {"alarm_state": 0, "support": 0}, "package": {"alarm_state": 0, "support": 0}}}]
+  perf: [{"cmd": "GetPerformance", "code": 0, "value": {"Performance": {"codecRate": 6144, "cpuUsed": 31, "netThroughput": 2310}}}]
+  hdd: [{"cmd": "GetHddInfo", "code": 0, "value": {"HddInfo": [{"capacity": 121942, "format": 1, "id": 0, "mount": 1, "size": 22400}]}}]
+  channels: [{"cmd": "GetChannelstatus", "code": 0, "value": {"count": 4, "status": [{"channel": 0, "name": "Front door", "online": 1, "typeInfo": "RLC-811A"}, {"channel": 1, "name": "Driveway", "online": 1, "typeInfo": "RLC-510A"}, {"channel": 2, "name": "Garden", "online": 1, "typeInfo": "RLC-510A"}, {"channel": 3, "name": "Garage", "online": 0, "typeInfo": ""}]}}]
+  link: [{"cmd": "GetLocalLink", "code": 0, "value": {"LocalLink": {"activeLink": "LAN", "dns": {"auto": 1, "dns1": "192.168.1.1", "dns2": ""}, "mac": "02:00:00:00:00:02", "static": {"gateway": "192.168.1.1", "ip": "192.168.1.60", "mask": "255.255.255.0"}, "type": "DHCP"}}}]
+  wifi: [{"cmd": "GetWifiSignal", "code": 0, "value": {"wifiSignal": 3}}]
+  battery: [{"cmd": "GetBatteryInfo", "code": 0, "value": {"Battery": {"adapterStatus": "solarPanel", "batteryPercent": 84, "batteryVersion": 2, "channel": 0, "chargeStatus": 1, "current": -30, "lowPower": 0, "sleepStatus": 0, "temperature": 18, "voltage": 3935}}}]
+  led: [{"cmd": "GetWhiteLed", "code": 0, "value": {"WhiteLed": {"LightingSchedule": {"EndHour": 6, "EndMin": 0, "StartHour": 18, "StartMin": 0}, "bright": 85, "channel": 0, "mode": 1, "state": 0}}}]
+  ir: [{"cmd": "GetIrLights", "code": 0, "value": {"IrLights": {"state": "Auto"}}}]

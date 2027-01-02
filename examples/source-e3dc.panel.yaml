@@ -1,0 +1,291 @@
+meta:
+  name: E3/DC home power station
+  category: Energy
+  description: >-
+    An E3/DC home power station read over Modbus: the battery's charge as a ring, what the panels make,
+    what the house uses, what flows to or from the grid and the battery, and how much of the day the house
+    has run on its own power.
+
+
+    Add the E3/DC source in Settings, with Modbus switched on at the unit.
+canvas: {size: 3.5", orientation: portrait, background: '#081413'}
+
+layers:
+
+- id: title
+  type: text
+  at: {x: 16, y: 16}
+  text: E3/DC
+  font: roboto/Roboto-Bold.ttf
+  size: 18
+  fill: '#eef6f2'
+
+- id: backup
+  type: text
+  at: {x: 304, y: 19, anchor: top-right}
+  bind: /edc1/backup_state
+  format: backup {value}
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#6f8f86'
+
+- id: ring
+  type: radial
+  bind: /edc1/battery_level
+  min: 0
+  max: 100
+  at: {x: 160, y: 138}
+  radius: 84
+  thickness: 14
+  start: 270
+  sweep: 360
+  cap: round
+  track: '#1b3431'
+  fill:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: '#1fa8ff'}
+    - {at: 1.0, color: '#2fd5a0'}
+  rules:
+  - {below: 15, fill: '#ff6a5a'}
+
+- id: soc
+  type: text
+  at: {x: 160, y: 128, anchor: center}
+  bind: /edc1/battery_level
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 50
+  fill: '#eef6f2'
+
+- id: soc-label
+  type: text
+  at: {x: 160, y: 166, anchor: center}
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f8f86'
+
+- id: bat-power
+  type: text
+  at: {x: 160, y: 186, anchor: center}
+  bind: /edc1/battery_power
+  format: '{value:+.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#2fd5a0'
+  rules:
+  - {below: 0, fill: '#ffb347'}
+
+- id: solar-card
+  type: rect
+  at: {x: 12, y: 240}
+  size: {w: 94, h: 74}
+  radius: 12
+  fill: '#10211f'
+
+- id: solar-label
+  type: text
+  at: {x: 26, y: 252}
+  text: SOLAR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f8f86'
+
+- id: solar
+  type: text
+  at: {x: 26, y: 268}
+  bind: /edc1/solar_kw
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#ffd23f'
+
+- id: solar-unit
+  type: text
+  at: {x: 92, y: 292, anchor: top-right}
+  text: kW
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#6f8f86'
+
+- id: house-card
+  type: rect
+  at: {x: 113, y: 240}
+  size: {w: 94, h: 74}
+  radius: 12
+  fill: '#10211f'
+
+- id: house-label
+  type: text
+  at: {x: 127, y: 252}
+  text: HOUSE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f8f86'
+
+- id: house
+  type: text
+  at: {x: 127, y: 268}
+  bind: /edc1/house_kw
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#eef6f2'
+
+- id: house-unit
+  type: text
+  at: {x: 193, y: 292, anchor: top-right}
+  text: kW
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#6f8f86'
+
+- id: grid-card
+  type: rect
+  at: {x: 214, y: 240}
+  size: {w: 94, h: 74}
+  radius: 12
+  fill: '#10211f'
+
+- id: grid-label
+  type: text
+  at: {x: 228, y: 252}
+  text: GRID
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f8f86'
+
+- id: grid
+  type: text
+  at: {x: 228, y: 268}
+  bind: /edc1/grid_power
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#2fd5a0'
+  rules:
+  - {above: 0, fill: '#ff7a6b'}
+
+- id: grid-unit
+  type: text
+  at: {x: 294, y: 292, anchor: top-right}
+  text: W
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#6f8f86'
+
+- id: aut-card
+  type: rect
+  at: {x: 12, y: 322}
+  size: {w: 296, h: 146}
+  radius: 12
+  fill: '#10211f'
+
+- id: aut-label
+  type: text
+  at: {x: 26, y: 336}
+  text: AUTARKY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f8f86'
+
+- id: aut
+  type: text
+  at: {x: 294, y: 331, anchor: top-right}
+  bind: /edc1/autarky
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 16
+  fill: '#2fd5a0'
+
+- id: aut-bar
+  type: bar
+  bind: /edc1/autarky
+  min: 0
+  max: 100
+  at: {x: 26, y: 358}
+  size: {w: 268, h: 8}
+  radius: 4
+  track: '#1b3431'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#1fa8ff'}
+    - {at: 1.0, color: '#2fd5a0'}
+
+- id: own-label
+  type: text
+  at: {x: 26, y: 380}
+  text: OWN USE OF SOLAR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f8f86'
+
+- id: own
+  type: text
+  at: {x: 294, y: 375, anchor: top-right}
+  bind: /edc1/own_use
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 16
+  fill: '#ffd23f'
+
+- id: own-bar
+  type: bar
+  bind: /edc1/own_use
+  min: 0
+  max: 100
+  at: {x: 26, y: 402}
+  size: {w: 268, h: 8}
+  radius: 4
+  track: '#1b3431'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#ff9d3d'}
+    - {at: 1.0, color: '#ffd23f'}
+
+- id: rule
+  type: rect
+  at: {x: 26, y: 424}
+  size: {w: 268, h: 1}
+  radius: 0
+  fill: '#1b3431'
+
+- id: s1-label
+  type: text
+  at: {x: 26, y: 438}
+  text: STRING 1
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f8f86'
+
+- id: s1
+  type: text
+  at: {x: 150, y: 435, anchor: top-right}
+  bind: /edc1/string1_power
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#eef6f2'
+
+- id: s2-label
+  type: text
+  at: {x: 170, y: 438}
+  text: STRING 2
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f8f86'
+
+- id: s2
+  type: text
+  at: {x: 294, y: 435, anchor: top-right}
+  bind: /edc1/string2_power
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#eef6f2'

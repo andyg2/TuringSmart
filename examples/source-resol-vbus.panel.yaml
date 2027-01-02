@@ -1,0 +1,364 @@
+meta:
+  name: Resol solar thermal controller
+  category: Energy
+  description: 'The sun heating the water: how hot the collector on the roof is, the tank at the top and
+    the bottom, how hard the pump is working and the heat gained so far.
+
+
+    Add the "Resol solar and heating controller (VBus)" source in Settings and choose the live data server;
+    a DL2 or DL3 logger gives the same values by position.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#fff7e8'
+layers:
+- id: l1
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: Solar heat
+  font: roboto/Roboto-Bold.ttf
+  size: 22
+  fill: '#3b2a10'
+- id: l2
+  type: text
+  at:
+    x: 16
+    y: 44
+  text: RESOL VBUS
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#b08a4e'
+- id: l3
+  type: rect
+  at:
+    x: 304
+    y: 30
+    anchor: right
+  size:
+    w: 84
+    h: 26
+  radius: 13
+  fill: '#f59e0b'
+  rules:
+  - equals: 'off'
+    fill: '#d9c7a3'
+    bind: /resol1/pump_1_running
+- id: l4
+  type: text
+  at:
+    x: 262.0
+    y: 30
+    anchor: center
+  bind: /resol1/pump_1_running
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#3b2a10'
+- id: l5
+  type: rect
+  at:
+    x: 12
+    y: 70
+  size:
+    w: 296
+    h: 150
+  radius: 16
+  fill: '#ffffff'
+- id: l6
+  type: text
+  at:
+    x: 28
+    y: 84
+  text: COLLECTOR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#b08a4e'
+- id: l7
+  type: text
+  at:
+    x: 28
+    y: 100
+  bind: /resol1/collector
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 62
+  fill: '#3b2a10'
+- id: l8
+  type: text
+  at:
+    x: 292
+    y: 86
+    anchor: right
+  text: ABOVE TANK
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#b08a4e'
+- id: l9
+  type: text
+  at:
+    x: 292
+    y: 122
+    anchor: right
+  bind: /resol1/gain
+  format: +{value:.1f} K
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#f59e0b'
+- id: l10
+  type: linegraph
+  bind: /resol1/collector
+  autoscale: true
+  at:
+    x: 28
+    y: 180
+  size:
+    w: 264
+    h: 28
+  history: 60
+  stroke:
+    width: 1.5
+    fill: '#f59e0b'
+    cap: round
+    join: round
+- id: l11
+  type: rect
+  at:
+    x: 12.0
+    y: 228
+  size:
+    w: 144.0
+    h: 80
+  radius: 12
+  fill: '#ffffff'
+- id: l12
+  type: text
+  at:
+    x: 24.0
+    y: 239
+  text: TANK TOP
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#b08a4e'
+- id: l13
+  type: text
+  at:
+    x: 24.0
+    y: 255
+  bind: /resol1/tank_top
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#3b2a10'
+- id: l14
+  type: bar
+  bind: /resol1/tank_top
+  min: 10
+  max: 90
+  at:
+    x: 24.0
+    y: 295
+  size:
+    w: 120.0
+    h: 4
+  radius: 2.0
+  track: '#f3e3c4'
+  fill: '#ef4444'
+- id: l15
+  type: rect
+  at:
+    x: 164.0
+    y: 228
+  size:
+    w: 144.0
+    h: 80
+  radius: 12
+  fill: '#ffffff'
+- id: l16
+  type: text
+  at:
+    x: 176.0
+    y: 239
+  text: TANK BOTTOM
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#b08a4e'
+- id: l17
+  type: text
+  at:
+    x: 176.0
+    y: 255
+  bind: /resol1/tank_bottom
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#3b2a10'
+- id: l18
+  type: bar
+  bind: /resol1/tank_bottom
+  min: 10
+  max: 90
+  at:
+    x: 176.0
+    y: 295
+  size:
+    w: 120.0
+    h: 4
+  radius: 2.0
+  track: '#f3e3c4'
+  fill: '#3b82f6'
+- id: l19
+  type: rect
+  at:
+    x: 12.0
+    y: 316
+  size:
+    w: 144.0
+    h: 80
+  radius: 12
+  fill: '#ffffff'
+- id: l20
+  type: text
+  at:
+    x: 24.0
+    y: 327
+  text: PUMP SPEED
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#b08a4e'
+- id: l21
+  type: text
+  at:
+    x: 24.0
+    y: 343
+  bind: /resol1/pump_1
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#3b2a10'
+- id: l22
+  type: bar
+  bind: /resol1/pump_1
+  min: 0
+  max: 100
+  at:
+    x: 24.0
+    y: 383
+  size:
+    w: 120.0
+    h: 4
+  radius: 2.0
+  track: '#f3e3c4'
+  fill: '#f59e0b'
+- id: l23
+  type: rect
+  at:
+    x: 164.0
+    y: 316
+  size:
+    w: 144.0
+    h: 80
+  radius: 12
+  fill: '#ffffff'
+- id: l24
+  type: text
+  at:
+    x: 176.0
+    y: 327
+  text: SENSOR 4
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#b08a4e'
+- id: l25
+  type: text
+  at:
+    x: 176.0
+    y: 343
+  bind: /resol1/sensor_4
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#3b2a10'
+- id: l26
+  type: rect
+  at:
+    x: 12
+    y: 404
+  size:
+    w: 296
+    h: 34
+  radius: 10
+  fill: '#ffffff'
+- id: l27
+  type: rect
+  at:
+    x: 12
+    y: 412
+  size:
+    w: 4
+    h: 18
+  radius: 2
+  fill: '#f59e0b'
+- id: l28
+  type: text
+  at:
+    x: 28
+    y: 421.0
+    anchor: left
+  text: Heat gained
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#7a623c'
+- id: l29
+  type: text
+  at:
+    x: 296
+    y: 421.0
+    anchor: right
+  bind: /resol1/heat
+  format: '{value:,.0f} kWh'
+  font: roboto/Roboto-Bold.ttf
+  size: 17
+  fill: '#3b2a10'
+- id: l30
+  type: rect
+  at:
+    x: 12
+    y: 444
+  size:
+    w: 296
+    h: 34
+  radius: 10
+  fill: '#ffffff'
+- id: l31
+  type: rect
+  at:
+    x: 12
+    y: 452
+  size:
+    w: 4
+    h: 18
+  radius: 2
+  fill: '#3b82f6'
+- id: l32
+  type: text
+  at:
+    x: 28
+    y: 461.0
+    anchor: left
+  text: Pump hours
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#7a623c'
+- id: l33
+  type: text
+  at:
+    x: 296
+    y: 461.0
+    anchor: right
+  bind: /resol1/hours_1
+  format: '{value:,.0f} h'
+  font: roboto/Roboto-Bold.ttf
+  size: 17
+  fill: '#3b2a10'

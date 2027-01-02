@@ -1,0 +1,268 @@
+meta:
+  name: "DIVERA 24/7 callout"
+  category: "Messages"
+  description: >
+    A callout board for a fire brigade or rescue unit: the header turns red
+    while a callout is running, with its keyword large, the message, the place,
+    when the alert went out, which units were sent and how many of those
+    alerted have read it. Below, the unit's open callouts and your unread
+    messages.
+
+    Needs the DIVERA 24/7 source, added in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0d0d10"
+
+layers:
+  - id: "rect-1"
+    type: "rect"
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 64}
+    radius: 0
+    fill: "#1d1d25"
+    rules:
+      - {bind: "/divera1/alarm", equals: "alarm", fill: "#e5252a"}
+
+  - id: "text-2"
+    type: "text"
+    at: {x: 16, y: 12}
+    text: "DIVERA 24/7"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 11
+    fill: "#ffffffcc"
+
+  - id: "text-3"
+    type: "text"
+    at: {x: 16, y: 28}
+    bind: "/divera1/alarm"
+    format: '{value}'
+    font: "roboto/Roboto-Black.ttf"
+    size: 26
+    fill: "#ffffff"
+
+  - id: "text-4"
+    type: "text"
+    at: {x: 304, y: 14, anchor: "top-right"}
+    bind: "/divera1/alarm_time"
+    format: '{value}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 26
+    fill: "#ffffff"
+
+  - id: "text-5"
+    type: "text"
+    at: {x: 304, y: 44, anchor: "top-right"}
+    bind: "/divera1/alarm_ago"
+    format: '{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#ffffffcc"
+
+  - id: "text-6"
+    type: "text"
+    at: {x: 16, y: 78}
+    text: "KEYWORD"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#8b8b99"
+
+  - id: "text-7"
+    type: "text"
+    at: {x: 304, y: 78, anchor: "top-right"}
+    bind: "/divera1/number"
+    format: 'no. {value}'
+    font: "jetbrains-mono/JetBrainsMono-Regular.ttf"
+    size: 10
+    fill: "#8b8b99"
+
+  - id: "text-8"
+    type: "text"
+    at: {x: 16, y: 90}
+    bind: "/divera1/title"
+    format: '{value}'
+    font: "roboto/Roboto-Black.ttf"
+    size: 44
+    fill: "#ffffff"
+
+  - id: "rect-9"
+    type: "rect"
+    at: {x: 248, y: 100}
+    size: {w: 60, h: 22}
+    radius: 11
+    fill: "#2a2a33"
+    rules:
+      - {bind: "/divera1/priority", equals: "priority", fill: "#f59f00"}
+
+  - id: "text-10"
+    type: "text"
+    at: {x: 278, y: 111, anchor: "center"}
+    bind: "/divera1/priority"
+    format: '{value}'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 10
+    fill: "#111111"
+
+  - id: "text-11"
+    type: "text"
+    at: {x: 16, y: 146}
+    bind: "/divera1/text"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 16
+    fill: "#f1f1f4"
+    width: 288
+    max_lines: 2
+
+  - id: "rect-12"
+    type: "rect"
+    at: {x: 12, y: 196}
+    size: {w: 296, h: 62}
+    radius: 10
+    fill: "#18181e"
+
+  - id: "text-13"
+    type: "text"
+    at: {x: 24, y: 205}
+    text: "PLACE"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#8b8b99"
+
+  - id: "text-14"
+    type: "text"
+    at: {x: 24, y: 219}
+    bind: "/divera1/address"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#ffd7a8"
+    width: 272
+    max_lines: 2
+
+  - id: "rect-15"
+    type: "rect"
+    at: {x: 12, y: 266}
+    size: {w: 296, h: 46}
+    radius: 10
+    fill: "#18181e"
+
+  - id: "text-16"
+    type: "text"
+    at: {x: 24, y: 275}
+    text: "UNITS SENT"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#8b8b99"
+
+  - id: "text-17"
+    type: "text"
+    at: {x: 24, y: 289}
+    bind: "/divera1/units"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#ffffff"
+    width: 272
+    max_lines: 1
+
+  - id: "text-18"
+    type: "text"
+    at: {x: 16, y: 326}
+    text: "READ BY"
+    font: "roboto/Roboto-Bold.ttf"
+    size: 9
+    fill: "#8b8b99"
+
+  - id: "text-19"
+    type: "text"
+    at: {x: 16, y: 340}
+    bind: "/divera1/read"
+    format: '{value:.0f}'
+    font: "roboto/Roboto-Light.ttf"
+    size: 30
+    fill: "#ffffff"
+
+  - id: "text-20"
+    type: "text"
+    at: {x: 62, y: 354}
+    bind: "/divera1/recipients"
+    format: 'of {value:.0f} alerted'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 12
+    fill: "#8b8b99"
+
+  - id: "text-21"
+    type: "text"
+    at: {x: 304, y: 344, anchor: "top-right"}
+    bind: "/divera1/read_percent"
+    format: '{value:.0f}%'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 18
+    fill: "#7bd88f"
+
+  - id: "bar-22"
+    type: "bar"
+    bind: "/divera1/read_percent"
+    min: 0
+    max: 100
+    at: {x: 16, y: 378}
+    size: {w: 288, h: 8}
+    radius: 4.0
+    track: "#24242c"
+    fill: "#7bd88f"
+
+  - id: "rect-23"
+    type: "rect"
+    at: {x: 0, y: 404}
+    size: {w: 320, h: 1}
+    radius: 0
+    fill: "#24242c"
+
+  - id: "text-24"
+    type: "text"
+    at: {x: 16, y: 416}
+    bind: "/divera1/unit_name"
+    format: '{value}'
+    font: "roboto/Roboto-Medium.ttf"
+    size: 13
+    fill: "#ffffff"
+
+  - id: "text-25"
+    type: "text"
+    at: {x: 16, y: 436}
+    bind: "/divera1/status_note"
+    format: 'my status: {value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#8b8b99"
+
+  - id: "text-26"
+    type: "text"
+    at: {x: 304, y: 414, anchor: "top-right"}
+    bind: "/divera1/open_alarms"
+    format: '{value:.0f} open'
+    font: "roboto/Roboto-Bold.ttf"
+    size: 13
+    fill: "#ff8f8f"
+
+  - id: "text-27"
+    type: "text"
+    at: {x: 304, y: 436, anchor: "top-right"}
+    bind: "/divera1/new_messages"
+    format: '{value:.0f} unread'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 11
+    fill: "#8b8b99"
+
+  - id: "text-28"
+    type: "text"
+    at: {x: 16, y: 458}
+    bind: "/divera1/remark"
+    format: '{value}'
+    font: "roboto/Roboto-Regular.ttf"
+    size: 10
+    fill: "#6b6b78"
+    width: 288
+    max_lines: 1

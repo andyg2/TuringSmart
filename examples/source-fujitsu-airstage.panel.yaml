@@ -1,0 +1,391 @@
+meta:
+  name: Fujitsu Airstage air conditioner (local)
+  category: Smart home
+  description: 'The air conditioner at a glance: room temperature over a bar that runs to what it is set
+    to, the temperature outside, then the mode, fan speed, swing and the economy and powerful settings
+    as a row of tiles.
+
+
+    Add the Fujitsu Airstage air conditioner (local) source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#f7f8fa'
+layers:
+- id: band
+  type: rect
+  at:
+    x: 0
+    y: 0
+  size:
+    w: 320
+    h: 56
+  radius: 0
+  fill: '#d7282f'
+- id: title
+  type: text
+  at:
+    x: 18
+    y: 18
+  text: AIRSTAGE
+  font: roboto/Roboto-Black.ttf
+  size: 17
+  fill: '#ffffff'
+- id: model
+  type: text
+  at:
+    x: 18
+    y: 40
+    anchor: left
+  bind: /airstage1/model
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 10
+  fill: '#ffd3d5'
+- id: on-pill
+  type: rect
+  at:
+    x: 304
+    y: 28
+    anchor: right
+  size:
+    w: 58
+    h: 26
+  radius: 13
+  fill: '#ffffff'
+- id: switched
+  type: text
+  at:
+    x: 275
+    y: 28
+    anchor: center
+  bind: /airstage1/switched
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#d7282f'
+  rules:
+  - equals: 'off'
+    fill: '#8b93a1'
+- id: room-label
+  type: text
+  at:
+    x: 20
+    y: 72
+  text: ROOM
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#8b93a1'
+- id: room
+  type: text
+  at:
+    x: 16
+    y: 84
+  bind: /airstage1/room
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Thin.ttf
+  size: 80
+  fill: '#1d2129'
+- id: mode
+  type: text
+  at:
+    x: 300
+    y: 96
+    anchor: top-right
+  bind: /airstage1/mode
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#d7282f'
+  rules:
+  - equals: Cool
+    fill: '#2f7de1'
+  - equals: Dry
+    fill: '#2f7de1'
+- id: target
+  type: text
+  at:
+    x: 300
+    y: 126
+    anchor: top-right
+  bind: /airstage1/target
+  format: set to {value:.1f}°
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#8b93a1'
+- id: room-bar
+  type: bar
+  bind: /airstage1/room
+  min: 10
+  max: 32
+  at:
+    x: 20
+    y: 186
+  size:
+    w: 280
+    h: 6
+  radius: 3
+  track: '#e4e7ec'
+  fill: '#d7282f'
+- id: out-card
+  type: rect
+  at:
+    x: 12
+    y: 206
+  size:
+    w: 296
+    h: 86
+  radius: 14
+  fill: '#ffffff'
+- id: out-label
+  type: text
+  at:
+    x: 28
+    y: 220
+  text: OUTSIDE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8b93a1'
+- id: outside
+  type: text
+  at:
+    x: 28
+    y: 236
+  bind: /airstage1/outside
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 38
+  fill: '#1d2129'
+- id: out-graph
+  type: linegraph
+  bind: /airstage1/outside
+  autoscale: true
+  at:
+    x: 150
+    y: 224
+  size:
+    w: 142
+    h: 50
+  history: 60
+  stroke:
+    width: 2
+    fill: '#2f7de1'
+    cap: round
+    join: round
+  under: '#2f7de11f'
+- id: fan-card
+  type: rect
+  at:
+    x: 12
+    y: 304
+  size:
+    w: 96
+    h: 76
+  radius: 14
+  fill: '#ffffff'
+- id: fan-label
+  type: text
+  at:
+    x: 60
+    y: 324
+    anchor: center
+  text: FAN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8b93a1'
+- id: fan
+  type: text
+  at:
+    x: 60
+    y: 352
+    anchor: center
+  bind: /airstage1/fan
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#1d2129'
+  rules:
+  - equals: 'on'
+    fill: '#d7282f'
+  - equals: Fault
+    fill: '#d7282f'
+- id: swing_vertical-card
+  type: rect
+  at:
+    x: 112
+    y: 304
+  size:
+    w: 96
+    h: 76
+  radius: 14
+  fill: '#ffffff'
+- id: swing_vertical-label
+  type: text
+  at:
+    x: 160
+    y: 324
+    anchor: center
+  text: SWING
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8b93a1'
+- id: swing_vertical
+  type: text
+  at:
+    x: 160
+    y: 352
+    anchor: center
+  bind: /airstage1/swing_vertical
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#1d2129'
+  rules:
+  - equals: 'on'
+    fill: '#d7282f'
+  - equals: Fault
+    fill: '#d7282f'
+- id: economy-card
+  type: rect
+  at:
+    x: 212
+    y: 304
+  size:
+    w: 96
+    h: 76
+  radius: 14
+  fill: '#ffffff'
+- id: economy-label
+  type: text
+  at:
+    x: 260
+    y: 324
+    anchor: center
+  text: ECONOMY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8b93a1'
+- id: economy
+  type: text
+  at:
+    x: 260
+    y: 352
+    anchor: center
+  bind: /airstage1/economy
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#1d2129'
+  rules:
+  - equals: 'on'
+    fill: '#d7282f'
+  - equals: Fault
+    fill: '#d7282f'
+- id: powerful-card
+  type: rect
+  at:
+    x: 12
+    y: 388
+  size:
+    w: 96
+    h: 76
+  radius: 14
+  fill: '#ffffff'
+- id: powerful-label
+  type: text
+  at:
+    x: 60
+    y: 408
+    anchor: center
+  text: POWERFUL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8b93a1'
+- id: powerful
+  type: text
+  at:
+    x: 60
+    y: 436
+    anchor: center
+  bind: /airstage1/powerful
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#1d2129'
+  rules:
+  - equals: 'on'
+    fill: '#d7282f'
+  - equals: Fault
+    fill: '#d7282f'
+- id: quiet_outdoor-card
+  type: rect
+  at:
+    x: 112
+    y: 388
+  size:
+    w: 96
+    h: 76
+  radius: 14
+  fill: '#ffffff'
+- id: quiet_outdoor-label
+  type: text
+  at:
+    x: 160
+    y: 408
+    anchor: center
+  text: QUIET OUT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8b93a1'
+- id: quiet_outdoor
+  type: text
+  at:
+    x: 160
+    y: 436
+    anchor: center
+  bind: /airstage1/quiet_outdoor
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#1d2129'
+  rules:
+  - equals: 'on'
+    fill: '#d7282f'
+  - equals: Fault
+    fill: '#d7282f'
+- id: fault_state-card
+  type: rect
+  at:
+    x: 212
+    y: 388
+  size:
+    w: 96
+    h: 76
+  radius: 14
+  fill: '#ffffff'
+- id: fault_state-label
+  type: text
+  at:
+    x: 260
+    y: 408
+    anchor: center
+  text: FAULT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8b93a1'
+- id: fault_state
+  type: text
+  at:
+    x: 260
+    y: 436
+    anchor: center
+  bind: /airstage1/fault_state
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 19
+  fill: '#1d2129'
+  rules:
+  - equals: 'on'
+    fill: '#d7282f'
+  - equals: Fault
+    fill: '#d7282f'

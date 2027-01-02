@@ -1,0 +1,65 @@
+spec: turingsmart-source/1
+id: waterkotte-easycon
+name: Waterkotte heat pump (EasyCon, EcoTouch)
+category: Smart home / Heating
+brand: Waterkotte
+prefix: waterkotte
+aliases: [waterkotte, easycon, ecotouch, eco touch, heat pump, ground source, geothermal, brine, ai1, ds 5027, basic line]
+hint: Outside, flow, return, source and hot water temperatures, electrical power, heat output and COP, what the heat pump is doing and the refrigerant circuit's pressures, from a Waterkotte heat pump with the EasyCon or EcoTouch controller on your network. Give its address and the username and password of its web page, which are both waterkotte unless someone changed them. The heat pump allows only a few sign-ins at once, so if its own web page says too many users are connected, wait a quarter of an hour.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.65, required: true}
+  - {key: username, label: Username, default: waterkotte}
+  - {key: password, label: Password, secret: true, default: waterkotte}
+auth:
+  type: login
+  request: {url: "http://{host}/cgi/login?username={username}&password={password}", parse: text}
+  cookie: IDALToken
+  expires: 840
+poll: {every: 30, at_least: 10}
+requests:
+  tags: {url: "http://{host}/cgi/readTags?n=40&t1=A1&t2=A2&t3=A3&t4=A12&t5=A11&t6=A10&t7=A4&t8=A5&t9=A19&t10=A37&t11=A38&t12=A30&t13=A31&t14=A33&t15=A34&t16=A17&t17=A16&t18=A20&t19=A21&t20=A25&t21=A26&t22=A27&t23=A28&t24=A29&t25=A6&t26=A7&t27=A8&t28=A13&t29=A15&t30=A1022&t31=I137&t32=I138&t33=I139&t34=I30&t35=I31&t36=I32&t37=D581&t38=D701&t39=D821&t40=D822", parse: text}
+readings:
+  - {id: outside, match: '#A1\s+S_OK\s+\d+\s+(-?\d+)', name: Outside, scale: 0.1, round: 1, unit: " C", sample: 3.4, moves: true}
+  - {id: outside_1h, match: '#A2\s+S_OK\s+\d+\s+(-?\d+)', name: "Outside, average of the last hour", scale: 0.1, round: 1, unit: " C", sample: 3.1}
+  - {id: outside_24h, match: '#A3\s+S_OK\s+\d+\s+(-?\d+)', name: "Outside, average of the last day", scale: 0.1, round: 1, unit: " C", sample: 1.8}
+  - {id: flow, match: '#A12\s+S_OK\s+\d+\s+(-?\d+)', name: Heating flow, scale: 0.1, round: 1, unit: " C", sample: 34.6, moves: true}
+  - {id: return_temp, match: '#A11\s+S_OK\s+\d+\s+(-?\d+)', name: Heating return, scale: 0.1, round: 1, unit: " C", sample: 29.8, moves: true}
+  - {id: return_target, match: '#A10\s+S_OK\s+\d+\s+(-?\d+)', name: Return wanted, scale: 0.1, round: 1, unit: " C", sample: 30.5}
+  - {id: source_in, match: '#A4\s+S_OK\s+\d+\s+(-?\d+)', name: Source in (brine or water from the ground), scale: 0.1, round: 1, unit: " C", sample: 8.2, moves: true}
+  - {id: source_out, match: '#A5\s+S_OK\s+\d+\s+(-?\d+)', name: Source out (back to the ground), scale: 0.1, round: 1, unit: " C", sample: 4.9, moves: true}
+  - {id: hot_water, match: '#A19\s+S_OK\s+\d+\s+(-?\d+)', name: Hot water, scale: 0.1, round: 1, unit: " C", sample: 48.7, moves: true}
+  - {id: hot_water_target, match: '#A37\s+S_OK\s+\d+\s+(-?\d+)', name: Hot water wanted, scale: 0.1, round: 1, unit: " C", sample: 50.0}
+  - {id: hot_water_setting, match: '#A38\s+S_OK\s+\d+\s+(-?\d+)', name: Hot water setting, scale: 0.1, round: 1, unit: " C", sample: 50.0}
+  - {id: heating, match: '#A30\s+S_OK\s+\d+\s+(-?\d+)', name: Heating temperature now, scale: 0.1, round: 1, unit: " C", sample: 29.8, moves: true}
+  - {id: heating_target, match: '#A31\s+S_OK\s+\d+\s+(-?\d+)', name: Heating temperature wanted, scale: 0.1, round: 1, unit: " C", sample: 30.5}
+  - {id: cooling, match: '#A33\s+S_OK\s+\d+\s+(-?\d+)', name: Cooling temperature now, scale: 0.1, round: 1, unit: " C", sample: 21.4, moves: true}
+  - {id: cooling_target, match: '#A34\s+S_OK\s+\d+\s+(-?\d+)', name: Cooling temperature wanted, scale: 0.1, round: 1, unit: " C", sample: 20.0}
+  - {id: room, match: '#A17\s+S_OK\s+\d+\s+(-?\d+)', name: Room, scale: 0.1, round: 1, unit: " C", sample: 21.6, moves: true}
+  - {id: buffer, match: '#A16\s+S_OK\s+\d+\s+(-?\d+)', name: Buffer tank, scale: 0.1, round: 1, unit: " C", sample: 33.2, moves: true}
+  - {id: pool, match: '#A20\s+S_OK\s+\d+\s+(-?\d+)', name: Pool, scale: 0.1, round: 1, unit: " C", sample: 26.5, moves: true}
+  - {id: solar, match: '#A21\s+S_OK\s+\d+\s+(-?\d+)', name: Solar collector, scale: 0.1, round: 1, unit: " C", sample: 41.0, moves: true}
+  - {id: power, match: '#A25\s+S_OK\s+\d+\s+(-?\d+)', name: Electrical power, scale: 0.1, round: 1, unit: " kW", sample: 1.9, moves: true}
+  - {id: heat_output, match: '#A26\s+S_OK\s+\d+\s+(-?\d+)', name: Heat output, scale: 0.1, round: 1, unit: " kW", sample: 8.6, moves: true}
+  - {id: cooling_output, match: '#A27\s+S_OK\s+\d+\s+(-?\d+)', name: Cooling output, scale: 0.1, round: 1, unit: " kW", sample: 0.0}
+  - {id: cop, match: '#A28\s+S_OK\s+\d+\s+(-?\d+)', name: COP, scale: 0.1, round: 1, unit: "", sample: 4.5, moves: true}
+  - {id: cop_cooling, match: '#A29\s+S_OK\s+\d+\s+(-?\d+)', name: COP when cooling, scale: 0.1, round: 1, unit: "", sample: 0.0}
+  - {id: evaporation, match: '#A6\s+S_OK\s+\d+\s+(-?\d+)', name: Evaporation temperature, scale: 0.1, round: 1, unit: " C", sample: -1.2, moves: true}
+  - {id: suction, match: '#A7\s+S_OK\s+\d+\s+(-?\d+)', name: Suction line, scale: 0.1, round: 1, unit: " C", sample: 6.3, moves: true}
+  - {id: evaporation_pressure, match: '#A8\s+S_OK\s+\d+\s+(-?\d+)', name: Evaporation pressure, scale: 0.1, round: 1, unit: " bar", sample: 7.4, moves: true}
+  - {id: condensation, match: '#A13\s+S_OK\s+\d+\s+(-?\d+)', name: Condensation temperature, scale: 0.1, round: 1, unit: " C", sample: 37.9, moves: true}
+  - {id: condensation_pressure, match: '#A15\s+S_OK\s+\d+\s+(-?\d+)', name: Condensation pressure, scale: 0.1, round: 1, unit: " bar", sample: 22.6, moves: true}
+  - {id: flow_rate, match: '#A1022\s+S_OK\s+\d+\s+(-?\d+)', name: Flow rate, scale: 0.1, round: 1, unit: " l/s", sample: 0.4, moves: true}
+  - {id: heating_active, match: '#I137\s+S_OK\s+\d+\s+(-?\d+)', kind: word, name: Heating, map: {0: "off", 1: "on"}, sample: "on"}
+  - {id: cooling_active, match: '#I138\s+S_OK\s+\d+\s+(-?\d+)', kind: word, name: Cooling, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: hot_water_active, match: '#I139\s+S_OK\s+\d+\s+(-?\d+)', kind: word, name: Hot water heating, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: heating_mode, match: '#I30\s+S_OK\s+\d+\s+(-?\d+)', kind: word, name: Heating mode, map: {0: "off", 1: "auto", 2: "manual"}, sample: "auto"}
+  - {id: cooling_mode, match: '#I31\s+S_OK\s+\d+\s+(-?\d+)', kind: word, name: Cooling mode, map: {0: "off", 1: "auto", 2: "manual"}, sample: "off"}
+  - {id: hot_water_mode, match: '#I32\s+S_OK\s+\d+\s+(-?\d+)', kind: word, name: Hot water mode, map: {0: "off", 1: "auto", 2: "manual"}, sample: "auto"}
+  - {id: utility_lock, match: '#D581\s+S_OK\s+\d+\s+(-?\d+)', kind: word, name: Power company lock, map: {0: "off", 1: "active"}, sample: "off"}
+  - {id: holiday, match: '#D701\s+S_OK\s+\d+\s+(-?\d+)', kind: word, name: Holiday mode, map: {0: "off", 1: "on"}, sample: "off"}
+  - {id: high_pressure_switch, match: '#D821\s+S_OK\s+\d+\s+(-?\d+)', kind: word, name: High pressure switch, map: {0: "ok", 1: "tripped"}, sample: "ok"}
+  - {id: low_pressure_switch, match: '#D822\s+S_OK\s+\d+\s+(-?\d+)', kind: word, name: Low pressure switch, map: {0: "ok", 1: "tripped"}, sample: "ok"}
+  - {id: spread, calc: "flow - return_temp", name: Flow above return, round: 1, unit: " K", sample: 4.8}
+  - {id: source_spread, calc: "source_in - source_out", name: Heat taken from the source, round: 1, unit: " K", sample: 3.3}
+recorded:
+  tags: "#A1\tS_OK\n192\t34\n#A2\tS_OK\n192\t31\n#A3\tS_OK\n192\t18\n#A12\tS_OK\n192\t346\n#A11\tS_OK\n192\t298\n#A10\tS_OK\n192\t305\n#A4\tS_OK\n192\t82\n#A5\tS_OK\n192\t49\n#A19\tS_OK\n192\t487\n#A37\tS_OK\n192\t500\n#A38\tS_OK\n192\t500\n#A30\tS_OK\n192\t298\n#A31\tS_OK\n192\t305\n#A33\tS_OK\n192\t214\n#A34\tS_OK\n192\t200\n#A17\tS_OK\n192\t216\n#A16\tS_OK\n192\t332\n#A20\tS_OK\n192\t265\n#A21\tS_OK\n192\t410\n#A25\tS_OK\n192\t19\n#A26\tS_OK\n192\t86\n#A27\tS_OK\n192\t0\n#A28\tS_OK\n192\t45\n#A29\tS_OK\n192\t0\n#A6\tS_OK\n192\t-12\n#A7\tS_OK\n192\t63\n#A8\tS_OK\n192\t74\n#A13\tS_OK\n192\t379\n#A15\tS_OK\n192\t226\n#A1022\tS_OK\n192\t4\n#I137\tS_OK\n192\t1\n#I138\tS_OK\n192\t0\n#I139\tS_OK\n192\t0\n#I30\tS_OK\n192\t1\n#I31\tS_OK\n192\t0\n#I32\tS_OK\n192\t1\n#D581\tS_OK\n192\t0\n#D701\tS_OK\n192\t0\n#D821\tS_OK\n192\t0\n#D822\tS_OK\n192\t0\n"

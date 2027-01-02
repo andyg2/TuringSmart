@@ -1,0 +1,346 @@
+meta:
+  name: iDM heat pump (Navigator, Modbus)
+  category: Smart home
+  description: 'The heat pump''s efficiency right now in a dial, worked out from the electricity it draws
+    and the heat it puts out, with what it is doing, then outside, flow, return, buffer and hot water
+    temperatures and the heat made in total.
+
+
+    Add the iDM heat pump (Navigator, Modbus) source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#121417'
+layers:
+- id: title
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: iDM
+  font: roboto/Roboto-Black.ttf
+  size: 20
+  fill: '#b6f24a'
+- id: sub
+  type: text
+  at:
+    x: 58
+    y: 21
+  text: heat pump
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#878f99'
+- id: state-pill
+  type: rect
+  at:
+    x: 304
+    y: 26
+    anchor: right
+  size:
+    w: 104
+    h: 26
+  radius: 13
+  fill: '#2c3a16'
+  rules:
+  - bind: /idm1/state
+    equals: 'Off'
+    fill: '#2a2e34'
+  - bind: /idm1/state
+    equals: Hot water
+    fill: '#5a3410'
+- id: state
+  type: text
+  at:
+    x: 252
+    y: 26
+    anchor: center
+  bind: /idm1/state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 13
+  fill: '#f1f3f5'
+- id: cop-card
+  type: rect
+  at:
+    x: 12
+    y: 50
+  size:
+    w: 296
+    h: 150
+  radius: 18
+  fill: '#1c2025'
+- id: cop-dial
+  type: radial
+  bind: /idm1/cop
+  min: 0
+  max: 6
+  at:
+    x: 88
+    y: 128
+  radius: 56
+  thickness: 10
+  start: 135
+  sweep: 270
+  cap: round
+  track: '#2a2f36'
+  fill: '#b6f24a'
+- id: cop
+  type: text
+  at:
+    x: 88
+    y: 122
+    anchor: center
+  bind: /idm1/cop
+  format: '{value:.2f}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#f1f3f5'
+- id: cop-label
+  type: text
+  at:
+    x: 88
+    y: 148
+    anchor: center
+  text: out per 1 in
+  font: roboto/Roboto-Regular.ttf
+  size: 10
+  fill: '#878f99'
+- id: in-label
+  type: text
+  at:
+    x: 292
+    y: 66
+    anchor: top-right
+  text: ELECTRICITY IN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#878f99'
+- id: power
+  type: text
+  at:
+    x: 292
+    y: 80
+    anchor: top-right
+  bind: /idm1/power
+  format: '{value:.2f} kW'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#ff9f43'
+- id: out-label
+  type: text
+  at:
+    x: 292
+    y: 128
+    anchor: top-right
+  text: HEAT OUT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#878f99'
+- id: heat-power
+  type: text
+  at:
+    x: 292
+    y: 142
+    anchor: top-right
+  bind: /idm1/heat_power
+  format: '{value:.2f} kW'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#b6f24a'
+- id: outside-card
+  type: rect
+  at:
+    x: 12
+    y: 210
+  size:
+    w: 144
+    h: 76
+  radius: 12
+  fill: '#1c2025'
+- id: outside-label
+  type: text
+  at:
+    x: 26
+    y: 222
+  text: OUTSIDE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#878f99'
+- id: outside
+  type: text
+  at:
+    x: 26
+    y: 238
+  bind: /idm1/outside
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#62b6ff'
+- id: water-card
+  type: rect
+  at:
+    x: 164
+    y: 210
+  size:
+    w: 144
+    h: 76
+  radius: 12
+  fill: '#1c2025'
+- id: water-label
+  type: text
+  at:
+    x: 178
+    y: 222
+  text: HOT WATER
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#878f99'
+- id: water
+  type: text
+  at:
+    x: 178
+    y: 238
+  bind: /idm1/hot_water
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#ff9f43'
+- id: rows-card
+  type: rect
+  at:
+    x: 12
+    y: 296
+  size:
+    w: 296
+    h: 172
+  radius: 18
+  fill: '#1c2025'
+- id: flow-label
+  type: text
+  at:
+    x: 26
+    y: 316
+    anchor: left
+  text: Flow
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#878f99'
+- id: flow
+  type: text
+  at:
+    x: 294
+    y: 316
+    anchor: right
+  bind: /idm1/flow
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f1f3f5'
+- id: return_temp-label
+  type: text
+  at:
+    x: 26
+    y: 342
+    anchor: left
+  text: Return
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#878f99'
+- id: return_temp
+  type: text
+  at:
+    x: 294
+    y: 342
+    anchor: right
+  bind: /idm1/return_temp
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f1f3f5'
+- id: buffer-label
+  type: text
+  at:
+    x: 26
+    y: 368
+    anchor: left
+  text: Buffer tank
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#878f99'
+- id: buffer
+  type: text
+  at:
+    x: 294
+    y: 368
+    anchor: right
+  bind: /idm1/buffer
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f1f3f5'
+- id: room-label
+  type: text
+  at:
+    x: 26
+    y: 394
+    anchor: left
+  text: Room
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#878f99'
+- id: room
+  type: text
+  at:
+    x: 294
+    y: 394
+    anchor: right
+  bind: /idm1/room
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f1f3f5'
+- id: compressor-label
+  type: text
+  at:
+    x: 26
+    y: 420
+    anchor: left
+  text: Compressor
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#878f99'
+- id: compressor
+  type: text
+  at:
+    x: 294
+    y: 420
+    anchor: right
+  bind: /idm1/compressor
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f1f3f5'
+  rules:
+  - equals: 'on'
+    fill: '#b6f24a'
+- id: heat_total_mwh-label
+  type: text
+  at:
+    x: 26
+    y: 446
+    anchor: left
+  text: Heat made in total
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#878f99'
+- id: heat_total_mwh
+  type: text
+  at:
+    x: 294
+    y: 446
+    anchor: right
+  bind: /idm1/heat_total_mwh
+  format: '{value:.1f} MWh'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f1f3f5'

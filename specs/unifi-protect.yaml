@@ -1,0 +1,113 @@
+spec: turingsmart-source/1
+id: unifi-protect
+name: UniFi Protect
+category: Smart home / Cameras
+brand: Ubiquiti
+aliases: [unifi, ubiquiti, protect, unvr, dream machine, cloud key, cameras, nvr, cctv, doorbell, g4, g5]
+hint: How many UniFi Protect cameras are connected and which one is not, door, window and motion sensors with their temperature and batteries, floodlights and the alarm manager, from the console on your network. Type the console's address and either an API key (in UniFi OS under Settings, Control Plane, Integrations) or a local user made for this (Admins and Users, with view-only access to Protect and no two-step sign-in). The local user also shows live motion, the newest detection, recording space, and the console's load and temperature, which the API key cannot.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.1, required: true}
+  - {key: api_key, label: API key, secret: true, hint: "UniFi OS: Settings, Control Plane, Integrations, Create API Key."}
+  - {key: username, label: Local user name}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: ask
+  methods:
+    - id: key
+      label: API key (official, fewer readings)
+      type: key
+      value: "{api_key}"
+      send: {header: X-API-KEY}
+      settings: [api_key]
+      requests:
+        info: {url: "https://{host}/proxy/protect/integration/v1/meta/info", verify: false}
+        cameras: {url: "https://{host}/proxy/protect/integration/v1/cameras", verify: false}
+        nvr: {url: "https://{host}/proxy/protect/integration/v1/nvrs", verify: false, optional: true}
+        sensors: {url: "https://{host}/proxy/protect/integration/v1/sensors", verify: false, optional: true}
+        lights: {url: "https://{host}/proxy/protect/integration/v1/lights", verify: false, optional: true}
+      readings:
+        - {id: version, from: info, path: applicationVersion, kind: word, name: Protect version, sample: 6.1.79}
+        - {id: cameras, from: cameras, path: "#", name: Cameras, sample: 6}
+        - {id: cameras_connected, from: cameras, path: "[?state=CONNECTED].#", name: Cameras connected, sample: 5}
+        - {id: cameras_down, from: cameras, path: "[?state!=CONNECTED].#", name: Cameras not connected, sample: 1}
+        - {id: camera_down_name, from: cameras, path: "[?state!=CONNECTED][0].name", kind: word, name: First camera not connected, sample: Garage}
+        - {id: connected_percent, calc: "cameras_connected / cameras * 100", name: Share of cameras connected, unit: "%", round: 0, sample: 83}
+        - {id: "{item.name}_state", each: "[]", from: cameras, path: state, kind: word, name: "{item.name} is", map: {CONNECTED: connected, DISCONNECTED: disconnected, CONNECTING: connecting}}
+        - {id: console_name, from: nvr, path: name, kind: word, name: Console, sample: Dream Machine Pro}
+        - {id: arm_status, from: nvr, path: armMode.status, kind: word, name: Alarm manager, sample: disarmed}
+        - {id: armed_since, from: nvr, path: armMode.armedAt, kind: word, time: unix_ms, show: relative, name: Armed (how long ago), sample: 2 h ago}
+        - {id: breach_count, from: nvr, path: armMode.breachEventCount, name: Breaches while armed, sample: 0}
+        - {id: sensors, from: sensors, path: "#", name: Sensors, sample: 4}
+        - {id: sensors_connected, from: sensors, path: "[?state=CONNECTED].#", name: Sensors connected, sample: 4}
+        - {id: sensors_open, from: sensors, path: "[?isOpened=true].#", name: Doors and windows open, sample: 1}
+        - {id: sensor_open_name, from: sensors, path: "[?isOpened=true][0].name", kind: word, name: First door or window open, sample: Back door}
+        - {id: sensors_motion, from: sensors, path: "[?isMotionDetected=true].#", name: Sensors seeing motion, sample: 0}
+        - {id: sensors_low_battery, from: sensors, path: "[?batteryStatus.isLow=true].#", name: Sensors with a low battery, sample: 0}
+        - {id: sensor_battery_lowest, from: sensors, path: "min(batteryStatus/percentage)", name: Lowest sensor battery, unit: "%", round: 0, sample: 71}
+        - {id: sensor_last_motion, from: sensors, path: "max(motionDetectedAt)", kind: word, time: unix_ms, show: relative, name: Newest sensor motion, sample: 14 min ago}
+        - {id: sensor_last_opened, from: sensors, path: "max(openStatusChangedAt)", kind: word, time: unix_ms, show: relative, name: Newest door or window change, sample: 42 min ago}
+        - {id: temperature, from: sensors, path: "[?stats.temperature.value!=][0].stats.temperature.value", name: Temperature at the first sensor, unit: "°C", round: 1, sample: 21.4, moves: true}
+        - {id: humidity, from: sensors, path: "[?stats.humidity.value!=][0].stats.humidity.value", name: Humidity at the first sensor, unit: "%", round: 0, sample: 48, moves: true}
+        - {id: light_level, from: sensors, path: "[?stats.light.value!=][0].stats.light.value", name: Light at the first sensor, unit: " lx", round: 0, sample: 112, moves: true}
+        - {id: "{item.name}_temperature", each: "[]", from: sensors, path: stats.temperature.value, name: "{item.name} temperature", unit: "°C", round: 1, moves: true}
+        - {id: "{item.name}_open", each: "[]", from: sensors, path: isOpened, kind: word, name: "{item.name} is", map: {"true": open, "false": closed}}
+        - {id: lights, from: lights, path: "#", name: Floodlights, sample: 2}
+        - {id: lights_on, from: lights, path: "[?isLightOn=true].#", name: Floodlights on, sample: 1}
+        - {id: lights_motion, from: lights, path: "[?isPirMotionDetected=true].#", name: Floodlights seeing motion, sample: 0}
+        - {id: light_last_motion, from: lights, path: "max(lastMotion)", kind: word, time: unix_ms, show: relative, name: Newest floodlight motion, sample: 6 min ago}
+    - id: login
+      label: Local user (motion, detections and storage too)
+      type: login
+      settings: [username, password]
+      request: {method: POST, url: "https://{host}/api/auth/login", json: {username: "{username}", password: "{password}", rememberMe: false}, verify: false}
+      cookie: TOKEN
+      expires: 3000
+      requests:
+        cams: {url: "https://{host}/proxy/protect/api/cameras", verify: false}
+        console: {url: "https://{host}/proxy/protect/api/nvr", verify: false, optional: true}
+        events: {url: "https://{host}/proxy/protect/api/events?limit=1&orderDirection=DESC&types=smartDetectZone&types=smartDetectLine&types=motion&types=ring", verify: false, optional: true}
+      readings:
+        - {id: cameras, from: cams, path: "#", name: Cameras, sample: 6}
+        - {id: cameras_connected, from: cams, path: "[?state=CONNECTED].#", name: Cameras connected, sample: 5}
+        - {id: cameras_down, from: cams, path: "[?state!=CONNECTED].#", name: Cameras not connected, sample: 1}
+        - {id: camera_down_name, from: cams, path: "[?state!=CONNECTED][0].name", kind: word, name: First camera not connected, sample: Garage}
+        - {id: connected_percent, calc: "cameras_connected / cameras * 100", name: Share of cameras connected, unit: "%", round: 0, sample: 83}
+        - {id: "{item.name}_state", each: "[]", from: cams, path: state, kind: word, name: "{item.name} is", map: {CONNECTED: connected, DISCONNECTED: disconnected, CONNECTING: connecting}}
+        - {id: cameras_recording, from: cams, path: "[?isRecording=true].#", name: Cameras recording, sample: 5}
+        - {id: cameras_motion, from: cams, path: "[?isMotionDetected=true].#", name: Cameras seeing motion, sample: 1}
+        - {id: camera_motion_name, from: cams, path: "[?isMotionDetected=true][0].name", kind: word, name: First camera seeing motion, sample: Driveway}
+        - {id: last_motion, from: cams, path: "max(lastMotion)", kind: word, time: unix_ms, show: relative, name: Newest motion, sample: 3 min ago}
+        - {id: last_motion_at, from: cams, path: "max(lastMotion)", kind: word, time: unix_ms, show: "%H:%M", name: Newest motion at, sample: "14:32"}
+        - {id: last_ring, from: cams, path: "max(lastRing)", kind: word, time: unix_ms, show: relative, name: Doorbell last rung, sample: 2 h ago}
+        - {id: "{item.name}_motion", each: "[]", from: cams, path: isMotionDetected, kind: word, name: "{item.name} motion", map: {"true": motion, "false": clear}}
+        - {id: console_name, from: console, path: name, kind: word, name: Console, sample: Dream Machine Pro}
+        - {id: version, from: console, path: version, kind: word, name: Protect version, sample: 6.1.79}
+        - {id: console_model, from: console, path: type, kind: word, name: Console model, sample: UNVR-PRO}
+        - {id: storage_used_percent, from: console, path: storageStats.utilization, name: Recording space used, unit: "%", round: 1, sample: 51.6}
+        - {id: storage_size_tb, from: console, path: systemInfo.storage.size, name: Recording space, scale: 0.000000000001, round: 2, unit: " TB", sample: 31.86}
+        - {id: storage_used_tb, from: console, path: systemInfo.storage.used, name: Recording space in use, scale: 0.000000000001, round: 2, unit: " TB", sample: 16.41}
+        - {id: storage_free_tb, from: console, path: systemInfo.storage.available, name: Recording space free, scale: 0.000000000001, round: 2, unit: " TB", sample: 13.85}
+        - {id: disks, from: console, path: "systemInfo.storage.devices.#", name: Disks, sample: 2}
+        - {id: disks_unhealthy, from: console, path: "systemInfo.storage.devices[?healthy=false].#", name: Disks not healthy, sample: 0}
+        - {id: cpu_load, from: console, path: systemInfo.cpu.averageLoad, name: Processor load, unit: "%", round: 0, sample: 6, moves: true}
+        - {id: cpu_temp, from: console, path: systemInfo.cpu.temperature, name: Processor temperature, unit: "°C", round: 0, sample: 68, moves: true}
+        - {id: memory_total, from: console, path: systemInfo.memory.total, name: Memory, scale: 0.000000953674, round: 1, unit: " GB", sample: 7.8}
+        - {id: memory_available, from: console, path: systemInfo.memory.available, name: Memory available, scale: 0.000000953674, round: 1, unit: " GB", sample: 6.1}
+        - {id: memory_used_percent, calc: "(memory_total - memory_available) / memory_total * 100", name: Memory used, unit: "%", round: 0, sample: 22}
+        - {id: uptime_days, from: console, path: uptime, name: Console running for, scale: 0.000000011574, round: 1, unit: " d", sample: 7.9}
+        - {id: recording, from: console, path: isRecordingDisabled, kind: word, name: Recording is, map: {"false": "on", "true": "off"}, sample: "on"}
+        - {id: last_event_type, from: events, path: "[0].type", kind: word, name: Newest event, map: {smartDetectZone: smart detection, smartDetectLine: line crossed, smartAudioDetect: sound, motion: motion, ring: doorbell}, sample: smart detection}
+        - {id: last_event_what, from: events, path: "[0].smartDetectTypes[0]", kind: word, name: Newest detection, sample: person}
+        - {id: last_event_score, from: events, path: "[0].score", name: Newest event score, unit: "%", round: 0, sample: 87}
+        - {id: last_event_ago, from: events, path: "[0].start", kind: word, time: unix_ms, show: relative, name: Newest event (how long ago), sample: 3 min ago}
+        - {id: last_event_at, from: events, path: "[0].start", kind: word, time: unix_ms, show: "%H:%M", name: Newest event at, sample: "14:32"}
+poll: {every: 15, at_least: 5}
+recorded:
+  info: {"applicationVersion": "6.1.79"}
+  cameras: [{"id": "66d025b301ebc903e80003ea", "modelKey": "camera", "state": "CONNECTED", "name": "Front door", "mac": "020000000010", "isMicEnabled": true, "micVolume": 100, "videoMode": "default", "hdrType": "auto"}, {"id": "66d025b301ebc903e80003ea", "modelKey": "camera", "state": "CONNECTED", "name": "Driveway", "mac": "020000000010", "isMicEnabled": true, "micVolume": 100, "videoMode": "default", "hdrType": "auto"}, {"id": "66d025b301ebc903e80003ea", "modelKey": "camera", "state": "CONNECTED", "name": "Garden", "mac": "020000000010", "isMicEnabled": true, "micVolume": 100, "videoMode": "default", "hdrType": "auto"}, {"id": "66d025b301ebc903e80003ea", "modelKey": "camera", "state": "CONNECTED", "name": "Hall", "mac": "020000000010", "isMicEnabled": true, "micVolume": 100, "videoMode": "default", "hdrType": "auto"}, {"id": "66d025b301ebc903e80003ea", "modelKey": "camera", "state": "CONNECTED", "name": "Side gate", "mac": "020000000010", "isMicEnabled": true, "micVolume": 100, "videoMode": "default", "hdrType": "auto"}, {"id": "66d025b301ebc903e80003ea", "modelKey": "camera", "state": "DISCONNECTED", "name": "Garage", "mac": "020000000010", "isMicEnabled": true, "micVolume": 100, "videoMode": "default", "hdrType": "auto"}]
+  nvr: {"id": "66d0245d00a2c903e8000001", "modelKey": "nvr", "name": "Dream Machine Pro", "mac": "020000000001", "doorbellSettings": {"defaultMessageText": "Welcome", "defaultMessageResetTimeoutMs": 60000, "customMessages": [], "customImages": []}, "armMode": {"status": "disarmed", "armProfileId": null, "armedAt": 1798980000000, "willBeArmedAt": null, "breachDetectedAt": null, "breachEventCount": 0, "breachTriggerEventId": null, "breachEventId": null}}
+  sensors: [{"id": "66d0260a01ebc903e8000501", "modelKey": "sensor", "state": "CONNECTED", "name": "Back door", "mac": "020000000021", "mountType": "door", "batteryStatus": {"percentage": 71, "isLow": false}, "stats": {"light": {"value": 112, "status": "neutral"}, "humidity": {"value": 48, "status": "neutral"}, "temperature": {"value": 21.4, "status": "neutral"}}, "isOpened": true, "openStatusChangedAt": 1798984200000, "isMotionDetected": false, "motionDetectedAt": 1798985880000, "alarmTriggeredAt": null, "leakDetectedAt": null, "tamperingDetectedAt": null}, {"id": "66d0260a01ebc903e8000502", "modelKey": "sensor", "state": "CONNECTED", "name": "Kitchen window", "mac": "020000000022", "mountType": "window", "batteryStatus": {"percentage": 88, "isLow": false}, "stats": {"light": {"value": null, "status": null}, "humidity": {"value": 52, "status": "neutral"}, "temperature": {"value": 20.1, "status": "neutral"}}, "isOpened": false, "openStatusChangedAt": 1798900000000, "isMotionDetected": false, "motionDetectedAt": null, "alarmTriggeredAt": null, "leakDetectedAt": null, "tamperingDetectedAt": null}, {"id": "66d0260a01ebc903e8000503", "modelKey": "sensor", "state": "CONNECTED", "name": "Cellar", "mac": "020000000023", "mountType": "leak", "batteryStatus": {"percentage": 93, "isLow": false}, "stats": {"light": {"value": null, "status": null}, "humidity": {"value": 61, "status": "neutral"}, "temperature": {"value": 14.8, "status": "neutral"}}, "isOpened": null, "openStatusChangedAt": null, "isMotionDetected": false, "motionDetectedAt": null, "alarmTriggeredAt": null, "leakDetectedAt": null, "tamperingDetectedAt": null}, {"id": "66d0260a01ebc903e8000504", "modelKey": "sensor", "state": "CONNECTED", "name": "Landing", "mac": "020000000024", "mountType": "none", "batteryStatus": {"percentage": 80, "isLow": false}, "stats": {"light": {"value": 40, "status": "neutral"}, "humidity": {"value": 45, "status": "neutral"}, "temperature": {"value": 19.9, "status": "neutral"}}, "isOpened": null, "openStatusChangedAt": null, "isMotionDetected": false, "motionDetectedAt": 1798980000000, "alarmTriggeredAt": null, "leakDetectedAt": null, "tamperingDetectedAt": null}]
+  lights: [{"id": "66d0270001ebc903e8000601", "modelKey": "light", "state": "CONNECTED", "name": "Drive floodlight", "mac": "020000000031", "lightModeSettings": {"mode": "motion", "enableAt": "dark"}, "lightDeviceSettings": {"isIndicatorEnabled": true, "pirDuration": 15000, "pirSensitivity": 80, "ledLevel": 6}, "isDark": true, "isLightOn": true, "isLightForceEnabled": false, "lastMotion": 1798986360000, "isPirMotionDetected": false, "camera": null}, {"id": "66d0270001ebc903e8000602", "modelKey": "light", "state": "CONNECTED", "name": "Garden floodlight", "mac": "020000000032", "lightModeSettings": {"mode": "motion", "enableAt": "dark"}, "lightDeviceSettings": {"isIndicatorEnabled": true, "pirDuration": 15000, "pirSensitivity": 80, "ledLevel": 6}, "isDark": true, "isLightOn": false, "isLightForceEnabled": false, "lastMotion": 1798980000000, "isPirMotionDetected": false, "camera": null}]
+  cams: [{"id": "66d025b301ebc903e80003e0", "modelKey": "camera", "name": "Front door", "type": "UVC G4 Pro", "state": "CONNECTED", "isConnected": true, "isRecording": true, "isMotionDetected": false, "lastMotion": 1798985000000, "lastRing": 1798979400000, "isDark": false, "upSince": 1798300000000, "lastSeen": 1798986600000}, {"id": "66d025b301ebc903e80003e1", "modelKey": "camera", "name": "Driveway", "type": "UVC G4 Pro", "state": "CONNECTED", "isConnected": true, "isRecording": true, "isMotionDetected": true, "lastMotion": 1798986540000, "lastRing": null, "isDark": false, "upSince": 1798300000000, "lastSeen": 1798986600000}, {"id": "66d025b301ebc903e80003e2", "modelKey": "camera", "name": "Garden", "type": "UVC G4 Pro", "state": "CONNECTED", "isConnected": true, "isRecording": true, "isMotionDetected": false, "lastMotion": 1798960000000, "lastRing": null, "isDark": false, "upSince": 1798300000000, "lastSeen": 1798986600000}, {"id": "66d025b301ebc903e80003e3", "modelKey": "camera", "name": "Hall", "type": "UVC G4 Pro", "state": "CONNECTED", "isConnected": true, "isRecording": true, "isMotionDetected": false, "lastMotion": 1798970000000, "lastRing": null, "isDark": false, "upSince": 1798300000000, "lastSeen": 1798986600000}, {"id": "66d025b301ebc903e80003e4", "modelKey": "camera", "name": "Side gate", "type": "UVC G4 Pro", "state": "CONNECTED", "isConnected": true, "isRecording": true, "isMotionDetected": false, "lastMotion": 1798950000000, "lastRing": null, "isDark": false, "upSince": 1798300000000, "lastSeen": 1798986600000}, {"id": "66d025b301ebc903e80003e5", "modelKey": "camera", "name": "Garage", "type": "UVC G4 Pro", "state": "DISCONNECTED", "isConnected": false, "isRecording": false, "isMotionDetected": false, "lastMotion": 1798700000000, "lastRing": null, "isDark": false, "upSince": 1798300000000, "lastSeen": 1798986600000}]
+  console: {"id": "66d0245d00a2c903e8000001", "modelKey": "nvr", "name": "Dream Machine Pro", "type": "UNVR-PRO", "version": "6.1.79", "firmwareVersion": "4.3.6", "uptime": 681778000, "upSince": 1798304000000, "lastSeen": 1798986600000, "hostname": "unvr", "isRecordingDisabled": false, "storageStats": {"utilization": 51.623801166344975, "capacity": 6304614230, "remainingCapacity": 3049932715, "recordingSpace": {"total": 31787269955584, "used": 16409797038080, "available": 15377472917504}}, "systemInfo": {"cpu": {"averageLoad": 6, "temperature": 68}, "memory": {"available": 6388164, "free": 102208, "total": 8163024}, "storage": {"available": 13846957756416, "isRecycling": false, "size": 31855989432320, "type": "raid", "used": 16409797353472, "devices": [{"model": "ST16000VE000-2L2103", "size": 16000900661248, "healthy": true}, {"model": "ST16000VE000-2L2103", "size": 16000900661248, "healthy": true}]}}}
+  events: [{"id": "66d02a0001ebc903e8000901", "modelKey": "event", "type": "smartDetectZone", "start": 1798986540000, "end": 1798986552000, "score": 87, "smartDetectTypes": ["person"], "smartDetectEvents": [], "camera": "66d025b301ebc903e80003e1", "user": null}]

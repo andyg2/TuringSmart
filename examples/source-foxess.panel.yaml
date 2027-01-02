@@ -1,0 +1,317 @@
+meta:
+  name: FoxESS Cloud
+  category: Energy
+  description: >-
+    A FoxESS inverter as FoxESS Cloud reports it: the power from the panels as a dial, what the house
+    uses and what goes to the grid, the battery's charge with what is flowing in or out, and the energy
+    made today, this month and in total.
+
+
+    Add the FoxESS Cloud source in Settings, with an API key from foxesscloud.com.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: '#2a0f0a'}
+    - {at: 0.6, color: '#140908'}
+    - {at: 1.0, color: '#0c0707'}
+
+layers:
+
+- id: plant
+  type: text
+  at: {x: 16, y: 16}
+  bind: /foxess1/plant
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 18
+  width: 180
+  max_lines: 1
+  fill: '#fff6f0'
+
+- id: state-pill
+  type: rect
+  at: {x: 304, y: 14, anchor: top-right}
+  size: {w: 84, h: 24}
+  radius: 12
+  fill: '#3d2019'
+
+- id: state
+  type: text
+  at: {x: 262, y: 26, anchor: center}
+  bind: /foxess1/running_state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#ffb199'
+
+- id: dial
+  type: radial
+  bind: /foxess1/solar_power
+  min: 0
+  max: 6
+  at: {x: 160, y: 150}
+  radius: 96
+  thickness: 14
+  start: 150
+  sweep: 240
+  cap: round
+  track: '#3d2019'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#ff5a36'}
+    - {at: 1.0, color: '#ffc857'}
+
+- id: solar
+  type: text
+  at: {x: 160, y: 136, anchor: center}
+  bind: /foxess1/solar_power
+  format: '{value:.2f}'
+  font: roboto/Roboto-Light.ttf
+  size: 56
+  fill: '#fff6f0'
+
+- id: solar-unit
+  type: text
+  at: {x: 160, y: 178, anchor: center}
+  text: kW solar
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#ffc857'
+
+- id: temp
+  type: text
+  at: {x: 160, y: 206, anchor: center}
+  bind: /foxess1/inverter_temperature
+  format: inverter {value:.0f}°C
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#b08472'
+
+- id: house-card
+  type: rect
+  at: {x: 12, y: 232}
+  size: {w: 144, h: 72}
+  radius: 12
+  fill: '#26130f'
+
+- id: house-label
+  type: text
+  at: {x: 26, y: 244}
+  text: HOUSE IS USING
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#b08472'
+
+- id: house
+  type: text
+  at: {x: 26, y: 260}
+  bind: /foxess1/house_power
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 26
+  fill: '#fff6f0'
+
+- id: house-unit
+  type: text
+  at: {x: 142, y: 282, anchor: top-right}
+  text: kW
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#b08472'
+
+- id: grid-card
+  type: rect
+  at: {x: 164, y: 232}
+  size: {w: 144, h: 72}
+  radius: 12
+  fill: '#26130f'
+
+- id: grid-label
+  type: text
+  at: {x: 178, y: 244}
+  text: TO THE GRID
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#b08472'
+
+- id: grid
+  type: text
+  at: {x: 178, y: 260}
+  bind: /foxess1/grid_export
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 26
+  fill: '#7be0a4'
+
+- id: grid-unit
+  type: text
+  at: {x: 294, y: 282, anchor: top-right}
+  text: kW
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#b08472'
+
+- id: bat-card
+  type: rect
+  at: {x: 12, y: 312}
+  size: {w: 296, h: 74}
+  radius: 12
+  fill: '#26130f'
+
+- id: bat-label
+  type: text
+  at: {x: 26, y: 324}
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#b08472'
+
+- id: bat
+  type: text
+  at: {x: 26, y: 338}
+  bind: /foxess1/battery_level
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 26
+  fill: '#fff6f0'
+
+- id: bat-power
+  type: text
+  at: {x: 294, y: 324, anchor: top-right}
+  bind: /foxess1/battery_power
+  format: '{value:+.2f} kW'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#7be0a4'
+  rules:
+  - {below: 0, fill: '#ffc857'}
+
+- id: bat-held
+  type: text
+  at: {x: 294, y: 346, anchor: top-right}
+  bind: /foxess1/battery_stored
+  format: '{value:.1f} kWh held'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#b08472'
+
+- id: bat-bar
+  type: bar
+  bind: /foxess1/battery_level
+  min: 0
+  max: 100
+  at: {x: 26, y: 370}
+  size: {w: 268, h: 7}
+  radius: 3
+  track: '#3d2019'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#ff5a36'}
+    - {at: 1.0, color: '#7be0a4'}
+  rules:
+  - {below: 15, fill: '#ff3b30'}
+
+- id: today-card
+  type: rect
+  at: {x: 12, y: 394}
+  size: {w: 94, h: 74}
+  radius: 12
+  fill: '#26130f'
+
+- id: today-label
+  type: text
+  at: {x: 26, y: 406}
+  text: TODAY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#b08472'
+
+- id: today
+  type: text
+  at: {x: 26, y: 422}
+  bind: /foxess1/made_today
+  format: '{value:.1f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#ffc857'
+
+- id: today-unit
+  type: text
+  at: {x: 92, y: 446, anchor: top-right}
+  text: kWh
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#b08472'
+
+- id: month-card
+  type: rect
+  at: {x: 113, y: 394}
+  size: {w: 94, h: 74}
+  radius: 12
+  fill: '#26130f'
+
+- id: month-label
+  type: text
+  at: {x: 127, y: 406}
+  text: MONTH
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#b08472'
+
+- id: month
+  type: text
+  at: {x: 127, y: 422}
+  bind: /foxess1/made_month
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#fff6f0'
+
+- id: month-unit
+  type: text
+  at: {x: 193, y: 446, anchor: top-right}
+  text: kWh
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#b08472'
+
+- id: total-card
+  type: rect
+  at: {x: 214, y: 394}
+  size: {w: 94, h: 74}
+  radius: 12
+  fill: '#26130f'
+
+- id: total-label
+  type: text
+  at: {x: 228, y: 406}
+  text: TOTAL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#b08472'
+
+- id: total
+  type: text
+  at: {x: 228, y: 422}
+  bind: /foxess1/made_total_mwh
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 22
+  fill: '#fff6f0'
+
+- id: total-unit
+  type: text
+  at: {x: 294, y: 446, anchor: top-right}
+  text: MWh
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#b08472'

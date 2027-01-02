@@ -1,0 +1,564 @@
+meta:
+  name: Technische Alternative controller
+  category: Smart home
+  description: 'A freely programmable heating controller by its numbers: the first eight sensor inputs,
+    which of the outputs are switched on, and when the C.M.I. last measured.
+
+
+    Add the "Technische Alternative controller (C.M.I.)" source in Settings. What each input measures
+    is up to your wiring, so rename the labels to suit.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#0d1117'
+layers:
+- id: l1
+  type: text
+  at:
+    x: 16
+    y: 14
+  text: Controller
+  font: roboto/Roboto-Bold.ttf
+  size: 22
+  fill: '#e6edf3'
+- id: l2
+  type: text
+  at:
+    x: 16
+    y: 44
+  text: TECHNISCHE ALTERNATIVE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8590'
+- id: l3
+  type: rect
+  at:
+    x: 304
+    y: 30
+    anchor: right
+  size:
+    w: 88
+    h: 26
+  radius: 13
+  fill: '#58a6ff'
+- id: l4
+  type: text
+  at:
+    x: 260.0
+    y: 30
+    anchor: center
+  bind: /tacmi1/device
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#ffffff'
+- id: l5
+  type: rect
+  at:
+    x: 12
+    y: 70
+  size:
+    w: 296
+    h: 122
+  radius: 16
+  fill: '#161b22'
+- id: l6
+  type: text
+  at:
+    x: 28
+    y: 84
+  text: INPUT 1
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8590'
+- id: l7
+  type: text
+  at:
+    x: 28
+    y: 100
+  bind: /tacmi1/input_1
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 50
+  fill: '#e6edf3'
+- id: l8
+  type: text
+  at:
+    x: 292
+    y: 86
+    anchor: right
+  text: MEASURED
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8590'
+- id: l9
+  type: text
+  at:
+    x: 292
+    y: 122
+    anchor: right
+  bind: /tacmi1/updated_ago
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 20
+  fill: '#58a6ff'
+- id: l10
+  type: linegraph
+  bind: /tacmi1/input_1
+  autoscale: true
+  at:
+    x: 28
+    y: 152
+  size:
+    w: 264
+    h: 28
+  history: 60
+  stroke:
+    width: 1.5
+    fill: '#58a6ff'
+    cap: round
+    join: round
+- id: l11
+  type: rect
+  at:
+    x: 12.0
+    y: 200
+  size:
+    w: 93.33333333333333
+    h: 60
+  radius: 12
+  fill: '#161b22'
+- id: l12
+  type: text
+  at:
+    x: 24.0
+    y: 211
+  text: INPUT 2
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l13
+  type: text
+  at:
+    x: 24.0
+    y: 227
+  bind: /tacmi1/input_2
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 21
+  fill: '#e6edf3'
+- id: l14
+  type: rect
+  at:
+    x: 113.33333333333333
+    y: 200
+  size:
+    w: 93.33333333333333
+    h: 60
+  radius: 12
+  fill: '#161b22'
+- id: l15
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 211
+  text: INPUT 3
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l16
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 227
+  bind: /tacmi1/input_3
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 21
+  fill: '#e6edf3'
+- id: l17
+  type: rect
+  at:
+    x: 214.66666666666666
+    y: 200
+  size:
+    w: 93.33333333333333
+    h: 60
+  radius: 12
+  fill: '#161b22'
+- id: l18
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 211
+  text: INPUT 4
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l19
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 227
+  bind: /tacmi1/input_4
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 21
+  fill: '#e6edf3'
+- id: l20
+  type: rect
+  at:
+    x: 12.0
+    y: 268
+  size:
+    w: 93.33333333333333
+    h: 60
+  radius: 12
+  fill: '#161b22'
+- id: l21
+  type: text
+  at:
+    x: 24.0
+    y: 279
+  text: INPUT 5
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l22
+  type: text
+  at:
+    x: 24.0
+    y: 295
+  bind: /tacmi1/input_5
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 21
+  fill: '#e6edf3'
+- id: l23
+  type: rect
+  at:
+    x: 113.33333333333333
+    y: 268
+  size:
+    w: 93.33333333333333
+    h: 60
+  radius: 12
+  fill: '#161b22'
+- id: l24
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 279
+  text: INPUT 6
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l25
+  type: text
+  at:
+    x: 125.33333333333333
+    y: 295
+  bind: /tacmi1/input_6
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 21
+  fill: '#e6edf3'
+- id: l26
+  type: rect
+  at:
+    x: 214.66666666666666
+    y: 268
+  size:
+    w: 93.33333333333333
+    h: 60
+  radius: 12
+  fill: '#161b22'
+- id: l27
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 279
+  text: INPUT 7
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l28
+  type: text
+  at:
+    x: 226.66666666666666
+    y: 295
+  bind: /tacmi1/input_7
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 21
+  fill: '#e6edf3'
+- id: l29
+  type: text
+  at:
+    x: 16
+    y: 338
+  text: OUTPUTS
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l30
+  type: text
+  at:
+    x: 304
+    y: 344
+    anchor: right
+  bind: /tacmi1/outputs_on
+  format: '{value:.0f} on'
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#58a6ff'
+- id: l31
+  type: rect
+  at:
+    x: 12
+    y: 356
+  size:
+    w: 68
+    h: 40
+  radius: 8
+  fill: '#161b22'
+- id: l32
+  type: text
+  at:
+    x: 20
+    y: 362
+  text: O1
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l33
+  type: text
+  at:
+    x: 72
+    y: 380
+    anchor: right
+  bind: /tacmi1/output_1
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#3fb950'
+  rules: &id001
+  - equals: 'off'
+    fill: '#6e7681'
+- id: l34
+  type: rect
+  at:
+    x: 88
+    y: 356
+  size:
+    w: 68
+    h: 40
+  radius: 8
+  fill: '#161b22'
+- id: l35
+  type: text
+  at:
+    x: 96
+    y: 362
+  text: O2
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l36
+  type: text
+  at:
+    x: 148
+    y: 380
+    anchor: right
+  bind: /tacmi1/output_2
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#3fb950'
+  rules: *id001
+- id: l37
+  type: rect
+  at:
+    x: 164
+    y: 356
+  size:
+    w: 68
+    h: 40
+  radius: 8
+  fill: '#161b22'
+- id: l38
+  type: text
+  at:
+    x: 172
+    y: 362
+  text: O3
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l39
+  type: text
+  at:
+    x: 224
+    y: 380
+    anchor: right
+  bind: /tacmi1/output_3
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#3fb950'
+  rules: *id001
+- id: l40
+  type: rect
+  at:
+    x: 240
+    y: 356
+  size:
+    w: 68
+    h: 40
+  radius: 8
+  fill: '#161b22'
+- id: l41
+  type: text
+  at:
+    x: 248
+    y: 362
+  text: O4
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l42
+  type: text
+  at:
+    x: 300
+    y: 380
+    anchor: right
+  bind: /tacmi1/output_4
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#3fb950'
+  rules: *id001
+- id: l43
+  type: rect
+  at:
+    x: 12
+    y: 402
+  size:
+    w: 68
+    h: 40
+  radius: 8
+  fill: '#161b22'
+- id: l44
+  type: text
+  at:
+    x: 20
+    y: 408
+  text: O5
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l45
+  type: text
+  at:
+    x: 72
+    y: 426
+    anchor: right
+  bind: /tacmi1/output_5
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#3fb950'
+  rules: *id001
+- id: l46
+  type: rect
+  at:
+    x: 88
+    y: 402
+  size:
+    w: 68
+    h: 40
+  radius: 8
+  fill: '#161b22'
+- id: l47
+  type: text
+  at:
+    x: 96
+    y: 408
+  text: O6
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l48
+  type: text
+  at:
+    x: 148
+    y: 426
+    anchor: right
+  bind: /tacmi1/output_6
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#3fb950'
+  rules: *id001
+- id: l49
+  type: rect
+  at:
+    x: 164
+    y: 402
+  size:
+    w: 68
+    h: 40
+  radius: 8
+  fill: '#161b22'
+- id: l50
+  type: text
+  at:
+    x: 172
+    y: 408
+  text: O7
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l51
+  type: text
+  at:
+    x: 224
+    y: 426
+    anchor: right
+  bind: /tacmi1/output_7
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#3fb950'
+  rules: *id001
+- id: l52
+  type: rect
+  at:
+    x: 240
+    y: 402
+  size:
+    w: 68
+    h: 40
+  radius: 8
+  fill: '#161b22'
+- id: l53
+  type: text
+  at:
+    x: 248
+    y: 408
+  text: O8
+  font: roboto/Roboto-Bold.ttf
+  size: 9
+  fill: '#7d8590'
+- id: l54
+  type: text
+  at:
+    x: 300
+    y: 426
+    anchor: right
+  bind: /tacmi1/output_8
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 15
+  fill: '#3fb950'
+  rules: *id001

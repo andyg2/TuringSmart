@@ -1,0 +1,76 @@
+spec: turingsmart-source/1
+id: controme
+name: Controme heating control
+category: Smart home / Climate
+brand: Controme
+aliases: [controme smart-heat-os, mini server, miniserver, underfloor heating, floor heating, room thermostats, single room control]
+hint: Room temperature, the temperature set and humidity of every room a Controme system controls, whether a room is in a temporary mode and for how long, the offset applied to it and the average across each floor, from the Controme mini server on the local network. Give its address, which the router lists (the same address the Controme web page opens at). Reading needs no sign-in. The house number is 1 unless the installer set up a second house; try 2 if nothing answers. The first four rooms of the first floor and the first three of the second have readings of their own, and every room on those floors has a set named after it.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.40, required: true}
+  - {key: house, label: House number, default: "1", type: number}
+poll: {every: 60, at_least: 15}
+requests:
+  temps: {url: "http://{host}/get/json/v1/{house}/temps/"}
+probe: temps
+readings:
+  - {id: room1_name, path: "[0].raeume[0].name", kind: word, name: Room 1 name, sample: Wohnzimmer}
+  - {id: room1_temperature, path: "[0].raeume[0].temperatur", name: Room 1 temperature, round: 1, unit: " C", sample: 21.3, moves: true}
+  - {id: room1_target, path: "[0].raeume[0].solltemperatur", name: Room 1 set to, round: 1, unit: " C", sample: 21.5}
+  - {id: room1_humidity, path: "[0].raeume[0].luftfeuchte", name: Room 1 humidity, round: 0, unit: "%", sample: 44, moves: true}
+  - {id: room1_below, calc: "room1_target - room1_temperature", name: Room 1 below the temperature set, round: 1, unit: " C", sample: 0.2}
+  - {id: room2_name, path: "[0].raeume[1].name", kind: word, name: Room 2 name, sample: Kueche}
+  - {id: room2_temperature, path: "[0].raeume[1].temperatur", name: Room 2 temperature, round: 1, unit: " C", sample: 20.6, moves: true}
+  - {id: room2_target, path: "[0].raeume[1].solltemperatur", name: Room 2 set to, round: 1, unit: " C", sample: 21.0}
+  - {id: room2_humidity, path: "[0].raeume[1].luftfeuchte", name: Room 2 humidity, round: 0, unit: "%", sample: 49, moves: true}
+  - {id: room2_below, calc: "room2_target - room2_temperature", name: Room 2 below the temperature set, round: 1, unit: " C", sample: 0.4}
+  - {id: room3_name, path: "[0].raeume[2].name", kind: word, name: Room 3 name, sample: Bad}
+  - {id: room3_temperature, path: "[0].raeume[2].temperatur", name: Room 3 temperature, round: 1, unit: " C", sample: 22.9, moves: true}
+  - {id: room3_target, path: "[0].raeume[2].solltemperatur", name: Room 3 set to, round: 1, unit: " C", sample: 23.0}
+  - {id: room3_humidity, path: "[0].raeume[2].luftfeuchte", name: Room 3 humidity, round: 0, unit: "%", sample: 58, moves: true}
+  - {id: room3_below, calc: "room3_target - room3_temperature", name: Room 3 below the temperature set, round: 1, unit: " C", sample: 0.1}
+  - {id: room4_name, path: "[0].raeume[3].name", kind: word, name: Room 4 name, sample: Flur}
+  - {id: room4_temperature, path: "[0].raeume[3].temperatur", name: Room 4 temperature, round: 1, unit: " C", sample: 19.2, moves: true}
+  - {id: room4_target, path: "[0].raeume[3].solltemperatur", name: Room 4 set to, round: 1, unit: " C", sample: 19.0}
+  - {id: room4_humidity, path: "[0].raeume[3].luftfeuchte", name: Room 4 humidity, round: 0, unit: "%", sample: 46, moves: true}
+  - {id: room4_below, calc: "room4_target - room4_temperature", name: Room 4 below the temperature set, round: 1, unit: " C", sample: -0.2}
+  - {id: upper1_name, path: "[1].raeume[0].name", kind: word, name: Second floor room 1 name, sample: Schlafzimmer}
+  - {id: upper1_temperature, path: "[1].raeume[0].temperatur", name: Second floor room 1 temperature, round: 1, unit: " C", sample: 18.4, moves: true}
+  - {id: upper1_target, path: "[1].raeume[0].solltemperatur", name: Second floor room 1 set to, round: 1, unit: " C", sample: 18.0}
+  - {id: upper1_humidity, path: "[1].raeume[0].luftfeuchte", name: Second floor room 1 humidity, round: 0, unit: "%", sample: 47, moves: true}
+  - {id: upper1_below, calc: "upper1_target - upper1_temperature", name: Second floor room 1 below the temperature set, round: 1, unit: " C", sample: -0.4}
+  - {id: upper2_name, path: "[1].raeume[1].name", kind: word, name: Second floor room 2 name, sample: Kinderzimmer}
+  - {id: upper2_temperature, path: "[1].raeume[1].temperatur", name: Second floor room 2 temperature, round: 1, unit: " C", sample: 20.1, moves: true}
+  - {id: upper2_target, path: "[1].raeume[1].solltemperatur", name: Second floor room 2 set to, round: 1, unit: " C", sample: 20.5}
+  - {id: upper2_humidity, path: "[1].raeume[1].luftfeuchte", name: Second floor room 2 humidity, round: 0, unit: "%", sample: 45, moves: true}
+  - {id: upper2_below, calc: "upper2_target - upper2_temperature", name: Second floor room 2 below the temperature set, round: 1, unit: " C", sample: 0.4}
+  - {id: upper3_name, path: "[1].raeume[2].name", kind: word, name: Second floor room 3 name, sample: Buero}
+  - {id: upper3_temperature, path: "[1].raeume[2].temperatur", name: Second floor room 3 temperature, round: 1, unit: " C", sample: 20.8, moves: true}
+  - {id: upper3_target, path: "[1].raeume[2].solltemperatur", name: Second floor room 3 set to, round: 1, unit: " C", sample: 21.0}
+  - {id: upper3_humidity, path: "[1].raeume[2].luftfeuchte", name: Second floor room 3 humidity, round: 0, unit: "%", sample: 42, moves: true}
+  - {id: upper3_below, calc: "upper3_target - upper3_temperature", name: Second floor room 3 below the temperature set, round: 1, unit: " C", sample: 0.2}
+  - {id: room1_mode, path: "[0].raeume[0].betriebsart", kind: word, name: Room 1 mode, map: {heating: Heating, cooling: Cooling, "off": "Off", "on": "On"}, sample: Heating}
+  - {id: room1_temporary, path: "[0].raeume[0].is_temporary_mode", kind: word, name: Room 1 in a temporary mode, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: room1_temporary_min, path: "[0].raeume[0].remaining_time", name: Room 1 temporary mode time left, scale: 0.0166667, round: 0, unit: " min", sample: 0}
+  - {id: room1_usual_target, path: "[0].raeume[0].perm_solltemperatur", name: Room 1 usual temperature set, round: 1, unit: " C", sample: 21.5}
+  - {id: room1_offset, path: "[0].raeume[0].total_offset", name: Room 1 offset, round: 1, unit: " C", sample: 0.0}
+  - {id: room1_sensors, path: "[0].raeume[0].sensoren.#", name: Room 1 sensors, sample: 2}
+  - {id: room1_sensor_at, path: "[0].raeume[0].sensoren[0].letzte_uebertragung", kind: word, time: iso, local: true, show: relative, name: Room 1 sensor last reported, sample: 2 min ago}
+  - {id: floor1_name, path: "[0].etagenname", kind: word, name: First floor name, sample: Erdgeschoss}
+  - {id: floor1_rooms, path: "[0].raeume.#", name: Rooms on the first floor, sample: 4}
+  - {id: floor1_average, path: "[0].raeume.avg(temperatur)", name: First floor average temperature, round: 1, unit: " C", sample: 21.0, moves: true}
+  - {id: floor1_warmest, path: "[0].raeume.max(temperatur)", name: First floor warmest room, round: 1, unit: " C", sample: 22.9, moves: true}
+  - {id: floor1_coolest, path: "[0].raeume.min(temperatur)", name: First floor coolest room, round: 1, unit: " C", sample: 19.2, moves: true}
+  - {id: floor1_humidity, path: "[0].raeume.avg(luftfeuchte)", name: First floor average humidity, round: 0, unit: "%", sample: 49, moves: true}
+  - {id: floor1_temporary, path: "[0].raeume[?is_temporary_mode=True].#", name: First floor rooms in a temporary mode, sample: 0}
+  - {id: floor2_name, path: "[1].etagenname", kind: word, name: Second floor name, sample: Obergeschoss}
+  - {id: floor2_rooms, path: "[1].raeume.#", name: Rooms on the second floor, sample: 3}
+  - {id: floor2_average, path: "[1].raeume.avg(temperatur)", name: Second floor average temperature, round: 1, unit: " C", sample: 19.8, moves: true}
+  - {id: floors, path: "#", name: Floors, sample: 2}
+  - {id: "{item.name}_temperature", each: "[0].raeume", path: temperatur, name: "{item.name} temperature", round: 1, unit: " C"}
+  - {id: "{item.name}_target", each: "[0].raeume", path: solltemperatur, name: "{item.name} set to", round: 1, unit: " C"}
+  - {id: "{item.name}_humidity", each: "[0].raeume", path: luftfeuchte, name: "{item.name} humidity", round: 0, unit: "%"}
+  - {id: "{item.name}_temperature", each: "[1].raeume", path: temperatur, name: "{item.name} temperature", round: 1, unit: " C"}
+  - {id: "{item.name}_target", each: "[1].raeume", path: solltemperatur, name: "{item.name} set to", round: 1, unit: " C"}
+  - {id: "{item.name}_humidity", each: "[1].raeume", path: luftfeuchte, name: "{item.name} humidity", round: 0, unit: "%"}
+recorded:
+  temps: [{"id": 1, "etagenname": "Erdgeschoss", "raeume": [{"id": 1, "name": "Wohnzimmer", "offsets": {}, "sensoren": [{"name": "28_ff_64_1e_71_a2_04_c1", "beschreibung": "Raumfuehler", "wert": 21.3, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": true}, {"name": "28_ff_64_1e_71_b9_11_3e", "beschreibung": "Ruecklauf", "wert": 27.7, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": false}], "solltemperatur": 21.5, "perm_solltemperatur": 21.5, "temperatur": 21.3, "luftfeuchte": 44, "is_temporary_mode": false, "remaining_time": 0, "mode_end_datetime": null, "total_offset": 0.0, "betriebsart": "heating"}, {"id": 2, "name": "Kueche", "offsets": {}, "sensoren": [{"name": "28_ff_64_1e_72_a2_04_c1", "beschreibung": "Raumfuehler", "wert": 20.6, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": true}, {"name": "28_ff_64_1e_72_b9_11_3e", "beschreibung": "Ruecklauf", "wert": 27.0, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": false}], "solltemperatur": 21.0, "perm_solltemperatur": 21.0, "temperatur": 20.6, "luftfeuchte": 49, "is_temporary_mode": false, "remaining_time": 0, "mode_end_datetime": null, "total_offset": 0.0, "betriebsart": "heating"}, {"id": 3, "name": "Bad", "offsets": {}, "sensoren": [{"name": "28_ff_64_1e_73_a2_04_c1", "beschreibung": "Raumfuehler", "wert": 22.9, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": true}, {"name": "28_ff_64_1e_73_b9_11_3e", "beschreibung": "Ruecklauf", "wert": 29.3, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": false}], "solltemperatur": 23.0, "perm_solltemperatur": 23.0, "temperatur": 22.9, "luftfeuchte": 58, "is_temporary_mode": false, "remaining_time": 0, "mode_end_datetime": null, "total_offset": 0.0, "betriebsart": "heating"}, {"id": 4, "name": "Flur", "offsets": {}, "sensoren": [{"name": "28_ff_64_1e_74_a2_04_c1", "beschreibung": "Raumfuehler", "wert": 19.2, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": true}, {"name": "28_ff_64_1e_74_b9_11_3e", "beschreibung": "Ruecklauf", "wert": 25.6, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": false}], "solltemperatur": 19.0, "perm_solltemperatur": 19.0, "temperatur": 19.2, "luftfeuchte": 46, "is_temporary_mode": false, "remaining_time": 0, "mode_end_datetime": null, "total_offset": 0.0, "betriebsart": "heating"}]}, {"id": 2, "etagenname": "Obergeschoss", "raeume": [{"id": 5, "name": "Schlafzimmer", "offsets": {}, "sensoren": [{"name": "28_ff_64_1e_75_a2_04_c1", "beschreibung": "Raumfuehler", "wert": 18.4, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": true}, {"name": "28_ff_64_1e_75_b9_11_3e", "beschreibung": "Ruecklauf", "wert": 24.8, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": false}], "solltemperatur": 18.0, "perm_solltemperatur": 18.0, "temperatur": 18.4, "luftfeuchte": 47, "is_temporary_mode": false, "remaining_time": 0, "mode_end_datetime": null, "total_offset": 0.0, "betriebsart": "heating"}, {"id": 6, "name": "Kinderzimmer", "offsets": {}, "sensoren": [{"name": "28_ff_64_1e_76_a2_04_c1", "beschreibung": "Raumfuehler", "wert": 20.1, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": true}, {"name": "28_ff_64_1e_76_b9_11_3e", "beschreibung": "Ruecklauf", "wert": 26.5, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": false}], "solltemperatur": 20.5, "perm_solltemperatur": 20.5, "temperatur": 20.1, "luftfeuchte": 45, "is_temporary_mode": false, "remaining_time": 0, "mode_end_datetime": null, "total_offset": 0.0, "betriebsart": "heating"}, {"id": 7, "name": "Buero", "offsets": {}, "sensoren": [{"name": "28_ff_64_1e_77_a2_04_c1", "beschreibung": "Raumfuehler", "wert": 20.8, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": true}, {"name": "28_ff_64_1e_77_b9_11_3e", "beschreibung": "Ruecklauf", "wert": 27.2, "letzte_uebertragung": "2027-01-02 10:49:12", "raumtemperatursensor": false}], "solltemperatur": 21.0, "perm_solltemperatur": 21.0, "temperatur": 20.8, "luftfeuchte": 42, "is_temporary_mode": false, "remaining_time": 0, "mode_end_datetime": null, "total_offset": 0.0, "betriebsart": "heating"}]}]

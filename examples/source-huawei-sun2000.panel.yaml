@@ -1,0 +1,306 @@
+meta:
+  name: Huawei SUN2000
+  category: Energy
+  description: >-
+    A Huawei SUN2000 inverter read over Modbus: what the panels are making now as a dial, what the house
+    uses and what goes to the grid, the LUNA2000 battery's charge, and the energy made today and in total.
+
+
+    Add the Huawei SUN2000 source in Settings, with Modbus TCP switched on in FusionSolar.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: '#2b1206'}
+    - {at: 0.5, color: '#150a05'}
+    - {at: 1.0, color: '#0b0706'}
+
+layers:
+
+- id: title
+  type: text
+  at: {x: 16, y: 16}
+  text: SUN2000
+  font: roboto/Roboto-Bold.ttf
+  size: 18
+  fill: '#fff4e8'
+
+- id: state-pill
+  type: rect
+  at: {x: 304, y: 14, anchor: top-right}
+  size: {w: 124, h: 24}
+  radius: 12
+  fill: '#3a2013'
+
+- id: state
+  type: text
+  at: {x: 242, y: 26, anchor: center}
+  bind: /huawei1/status
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  width: 112
+  max_lines: 1
+  fill: '#ffd23f'
+
+- id: dial
+  type: radial
+  bind: /huawei1/solar_kw
+  min: 0
+  max: 6
+  at: {x: 160, y: 158}
+  radius: 100
+  thickness: 16
+  start: 180
+  sweep: 180
+  cap: round
+  track: '#3a2013'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#ff5e1f'}
+    - {at: 1.0, color: '#ffd23f'}
+
+- id: solar
+  type: text
+  at: {x: 160, y: 122, anchor: center}
+  bind: /huawei1/solar_kw
+  format: '{value:.2f}'
+  font: roboto/Roboto-Light.ttf
+  size: 58
+  fill: '#fff4e8'
+
+- id: solar-unit
+  type: text
+  at: {x: 160, y: 164, anchor: center}
+  text: kW from the panels
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#ffb347'
+
+- id: dial-min
+  type: text
+  at: {x: 60, y: 180, anchor: top}
+  text: '0'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#a3785a'
+
+- id: dial-max
+  type: text
+  at: {x: 260, y: 180, anchor: top}
+  text: 6 kW
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#a3785a'
+
+- id: house-card
+  type: rect
+  at: {x: 12, y: 204}
+  size: {w: 144, h: 76}
+  radius: 12
+  fill: '#24130c'
+
+- id: house-label
+  type: text
+  at: {x: 26, y: 216}
+  text: HOUSE IS USING
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a3785a'
+
+- id: house
+  type: text
+  at: {x: 26, y: 232}
+  bind: /huawei1/house_kw
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 26
+  fill: '#ffd9a0'
+
+- id: house-unit
+  type: text
+  at: {x: 142, y: 258, anchor: top-right}
+  text: kW
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#a3785a'
+
+- id: grid-card
+  type: rect
+  at: {x: 164, y: 204}
+  size: {w: 144, h: 76}
+  radius: 12
+  fill: '#24130c'
+
+- id: grid-label
+  type: text
+  at: {x: 178, y: 216}
+  text: TO THE GRID
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a3785a'
+
+- id: grid
+  type: text
+  at: {x: 178, y: 232}
+  bind: /huawei1/grid_power
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 26
+  fill: '#7be0a4'
+  rules:
+  - {below: 0, fill: '#ff7a6b'}
+
+- id: grid-unit
+  type: text
+  at: {x: 294, y: 258, anchor: top-right}
+  text: W
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#a3785a'
+
+- id: bat-card
+  type: rect
+  at: {x: 12, y: 288}
+  size: {w: 296, h: 84}
+  radius: 12
+  fill: '#24130c'
+
+- id: bat-label
+  type: text
+  at: {x: 26, y: 300}
+  text: LUNA2000 BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a3785a'
+
+- id: bat-state
+  type: text
+  at: {x: 294, y: 298, anchor: top-right}
+  bind: /huawei1/battery_state
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#ffb347'
+
+- id: bat
+  type: text
+  at: {x: 26, y: 316}
+  bind: /huawei1/battery_level
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 30
+  fill: '#fff4e8'
+
+- id: bat-power
+  type: text
+  at: {x: 294, y: 324, anchor: top-right}
+  bind: /huawei1/battery_power
+  format: '{value:+.0f} W'
+  font: roboto/Roboto-Medium.ttf
+  size: 16
+  fill: '#7be0a4'
+  rules:
+  - {below: 0, fill: '#ff7a6b'}
+
+- id: bat-bar
+  type: bar
+  bind: /huawei1/battery_level
+  min: 0
+  max: 100
+  at: {x: 26, y: 354}
+  size: {w: 268, h: 8}
+  radius: 4
+  track: '#3a2013'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#ff8a3d'}
+    - {at: 1.0, color: '#7be0a4'}
+  rules:
+  - {below: 15, fill: '#ff5a4a'}
+
+- id: today-card
+  type: rect
+  at: {x: 12, y: 380}
+  size: {w: 144, h: 88}
+  radius: 12
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - {at: 0.0, color: '#ff7a1a'}
+    - {at: 1.0, color: '#ffc233'}
+
+- id: today-label
+  type: text
+  at: {x: 26, y: 392}
+  text: MADE TODAY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#4a2205'
+
+- id: today
+  type: text
+  at: {x: 26, y: 408}
+  bind: /huawei1/today
+  format: '{value:.1f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 34
+  fill: '#1f0e02'
+
+- id: today-unit
+  type: text
+  at: {x: 142, y: 446, anchor: top-right}
+  text: kWh
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#4a2205'
+
+- id: total-card
+  type: rect
+  at: {x: 164, y: 380}
+  size: {w: 144, h: 88}
+  radius: 12
+  fill: '#24130c'
+
+- id: total-label
+  type: text
+  at: {x: 178, y: 392}
+  text: IN TOTAL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a3785a'
+
+- id: total
+  type: text
+  at: {x: 178, y: 408}
+  bind: /huawei1/total_mwh
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 30
+  fill: '#ffd9a0'
+
+- id: total-unit
+  type: text
+  at: {x: 294, y: 446, anchor: top-right}
+  text: MWh
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#a3785a'
+
+- id: temp
+  type: text
+  at: {x: 294, y: 392, anchor: top-right}
+  bind: /huawei1/temperature
+  format: '{value:.0f}°C'
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#a3785a'

@@ -1,0 +1,86 @@
+spec: turingsmart-source/1
+id: ems-esp
+name: EMS-ESP boiler gateway
+category: Smart home / Heating
+brand: EMS-ESP
+aliases: [bosch, buderus, junkers, nefit, worcester, sieger, boiler, heat pump, ems bus, bbqkees, central heating, hot water]
+hint: Flow, return, outside and hot water temperatures, how hard the burner is working, system pressure, burner starts and hours, energy and the room thermostat's first heating circuit, from an EMS-ESP board on a Bosch, Buderus, Junkers, Nefit or Worcester boiler or heat pump. Type the board's address (ems-esp.local by default). Older firmware answers without a key; newer firmware needs an API key made in its web page under Security, API Keys (a read-only key is enough).
+settings:
+  - {key: host, label: Address, placeholder: ems-esp.local, required: true}
+  - {key: api_key, label: API key, secret: true, hint: "Made in the board's web page under Security, API Keys. Read-only is enough."}
+auth:
+  choose: try
+  methods:
+    - {id: open, label: No key needed (older firmware), type: none}
+    - {id: key, label: API key, type: bearer, value: "{api_key}", settings: [api_key]}
+poll: {every: 30, at_least: 5}
+requests:
+  boiler: {url: "http://{host}/api/boiler"}
+  thermostat: {url: "http://{host}/api/thermostat", optional: true}
+  system: {url: "http://{host}/api/system", optional: true}
+probe: boiler
+readings:
+  - {id: flow_temp, path: curflowtemp, name: Flow temperature, unit: "°C", round: 1, sample: 60.2, moves: true}
+  - {id: flow_target, path: selflowtemp, name: Flow temperature wanted, unit: "°C", round: 0, sample: 62}
+  - {id: return_temp, path: rettemp, name: Return temperature, unit: "°C", round: 1, sample: 48.1, moves: true}
+  - {id: flow_return_spread, calc: "flow_temp - return_temp", name: Flow minus return, unit: "°C", round: 1, sample: 12.1}
+  - {id: boiler_temp, path: boiltemp, name: Boiler temperature, unit: "°C", round: 1, sample: 61.4, moves: true}
+  - {id: outdoor_temp, path: outdoortemp, name: Outside temperature, unit: "°C", round: 1, sample: 6.3, moves: true}
+  - {id: exhaust_temp, path: exhausttemp, name: Flue gas temperature, unit: "°C", round: 1, sample: 54.8, moves: true}
+  - {id: pressure, path: syspress, name: System pressure, unit: " bar", round: 1, sample: 1.4,
+     bands: [[0.8, low], [2.5, good], [null, high]]}
+  - {id: burner_power, path: curburnpow, name: Burner power, unit: "%", round: 0, sample: 61, moves: true}
+  - {id: burner_power_target, path: selburnpow, name: Burner power allowed, unit: "%", round: 0, sample: 100}
+  - {id: pump_power, path: heatingpumpmod, name: Heating pump power, unit: "%", round: 0, sample: 72, moves: true}
+  - {id: flame_current, path: flamecurr, name: Flame current, unit: " uA", round: 1, sample: 37.4, moves: true}
+  - {id: burner, path: burngas, kind: word, name: Burner, sample: "on",
+     map: {"on": "on", "off": "off", "true": "on", "false": "off", "1": "on", "0": "off", "ON": "on", "OFF": "off"}}
+  - {id: heating, path: heatingactive, kind: word, name: Heating, sample: "on",
+     map: {"on": "on", "off": "off", "true": "on", "false": "off", "1": "on", "0": "off", "ON": "on", "OFF": "off"}}
+  - {id: tap_water, path: tapwateractive, kind: word, name: Heating hot water, sample: "off",
+     map: {"on": "on", "off": "off", "true": "on", "false": "off", "1": "on", "0": "off", "ON": "on", "OFF": "off"}}
+  - {id: pump, path: heatingpump, kind: word, name: Heating pump, sample: "on",
+     map: {"on": "on", "off": "off", "true": "on", "false": "off", "1": "on", "0": "off", "ON": "on", "OFF": "off"}}
+  - {id: fan, path: fanwork, kind: word, name: Fan, sample: "on",
+     map: {"on": "on", "off": "off", "true": "on", "false": "off", "1": "on", "0": "off", "ON": "on", "OFF": "off"}}
+  - {id: service_code, path: servicecode, kind: word, name: Service code, sample: "=H"}
+  - {id: service_code_number, path: servicecodenumber, name: Service code number, round: 0, sample: 201}
+  - {id: last_error, path: lastcode, kind: word, name: Last error, sample: "E9(219) 12.03.2026 08:14"}
+  - {id: maintenance, path: maintenancemessage, kind: word, name: Maintenance message, sample: H00}
+  - {id: burner_starts, path: burnstarts, name: Burner starts, round: 0, sample: 28471}
+  - {id: heating_starts, path: heatstarts, name: Burner starts for heating, round: 0, sample: 19822}
+  - {id: burner_hours, path: burnworkmin, name: Burner running time, scale: 0.0166667, round: 0, unit: " h", sample: 6214}
+  - {id: heating_hours, path: heatworkmin, name: Heating running time, scale: 0.0166667, round: 0, unit: " h", sample: 5302}
+  - {id: running_days, path: ubauptime, name: Boiler switched on for, scale: 0.000694444, round: 0, unit: " d", sample: 2736}
+  - {id: energy_total, path: nrgtotal, name: Energy in total, unit: " kWh", round: 0, sample: 48210}
+  - {id: energy_heating, path: nrgheat, name: Energy for heating, unit: " kWh", round: 0, sample: 39655}
+  - {id: energy_hot_water, path: dhw.nrg, name: Energy for hot water, unit: " kWh", round: 0, sample: 8555}
+  - {id: compressor_power, path: hppower, name: Heat pump compressor power, unit: " kW", round: 2, sample: 1.85, moves: true}
+  - {id: compressor_speed, path: hpcompspd, name: Heat pump compressor speed, unit: "%", round: 0, sample: 46, moves: true}
+  - {id: compressor_activity, path: hpactivity, kind: word, name: Heat pump is, sample: heating}
+  - {id: dhw_temp, path: "dhw.curtemp || dhw.storagetemp1", name: Hot water temperature, unit: "°C", round: 1, sample: 53.8, moves: true}
+  - {id: dhw_target, path: dhw.seltemp, name: Hot water temperature wanted, unit: "°C", round: 0, sample: 52}
+  - {id: dhw_flow, path: dhw.curflow, name: Hot water flow, unit: " l/min", round: 1, sample: 0, moves: true}
+  - {id: dhw_comfort, path: dhw.comfort, kind: word, name: Hot water comfort setting, sample: hot}
+  - {id: dhw_on, path: dhw.activated, kind: word, name: Hot water switched, sample: "on",
+     map: {"on": "on", "off": "off", "true": "on", "false": "off", "1": "on", "0": "off", "ON": "on", "OFF": "off"}}
+  - {id: dhw_starts, path: dhw.starts, name: Hot water starts, round: 0, sample: 8649}
+  - {id: dhw_hours, path: dhw.workm, name: Hot water running time, scale: 0.0166667, round: 0, unit: " h", sample: 912}
+  - {id: room_temp, from: thermostat, path: hc1.currtemp, name: Room temperature, unit: "°C", round: 1, sample: 20.8, moves: true}
+  - {id: room_target, from: thermostat, path: hc1.seltemp, name: Room temperature wanted, unit: "°C", round: 1, sample: 20.5}
+  - {id: room_mode, from: thermostat, path: hc1.mode, kind: word, name: Thermostat mode, sample: auto}
+  - {id: room_mode_now, from: thermostat, path: hc1.modetype, kind: word, name: Thermostat is on, sample: comfort}
+  - {id: room2_temp, from: thermostat, path: hc2.currtemp, name: Second circuit room temperature, unit: "°C", round: 1, sample: 19.6, moves: true}
+  - {id: room2_target, from: thermostat, path: hc2.seltemp, name: Second circuit temperature wanted, unit: "°C", round: 1, sample: 19}
+  - {id: damped_outdoor_temp, from: thermostat, path: dampedoutdoortemp, name: Outside temperature smoothed, unit: "°C", round: 1, sample: 7.1}
+  - {id: version, from: system, path: system.version, kind: word, name: Firmware, sample: 3.7.2}
+  - {id: uptime_days, from: system, path: system.uptimeSec, name: Gateway running for, scale: 0.0000115741, round: 1, unit: " d", sample: 18.4}
+  - {id: wifi_rssi, from: system, path: network.RSSI, name: Wi-Fi signal, unit: " dBm", round: 0, sample: -58, moves: true}
+  - {id: bus_status, from: system, path: bus.busStatus, kind: word, name: EMS bus, sample: connected}
+  - {id: bus_protocol, from: system, path: bus.busProtocol, kind: word, name: EMS bus type, sample: Buderus}
+  - {id: bus_quality, from: system, path: bus.busRxLineQuality, name: EMS bus receive quality, unit: "%", round: 0, sample: 100}
+  - {id: devices, from: system, path: "devices[?deviceID!=].#", name: Devices on the EMS bus, sample: 2}
+recorded:
+  boiler: {"heatingoff": "off", "heatingactive": "on", "tapwateractive": "off", "selflowtemp": 62, "curflowtemp": 60.2, "rettemp": 48.1, "boiltemp": 61.4, "outdoortemp": 6.3, "exhausttemp": 54.8, "syspress": 1.4, "burngas": "on", "burngas2": "off", "flamecurr": 37.4, "fanwork": "on", "ignwork": "off", "oilpreheat": "off", "heatingpump": "on", "heatingpumpmod": 72, "selburnpow": 100, "curburnpow": 61, "ubauptime": 3940268, "servicecode": "=H", "servicecodenumber": 201, "lastcode": "E9(219) 12.03.2026 08:14", "maintenancemessage": "H00", "burnstarts": 28471, "heatstarts": 19822, "burnworkmin": 372840, "heatworkmin": 318120, "nompower": 24, "nrgtotal": 48210.4, "nrgheat": 39655.2, "hppower": 1.85, "hpcompspd": 46, "hpactivity": "heating", "dhw": {"seltemp": 52, "comfort": "hot", "flowtempoffset": 40, "chargeoptimization": "off", "circpump": "off", "chargetype": "3-way valve", "hyston": -5, "disinfectiontemp": 70, "circmode": "off", "circ": "off", "curtemp": 53.8, "storagetemp1": 53.8, "curflow": 0, "activated": "on", "3wayvalve": "off", "chargepump": "off", "starts": 8649, "workm": 54720, "nrg": 8555.2}}
+  thermostat: {"dampedoutdoortemp": 7.1, "errorcode": "", "hc1": {"seltemp": 20.5, "currtemp": 20.8, "mode": "auto", "modetype": "comfort", "remotetemp": -1}, "hc2": {"seltemp": 19, "currtemp": 19.6, "mode": "auto", "modetype": "eco", "remotetemp": -1}, "dhw": {"mode": "auto"}}
+  system: {"system": {"version": "3.7.2", "uptime": "018+09:36:12.441", "uptimeSec": 1589772, "resetReason": "Software reset CPU / Software reset CPU", "txpause": false}, "network": {"network": "WiFi", "hostname": "ems-esp", "RSSI": -58, "TxPowerSetting": 0, "staticIP": false, "lowBandwidth": false, "disableSleep": true, "enableMDNS": true, "enableCORS": false}, "ntp": {"NTPStatus": "connected", "enabled": true, "server": "pool.ntp.org", "tzLabel": "Europe/London"}, "mqtt": {"MQTTStatus": "disconnected", "enabled": false}, "bus": {"busStatus": "connected", "busProtocol": "Buderus", "busTelegramsReceived": 812644, "busReads": 40211, "busWrites": 0, "busIncompleteTelegrams": 3, "busReadsFailed": 0, "busWritesFailed": 0, "busRxLineQuality": 100, "busTxLineQuality": 100}, "devices": [{"type": "boiler", "name": "GB*72, Trendline, Cerapur, Greenstar Si", "deviceID": "0x08", "productID": 123, "brand": "", "version": "06.01", "entities": 68}, {"type": "thermostat", "name": "RC300, RC310, Moduline 3000, 3100, CW400", "deviceID": "0x10", "productID": 158, "brand": "", "version": "18.05", "entities": 52}, {"type": "temperaturesensor", "name": "temperaturesensor", "entities": 1}]}

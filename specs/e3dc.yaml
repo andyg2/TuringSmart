@@ -1,0 +1,64 @@
+spec: turingsmart-source/1
+id: e3dc
+name: E3/DC home power station
+category: Energy / Battery
+brand: E3/DC
+aliases: [e3dc, e3/dc, hauskraftwerk, s10, s10e, s10 pro, s20, speicher, battery, storage, solar, pv, autarkie, modbus, rscp]
+region: de
+hint: Solar, battery, house and grid power, the battery's charge, autarky and own use, and each solar string, read from an E3/DC home power station over Modbus TCP on your own network. Switch Modbus on first, on the unit's screen under Main menu, Smart functions, Smart Home, Modbus, with the protocol set to E3/DC (not SunSpec), and read the unit's address under Main menu, Network. Nothing is sent to E3/DC and no portal password is needed.
+protocol: modbus-tcp
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.70, required: true, hint: "Port 502 is assumed; add :port if you changed it on the unit"}
+  - {key: unit, label: Modbus unit number, type: number, default: "1"}
+poll: {every: 10, at_least: 2}
+params:
+  port: 502
+  blocks:
+    - {name: all, unit_id: "{unit}", function: holding, start: 40000, count: 104}
+  decode:
+    solar: {block: all, at: 67, type: s32, order: little}
+    battery: {block: all, at: 69, type: s32, order: little}
+    house: {block: all, at: 71, type: s32, order: little}
+    grid: {block: all, at: 73, type: s32, order: little}
+    extra: {block: all, at: 75, type: s32, order: little}
+    wallbox: {block: all, at: 77, type: s32, order: little}
+    wallbox_solar: {block: all, at: 79, type: s32, order: little}
+readings:
+  - {id: solar_power, path: solar, name: From the panels, unit: " W", sample: 4210, moves: true}
+  - {id: solar_kw, path: solar, name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 4.21, moves: true}
+  - {id: battery_power, path: battery, name: Into the battery (negative is out of it), unit: " W", sample: 1350, moves: true}
+  - {id: battery_charging, calc: "max(battery_power, 0)", unit: " W", name: Charging the battery, sample: 1350}
+  - {id: battery_discharging, calc: "max(0 - battery_power, 0)", unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: house_power, path: house, name: House is using, unit: " W", sample: 920, moves: true}
+  - {id: house_kw, path: house, name: House is using in kW, scale: 0.001, round: 2, unit: " kW", sample: 0.92, moves: true}
+  - {id: grid_power, path: grid, name: From the grid (negative is to the grid), unit: " W", sample: -1940, moves: true}
+  - {id: grid_import, calc: "max(grid_power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: grid_export, calc: "max(0 - grid_power, 0)", unit: " W", name: Sending to the grid, sample: 1940}
+  - {id: extra_power, path: extra, name: From other generators, unit: " W", sample: 0}
+  - {id: wallbox_power, path: wallbox, name: Car charger is using, unit: " W", sample: 0}
+  - {id: wallbox_solar_power, path: wallbox_solar, name: Car charger from solar, unit: " W", sample: 0}
+  - {id: battery_level, path: "all[82]", name: Battery charge, unit: "%", sample: 68}
+  - {id: autarky, path: "all[81]", name: Autarky, scale: 0.00390625, round: 0, unit: "%", sample: 100}
+  - {id: shares_packed, path: "all[81]", name: Autarky and own use as the unit packs them, sample: 25654}
+  - {id: own_use, calc: "shares_packed - autarky * 256", round: 0, unit: "%", name: Own use of the solar power, sample: 54}
+  - {id: backup_state, path: "all[83]", kind: word, map: {0: not fitted, 1: running on backup, 2: ready, 3: not available, 4: switch in the wrong position}, name: Backup power, sample: ready}
+  - {id: backup_code, path: "all[83]", name: Backup power as a number, sample: 2}
+  - {id: string1_voltage, path: "all[95]", name: String 1 voltage, unit: " V", sample: 412}
+  - {id: string2_voltage, path: "all[96]", name: String 2 voltage, unit: " V", sample: 398}
+  - {id: string3_voltage, path: "all[97]", name: String 3 voltage, unit: " V", sample: 0}
+  - {id: string1_current, path: "all[98]", name: String 1 current, scale: 0.01, round: 2, unit: " A", sample: 5.48}
+  - {id: string2_current, path: "all[99]", name: String 2 current, scale: 0.01, round: 2, unit: " A", sample: 4.91}
+  - {id: string3_current, path: "all[100]", name: String 3 current, scale: 0.01, round: 2, unit: " A", sample: 0}
+  - {id: string1_power, path: "all[101]", name: String 1 power, unit: " W", sample: 2256}
+  - {id: string2_power, path: "all[102]", name: String 2 power, unit: " W", sample: 1954}
+  - {id: string3_power, path: "all[103]", name: String 3 power, unit: " W", sample: 0}
+  - {id: solar_share, calc: "min(solar_power, house_power) / house_power * 100", round: 0, unit: "%", name: "Share of the house's use the sun covers now", sample: 100}
+recorded:
+  all: [58332, 259, 104, 17715, 12100, 17440, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21297, 12336, 8261, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21297, 12318, 13360, 12851, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4210, 0, 1350, 0, 920, 0, 63596, 65535, 0, 0, 0, 0, 0, 0, 25654, 68, 2, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 412, 398, 0, 548, 491, 0, 2256, 1954, 0]
+  solar: 4210
+  battery: 1350
+  house: 920
+  grid: -1940
+  extra: 0
+  wallbox: 0
+  wallbox_solar: 0

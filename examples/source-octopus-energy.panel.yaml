@@ -1,0 +1,253 @@
+meta:
+  name: Octopus Energy
+  category: Energy
+  description: >
+    What electricity costs this half hour on an Octopus tariff, how long that
+    price lasts, what comes next and through the evening, the cheapest and
+    dearest half hours published, and the standing charge. The price turns
+    green when it is cheap and red when it is dear.
+
+    Add the Octopus Energy source in Settings. Prices need no account.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#1a0b3a"}
+      - {at: 0.55, color: "#10082a"}
+      - {at: 1.0, color: "#0a0518"}
+
+layers:
+  - id: tariff
+    type: text
+    at: {x: 18, y: 18}
+    bind: /octopus1/tariff
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 19
+    width: 220
+    max_lines: 1
+    fill: "#f4eeff"
+
+  - id: subtitle
+    type: text
+    at: {x: 18, y: 45}
+    text: ELECTRICITY THIS HALF HOUR
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8f7bd1"
+
+  - id: level-pill
+    type: rect
+    at: {x: 302, y: 18, anchor: top-right}
+    size: {w: 86, h: 24}
+    radius: 12
+    fill: "#2a1a5e"
+
+  - id: level
+    type: text
+    at: {x: 259, y: 30, anchor: center}
+    bind: /octopus1/price_level
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 11
+    fill: "#f050f8"
+    rules:
+      - {below: 20.01, fill: "#5ef2a8"}
+      - {above: 28, fill: "#ff7a6b"}
+
+  - id: price
+    type: text
+    at: {x: 160, y: 118, anchor: center}
+    bind: /octopus1/price_now
+    format: '{value:.1f}'
+    font: roboto/Roboto-Light.ttf
+    size: 84
+    fill: "#f4eeff"
+    rules:
+      - {below: 20.01, fill: "#5ef2a8"}
+      - {above: 28, fill: "#ff7a6b"}
+
+  - id: price-unit
+    type: text
+    at: {x: 160, y: 172, anchor: center}
+    text: pence per kWh
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#8f7bd1"
+
+  - id: until-card
+    type: rect
+    at: {x: 12, y: 196}
+    size: {w: 296, h: 44}
+    radius: 12
+    fill: "#1c1145"
+
+  - id: until-label
+    type: text
+    at: {x: 26, y: 211}
+    text: UNTIL
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8f7bd1"
+
+  - id: until
+    type: text
+    at: {x: 66, y: 207}
+    bind: /octopus1/price_until
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 17
+    fill: "#f4eeff"
+
+  - id: left
+    type: text
+    at: {x: 294, y: 209, anchor: top-right}
+    bind: /octopus1/minutes_left
+    format: '{value:.0f} min left'
+    font: roboto/Roboto-Regular.ttf
+    size: 14
+    fill: "#c9b8ff"
+
+  # --- what comes next, as four columns
+  - id: ahead-label
+    type: text
+    at: {x: 18, y: 256}
+    text: COMING UP
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8f7bd1"
+
+  - {id: a1-card, type: rect, at: {x: 12, y: 274}, size: {w: 68, h: 74}, radius: 10, fill: "#1c1145"}
+  - {id: a2-card, type: rect, at: {x: 88, y: 274}, size: {w: 68, h: 74}, radius: 10, fill: "#1c1145"}
+  - {id: a3-card, type: rect, at: {x: 164, y: 274}, size: {w: 68, h: 74}, radius: 10, fill: "#1c1145"}
+  - {id: a4-card, type: rect, at: {x: 240, y: 274}, size: {w: 68, h: 74}, radius: 10, fill: "#1c1145"}
+
+  - {id: a1-when, type: text, at: {x: 46, y: 284, anchor: top}, text: NEXT, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#8f7bd1"}
+  - {id: a2-when, type: text, at: {x: 122, y: 284, anchor: top}, text: 1 HOUR, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#8f7bd1"}
+  - {id: a3-when, type: text, at: {x: 198, y: 284, anchor: top}, text: 2 HOURS, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#8f7bd1"}
+  - {id: a4-when, type: text, at: {x: 274, y: 284, anchor: top}, text: 4 HOURS, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#8f7bd1"}
+
+  - id: a1
+    type: text
+    at: {x: 46, y: 316, anchor: center}
+    bind: /octopus1/price_next
+    format: '{value:.1f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 22
+    fill: "#f4eeff"
+    rules: [{below: 20.01, fill: "#5ef2a8"}, {above: 28, fill: "#ff7a6b"}]
+
+  - id: a2
+    type: text
+    at: {x: 122, y: 316, anchor: center}
+    bind: /octopus1/price_in_1h
+    format: '{value:.1f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 22
+    fill: "#f4eeff"
+    rules: [{below: 20.01, fill: "#5ef2a8"}, {above: 28, fill: "#ff7a6b"}]
+
+  - id: a3
+    type: text
+    at: {x: 198, y: 316, anchor: center}
+    bind: /octopus1/price_in_2h
+    format: '{value:.1f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 22
+    fill: "#f4eeff"
+    rules: [{below: 20.01, fill: "#5ef2a8"}, {above: 28, fill: "#ff7a6b"}]
+
+  - id: a4
+    type: text
+    at: {x: 274, y: 316, anchor: center}
+    bind: /octopus1/price_in_4h
+    format: '{value:.1f}'
+    font: roboto/Roboto-Medium.ttf
+    size: 22
+    fill: "#f4eeff"
+    rules: [{below: 20.01, fill: "#5ef2a8"}, {above: 28, fill: "#ff7a6b"}]
+
+  - {id: a1-p, type: text, at: {x: 46, y: 331, anchor: top}, text: p, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6a5aa8"}
+  - {id: a2-p, type: text, at: {x: 122, y: 331, anchor: top}, text: p, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6a5aa8"}
+  - {id: a3-p, type: text, at: {x: 198, y: 331, anchor: top}, text: p, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6a5aa8"}
+  - {id: a4-p, type: text, at: {x: 274, y: 331, anchor: top}, text: p, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6a5aa8"}
+
+  # --- the range published, with where this half hour sits in it
+  - id: range-label
+    type: text
+    at: {x: 18, y: 364}
+    text: CHEAPEST TO DEAREST AHEAD
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8f7bd1"
+
+  - id: range-bar
+    type: bar
+    bind: /octopus1/price_now
+    min: 0
+    max: 45
+    at: {x: 18, y: 384}
+    size: {w: 284, h: 10}
+    radius: 5
+    track: "#2a1a5e"
+    fill:
+      type: linear
+      angle: 0
+      stops:
+        - {at: 0.0, color: "#5ef2a8"}
+        - {at: 0.6, color: "#f050f8"}
+        - {at: 1.0, color: "#ff7a6b"}
+
+  - id: cheapest
+    type: text
+    at: {x: 18, y: 402}
+    bind: /octopus1/cheapest_ahead
+    format: 'low {value:.1f}p'
+    font: roboto/Roboto-Medium.ttf
+    size: 13
+    fill: "#5ef2a8"
+
+  - id: average
+    type: text
+    at: {x: 160, y: 402, anchor: top}
+    bind: /octopus1/average_ahead
+    format: 'avg {value:.1f}p'
+    font: roboto/Roboto-Regular.ttf
+    size: 13
+    fill: "#c9b8ff"
+
+  - id: dearest
+    type: text
+    at: {x: 302, y: 402, anchor: top-right}
+    bind: /octopus1/dearest_ahead
+    format: 'high {value:.1f}p'
+    font: roboto/Roboto-Medium.ttf
+    size: 13
+    fill: "#ff7a6b"
+
+  - id: rule
+    type: rect
+    at: {x: 18, y: 432}
+    size: {w: 284, h: 1}
+    fill: "#2a1a5e"
+
+  - id: standing-label
+    type: text
+    at: {x: 18, y: 446}
+    text: STANDING CHARGE
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#8f7bd1"
+
+  - id: standing
+    type: text
+    at: {x: 302, y: 442, anchor: top-right}
+    bind: /octopus1/standing_charge
+    format: '{value:.2f}p a day'
+    font: roboto/Roboto-Medium.ttf
+    size: 14
+    fill: "#f4eeff"

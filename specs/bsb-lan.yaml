@@ -1,0 +1,67 @@
+spec: turingsmart-source/1
+id: bsb-lan
+name: BSB-LAN boiler interface
+category: Smart home / Heating
+brand: BSB-LAN
+aliases: [bsblan, bsb lan, broetje, brotje, elco, baxi, atlantic, fujitsu waterstage, siemens rvs, lpb, boiler, heat pump, central heating, hot water]
+hint: Outside, boiler, return, flow, room and hot water temperatures, burner modulation, water pressure, what the boiler, burner and heating circuits are doing, and the burner's starts and hours, from a BSB-LAN board on a Broetje, Elco, Baxi or other boiler with a Siemens BSB or LPB controller. Type the board's address (bsb-lan.local by default); if it has a passkey set, add it after a slash, as in 192.168.1.50/1234. A user name and password are only needed if you set them on the board. A value your controller does not have is simply left out.
+settings:
+  - {key: host, label: Address, placeholder: bsb-lan.local, required: true, hint: "With a passkey: 192.168.1.50/1234"}
+  - {key: username, label: User name}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: try
+  methods:
+    - {id: open, label: No user name set on the board, type: none}
+    - {id: password, label: User name and password, type: basic, settings: [username, password]}
+poll: {every: 60, at_least: 20}
+requests:
+  temps: {url: "http://{host}/JQ=8700,8703,8310,8311,8314,8316,8743,8744,8740,8741,8830,8831", parse: json}
+  burner: {url: "http://{host}/JQ=8326,8323,8327,8330,8331,8338,8339,8770,8773,710,1610", parse: json, optional: true}
+  status: {url: "http://{host}/JQ=700,1600,8000,8003,8005,8009,8820,6705,6224", parse: json, optional: true}
+  info: {url: "http://{host}/JI", parse: json, optional: true}
+probe: temps
+readings:
+  - {id: outdoor_temp, path: "8700.value", name: Outside temperature, unit: "°C", round: 1, sample: 12.4, moves: true}
+  - {id: outdoor_temp_smoothed, path: "8703.value", name: Outside temperature smoothed, unit: "°C", round: 1, sample: 11.8}
+  - {id: boiler_temp, path: "8310.value", name: Boiler temperature, unit: "°C", round: 1, sample: 58.6, moves: true}
+  - {id: boiler_target, path: "8311.value", name: Boiler temperature wanted, unit: "°C", round: 1, sample: 62}
+  - {id: return_temp, path: "8314.value", name: Boiler return temperature, unit: "°C", round: 1, sample: 44.2, moves: true}
+  - {id: boiler_return_spread, calc: "boiler_temp - return_temp", name: Boiler minus return, unit: "°C", round: 1, sample: 14.4}
+  - {id: flue_temp, path: "8316.value", name: Flue gas temperature, unit: "°C", round: 1, sample: 61.5, moves: true}
+  - {id: burner_power, from: burner, path: "8326.value", name: Burner modulation, unit: "%", round: 0, sample: 42, moves: true}
+  - {id: fan_speed, from: burner, path: "8323.value", name: Burner fan speed, unit: " rpm", round: 0, sample: 2840, moves: true}
+  - {id: pressure, from: burner, path: "8327.value", name: Water pressure, unit: " bar", round: 1, sample: 1.6, bands: [[0.8, low], [2.5, good], [null, high]]}
+  - {id: flow_temp, path: "8743.value", name: "Flow temperature, circuit 1", unit: "°C", round: 1, sample: 48.3, moves: true}
+  - {id: flow_target, path: "8744.value", name: "Flow temperature wanted, circuit 1", unit: "°C", round: 1, sample: 50}
+  - {id: room_temp, path: "8740.value", name: "Room temperature, circuit 1", unit: "°C", round: 1, sample: 20.8, moves: true}
+  - {id: room_target, path: "8741.value", name: "Room temperature wanted, circuit 1", unit: "°C", round: 1, sample: 21}
+  - {id: comfort_setpoint, from: burner, path: "710.value", name: "Comfort temperature set, circuit 1", unit: "°C", round: 1, sample: 21}
+  - {id: flow2_temp, from: burner, path: "8773.value", name: "Flow temperature, circuit 2", unit: "°C", round: 1, sample: 34.1, moves: true}
+  - {id: room2_temp, from: burner, path: "8770.value", name: "Room temperature, circuit 2", unit: "°C", round: 1, sample: 19.6, moves: true}
+  - {id: dhw_temp, path: "8830.value", name: Hot water temperature, unit: "°C", round: 1, sample: 53.8, moves: true}
+  - {id: dhw_target, path: "8831.value", name: Hot water temperature wanted, unit: "°C", round: 1, sample: 55}
+  - {id: dhw_setpoint, from: burner, path: "1610.value", name: Hot water temperature set, unit: "°C", round: 1, sample: 55}
+  - {id: burner_hours, from: burner, path: "8330.value", name: Burner running time, unit: " h", round: 0, sample: 6214}
+  - {id: burner_starts, from: burner, path: "8331.value", name: Burner starts, unit: "", round: 0, sample: 28471}
+  - {id: heating_hours, from: burner, path: "8338.value", name: Running time for heating, unit: " h", round: 0, sample: 5302}
+  - {id: dhw_hours, from: burner, path: "8339.value", name: Running time for hot water, unit: " h", round: 0, sample: 912}
+  - {id: minutes_per_start, calc: "burner_hours * 60 / burner_starts", name: Average burn per start, unit: " min", round: 1, sample: 13.1}
+  - {id: heating_mode, from: status, path: "700.desc", kind: word, name: "Heating mode, circuit 1", sample: "Automatic"}
+  - {id: dhw_mode, from: status, path: "1600.desc", kind: word, name: Hot water mode, sample: "On"}
+  - {id: heating_status, from: status, path: "8000.desc", kind: word, name: Heating circuit 1 is, sample: "Heating mode Comfort"}
+  - {id: dhw_status, from: status, path: "8003.desc", kind: word, name: Hot water is, sample: "Charged, nominal temperature"}
+  - {id: boiler_status, from: status, path: "8005.desc", kind: word, name: Boiler is, sample: "In operation for heating circuit"}
+  - {id: burner_status, from: status, path: "8009.desc", kind: word, name: Burner is, sample: "In operation"}
+  - {id: dhw_pump, from: status, path: "8820.desc", kind: word, name: Hot water pump, sample: "Off"}
+  - {id: error_code, from: status, path: "6705.value", name: Diagnostic code, unit: "", round: 0, sample: 0}
+  - {id: controller, from: status, path: "6224.value", kind: word, name: Controller, sample: "RVS43.222/100"}
+  - {id: version, from: info, path: version, kind: word, name: BSB-LAN version, sample: 5.0.16}
+  - {id: uptime_days, from: info, path: uptime, name: BSB-LAN running for, scale: 0.000000011574, round: 1, unit: " d", sample: 18.4}
+  - {id: bus, from: info, path: bus, kind: word, name: Bus type, sample: BSB}
+  - {id: free_memory, from: info, path: freeram, name: Free memory, scale: 0.001, round: 0, unit: " kB", sample: 180}
+recorded:
+  temps: {"8700": {"name": "Outside temp sensor local", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "12.4", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8703": {"name": "Outside temp attenuated", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "11.8", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8310": {"name": "Boiler temperature", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "58.6", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8311": {"name": "Boiler temperature setpoint", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "62.0", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8314": {"name": "Boiler return temperature", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "44.2", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8316": {"name": "Flue gas temperature", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "61.5", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8743": {"name": "Flow temp 1 actual value", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "48.3", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8744": {"name": "Flow temp setpoint 1", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "50.0", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8740": {"name": "Room temp 1 actual value", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "20.8", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8741": {"name": "Room temp 1 setpoint", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "21.0", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8830": {"name": "DHW temperature actual value top (B3)", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "53.8", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8831": {"name": "DHW temperature setpoint", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "55.0", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}}
+  burner: {"8326": {"name": "Burner modulation", "dataType_name": "VALS", "dataType_family": "VALS", "error": 0, "value": "42", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "%"}, "8323": {"name": "Fan speed", "dataType_name": "VALS", "dataType_family": "VALS", "error": 0, "value": "2840", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "rpm"}, "8327": {"name": "Water pressure", "dataType_name": "VALS", "dataType_family": "VALS", "error": 0, "value": "1.6", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "bar"}, "8330": {"name": "Hours run 1st stage", "dataType_name": "VALS", "dataType_family": "VALS", "error": 0, "value": "6214", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "h"}, "8331": {"name": "Start counter 1st stage", "dataType_name": "VALS", "dataType_family": "VALS", "error": 0, "value": "28471", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": ""}, "8338": {"name": "Hours run heating mode", "dataType_name": "VALS", "dataType_family": "VALS", "error": 0, "value": "5302", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "h"}, "8339": {"name": "Hours run DHW", "dataType_name": "VALS", "dataType_family": "VALS", "error": 0, "value": "912", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "h"}, "8770": {"name": "Room temp 2 actual value", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "19.6", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "8773": {"name": "Flow temp 2 actual value", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "34.1", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "710": {"name": "Comfort setpoint", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "21.0", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}, "1610": {"name": "Nominal setpoint", "dataType_name": "TEMP", "dataType_family": "VALS", "error": 0, "value": "55.0", "desc": "", "precision": 0.1, "dataType": 0, "readonly": 1, "readwrite": 1, "unit": "°C"}}
+  status: {"700": {"name": "Operating mode", "dataType_name": "ENUM", "dataType_family": "ENUM", "error": 0, "value": "1", "desc": "Automatic", "dataType": 1, "readonly": 1, "readwrite": 1, "unit": ""}, "1600": {"name": "Operating mode", "dataType_name": "ENUM", "dataType_family": "ENUM", "error": 0, "value": "1", "desc": "On", "dataType": 1, "readonly": 1, "readwrite": 1, "unit": ""}, "8000": {"name": "Status heating circuit 1", "dataType_name": "ENUM", "dataType_family": "ENUM", "error": 0, "value": "114", "desc": "Heating mode Comfort", "dataType": 1, "readonly": 1, "readwrite": 1, "unit": ""}, "8003": {"name": "Status DHW", "dataType_name": "ENUM", "dataType_family": "ENUM", "error": 0, "value": "75", "desc": "Charged, nominal temperature", "dataType": 1, "readonly": 1, "readwrite": 1, "unit": ""}, "8005": {"name": "Status boiler", "dataType_name": "ENUM", "dataType_family": "ENUM", "error": 0, "value": "18", "desc": "In operation for heating circuit", "dataType": 1, "readonly": 1, "readwrite": 1, "unit": ""}, "8009": {"name": "Status burner", "dataType_name": "ENUM", "dataType_family": "ENUM", "error": 0, "value": "18", "desc": "In operation", "dataType": 1, "readonly": 1, "readwrite": 1, "unit": ""}, "8820": {"name": "DHW pump Q3", "dataType_name": "ENUM", "dataType_family": "ENUM", "error": 0, "value": "0", "desc": "Off", "dataType": 1, "readonly": 1, "readwrite": 1, "unit": ""}, "6705": {"name": "SW diagnostic code", "dataType_name": "VALS", "dataType_family": "VALS", "error": 0, "value": "0", "desc": "", "dataType": 0, "readonly": 1, "readwrite": 1, "unit": ""}, "6224": {"name": "Device identification", "dataType_name": "STRING", "dataType_family": "STRN", "error": 0, "value": "RVS43.222/100", "desc": "", "dataType": 7, "readonly": 1, "readwrite": 1, "unit": ""}}
+  info: {"name": "BSB-LAN", "version": "5.0.16", "hardware": "ESP32", "freeram": 180000, "uptime": 1589772000, "MAC": "02:00:00:00:00:01", "freespace": 0, "bus": "BSB", "buswritable": 0, "busaddr": 66, "busdest": 0, "monitor": 0, "verbose": 0, "loggingmode": 0, "loginterval": 60}

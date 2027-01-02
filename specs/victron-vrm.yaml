@@ -1,0 +1,79 @@
+spec: turingsmart-source/1
+id: victron-vrm
+name: Victron VRM portal
+category: Energy / Battery
+brand: Victron Energy
+prefix: vrm
+aliases: [victron, vrm, cerbo gx, venus os, multiplus, quattro, mppt, boat, van, camper, off grid, battery, solar, ess]
+hint: A Victron installation as the VRM portal sees it, for a boat, van or house that is somewhere else - battery charge, voltage and current, solar power, what the loads use, the grid, the energy made and used today, this week and this month, and whether an alarm is raised. Make an access token in the VRM portal under Preferences, Integrations, Access tokens. The installation number is in the address of its dashboard, vrm.victronenergy.com/installation/123456/dashboard. The portal hears from the installation about once a minute. For an installation on this network, the Victron GX device source is quicker and needs no account.
+settings:
+  - {key: site, label: Installation number, placeholder: "123456", required: true, hint: "From the address of the installation's dashboard in VRM"}
+  - {key: token, label: Access token, secret: true, required: true}
+auth: {type: key, value: "{token}", send: {header: X-Authorization, prefix: "Token "}}
+poll: {every: 60, at_least: 30}
+requests:
+  me: {url: "https://vrmapi.victronenergy.com/v2/users/me"}
+  sites: {url: "https://vrmapi.victronenergy.com/v2/users/{me.user.id}/installations", query: {extended: "1", idSite: "{site}"}}
+  live: {url: "https://vrmapi.victronenergy.com/v2/installations/{site}/widgets/Graph?instance=0&attributeCodes%5B%5D=Pdc&attributeCodes%5B%5D=P&attributeCodes%5B%5D=Pi&attributeCodes%5B%5D=a1&attributeCodes%5B%5D=a2&attributeCodes%5B%5D=a3&attributeCodes%5B%5D=g1&attributeCodes%5B%5D=g2&attributeCodes%5B%5D=g3&attributeCodes%5B%5D=dc&attributeCodes%5B%5D=bv&attributeCodes%5B%5D=bc", optional: true}
+  totals: {url: "https://vrmapi.victronenergy.com/v2/installations/{site}/overallstats", optional: true}
+probe: sites
+readings:
+  - {id: name, from: sites, path: "records[0].name", kind: word, name: Installation, sample: Cabin}
+  - {id: battery_level, from: sites, path: "records[0].extended[code=bs].rawValue", name: Battery charge, round: 0, unit: "%", sample: 82}
+  - {id: battery_voltage, from: sites, path: "records[0].extended[code=bv].rawValue", name: Battery voltage, round: 2, unit: " V", sample: 52.4, moves: true}
+  - {id: battery_current, from: sites, path: "records[0].extended[code=bc].rawValue", name: Battery current (negative is discharging), round: 1, unit: " A", sample: 11.8, moves: true}
+  - {id: battery_power, calc: "battery_voltage * battery_current", round: 0, unit: " W", name: Into the battery (negative is out of it), sample: 618}
+  - {id: battery_state, from: sites, path: "records[0].extended[code=bst].rawValue", kind: word, map: {0: idle, 1: charging, 2: discharging}, name: Battery state, sample: charging}
+  - id: system_state
+    from: sites
+    path: "records[0].extended[code=ss].rawValue"
+    kind: word
+    name: System state
+    sample: Bulk charging
+    map: {0: "Off", 1: Low power, 2: Fault, 3: Bulk charging, 4: Absorption charging, 5: Float charging, 6: Storage, 7: Equalising, 8: Passthru, 9: Inverting, 10: Assisting, 244: Battery sustain, 252: External control, 256: Discharging, 257: Sustain, 258: Recharging, 259: Scheduled recharge}
+  - id: inverter_state
+    from: sites
+    path: "records[0].extended[code=S].rawValue"
+    kind: word
+    name: Inverter/charger state
+    sample: Bulk
+    map: {0: "Off", 1: Low power, 2: Fault, 3: Bulk, 4: Absorption, 5: Float, 6: Storage, 7: Equalise, 8: Passthru, 9: Inverting, 10: Power assist, 11: Power supply, 244: Sustain, 252: External control}
+  - {id: system_type, from: sites, path: "records[0].extended[code=st].rawValue", kind: word, name: System type, sample: ESS}
+  - {id: firmware, from: sites, path: "records[0].extended[code=v].rawValue", kind: word, name: GX firmware, sample: v3.60}
+  - {id: alarm, from: sites, path: "records[0].alarm", kind: word, map: {"true": "alarm", "false": "ok"}, name: Alarm, sample: ok}
+  - {id: alarms, from: sites, path: "records[0].num_alarms", name: Alarms raised, sample: 0}
+  - {id: last_seen, from: sites, path: "records[0].last_timestamp", kind: word, time: unix, show: relative, name: Last heard from, sample: 1 min ago}
+  - {id: last_seen_at, from: sites, path: "records[0].last_timestamp", kind: word, time: unix, show: "%H:%M", name: Last heard from at, sample: "14:02"}
+  - {id: silent_minutes, calc: "(now - last_seen) / 60", round: 0, unit: " min", name: Minutes since it was last heard from, sample: 1}
+  - {id: local_time, from: sites, path: "records[0].current_time", kind: word, name: Time at the installation, sample: "14:03"}
+  - {id: solar_power, from: live, path: "records.data.113[-1][1]", name: Solar chargers, round: 0, unit: " W", sample: 1486, moves: true}
+  - {id: solar_ac_power, from: live, path: "records.data.111[-1][1]", name: Solar inverters on the output L1, round: 0, unit: " W", sample: 0}
+  - {id: solar_ac_grid_power, from: live, path: "records.data.112[-1][1]", name: Solar inverters on the grid side L1, round: 0, unit: " W", sample: 0}
+  - {id: loads_power, from: live, path: "records.data.131[-1][1]", name: AC loads L1, round: 0, unit: " W", sample: 464, moves: true}
+  - {id: loads_l2, from: live, path: "records.data.132[-1][1]", name: AC loads L2, round: 0, unit: " W", sample: 210}
+  - {id: loads_l3, from: live, path: "records.data.133[-1][1]", name: AC loads L3, round: 0, unit: " W", sample: 185}
+  - {id: loads_3phase, calc: "loads_power + loads_l2 + loads_l3", unit: " W", name: AC loads on all three phases, sample: 859}
+  - {id: grid_power, from: live, path: "records.data.134[-1][1]", name: Grid L1 (negative is feeding in), round: 0, unit: " W", sample: -310, moves: true}
+  - {id: grid_l2, from: live, path: "records.data.135[-1][1]", name: Grid L2, round: 0, unit: " W", sample: 12}
+  - {id: grid_l3, from: live, path: "records.data.136[-1][1]", name: Grid L3, round: 0, unit: " W", sample: -8}
+  - {id: grid_3phase, calc: "grid_power + grid_l2 + grid_l3", unit: " W", name: Grid on all three phases, sample: -306}
+  - {id: dc_loads_power, from: live, path: "records.data.140[-1][1]", name: DC loads, round: 0, unit: " W", sample: 38}
+  - {id: live_at, from: live, path: "records.data.143[-1][0]", kind: word, time: unix, show: "%H:%M", name: Live figures as of, sample: "14:02"}
+  - {id: solar_today, from: totals, path: records.today.totals.total_solar_yield, name: Solar made today, round: 1, unit: " kWh", sample: 9.4}
+  - {id: used_today, from: totals, path: records.today.totals.total_consumption, name: Used today, round: 1, unit: " kWh", sample: 6.8}
+  - {id: to_grid_today, from: totals, path: records.today.totals.grid_history_to, name: Sent to the grid today, round: 1, unit: " kWh", sample: 2.1}
+  - {id: from_grid_today, from: totals, path: records.today.totals.grid_history_from, name: Taken from the grid today, round: 1, unit: " kWh", sample: 0.6}
+  - {id: generator_today, from: totals, path: records.today.totals.total_genset, name: From the generator today, round: 1, unit: " kWh", sample: 0}
+  - {id: solar_week, from: totals, path: records.week.totals.total_solar_yield, name: Solar made this week, round: 1, unit: " kWh", sample: 58.3}
+  - {id: used_week, from: totals, path: records.week.totals.total_consumption, name: Used this week, round: 1, unit: " kWh", sample: 44.9}
+  - {id: solar_month, from: totals, path: records.month.totals.total_solar_yield, name: Solar made this month, round: 0, unit: " kWh", sample: 241}
+  - {id: used_month, from: totals, path: records.month.totals.total_consumption, name: Used this month, round: 0, unit: " kWh", sample: 187}
+  - {id: solar_year, from: totals, path: records.year.totals.total_solar_yield, name: Solar made this year, round: 0, unit: " kWh", sample: 3105}
+  - {id: used_year, from: totals, path: records.year.totals.total_consumption, name: Used this year, round: 0, unit: " kWh", sample: 2260}
+  - {id: to_grid_year, from: totals, path: records.year.totals.grid_history_to, name: Sent to the grid this year, round: 0, unit: " kWh", sample: 690}
+  - {id: from_grid_year, from: totals, path: records.year.totals.grid_history_from, name: Taken from the grid this year, round: 0, unit: " kWh", sample: 122}
+recorded:
+  me: {"success": true, "user": {"id": 41872, "name": "Sam Example", "email": "sam@example.com", "country": "The Netherlands", "idAccessToken": 90211, "accessLevel": 1}}
+  sites: {"success": true, "records": [{"idSite": 123456, "accessLevel": 1, "owner": true, "is_admin": true, "name": "Cabin", "identifier": "a1b2c3d4e5f6", "idUser": 41872, "pvMax": 0, "timezone": "Europe/Amsterdam", "hasMains": 1, "hasGenerator": 0, "alarmMonitoring": 1, "syscreated": 1664953641, "shared": false, "device_icon": "battery", "alarm": false, "last_timestamp": 1798912804, "current_time": "14:03", "timezone_offset": 3600, "current_alarms": [], "num_alarms": 0, "extended": [{"idDataAttribute": 2, "code": "v", "description": "Fw Version", "formatWithUnit": "%s", "dataType": "string", "idDeviceType": 0, "textValue": null, "instance": 0, "timestamp": 1797992631, "dbusServiceType": null, "dbusPath": null, "rawValue": "v3.60", "formattedValue": "v3.60"}, {"idDataAttribute": 40, "code": "S", "description": "VE.Bus state", "formatWithUnit": "%s", "dataType": "enum", "idDeviceType": 1, "textValue": "Bulk", "instance": 276, "timestamp": 1798912750, "dbusServiceType": "vebus", "dbusPath": "/State", "rawValue": 3, "formattedValue": "Bulk"}, {"idDataAttribute": 143, "code": "bv", "description": "Voltage", "formatWithUnit": "%.2F V", "dataType": "float", "idDeviceType": 0, "textValue": null, "instance": 0, "timestamp": 1798912804, "dbusServiceType": "system", "dbusPath": "/Dc/Battery/Voltage", "rawValue": 52.4, "formattedValue": "52.40 V"}, {"idDataAttribute": 144, "code": "bs", "description": "Battery SOC", "formatWithUnit": "%.1F %%", "dataType": "float", "idDeviceType": 0, "textValue": null, "instance": 0, "timestamp": 1798912804, "dbusServiceType": "system", "dbusPath": "/Dc/Battery/Soc", "rawValue": 82, "formattedValue": "82.0 %"}, {"idDataAttribute": 147, "code": "bc", "description": "Current", "formatWithUnit": "%.2F A", "dataType": "float", "idDeviceType": 0, "textValue": null, "instance": 0, "timestamp": 1798912804, "dbusServiceType": "system", "dbusPath": "/Dc/Battery/Current", "rawValue": 11.8, "formattedValue": "11.80 A"}, {"idDataAttribute": 215, "code": "bst", "description": "Battery state", "formatWithUnit": "%s", "dataType": "enum", "idDeviceType": 0, "textValue": "Charging", "instance": 0, "timestamp": 1798912804, "dbusServiceType": "system", "dbusPath": "/Dc/Battery/State", "rawValue": 1, "formattedValue": "Charging"}, {"idDataAttribute": 570, "code": "st", "description": "System type", "formatWithUnit": "%s", "dataType": "string", "idDeviceType": 0, "textValue": null, "instance": 0, "timestamp": 1798912804, "dbusServiceType": "system", "dbusPath": "/SystemType", "rawValue": "ESS", "formattedValue": "ESS"}, {"idDataAttribute": 571, "code": "ss", "description": "System state", "formatWithUnit": "%s", "dataType": "enum", "idDeviceType": 0, "textValue": "Bulk charging", "instance": 0, "timestamp": 1798912804, "dbusServiceType": "system", "dbusPath": "/SystemState/State", "rawValue": 3, "formattedValue": "Bulk charging"}]}]}
+  live: {"success": true, "records": {"data": {"113": [[1798912728, 1471], [1798912788, 1486]], "111": [[1798912728, 0], [1798912788, 0]], "112": [[1798912728, 0], [1798912788, 0]], "131": [[1798912728, 470], [1798912788, 464]], "132": [[1798912728, 208], [1798912788, 210]], "133": [[1798912728, 190], [1798912788, 185]], "134": [[1798912728, -298], [1798912788, -310]], "135": [[1798912728, 10], [1798912788, 12]], "136": [[1798912728, -6], [1798912788, -8]], "140": [[1798912728, 37], [1798912788, 38]], "143": [[1798912728, 52.4], [1798912788, 52.4]], "147": [[1798912728, 11.6], [1798912788, 11.8]]}, "meta": {"113": {"code": "Pdc", "description": "PV - DC-coupled", "formatValueOnly": "%.0F", "formatWithUnit": "%.0F W", "axisGroup": null}, "131": {"code": "a1", "description": "AC Consumption L1", "formatValueOnly": "%.0F", "formatWithUnit": "%.0F W", "axisGroup": null}, "134": {"code": "g1", "description": "Grid L1", "formatValueOnly": "%.0F", "formatWithUnit": "%.0F W", "axisGroup": null}}, "instance": 0}}
+  totals: {"success": true, "records": {"today": {"totals": {"Pdc": 23343.1, "bs": 1572.1, "bv": 1250.6, "total_solar_yield": 9.4, "total_consumption": 6.8, "total_genset": 0, "grid_history_to": 2.1, "grid_history_from": 0.6}, "percentages": {"total_solar_yield": 0}}, "week": {"totals": {"total_solar_yield": 58.3, "total_consumption": 44.9, "total_genset": 0, "grid_history_to": 12.7, "grid_history_from": 3.9}}, "month": {"totals": {"total_solar_yield": 241.2, "total_consumption": 186.9, "total_genset": 0, "grid_history_to": 50.4, "grid_history_from": 11.8}}, "year": {"totals": {"total_solar_yield": 3105.4, "total_consumption": 2260.2, "total_genset": 0, "grid_history_to": 690.3, "grid_history_from": 121.7}}}}
