@@ -1,0 +1,70 @@
+spec: turingsmart-source/1
+id: github
+name: GitHub repository
+category: Developer
+brand: GitHub
+aliases: [git, ci, actions, build, stars, issues, pull requests, releases]
+hint: One repository on GitHub - stars, forks, open issues and pull requests, whether the latest CI run passed and who started it, the last push and the latest release. A public repository needs no token, and GitHub then allows 60 requests an hour, which the five minute refresh stays inside. A fine-grained token with read access raises that to 5000 and reaches private repositories.
+settings:
+  - {key: owner, label: Owner, placeholder: python, required: true}
+  - {key: repo, label: Repository, placeholder: cpython, required: true}
+  - {key: token, label: Access token, secret: true}
+auth:
+  choose: ask
+  methods:
+    - {id: open, label: A public repository, type: none}
+    - {id: token, label: With an access token, type: key, value: "{token}", send: {header: Authorization, prefix: "Bearer "}, settings: [token]}
+poll: {every: 300, at_least: 300}
+requests:
+  info: {url: "https://api.github.com/repos/{owner}/{repo}"}
+  runs: {url: "https://api.github.com/repos/{owner}/{repo}/actions/runs", query: {per_page: "1", branch: "{info.default_branch}"}, optional: true}
+  pulls: {url: "https://api.github.com/search/issues", query: {q: "repo:{owner}/{repo} is:pr is:open", per_page: "1"}, optional: true}
+  release: {url: "https://api.github.com/repos/{owner}/{repo}/releases/latest", optional: true}
+probe: info
+readings:
+  - {id: repo, from: info, path: full_name, kind: word, name: Repository, sample: octo-org/weather-station}
+  - {id: stars, from: info, path: stargazers_count, name: Stars, sample: 1284}
+  - {id: forks, from: info, path: forks_count, name: Forks, sample: 97}
+  - {id: watchers, from: info, path: subscribers_count, name: Watchers, sample: 31}
+  - {id: description, from: info, path: description, kind: word, name: Description, sample: Firmware and dashboard for a home weather station}
+  - {id: language, from: info, path: language, kind: word, name: Main language, sample: Python}
+  - {id: branch, from: info, path: default_branch, kind: word, name: Default branch, sample: main}
+  - {id: licence, from: info, path: license.spdx_id, kind: word, match: "^(?!NOASSERTION$)(.+)$", name: Licence, sample: MIT}
+  - {id: owner, from: info, path: owner.login, kind: word, name: Owner, sample: octo-org}
+  - {id: topic, from: info, path: "topics[0]", kind: word, name: First topic, sample: weather}
+  - {id: website, from: info, path: homepage, kind: word, name: Website, sample: "https://example.org"}
+  - {id: pushed, from: info, path: pushed_at, kind: word, time: iso, show: relative, name: Last push, sample: 3 h ago}
+  - {id: pushed_age_hours, calc: "(now - pushed) / 3600", round: 1, unit: " h", name: Hours since the last push, sample: 3}
+  - {id: created_on, from: info, path: created_at, kind: word, time: iso, show: "%d %b %Y", name: Created on, sample: 14 Mar 2021}
+  - {id: size_mb, from: info, path: size, scale: 0.0009765625, round: 1, unit: " MB", name: Size, sample: 18.4}
+  - {id: state, from: info, path: private, kind: word, map: {"true": private, "false": public}, name: Public or private, sample: public}
+  - {id: archived, from: info, path: archived, kind: word, map: {"true": "yes", "false": "no"}, name: Archived, sample: "no"}
+  - {id: issues_and_pulls, from: info, path: open_issues_count, name: Open issues and pull requests together, sample: 16}
+  - {id: open_prs, from: pulls, path: total_count, name: Open pull requests, sample: 4}
+  - {id: open_issues, calc: "max(issues_and_pulls - open_prs, 0)", name: Open issues, sample: 12}
+  - {id: newest_pr, from: pulls, path: "items[0].title", kind: word, name: Newest open pull request, sample: Read the rain gauge every minute}
+  - {id: newest_pr_by, from: pulls, path: "items[0].user.login", kind: word, name: Newest open pull request by, sample: octocat}
+  - {id: newest_pr_ago, from: pulls, path: "items[0].created_at", kind: word, time: iso, show: relative, name: Newest open pull request opened, sample: 5 h ago}
+  - {id: ci, from: runs, path: "workflow_runs[0].conclusion || workflow_runs[0].status", kind: word, name: CI, sample: passing, map: {success: passing, neutral: passing, skipped: passing, failure: failing, cancelled: failing, timed_out: failing, action_required: failing, stale: failing, startup_failure: failing, completed: failing, queued: running, in_progress: running, waiting: running, requested: running, pending: running}}
+  - {id: ci_name, from: runs, path: "workflow_runs[0].name", kind: word, name: CI workflow, sample: CI}
+  - {id: ci_branch, from: runs, path: "workflow_runs[0].head_branch", kind: word, name: CI branch, sample: main}
+  - {id: ci_commit, from: runs, path: "workflow_runs[0].head_commit.message", kind: word, match: "^([^\\r\\n]{1,120})", name: CI commit, sample: Fix the humidity reading after a restart}
+  - {id: ci_by, from: runs, path: "workflow_runs[0].actor.login", kind: word, name: CI started by, sample: octocat}
+  - {id: ci_event, from: runs, path: "workflow_runs[0].event", kind: word, name: What started CI, sample: push}
+  - {id: ci_run, from: runs, path: "workflow_runs[0].run_number", name: CI run number, sample: 412}
+  - {id: ci_when, from: runs, path: "workflow_runs[0].updated_at", kind: word, time: iso, show: relative, name: Last CI run, sample: 42 min ago}
+  - {id: ci_age_minutes, calc: "(now - ci_when) / 60", round: 1, unit: " min", name: Minutes since the last run, sample: 42}
+  - {id: ci_runs, from: runs, path: total_count, name: CI runs on the default branch, sample: 412}
+  - {id: release, from: release, path: tag_name, kind: word, name: Latest release, sample: v2.4.1}
+  - {id: release_name, from: release, path: name, kind: word, name: Latest release title, sample: Winter fixes}
+  - {id: release_by, from: release, path: author.login, kind: word, name: Latest release by, sample: octocat}
+  - {id: release_when, from: release, path: published_at, kind: word, time: iso, show: relative, name: "Latest release, how long ago", sample: 12 d ago}
+  - {id: release_on, from: release, path: published_at, kind: word, time: iso, show: "%d %b %Y", name: Latest release on, sample: 21 Dec 2026}
+  - {id: release_age_days, calc: "(now - release_when) / 86400", round: 1, unit: " d", name: Days since the latest release, sample: 12}
+  - {id: release_downloads, from: release, path: assets.sum(download_count), name: Downloads of the latest release, sample: 3150}
+  - {id: release_files, from: release, path: "assets.#", name: Files in the latest release, sample: 6}
+recorded:
+  info: {full_name: cli/cli, private: false, description: GitHub's official command line tool, language: Go, default_branch: trunk, stargazers_count: 47992, forks_count: 9530, subscribers_count: 1243, open_issues_count: 1204, pushed_at: "2027-01-02T03:08:17Z", size: 85558, archived: false, created_at: "2019-10-03T15:24:53Z", homepage: "https://cli.github.com", topics: [cli, git, github-api-v4, golang], owner: {login: cli}, license: {spdx_id: MIT}}
+  runs: {total_count: 2500, workflow_runs: [{name: Dependabot PR Triage Scheduler, status: completed, conclusion: success, head_branch: trunk, updated_at: "2027-01-02T13:42:36Z", created_at: "2027-01-02T13:42:26Z", event: schedule, run_number: 3562, actor: {login: williammartin}, head_commit: {message: "chore(deps): Bump charm.land/bubbletea/v2 from 2.4.1 to 2.4.2 (#15509)\n\nSigned-off-by: dependabot"}}]}
+  pulls: {total_count: 82, items: [{title: "fix(cache list): write pager startup errors to stderr", user: {login: 13SSP}, created_at: "2027-01-02T07:19:10Z"}]}
+  release: {tag_name: v2.108.0, name: GitHub CLI 2.108.0, published_at: "2026-12-16T21:45:37Z", prerelease: false, author: {login: "github-actions[bot]"}, assets: [{name: gh_2.108.0_checksums.txt, download_count: 299022}, {name: gh_2.108.0_linux_386.deb, download_count: 1199}, {name: gh_2.108.0_linux_386.rpm, download_count: 949}]}

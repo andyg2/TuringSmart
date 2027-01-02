@@ -35,7 +35,6 @@ from .calendar import CalendarConnector
 from .checks import CheckConnector
 from .crypto import CryptoConnector
 from .quakes import QuakeConnector
-from .github import GitHubConnector
 from .media import MediaConnector
 from .picture import PictureConnector
 from .rss import RssConnector
@@ -213,22 +212,6 @@ BUILT_IN = {
                 "a list or one ticker line. No account and no key.",
         "default_url": "https://feeds.bbci.co.uk/news/rss.xml",
     },
-    "github": {
-        "label": "GitHub repository",
-        "platforms": ANY,
-        "requires": (),
-        "needs": "url",
-        "token": True,
-        "url_label": "Repository",
-        "url_hint": "owner/repo, or paste the repository's github.com address.",
-        "token_hint": "Optional for a public repository. A fine-grained token with "
-                      "read access raises the limit from 60 to 5000 requests an hour "
-                      "and reaches private ones.",
-        "hint": "Stars, forks, open issues and pull requests, and whether the latest "
-                "CI run passed. Without a token GitHub allows 60 requests an hour, "
-                "which the five minute cache stays well inside.",
-        "default_url": "",
-    },
     "check": {
         "label": "Status checks (is it up)",
         "platforms": ANY,
@@ -357,7 +340,7 @@ def available_kinds(platform: str | None = None) -> dict:
 CACHE_DEFAULTS = {
     "exchange": 3600, "open-meteo": 900, "json-http": 30, "hass": 10,
     "lhm-web": 0, "prometheus": 0, "glances": 0,
-    "telegram": 0, "rss": 600, "github": 300, "picture": 60,
+    "telegram": 0, "rss": 600, "picture": 60,
     "check": 30, "ups": 10, "media": 0,
     # The calendar keeps its file for five minutes on its own and works the
     # readings out again each time, so "in 25 min" is never five minutes stale.
@@ -545,7 +528,6 @@ def build(entry: dict, timeout: float | None = None):
     simple = {
         "telegram": lambda: TelegramConnector(base=url, token=entry.get("token") or ""),
         "rss": lambda: RssConnector(base=url or KINDS["rss"]["default_url"]),
-        "github": lambda: GitHubConnector(base=url, token=entry.get("token") or ""),
         "picture": lambda: PictureConnector(base=url),
         "check": lambda: CheckConnector(base=url),
         "ups": lambda: UpsConnector(base=url or KINDS["ups"]["default_url"]),
@@ -593,7 +575,7 @@ SOURCE_NAMES = {
     "lhm-wmi": "lhm", "hass": "hass", "prometheus": "prom",
     "glances": "glances", "open-meteo": "weather", "exchange": "fx",
     "mqtt": "mqtt", "json-http": "json",
-    "telegram": "telegram", "rss": "rss", "github": "github", "picture": "picture",
+    "telegram": "telegram", "rss": "rss", "picture": "picture",
     "check": "check", "ups": "ups", "media": "media",
     "calendar": "calendar", "quakes": "quakes", "crypto": "crypto",
     "air": "air", "sea": "sea",

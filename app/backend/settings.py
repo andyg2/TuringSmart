@@ -74,7 +74,44 @@ def load() -> dict:
     if isinstance(raw, dict):
         for key, value in raw.items():
             out[key] = value
-    out["connectors"] = [_unlock(c) for c in out.get("connectors") or [] if isinstance(c, dict)]
+    out["connectors"] = [_moved(_unlock(c)) for c in out.get("connectors") or []
+                         if isinstance(c, dict)]
+    return out
+
+
+def _moved(entry: dict) -> dict:
+    """A source saved by an older version, in the shape this one reads.
+
+    GitHub was built in and kept its repository in `url` and its token in
+    `token`. It is a spec file now, which keeps settings in `values` and
+    secrets in `secrets`. The source keeps its number, so every panel bound
+    to /github1/... carries on reading the same repository.
+    """
+    if entry.get("kind") != "github" or entry.get("values"):
+        return entry
+    import re
+
+    out = dict(entry)
+    raw = re.sub(r"^(https?://)?(www\.)?github\.com/", "", str(out.pop("url", "") or "").strip(),
+                 flags=re.I)
+    parts = [p for p in raw.split("/") if p]
+    owner = parts[0] if parts else ""
+    repo = parts[1] if len(parts) > 1 else ""
+    if repo.lower().endswith(".git"):
+        repo = repo[:-4]
+    out["url"] = ""
+    out["values"] = {"owner": owner, "repo": repo}
+    token = str(out.pop("token", "") or "")
+    out["token"] = ""
+    was_locked = "token" in (out.get("locked") or [])
+    out["secrets"] = {"token": token} if token or was_locked else {}
+    out["method"] = "token" if token or was_locked else "open"
+    if was_locked:
+        # A token this account cannot unlock stays locked, under its new name.
+        out["locked"] = ["secrets.token" if f == "token" else f for f in out["locked"]]
+        sealed = dict(out.get("sealed") or {})
+        sealed["secrets.token"] = sealed.pop("token", "")
+        out["sealed"] = sealed
     return out
 
 
