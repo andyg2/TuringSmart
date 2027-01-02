@@ -46,7 +46,7 @@ readings:
   - {id: "address {key}", from: connections, each: connections, path: address, kind: word, name: "Address of {key}"}
   - {id: error_count, from: errors, path: "errors.#", name: Errors, sample: 1}
   - {id: last_error, from: errors, path: "errors[-1].message", kind: word, name: Newest error, sample: "Failed to create folder marker: mkdir /data/photos/.stfolder: read-only file system"}
-  - {id: last_error_at, from: errors, path: "errors[-1].when", kind: word, name: When it happened, sample: "2027-01-02T08:14:51.013Z"}
+  - {id: last_error_at, from: errors, path: "errors[-1].when", kind: word, name: When it happened, sample: "2027-01-02T08:14:51.013049055Z"}
   - {id: folders, from: folders, path: "#", name: Folders, sample: 4}
   - {id: folder1, from: folders, path: "[0].label", kind: word, name: First folder, sample: Photos}
   - {id: folder1_path, from: folders, path: "[0].path", kind: word, name: Where the first folder is, sample: /data/photos}
@@ -63,11 +63,14 @@ readings:
   - {id: devices_disconnected, from: connections, path: "connections[?connected=false].#", name: Other devices not connected, sample: 1}
   - {id: first_connected_address, from: connections, path: "connections[?connected=true][0].address", kind: word, name: Address of the first connected device, sample: "192.168.1.30:22000"}
   - {id: first_connected_since, from: connections, path: "connections[?connected=true][0].startedAt", kind: word, time: iso, show: relative, name: First connected device has been connected since, sample: "2 d ago"}
+  - {id: discovery_methods, from: status, path: discoveryMethods, name: Discovery methods, sample: 5}
+  - {id: container, from: version, path: container, kind: word, name: Running in a container, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: last_error_level, from: errors, path: "errors[-1].level", kind: word, name: Newest error's level, sample: ERR}
 recorded:
   completion: {"completion": 100, "globalBytes": 21474836480, "globalItems": 48211, "needBytes": 0, "needDeletes": 0, "needItems": 0, "remoteState": "valid", "sequence": 4127}
   status: {"alloc": 84123456, "connectionServiceStatus": {"tcp://0.0.0.0:22000": {"error": null, "lanAddresses": ["tcp://0.0.0.0:22000"], "wanAddresses": ["tcp://0.0.0.0:22000"]}}, "cpuPercent": 0, "discoveryEnabled": true, "discoveryErrors": {}, "discoveryMethods": 5, "discoveryStatus": {}, "goroutines": 62, "guiAddressOverridden": false, "guiAddressUsed": "127.0.0.1:8384", "lastDialStatus": {}, "myID": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX", "pathSeparator": "/", "startTime": "2026-12-31T06:23:14Z", "sys": 131072000, "tilde": "/home/sync", "uptime": 188280, "urVersionMax": 3}
-  version: {"arch": "amd64", "codename": "Gold Grasshopper", "container": false, "isBeta": false, "isCandidate": false, "isRelease": true, "longVersion": "syncthing v1.29.2 \"Gold Grasshopper\" (go1.23.4 linux-amd64)", "os": "linux", "stamp": "1735000000", "version": "v1.29.2"}
+  version: {"arch": "amd64", "codename": "Gold Grasshopper", "container": false, "isBeta": false, "isCandidate": false, "isRelease": true, "longVersion": "syncthing v1.29.2 \"Gold Grasshopper\" (go1.23.4 linux-amd64)", "os": "linux", "stamp": "1735000000", "tags": ["noupgrade"], "user": "docker", "version": "v1.29.2"}
   connections: {"connections": {"HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX-ABCDEFG": {"address": "192.168.1.30:22000", "at": "2027-01-02T10:41:02Z", "clientVersion": "v1.29.2", "connected": true, "inBytesTotal": 3410000000, "isLocal": true, "outBytesTotal": 1270000000, "paused": false, "startedAt": "2026-12-31T06:23:40Z", "type": "tcp-client"}, "OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX-ABCDEFG-HIJKLMN": {"address": "", "at": "0001-01-01T00:00:00Z", "clientVersion": "", "connected": false, "inBytesTotal": 0, "isLocal": false, "outBytesTotal": 0, "paused": false, "startedAt": "0001-01-01T00:00:00Z", "type": ""}}, "total": {"at": "2027-01-02T10:41:02Z", "inBytesTotal": 3410000000, "outBytesTotal": 1270000000}}
-  errors: {"errors": [{"when": "2027-01-02T08:14:51.013Z", "message": "Failed to create folder marker: mkdir /data/photos/.stfolder: read-only file system"}]}
+  errors: {"errors": [{"level": "ERR", "when": "2027-01-02T08:14:51.013049055Z", "message": "Failed to create folder marker: mkdir /data/photos/.stfolder: read-only file system"}]}
   folders: [{"id": "abcd-efgh", "label": "Photos", "filesystemType": "basic", "path": "/data/photos", "type": "sendreceive", "rescanIntervalS": 3600, "fsWatcherEnabled": true, "paused": false}, {"id": "ijkl-mnop", "label": "Documents", "filesystemType": "basic", "path": "/data/documents", "type": "sendreceive", "rescanIntervalS": 3600, "fsWatcherEnabled": true, "paused": false}]
   devices: [{"deviceID": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX", "name": "nas", "addresses": ["dynamic"], "compression": "metadata", "introducer": false, "paused": false}, {"deviceID": "HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX-ABCDEFG", "name": "laptop", "addresses": ["dynamic"], "compression": "metadata", "introducer": false, "paused": false}]

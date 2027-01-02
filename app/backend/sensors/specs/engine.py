@@ -287,10 +287,17 @@ def pick(data: Any, path: str) -> Any:
                 return found
         return None
     cur = data
+    empty = False
     for m in _SEG.finditer(path):
-        if cur is None:
-            return None
         key, index, akey, aop, aval, fkey, fval, as_list = m.groups()
+        if cur is None:
+            # A list the answer gives as null holds nothing, so counting it is
+            # 0: Syncthing's errors and AdGuard's rules are null when empty. A
+            # field that is not there at all is still not there.
+            if empty and key == "#":
+                cur, empty = 0, False
+                continue
+            return None
         if akey is not None:
             cur = _items(cur)
             if cur is None:
@@ -305,6 +312,7 @@ def pick(data: Any, path: str) -> Any:
             cur = _tally(_numbers_or_items(cur), *tally.groups())
         elif key is not None:
             if isinstance(cur, dict):
+                empty = key in cur and cur[key] is None
                 cur = cur.get(key)
             elif isinstance(cur, list) and key.isdigit() and int(key) < len(cur):
                 cur = cur[int(key)]

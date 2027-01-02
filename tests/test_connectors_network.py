@@ -209,6 +209,20 @@ def test_prometheus_explains_a_bad_query(stand):
     assert "parse error" in probe.detail
 
 
+def test_the_default_query_does_not_chain_metrics_of_one_machine_with_or():
+    """`a or b` drops every series of b whose labels, name aside, are already
+    in a. Against a real Prometheus and node_exporter the old default returned
+    node_load1 alone: load5, load15, both memory series and `up` all carry the
+    same instance and job. The names go in one selector instead."""
+    from app.backend.sensors.connectors.prometheus import DEFAULT_QUERY
+
+    selector, _, rest = DEFAULT_QUERY.partition("}")
+    for name in ("node_load1", "node_load5", "node_load15", "up",
+                 "node_memory_MemAvailable_bytes", "node_memory_MemTotal_bytes"):
+        assert name in selector.split('"')[1].split("|"), name
+        assert f"or {name}" not in rest
+
+
 # ------------------------------------------------------------------- glances
 
 GLANCES_ALL = {
@@ -238,6 +252,26 @@ def test_glances_tries_the_newest_api_first(stand):
     s = stand({"/api/5/all": (200, GLANCES_ALL)})
     assert GlancesConnector(base=s.url).probe().ok
     assert s.seen[0][0] == "/api/5/all"
+
+
+def test_glances_5_wraps_its_lists_and_they_are_still_read(stand):
+    """Seen against a real Glances 5.0.1: sensors, fs and network each arrive
+    as {"data": [...]}, and the network rate is the bare name beside a
+    "_cumul" total. Read as bare lists, all three came back empty."""
+    wrapped = dict(GLANCES_ALL)
+    for key in ("sensors", "fs"):
+        wrapped[key] = {"data": GLANCES_ALL[key], "time_since_update": 10.0,
+                        "_levels": {}, "_key": "label"}
+    wrapped["network"] = {"data": [{"interface_name": "eth0", "bytes_recv": 2_500_000.0,
+                                    "bytes_sent": 300_000.0, "bytes_recv_cumul": 4973,
+                                    "bytes_sent_cumul": 23413}], "_key": "interface_name"}
+    s = stand({"/api/5/all": (200, wrapped)})
+    new = {x.id: x.value for x in GlancesConnector(base=s.url).probe().sensors}
+    s = stand({"/api/4/all": (200, GLANCES_ALL)})
+    old = {x.id: x.value for x in GlancesConnector(base=s.url).probe().sensors}
+    assert new == old
+    assert new["/glances/net/eth0/down"] == 2.5
+    assert "/glances/sensors/Package id 0" in new and "/glances/fs//percent" in new
 
 
 def test_glances_falls_back_to_an_older_api(stand):
@@ -380,6 +414,38 @@ def test_a_boolean_is_not_read_as_a_number():
 
     out = list(_readings("door", '{"open": true, "battery": 94}'))
     assert [t for t, *_ in out] == ["door/battery"]
+
+
+def test_a_bare_true_is_a_word_not_a_one():
+    from app.backend.sensors.connectors.mqtt import _readings
+
+    assert list(_readings("door/open", "true")) == [("door/open", 0.0, "", "true")]
+
+
+@pytest.mark.parametrize("payload", [
+    "2027-01-02T14:30:00", "192.168.1.5", "v1.2.3", "Sensor 4 offline"])
+def test_a_word_with_a_number_in_it_is_still_a_word(payload):
+    """Seen against a real broker: a Tasmota "Time" field arrived as 2027."""
+    from app.backend.sensors.connectors.mqtt import _readings
+
+    assert list(_readings("t", payload)) == [("t", 0.0, "", payload)]
+    out = list(_readings("t", json.dumps({"Time": payload, "Power": "42 W"})))
+    assert out == [("t/Time", 0.0, "", payload), ("t/Power", 42.0, "", "")]
+
+
+@pytest.mark.parametrize("payload, wanted", [
+    ("21.5", 21.5), ("58,4 %", 58.4), ("1114 RPM", 1114.0), ("21.5 \u00b0C", 21.5),
+    ("-3", -3.0), (".5", 0.5)])
+def test_a_number_with_a_unit_is_still_a_number(payload, wanted):
+    from app.backend.sensors.connectors.mqtt import _readings
+
+    assert list(_readings("t", payload)) == [("t", wanted, "", "")]
+
+
+def test_a_quoted_word_is_kept_as_a_word():
+    from app.backend.sensors.connectors.mqtt import _readings
+
+    assert list(_readings("door", '"open"')) == [("door", 0.0, "", "open")]
 
 
 @pytest.mark.parametrize("topic, kind", [

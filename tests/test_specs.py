@@ -1333,3 +1333,11 @@ def test_a_filter_over_an_empty_object_counts_none():
     assert pick({"alarms": {}}, "alarms[?status=CRITICAL].#") == 0
     assert pick({"alarms": {}}, "alarms[?status=CRITICAL][0].name") is None
     assert pick({}, "alarms[?status=CRITICAL].#") is None
+
+
+def test_a_list_given_as_null_counts_none_but_a_missing_one_is_missing():
+    from app.backend.sensors.specs.engine import pick
+    assert pick({"errors": None}, "errors.#") == 0
+    assert pick({}, "errors.#") is None
+    assert pick({"errors": None}, "errors[0].message") is None
+    assert pick({"a": {"errors": None}}, "a.errors.#") == 0

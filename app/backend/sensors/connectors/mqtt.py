@@ -23,6 +23,7 @@ carry an MQTT client it will never call.
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -36,6 +37,18 @@ CONNECT_TIMEOUT = 5.0
 LISTEN = 1.5
 MAX_TOPICS = 400
 STALE_AFTER = 3600.0
+
+# A payload is a number only when it is one, with at most a short unit after
+# it: "21.5", "58,4 %", "1114 RPM". parse_number alone finds a number anywhere,
+# which read the timestamp "2027-01-02T14:30:00" as 2027, an address as
+# 192.168 and a version as 1.2, each looking like a measurement.
+_NUMERIC = re.compile(r"\s*[-+]?(?:\d+(?:[.,]\d+)?|[.,]\d+)\s*[^\d\s]{0,8}\s*")
+
+
+def _number(raw: object) -> float | None:
+    if isinstance(raw, str) and not _NUMERIC.fullmatch(raw):
+        return None
+    return parse_number(raw)
 
 
 @dataclass
@@ -128,7 +141,7 @@ def _readings(topic: str, raw: str):
     a field per quantity. Those are flattened into one reading per field so a
     panel can bind to the one it wants.
     """
-    number = parse_number(raw)
+    number = _number(raw)
     if number is not None and not raw.startswith(("{", "[")):
         yield topic, number, "", ""
         return
@@ -139,8 +152,21 @@ def _readings(topic: str, raw: str):
         # panel may want to show "ON", "closed" or a mode name.
         yield topic, 0.0, "", raw[:64]
         return
+    if isinstance(doc, bool):
+        # A bare true or false is a word, as it is inside an object: in Python
+        # True is 1, and a door reading 1 looks like a measurement.
+        yield topic, 0.0, "", raw.strip()[:64]
+        return
     if isinstance(doc, (int, float)):
         yield topic, float(doc), "", ""
+        return
+    if isinstance(doc, str):
+        # A quoted word, which some bridges send for every state.
+        n = _number(doc)
+        if n is not None:
+            yield topic, n, "", ""
+        elif doc and len(doc) <= 64:
+            yield topic, 0.0, "", doc
         return
     if not isinstance(doc, dict):
         return
@@ -148,7 +174,7 @@ def _readings(topic: str, raw: str):
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             yield f"{topic}/{key}", float(value), "", ""
         elif isinstance(value, str) and len(value) <= 64:
-            n = parse_number(value)
+            n = _number(value)
             if n is not None:
                 yield f"{topic}/{key}", n, "", ""
             else:
