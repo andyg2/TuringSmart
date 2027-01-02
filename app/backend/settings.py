@@ -74,7 +74,91 @@ def load() -> dict:
     if isinstance(raw, dict):
         for key, value in raw.items():
             out[key] = value
+    out["connectors"] = [_unlock(c) for c in out.get("connectors") or [] if isinstance(c, dict)]
     return out
+
+
+def _unlock(entry: dict) -> dict:
+    """One saved source with its secrets readable, or marked as locked.
+
+    A secret this Windows account cannot unlock was saved by someone else or
+    on another PC, usually inside an exe that was passed on. It falls back to
+    an answer this account gave before (see `asked`), and failing that is left
+    empty and named in `locked`, so the app can ask rather than sign in with
+    a blank password.
+    """
+    from . import vault
+
+    out = dict(entry)
+    locked = []
+    for field in vault.SECRET_FIELDS:
+        value = out.get(field)
+        if not vault.is_protected(value):
+            continue
+        plain = vault.unprotect(value)
+        if plain is None:
+            plain = asked_get(out, field)
+        if plain is None:
+            locked.append(field)
+            plain = ""
+        out[field] = plain
+    if locked:
+        # The original stays with it, so saving the settings again does not
+        # replace a secret someone else can still unlock with an empty one.
+        out["locked"] = locked
+        out["sealed"] = {f: entry[f] for f in locked}
+    return out
+
+
+# ------------------------------------------------------------------ asked for
+#
+# Secrets typed in on this PC for an exe whose own copy is locked to someone
+# else. Kept per Windows account, locked the same way, in the account's own
+# application data rather than beside the exe, so passing the exe on again
+# never passes the answers with it.
+
+def asked_path() -> Path:
+    env = os.environ.get("TURINGSMART_ASKED")
+    if env:
+        return Path(env)
+    base = os.environ.get("APPDATA") or str(Path.home())
+    return Path(base) / "TuringSmart" / "credentials.json"
+
+
+def _asked_key(entry: dict, field: str) -> str:
+    return f"{entry.get('kind')}#{entry.get('instance', 1)}@{entry.get('url', '')}:{field}"
+
+
+def _asked_all() -> dict:
+    try:
+        data = json.loads(asked_path().read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def asked_get(entry: dict, field: str) -> str | None:
+    from . import vault
+
+    value = _asked_all().get(_asked_key(entry, field))
+    return vault.unprotect(value) if isinstance(value, str) else None
+
+
+def asked_put(entry: dict, field: str, secret: str) -> None:
+    from . import vault
+
+    data = _asked_all()
+    data[_asked_key(entry, field)] = vault.protect(secret)
+    target = asked_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(target.parent), suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2)
+        os.replace(tmp, target)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def save(data: dict) -> dict:
@@ -83,7 +167,21 @@ def save(data: dict) -> dict:
     Written to a temporary file and moved into place: a half-written settings
     file is the one thing here that could stop the editor starting.
     """
+    from . import vault
+
     keep = {k: data.get(k, v) for k, v in DEFAULTS.items()}
+    # Secrets are written locked to this Windows account, never in plain text.
+    conns = []
+    for c in keep.get("connectors") or []:
+        if not isinstance(c, dict):
+            continue
+        sealed = c.get("sealed") or {}
+        c = {k: v for k, v in c.items() if k not in ("locked", "sealed")}
+        for field, blob in sealed.items():
+            if not c.get(field):
+                c[field] = blob
+        conns.append(vault.protect_entry(c))
+    keep["connectors"] = conns
     target = path()
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(target.parent), suffix=".tmp")
@@ -94,4 +192,30 @@ def save(data: dict) -> dict:
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
-    return keep
+    return load()
+
+
+def protect_plain() -> bool:
+    """Lock any secret still stored in plain text. True if the file changed.
+
+    Run when the editor starts, so settings saved before secrets were
+    protected do not stay readable until the person happens to press Save.
+    A file beside an exported exe is the person's own and is left alone.
+    """
+    from . import vault
+
+    if not vault.available():
+        return False
+    try:
+        raw = json.loads(path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    conns = raw.get("connectors") if isinstance(raw, dict) else None
+    if not isinstance(conns, list):
+        return False
+    plain = any(isinstance(c, dict) and isinstance(c.get(f), str) and c.get(f)
+                and not vault.is_protected(c.get(f))
+                for c in conns for f in vault.SECRET_FIELDS)
+    if plain:
+        save(load())
+    return plain

@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -16,7 +17,21 @@ from .api import editor, export, render, library, settings_api
 from .paths import FRONTEND, home_id
 from .version import VERSION
 
+@asynccontextmanager
+async def _lifespan(_app):
+    """Settings saved before secrets were protected are locked at start-up,
+    rather than staying readable until someone happens to press Save."""
+    from . import settings as store
+
+    try:
+        store.protect_plain()
+    except Exception:
+        pass        # never a reason for the editor not to start
+    yield
+
+
 app = FastAPI(
+    lifespan=_lifespan,
     title="TuringSmart",
     description="Visual editor for Turing Smart Screen panels.",
     version=VERSION,

@@ -156,6 +156,17 @@ def main(argv: list[str] | None = None) -> None:
     except Exception as e:
         fatal(f"The embedded panel could not be read.\n\n{type(e).__name__}: {e}")
 
+    # Secrets saved by someone else cannot be unlocked here. Ask for them
+    # once, before any source signs in with a blank one. Never fatal: a
+    # panel with one source unanswered still shows the rest.
+    if not args.frames:
+        try:
+            from runtime import credentials
+
+            credentials.ensure()
+        except Exception:
+            pass
+
     runner = PanelRunner(panel, bundle.panel_dir(),
                          interval=cfg["interval"], brightness=cfg["brightness"],
                          max_frames=args.frames,

@@ -27,15 +27,20 @@ class ExportRequest(BaseModel):
     panel: Panel
     name: str = "Panel"
     console: bool = False
+    # Passwords and tokens go in locked to this Windows account unless this is
+    # set, which makes them readable to anyone who has a copy of the exe.
+    readable_credentials: bool = False
 
 
-def _run(panel: Panel, name: str, console: bool) -> None:
+def _run(panel: Panel, name: str, console: bool, readable: bool = False) -> None:
     started = time.monotonic()
     try:
-        result = build(panel, name, source_dir=EXAMPLES, console=console)
+        result = build(panel, name, source_dir=EXAMPLES, console=console,
+                       readable_credentials=readable)
         _job.update(state="done", exe=str(result.exe), size=result.size,
                     seconds=result.seconds, fonts=result.fonts,
-                    images=result.images, external=result.external, error=None)
+                    images=result.images, external=result.external,
+                    credentials=result.credentials, error=None)
     except Exception as e:
         _job.update(state="failed", error=str(e),
                     seconds=round(time.monotonic() - started, 1))
@@ -48,7 +53,8 @@ def start_export(req: ExportRequest) -> dict:
             raise HTTPException(409, "a build is already running")
         _job.clear()
         _job.update(state="running", name=safe_name(req.name), started=time.time())
-    threading.Thread(target=_run, args=(req.panel, req.name, req.console),
+    threading.Thread(target=_run, args=(req.panel, req.name, req.console,
+                                        req.readable_credentials),
                      daemon=True, name="export").start()
     return {"state": "running", "name": _job["name"]}
 

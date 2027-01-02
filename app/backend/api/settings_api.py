@@ -43,6 +43,11 @@ class ConnectorSpec(BaseModel):
     # kind's own default, which suits a public service's free quota.
     cache: int | None = Field(default=None, ge=0, le=86400)
     mapping: dict = Field(default_factory=dict)
+    # A secret this Windows account cannot unlock: which fields, and their
+    # locked originals, so a save from the page keeps them rather than
+    # writing an empty password over one its owner can still open.
+    locked: list[str] = Field(default_factory=list)
+    sealed: dict[str, str] = Field(default_factory=dict)
 
 
 class SettingsBody(BaseModel):
