@@ -5,17 +5,49 @@ prefix: goe
 category: Energy / Car charging
 brand: go-e
 aliases: [wallbox, ev charger, car charging, gemini]
-hint: Whether a car is charging, the charging power and the energy delivered, from a go-e Charger with its local HTTP API v2 switched on in the app (Internet, Advanced settings). No sign-in.
+hint: Whether a car is charging, the charging power, volts and amps on each phase, the energy delivered, how long this charge has run, the charger's temperature, faults and firmware, from a go-e Charger with its local HTTP API v2 switched on in the app (Internet, Advanced settings). No sign-in.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.130, required: true}
 poll: {every: 10, at_least: 2}
 requests:
-  status: {url: "http://{host}/api/status", query: {filter: "car,nrg,eto,wh,amp"}}
+  status: {url: "http://{host}/api/status", query: {filter: "car,nrg,eto,wh,amp,alw,acu,ama,err,frc,lmo,modelStatus,tma,fwv,rssi,fna,sse,typ,var,pnp,cbl,fhz,tpa,dwo,cdi,rbc,ust"}}
 readings:
-  - {id: car, path: car, kind: word, name: Car, map: {"1": Idle, "2": Charging, "3": Waiting for the car, "4": Complete, "5": Error}, sample: Charging}
+  - {id: car, path: car, kind: word, name: Car, map: {"0": Unknown, "1": Idle, "2": Charging, "3": Waiting for the car, "4": Complete, "5": Error}, sample: Charging}
   - {id: power, path: "nrg[11]", name: Charging power, scale: 0.001, round: 2, unit: " kW", sample: 7.31, moves: true}
   - {id: session_kwh, path: wh, name: This charge, scale: 0.001, round: 2, unit: " kWh", sample: 12.4}
   - {id: total_kwh, path: eto, name: Energy in total, scale: 0.001, round: 0, unit: " kWh", sample: 3182}
   - {id: amps, path: amp, name: Current limit, unit: " A", sample: 16}
+  - {id: voltage_l1, path: "nrg[0]", name: Voltage on phase 1, round: 0, unit: " V", sample: 231}
+  - {id: voltage_l2, path: "nrg[1]", name: Voltage on phase 2, round: 0, unit: " V", sample: 230}
+  - {id: voltage_l3, path: "nrg[2]", name: Voltage on phase 3, round: 0, unit: " V", sample: 232}
+  - {id: current_l1, path: "nrg[4]", name: Current on phase 1, round: 1, unit: " A", sample: 10.6, moves: true}
+  - {id: current_l2, path: "nrg[5]", name: Current on phase 2, round: 1, unit: " A", sample: 10.5, moves: true}
+  - {id: current_l3, path: "nrg[6]", name: Current on phase 3, round: 1, unit: " A", sample: 10.6, moves: true}
+  - {id: power_l1, path: "nrg[7]", name: Power on phase 1, scale: 0.001, round: 2, unit: " kW", sample: 2.44, moves: true}
+  - {id: power_l2, path: "nrg[8]", name: Power on phase 2, scale: 0.001, round: 2, unit: " kW", sample: 2.42, moves: true}
+  - {id: power_l3, path: "nrg[9]", name: Power on phase 3, scale: 0.001, round: 2, unit: " kW", sample: 2.45, moves: true}
+  - {id: power_average, path: tpa, name: Charging power over 30 seconds, scale: 0.001, round: 2, unit: " kW", sample: 7.29, moves: true}
+  - {id: allowed, path: alw, kind: word, name: Charging allowed, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: amps_now, path: acu, name: Current the car may draw now, unit: " A", sample: 16}
+  - {id: amps_max, path: ama, name: Highest current allowed, unit: " A", sample: 32}
+  - {id: cable_amps, path: cbl, name: Current the cable can carry, unit: " A", sample: 32}
+  - {id: phases, path: pnp, name: Phases in use, sample: 3}
+  - {id: frequency, path: fhz, name: Mains frequency, round: 2, unit: " Hz", sample: 49.98}
+  - {id: error, path: err, kind: word, name: Fault, map: {"0": None, "1": Earth leakage (AC), "2": Earth leakage (DC), "3": Phase fault, "4": Voltage too high, "5": Current too high, "6": Diode fault, "7": Cable not recognised, "8": No earth, "9": Contactor stuck, "10": Contactor missing, "11": Earth leakage, "12": Unknown, "13": Too hot, "14": No communication, "15": Lock stuck open, "16": Lock stuck closed}, sample: None}
+  - {id: forced, path: frc, kind: word, name: Forced on or off, map: {"0": Automatic, "1": "Off", "2": "On"}, sample: Automatic}
+  - {id: mode, path: lmo, kind: word, name: Charging mode, map: {"3": Standard, "4": Eco, "5": Next trip}, sample: Standard}
+  - {id: reason, path: modelStatus, name: Reason code for charging or not, sample: 12}
+  - {id: lock, path: ust, kind: word, name: Cable lock, map: {"0": While the car is plugged in, "1": Released after charging, "2": Always locked}, sample: While the car is plugged in}
+  - {id: limit_kwh, path: dwo, name: Energy limit for a charge, scale: 0.001, round: 1, unit: " kWh", sample: 20}
+  - {id: charging_min, path: cdi.value, name: Charging for, scale: 0.0000166667, round: 0, unit: " min", sample: 102, moves: true}
+  - {id: temperature, path: "tma[0]", name: Charger temperature, round: 1, unit: " C", sample: 31.5}
+  - {id: temperature_2, path: "tma[1]", name: Second temperature sensor, round: 1, unit: " C", sample: 38.2}
+  - {id: wifi, path: rssi, name: Wi-Fi signal, unit: " dBm", sample: -61}
+  - {id: firmware, path: fwv, kind: word, name: Firmware, sample: "57.1"}
+  - {id: name, path: fna, kind: word, name: Charger's name, sample: Garage}
+  - {id: model, path: typ, kind: word, name: Model, sample: go-eCharger_V4}
+  - {id: rating_kw, path: var, name: Rated power, unit: " kW", sample: 11}
+  - {id: serial, path: sse, kind: word, name: Serial number, sample: "000000"}
+  - {id: restarts, path: rbc, name: Restarts, sample: 14}
 recorded:
-  status: {"car": 2, "nrg": [231, 230, 232, 0, 10.6, 10.5, 10.6, 2440, 2420, 2450, 0, 7310, 99, 99, 99, 0], "eto": 3182000, "wh": 12400, "amp": 16}
+  status: {"car": 2, "nrg": [231, 230, 232, 0, 10.6, 10.5, 10.6, 2440, 2420, 2450, 0, 7310, 99, 99, 99, 0], "eto": 3182000, "wh": 12400, "amp": 16, "alw": true, "acu": 16, "ama": 32, "err": 0, "frc": 0, "lmo": 3, "modelStatus": 12, "tma": [31.5, 38.25], "fwv": "57.1", "rssi": -61, "fna": "Garage", "sse": "000000", "typ": "go-eCharger_V4", "var": 11, "pnp": 3, "cbl": 32, "fhz": 49.98, "tpa": 7290, "dwo": 20000, "cdi": {"type": 1, "value": 6120000}, "rbc": 14, "ust": 0}

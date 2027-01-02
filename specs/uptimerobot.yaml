@@ -4,7 +4,7 @@ name: UptimeRobot monitors
 category: Network / Monitoring
 brand: UptimeRobot
 aliases: [uptime, website monitoring, is it up]
-hint: Whether each of your UptimeRobot monitors is up, one reading for each. Use a read-only API key from Integrations and API.
+hint: Whether each of your UptimeRobot monitors is up, with its uptime, response time and last event, and how many are up, down and paused in all. Use a read-only API key from Integrations and API.
 settings:
   - {key: api_key, label: Read-only API key, secret: true, required: true}
 poll: {every: 300, at_least: 60}
@@ -12,9 +12,43 @@ requests:
   monitors:
     method: POST
     url: "https://api.uptimerobot.com/v2/getMonitors"
+    form: {api_key: "{api_key}", format: json, all_time_uptime_ratio: "1", custom_uptime_ratios: "1-7-30", response_times: "1", response_times_limit: "1", logs: "1", logs_limit: "1", ssl: "1"}
+  account:
+    method: POST
+    url: "https://api.uptimerobot.com/v2/getAccountDetails"
     form: {api_key: "{api_key}", format: json}
+    optional: true
+probe: monitors
 readings:
   - {id: monitors, path: "monitors.#", name: Monitors, sample: 4}
   - {id: "{item.friendly_name}", name: "{item.friendly_name}", each: monitors, path: status, kind: word, map: {"0": Paused, "1": Not checked yet, "2": Up, "8": Seems down, "9": Down}}
+  - {id: total, path: pagination.total, name: Monitors in the account, sample: 4}
+  - {id: up, from: account, path: account.up_monitors, name: Monitors up, sample: 3}
+  - {id: down, from: account, path: account.down_monitors, name: Monitors down, sample: 1}
+  - {id: paused, from: account, path: account.paused_monitors, name: Monitors paused, sample: 0}
+  - {id: monitor_limit, from: account, path: account.monitor_limit, name: Monitors the plan allows, sample: 50}
+  - {id: shortest_interval, from: account, path: account.monitor_interval, name: Shortest check interval the plan allows, unit: " min", sample: 5}
+  - {id: first_name, path: "monitors[0].friendly_name", kind: word, name: First monitor, sample: Blog}
+  - {id: first_status, path: "monitors[0].status", kind: word, name: First monitor's state, map: {"0": Paused, "1": Not checked yet, "2": Up, "8": Seems down, "9": Down}, sample: Up}
+  - {id: first_url, path: "monitors[0].url", kind: word, name: First monitor's address, sample: "https://example.com"}
+  - {id: first_uptime, path: "monitors[0].all_time_uptime_ratio", name: First monitor's uptime in all, round: 2, unit: "%", sample: 99.98}
+  - {id: first_uptime_day, path: "monitors[0].custom_uptime_ratio", match: "^([0-9.]+)", name: First monitor's uptime over a day, round: 2, unit: "%", sample: 100}
+  - {id: first_uptime_week, path: "monitors[0].custom_uptime_ratio", match: "^[0-9.]+-([0-9.]+)", name: First monitor's uptime over a week, round: 2, unit: "%", sample: 99.95}
+  - {id: first_uptime_month, path: "monitors[0].custom_uptime_ratio", match: "^[0-9.]+-[0-9.]+-([0-9.]+)", name: First monitor's uptime over 30 days, round: 2, unit: "%", sample: 99.97}
+  - {id: first_response, path: "monitors[0].response_times[0].value", name: First monitor's response time, unit: " ms", sample: 312, moves: true}
+  - {id: first_response_average, path: "monitors[0].average_response_time", name: First monitor's usual response time, round: 0, unit: " ms", sample: 298}
+  - {id: first_interval, path: "monitors[0].interval", name: First monitor checked every, scale: 0.0166666667, round: 0, unit: " min", sample: 5}
+  - {id: first_event, path: "monitors[0].logs[0].type", kind: word, name: First monitor's last event, map: {"1": Went down, "2": Came up, "98": Started, "99": Paused}, sample: Came up}
+  - {id: first_event_reason, path: "monitors[0].logs[0].reason.detail", kind: word, name: Why the first monitor's last event happened, sample: OK}
+  - {id: first_event_minutes, path: "monitors[0].logs[0].duration", name: How long the first monitor has been that way, scale: 0.0166666667, round: 0, unit: " min", sample: 6342}
+  - {id: first_certificate, path: "monitors[0].ssl.brand", kind: word, name: Who issued the first monitor's certificate, sample: "Let's Encrypt"}
+  - {id: "{item.friendly_name}_uptime", name: "{item.friendly_name} uptime in all", each: monitors, path: all_time_uptime_ratio, round: 2, unit: "%"}
+  - {id: "{item.friendly_name}_uptime_month", name: "{item.friendly_name} uptime over 30 days", each: monitors, path: custom_uptime_ratio, match: "^[0-9.]+-[0-9.]+-([0-9.]+)", round: 2, unit: "%"}
+  - {id: "{item.friendly_name}_response", name: "{item.friendly_name} response time", each: monitors, path: "response_times[0].value", unit: " ms"}
+  - {id: "{item.friendly_name}_response_average", name: "{item.friendly_name} usual response time", each: monitors, path: average_response_time, round: 0, unit: " ms"}
+  - {id: "{item.friendly_name}_address", name: "{item.friendly_name} address", each: monitors, path: url, kind: word}
+  - {id: "{item.friendly_name}_event", name: "{item.friendly_name} last event", each: monitors, path: "logs[0].type", kind: word, map: {"1": Went down, "2": Came up, "98": Started, "99": Paused}}
+  - {id: "{item.friendly_name}_event_reason", name: "{item.friendly_name} reason for the last event", each: monitors, path: "logs[0].reason.detail", kind: word}
 recorded:
-  monitors: {"stat": "ok", "monitors": [{"id": 1, "friendly_name": "Blog", "url": "https://example.com", "status": 2}, {"id": 2, "friendly_name": "Shop", "url": "https://shop.example.com", "status": 9}]}
+  monitors: {"stat": "ok", "pagination": {"offset": 0, "limit": 50, "total": 4}, "monitors": [{"id": 777749809, "friendly_name": "Blog", "url": "https://example.com", "type": 1, "sub_type": "", "keyword_type": null, "keyword_value": "", "port": "", "interval": 300, "timeout": 30, "status": 2, "create_datetime": 1751328000, "all_time_uptime_ratio": "99.980", "custom_uptime_ratio": "100.000-99.950-99.970", "average_response_time": "298.000", "response_times": [{"datetime": 1798891200, "value": 312}], "logs": [{"id": 2100345566, "type": 2, "datetime": 1798510680, "duration": 380520, "reason": {"code": "200", "detail": "OK"}}], "ssl": {"brand": "Let's Encrypt", "product": null, "expires": 1803772800}}, {"id": 777749810, "friendly_name": "Shop", "url": "https://shop.example.com", "type": 1, "sub_type": "", "keyword_type": null, "keyword_value": "", "port": "", "interval": 300, "timeout": 30, "status": 9, "create_datetime": 1751328000, "all_time_uptime_ratio": "98.412", "custom_uptime_ratio": "91.667-98.810-99.722", "average_response_time": "640.000", "response_times": [{"datetime": 1798891200, "value": 0}], "logs": [{"id": 2100349001, "type": 1, "datetime": 1798884000, "duration": 7200, "reason": {"code": "503", "detail": "Service Unavailable"}}], "ssl": {"brand": "Let's Encrypt", "product": null, "expires": 1801180800}}]}
+  account: {"stat": "ok", "account": {"email": "someone@example.com", "user_id": 1234567, "firstname": "Sam", "sms_credits": 0, "payment_processor": null, "payment_period": null, "subscription_expiry_date": null, "monitor_limit": 50, "monitor_interval": 5, "up_monitors": 3, "down_monitors": 1, "paused_monitors": 0, "total_monitors_count": 4}}

@@ -4,7 +4,7 @@ name: OctoPrint 3D printer
 category: 3D printing
 brand: OctoPrint
 aliases: [3d printer, octopi, prusa, ender]
-hint: Nozzle and bed temperatures, the job's progress and time left, from OctoPrint. Give its address and an application key (Settings, Application Keys).
+hint: Nozzle, bed and chamber temperatures with their targets, the job's file, progress, time printed and left, the filament it needs, the printer's state and connection, OctoPrint's version and a webcam picture, from OctoPrint. Give its address and an application key (Settings, Application Keys).
 settings:
   - {key: host, label: Address, placeholder: octopi.local, required: true}
   - {key: api_key, label: Application key, secret: true, required: true}
@@ -12,7 +12,9 @@ auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 10, at_least: 2}
 requests:
   job: {url: "http://{host}/api/job"}
-  printer: {url: "http://{host}/api/printer", query: {exclude: "sd"}}
+  printer: {url: "http://{host}/api/printer", query: {exclude: "sd"}, optional: true}
+  connection: {url: "http://{host}/api/connection", optional: true}
+  version: {url: "http://{host}/api/version", optional: true}
 probe: job
 readings:
   - {id: state, from: job, path: state, kind: word, name: State, sample: Printing}
@@ -22,6 +24,41 @@ readings:
   - {id: nozzle, from: printer, path: temperature.tool0.actual, name: Nozzle, unit: " C", sample: 210.3, moves: true}
   - {id: nozzle_target, from: printer, path: temperature.tool0.target, name: Nozzle target, unit: " C", sample: 210}
   - {id: bed, from: printer, path: temperature.bed.actual, name: Bed, unit: " C", sample: 60.1, moves: true}
+  - {id: bed_target, from: printer, path: temperature.bed.target, name: Bed target, unit: " C", sample: 60}
+  - {id: nozzle2, from: printer, path: temperature.tool1.actual, name: Second nozzle, unit: " C", sample: 24.8, moves: true}
+  - {id: nozzle2_target, from: printer, path: temperature.tool1.target, name: Second nozzle target, unit: " C", sample: 0}
+  - {id: chamber, from: printer, path: temperature.chamber.actual, name: Chamber, unit: " C", sample: 38.2, moves: true}
+  - {id: chamber_target, from: printer, path: temperature.chamber.target, name: Chamber target, unit: " C", sample: 40}
+  - {id: printer_state, from: printer, path: state.text, kind: word, name: Printer state, sample: Printing}
+  - {id: printing, from: printer, path: state.flags.printing, kind: word, name: Printing, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: paused, from: printer, path: state.flags.paused, kind: word, name: Paused, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: ready, from: printer, path: state.flags.ready, kind: word, name: Ready for a job, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: operational, from: printer, path: state.flags.operational, kind: word, name: Printer answering, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: error, from: printer, path: state.flags.error, kind: word, name: In an error state, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: cancelling, from: printer, path: state.flags.cancelling, kind: word, name: Cancelling, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: time_printed, from: job, path: progress.printTime, name: Minutes printed, scale: 0.0166667, round: 0, unit: " min", sample: 53, moves: true}
+  - {id: time_estimated, from: job, path: job.estimatedPrintTime, name: Estimated minutes for the job, scale: 0.0166667, round: 0, unit: " min", sample: 127}
+  - {id: time_last_print, from: job, path: job.lastPrintTime, name: Minutes it took last time, scale: 0.0166667, round: 0, unit: " min", sample: 131}
+  - {id: time_left_from, from: job, path: progress.printTimeLeftOrigin, kind: word, name: What the time left is based on, sample: estimate}
+  - {id: file_position, from: job, path: progress.filepos, name: Bytes of the file printed, sample: 786432}
+  - {id: file_name, from: job, path: job.file.name, kind: word, name: File name on disk, sample: benchy.gcode}
+  - {id: file_path, from: job, path: job.file.path, kind: word, name: File path, sample: models/benchy.gcode}
+  - {id: file_origin, from: job, path: job.file.origin, kind: word, name: Where the file is kept, map: {local: OctoPrint, sdcard: SD card}, sample: OctoPrint}
+  - {id: file_size_mb, from: job, path: job.file.size, name: File size, scale: 0.000001, round: 2, unit: " MB", sample: 1.86}
+  - {id: filament_m, from: job, path: job.filament.tool0.length, name: Filament the job needs, scale: 0.001, round: 2, unit: " m", sample: 3.82}
+  - {id: filament_cm3, from: job, path: job.filament.tool0.volume, name: Filament volume the job needs, round: 1, unit: " cm3", sample: 9.2}
+  - {id: user, from: job, path: job.user, kind: word, name: Started by, sample: sam}
+  - {id: job_error, from: job, path: error, kind: word, name: Job error, sample: ""}
+  - {id: connection, from: connection, path: current.state, kind: word, name: Connection, sample: Printing}
+  - {id: port, from: connection, path: current.port, kind: word, name: Port, sample: /dev/ttyACM0}
+  - {id: baudrate, from: connection, path: current.baudrate, name: Baud rate, sample: 250000}
+  - {id: printer_profile, from: connection, path: current.printerProfile, kind: word, name: Printer profile, sample: _default}
+  - {id: version, from: version, path: server, kind: word, name: OctoPrint version, sample: 1.10.3}
+  - {id: version_text, from: version, path: text, kind: word, name: OctoPrint version in words, sample: OctoPrint 1.10.3}
+  - {id: api_version, from: version, path: api, kind: word, name: API version, sample: "0.1"}
+  - {id: webcam, from: version, path: api, kind: picture, url: "http://{host}/webcam/?action=snapshot&v={value}", name: Webcam picture, sample: overlook.jpg}
 recorded:
-  job: {"job": {"file": {"name": "benchy.gcode", "display": "benchy.gcode"}, "estimatedPrintTime": 7600}, "progress": {"completion": 42.37, "printTime": 3200, "printTimeLeft": 4440}, "state": "Printing"}
-  printer: {"temperature": {"tool0": {"actual": 210.3, "target": 210.0}, "bed": {"actual": 60.1, "target": 60.0}}, "state": {"text": "Printing", "flags": {"printing": true}}}
+  job: {"job": {"file": {"name": "benchy.gcode", "display": "benchy.gcode", "path": "models/benchy.gcode", "origin": "local", "size": 1860000, "date": 1798880000}, "estimatedPrintTime": 7600, "averagePrintTime": 7820, "lastPrintTime": 7860, "filament": {"tool0": {"length": 3820, "volume": 9.2}}, "user": "sam"}, "progress": {"completion": 42.37, "filepos": 786432, "printTime": 3200, "printTimeLeft": 4440, "printTimeLeftOrigin": "estimate"}, "state": "Printing", "error": ""}
+  printer: {"temperature": {"tool0": {"actual": 210.3, "target": 210.0, "offset": 0}, "tool1": {"actual": 24.8, "target": 0.0, "offset": 0}, "bed": {"actual": 60.1, "target": 60.0, "offset": 0}, "chamber": {"actual": 38.2, "target": 40.0, "offset": 0}}, "state": {"text": "Printing", "flags": {"operational": true, "paused": false, "printing": true, "pausing": false, "cancelling": false, "sdReady": true, "error": false, "ready": false, "closedOrError": false}}}
+  connection: {"current": {"state": "Printing", "port": "/dev/ttyACM0", "baudrate": 250000, "printerProfile": "_default"}, "options": {"ports": ["/dev/ttyACM0"], "baudrates": [250000, 230400, 115200], "printerProfiles": [{"id": "_default", "name": "Default"}], "portPreference": "/dev/ttyACM0", "baudratePreference": 250000, "printerProfilePreference": "_default", "autoconnect": true}}
+  version: {"api": "0.1", "server": "1.10.3", "text": "OctoPrint 1.10.3"}

@@ -4,7 +4,7 @@ name: qBittorrent
 category: Computers / Downloads
 brand: qBittorrent
 aliases: [torrent, downloads, download speed]
-hint: Download and upload speed and how many torrents are downloading, from qBittorrent's web interface (Tools, Options, Web UI). Give the username and password set there.
+hint: Download and upload speed, how much has moved this session and in all, the share ratio, free disk space, how many torrents are downloading, seeding, active or in error, and the name, progress and time left of the fastest downloads, from qBittorrent's web interface (Tools, Options, Web UI). Give the username and password set there.
 settings:
   - {key: host, label: Address, default: "localhost:8080", required: true}
   - {key: username, label: Username, default: admin}
@@ -22,13 +22,55 @@ auth:
 poll: {every: 5, at_least: 1}
 requests:
   transfer: {url: "http://{host}/api/v2/transfer/info"}
-  downloading: {url: "http://{host}/api/v2/torrents/info", query: {filter: downloading}}
+  downloading: {url: "http://{host}/api/v2/torrents/info", query: {filter: downloading, sort: dlspeed, reverse: "true"}}
+  main: {url: "http://{host}/api/v2/sync/maindata", optional: true}
+  seeding: {url: "http://{host}/api/v2/torrents/info", query: {filter: seeding}, optional: true}
+  active: {url: "http://{host}/api/v2/torrents/info", query: {filter: active}, optional: true}
+  errored: {url: "http://{host}/api/v2/torrents/info", query: {filter: errored}, optional: true}
+  version: {url: "http://{host}/api/v2/app/version", parse: text, optional: true}
 probe: transfer
 readings:
   - {id: download, from: transfer, path: dl_info_speed, name: Download, scale: 0.000001, round: 2, unit: " MB/s", sample: 4.82, moves: true}
   - {id: upload, from: transfer, path: up_info_speed, name: Upload, scale: 0.000001, round: 2, unit: " MB/s", sample: 0.41, moves: true}
   - {id: status, from: transfer, path: connection_status, kind: word, name: Connection, sample: connected}
   - {id: downloading, from: downloading, path: "#", name: Downloading, sample: 3}
+  - {id: session_downloaded, from: transfer, path: dl_info_data, name: Downloaded this session, scale: 0.000000001, round: 2, unit: " GB", sample: 12.35}
+  - {id: session_uploaded, from: transfer, path: up_info_data, name: Uploaded this session, scale: 0.000000001, round: 2, unit: " GB", sample: 2.35}
+  - {id: download_limit, from: transfer, path: dl_rate_limit, name: Download limit, scale: 0.000001, round: 2, unit: " MB/s", sample: 0}
+  - {id: upload_limit, from: transfer, path: up_rate_limit, name: Upload limit, scale: 0.000001, round: 2, unit: " MB/s", sample: 1}
+  - {id: dht_nodes, from: transfer, path: dht_nodes, name: DHT nodes, sample: 384}
+  - {id: first_name, from: downloading, path: "[0].name", kind: word, name: Fastest download, sample: ubuntu-26.04-desktop-amd64.iso}
+  - {id: first_progress, from: downloading, path: "[0].progress", name: Its progress, scale: 100, round: 1, unit: "%", sample: 42, moves: true}
+  - {id: first_speed, from: downloading, path: "[0].dlspeed", name: Its speed, scale: 0.000001, round: 2, unit: " MB/s", sample: 3.1, moves: true}
+  - {id: first_eta_min, from: downloading, path: "[0].eta", name: Its time left, scale: 0.0166667, round: 0, unit: " min", sample: 19}
+  - {id: first_size, from: downloading, path: "[0].size", name: Its size, scale: 0.000000001, round: 2, unit: " GB", sample: 6.2}
+  - {id: first_state, from: downloading, path: "[0].state", kind: word, name: Its state, map: {downloading: Downloading, stalledDL: Stalled, metaDL: Fetching details, forcedDL: Forced, queuedDL: Queued, checkingDL: Checking, allocating: Making room}, sample: Downloading}
+  - {id: first_seeds, from: downloading, path: "[0].num_seeds", name: Seeds it is connected to, sample: 48}
+  - {id: first_peers, from: downloading, path: "[0].num_leechs", name: Peers it is connected to, sample: 7}
+  - {id: first_category, from: downloading, path: "[0].category", kind: word, name: Its category, sample: linux}
+  - {id: second_name, from: downloading, path: "[1].name", kind: word, name: Second fastest download, sample: debian-13.2.0-amd64-netinst.iso}
+  - {id: second_progress, from: downloading, path: "[1].progress", name: Its progress, scale: 100, round: 1, unit: "%", sample: 10, moves: true}
+  - {id: third_name, from: downloading, path: "[2].name", kind: word, name: Third fastest download, sample: Fedora-Workstation-Live-43.iso}
+  - {id: third_progress, from: downloading, path: "[2].progress", name: Its progress, scale: 100, round: 1, unit: "%", sample: 90, moves: true}
+  - {id: torrents, from: main, path: "torrents.#", name: Torrents in all, sample: 42}
+  - {id: categories, from: main, path: "categories.#", name: Categories, sample: 3}
+  - {id: alltime_downloaded, from: main, path: server_state.alltime_dl, name: Downloaded in all, scale: 0.000000000001, round: 2, unit: " TB", sample: 1.84}
+  - {id: alltime_uploaded, from: main, path: server_state.alltime_ul, name: Uploaded in all, scale: 0.000000000001, round: 2, unit: " TB", sample: 2.61}
+  - {id: ratio, from: main, path: server_state.global_ratio, name: Share ratio, round: 2, sample: 1.42}
+  - {id: free_space, from: main, path: server_state.free_space_on_disk, name: Free disk space, scale: 0.000000001, round: 1, unit: " GB", sample: 412.6}
+  - {id: peers, from: main, path: server_state.total_peer_connections, name: Peers connected, sample: 61, moves: true}
+  - {id: slow_mode, from: main, path: server_state.use_alt_speed_limits, kind: word, name: Alternative speed limits, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: wasted, from: main, path: server_state.total_wasted_session, name: Wasted this session, scale: 0.000001, round: 1, unit: " MB", sample: 3.2}
+  - {id: disk_queue, from: main, path: server_state.queued_io_jobs, name: Disk jobs waiting, sample: 0}
+  - {id: seeding, from: seeding, path: "#", name: Seeding, sample: 31}
+  - {id: active, from: active, path: "#", name: Active, sample: 5}
+  - {id: errored, from: errored, path: "#", name: In error, sample: 0}
+  - {id: version, from: version, match: "(\\S+)", kind: word, name: Version, sample: v5.0.3}
 recorded:
-  transfer: {"connection_status": "connected", "dht_nodes": 384, "dl_info_data": 123456789, "dl_info_speed": 4820000, "up_info_data": 23456789, "up_info_speed": 410000}
-  downloading: [{"name": "ubuntu.iso", "progress": 0.42, "state": "downloading"}, {"name": "debian.iso", "progress": 0.1, "state": "downloading"}, {"name": "fedora.iso", "progress": 0.9, "state": "downloading"}]
+  transfer: {"connection_status": "connected", "dht_nodes": 384, "dl_info_data": 12350000000, "dl_info_speed": 4820000, "dl_rate_limit": 0, "up_info_data": 2350000000, "up_info_speed": 410000, "up_rate_limit": 1000000}
+  downloading: [{"name": "ubuntu-26.04-desktop-amd64.iso", "progress": 0.42, "state": "downloading", "dlspeed": 3100000, "upspeed": 120000, "eta": 1140, "size": 6200000000, "num_seeds": 48, "num_leechs": 7, "category": "linux", "ratio": 0.04, "added_on": 1798848000}, {"name": "debian-13.2.0-amd64-netinst.iso", "progress": 0.1, "state": "downloading", "dlspeed": 1400000, "upspeed": 0, "eta": 410, "size": 660000000, "num_seeds": 112, "num_leechs": 3, "category": "linux", "ratio": 0, "added_on": 1798848100}, {"name": "Fedora-Workstation-Live-43.iso", "progress": 0.9, "state": "stalledDL", "dlspeed": 320000, "upspeed": 0, "eta": 700, "size": 2300000000, "num_seeds": 9, "num_leechs": 1, "category": "linux", "ratio": 0, "added_on": 1798848200}]
+  main: {"rid": 1, "full_update": true, "torrents": {"8c212779b4abde7c6bc608063a0d008b7e40ce32": {"name": "ubuntu-26.04-desktop-amd64.iso", "progress": 0.42, "state": "downloading"}, "e4be9e4db876e3e3179778b03e906297be5c8dbe": {"name": "debian-13.2.0-amd64-netinst.iso", "progress": 0.1, "state": "downloading"}}, "categories": {"linux": {"name": "linux", "savePath": "/downloads/linux"}, "films": {"name": "films", "savePath": "/downloads/films"}, "tv": {"name": "tv", "savePath": "/downloads/tv"}}, "tags": [], "server_state": {"alltime_dl": 1840000000000, "alltime_ul": 2610000000000, "average_time_queue": 12, "connection_status": "connected", "dht_nodes": 384, "dl_info_data": 12350000000, "dl_info_speed": 4820000, "dl_rate_limit": 0, "free_space_on_disk": 412600000000, "global_ratio": "1.42", "queued_io_jobs": 0, "queueing": true, "refresh_interval": 1500, "total_buffers_size": 1048576, "total_peer_connections": 61, "total_queued_size": 0, "total_wasted_session": 3200000, "up_info_data": 2350000000, "up_info_speed": 410000, "up_rate_limit": 1000000, "use_alt_speed_limits": false}}
+  seeding: [{"name": "archlinux-2026.12.01-x86_64.iso", "progress": 1, "state": "uploading"}, {"name": "linuxmint-22.2-cinnamon-64bit.iso", "progress": 1, "state": "stalledUP"}]
+  active: [{"name": "ubuntu-26.04-desktop-amd64.iso", "progress": 0.42, "state": "downloading"}, {"name": "debian-13.2.0-amd64-netinst.iso", "progress": 0.1, "state": "downloading"}]
+  errored: []
+  version: "v5.0.3"

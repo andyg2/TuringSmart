@@ -85,7 +85,11 @@ the order written, and a later one can use an earlier one's answer as
 `{summary.queries.total}`. `optional: true` marks a request that can only be made
 some of the time, because it refers to part of an earlier answer that is not always
 there, such as the film a media server is playing. When it cannot be made or is
-refused, its readings are absent and the rest of the source carries on.
+refused, its readings are absent and the rest of the source carries on. The same
+holds when its answer is empty or cannot be read, and an optional request built on
+a setting the person left empty is not sent at all. Use it freely for any endpoint
+that some versions of a device lack. A setting and a request may share a name: written
+bare in an address, the name means the setting.
 
 **`probe`** names the request that must answer before the source is added. A source
 in the list is one that answered.

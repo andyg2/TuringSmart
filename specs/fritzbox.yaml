@@ -4,8 +4,8 @@ name: FRITZ!Box smart home (DECT plugs and thermostats)
 prefix: fritz
 category: Smart home / Energy
 brand: AVM
-aliases: [fritz, fritzdect, dect 200, dect 301, avm]
-hint: Power and temperature from the DECT plugs and radiator thermostats a FRITZ!Box knows about, one reading for each. Give a FRITZ!Box user with the "Smart Home" right. The password never crosses the network, only a fingerprint made with the box's one-off challenge.
+aliases: [fritz, fritzdect, dect 200, dect 301, dect 440, avm]
+hint: Everything the DECT plugs, radiator thermostats, sensors, lamps and blinds a FRITZ!Box knows about report, one set of readings for each - power, energy, voltage, whether it is switched on, room and target temperature, humidity, battery, open window and alarm. Give a FRITZ!Box user with the "Smart Home" right. The password never crosses the network, only a fingerprint made with the box's one-off challenge.
 settings:
   - {key: host, label: Address, default: fritz.box, required: true}
   - {key: username, label: Username, required: true}
@@ -30,6 +30,30 @@ readings:
   - {id: "{item.name}_power", name: "{item.name} power", each: "devicelist.device[]", path: powermeter.power, scale: 0.001, round: 1, unit: " W"}
   - {id: "{item.name}_energy", name: "{item.name} energy", each: "devicelist.device[]", path: powermeter.energy, scale: 0.001, round: 2, unit: " kWh"}
   - {id: "{item.name}_temperature", name: "{item.name} temperature", each: "devicelist.device[]", path: temperature.celsius, scale: 0.1, round: 1, unit: " C"}
-  - {id: devices, path: "devicelist.device[].#", name: Devices, sample: 3}
+  - {id: devices, path: "devicelist.device[].#", name: Devices, sample: 5}
+  - {id: groups, path: "devicelist.group[].#", name: Groups, sample: 1}
+  - {id: "{item.name}_voltage", name: "{item.name} voltage", each: "devicelist.device[]", path: powermeter.voltage, scale: 0.001, round: 1, unit: " V"}
+  - {id: "{item.name}_switch", name: "{item.name} switched", each: "devicelist.device[]", path: switch.state, kind: word, map: {"0": "off", "1": "on"}}
+  - {id: "{item.name}_on", name: "{item.name} on or off", each: "devicelist.device[]", path: simpleonoff.state, kind: word, map: {"0": "off", "1": "on"}}
+  - {id: "{item.name}_mode", name: "{item.name} switching", each: "devicelist.device[]", path: switch.mode, kind: word, map: {auto: By schedule, manuell: By hand}}
+  - {id: "{item.name}_locked", name: "{item.name} buttons locked", each: "devicelist.device[]", path: switch.devicelock, kind: word, map: {"0": "no", "1": "yes"}}
+  - {id: "{item.name}_present", name: "{item.name} reachable", each: "devicelist.device[]", path: present, kind: word, map: {"0": "no", "1": "yes"}}
+  - {id: "{item.name}_battery", name: "{item.name} battery", each: "devicelist.device[]", path: battery, unit: "%"}
+  - {id: "{item.name}_battery_low", name: "{item.name} battery low", each: "devicelist.device[]", path: batterylow, kind: word, map: {"0": "no", "1": "yes"}}
+  - {id: "{item.name}_humidity", name: "{item.name} humidity", each: "devicelist.device[]", path: humidity.rel_humidity, unit: "%"}
+  - {id: "{item.name}_measured", name: "{item.name} temperature at the radiator", each: "devicelist.device[]", path: hkr.tist, scale: 0.5, round: 1, unit: " C"}
+  - {id: "{item.name}_target", name: "{item.name} target temperature", each: "devicelist.device[]", path: hkr.tsoll, scale: 0.5, round: 1, unit: " C", map: {"253": "off", "254": "on"}}
+  - {id: "{item.name}_comfort", name: "{item.name} comfort temperature", each: "devicelist.device[]", path: hkr.komfort, scale: 0.5, round: 1, unit: " C"}
+  - {id: "{item.name}_economy", name: "{item.name} economy temperature", each: "devicelist.device[]", path: hkr.absenk, scale: 0.5, round: 1, unit: " C"}
+  - {id: "{item.name}_window", name: "{item.name} window open", each: "devicelist.device[]", path: hkr.windowopenactiv, kind: word, map: {"0": "no", "1": "yes"}}
+  - {id: "{item.name}_boost", name: "{item.name} boost", each: "devicelist.device[]", path: hkr.boostactive, kind: word, map: {"0": "off", "1": "on"}}
+  - {id: "{item.name}_summer", name: "{item.name} summer break", each: "devicelist.device[]", path: hkr.summeractive, kind: word, map: {"0": "no", "1": "yes"}}
+  - {id: "{item.name}_holiday", name: "{item.name} holiday", each: "devicelist.device[]", path: hkr.holidayactive, kind: word, map: {"0": "no", "1": "yes"}}
+  - {id: "{item.name}_next_target", name: "{item.name} next temperature", each: "devicelist.device[]", path: hkr.nextchange.tchange, scale: 0.5, round: 1, unit: " C", map: {"253": "off", "254": "on"}}
+  - {id: "{item.name}_fault", name: "{item.name} fault code", each: "devicelist.device[]", path: hkr.errorcode}
+  - {id: "{item.name}_alert", name: "{item.name} alarm", each: "devicelist.device[]", path: alert.state, kind: word, map: {"0": "quiet", "1": "alarm"}}
+  - {id: "{item.name}_level", name: "{item.name} level", each: "devicelist.device[]", path: levelcontrol.levelpercentage, unit: "%"}
+  - {id: "{item.name}_product", name: "{item.name} model", each: "devicelist.device[]", path: "@productname", kind: word}
+  - {id: "{item.name}_firmware", name: "{item.name} firmware", each: "devicelist.device[]", path: "@fwversion", kind: word}
 recorded:
-  devices: '<devicelist version="1"><device identifier="11657 0272633" id="16" functionbitmask="35712" fwversion="04.16" manufacturer="AVM" productname="FRITZ!DECT 200"><present>1</present><name>Kettle</name><switch><state>1</state></switch><powermeter><voltage>231862</voltage><power>61230</power><energy>212600</energy></powermeter><temperature><celsius>215</celsius><offset>0</offset></temperature></device><device identifier="09995 0335100" id="17" functionbitmask="320" fwversion="05.08" manufacturer="AVM" productname="FRITZ!DECT 301"><present>1</present><name>Study</name><temperature><celsius>195</celsius><offset>0</offset></temperature></device></devicelist>'
+  devices: '<devicelist version="1" fwversion="8.02"><device identifier="11657 0272633" id="16" functionbitmask="35712" fwversion="04.16" manufacturer="AVM" productname="FRITZ!DECT 200"><present>1</present><txbusy>0</txbusy><name>Kettle</name><switch><state>1</state><mode>manuell</mode><lock>0</lock><devicelock>0</devicelock></switch><simpleonoff><state>1</state></simpleonoff><powermeter><voltage>231862</voltage><power>61230</power><energy>212600</energy></powermeter><temperature><celsius>215</celsius><offset>0</offset></temperature></device><device identifier="09995 0335100" id="17" functionbitmask="320" fwversion="05.08" manufacturer="AVM" productname="FRITZ!DECT 301"><present>1</present><txbusy>0</txbusy><name>Study</name><battery>80</battery><batterylow>0</batterylow><temperature><celsius>195</celsius><offset>0</offset></temperature><hkr><tist>39</tist><tsoll>42</tsoll><absenk>34</absenk><komfort>42</komfort><lock>0</lock><devicelock>0</devicelock><errorcode>0</errorcode><windowopenactiv>0</windowopenactiv><windowopenactiveendtime>0</windowopenactiveendtime><boostactive>0</boostactive><boostactiveendtime>0</boostactiveendtime><batterylow>0</batterylow><battery>80</battery><nextchange><endperiod>1798927200</endperiod><tchange>34</tchange></nextchange><summeractive>0</summeractive><holidayactive>0</holidayactive></hkr></device><device identifier="13979 0878454" id="18" functionbitmask="1048864" fwversion="05.10" manufacturer="AVM" productname="FRITZ!DECT 440"><present>1</present><txbusy>0</txbusy><name>Hall</name><battery>100</battery><batterylow>0</batterylow><temperature><celsius>205</celsius><offset>0</offset></temperature><humidity><rel_humidity>48</rel_humidity></humidity></device><device identifier="13096 0412345" id="19" functionbitmask="8208" fwversion="03.24" manufacturer="0x2c3c" productname="HAN-FUN"><present>1</present><txbusy>0</txbusy><name>Back door</name><alert><state>0</state><lastalertchgtimestamp>1798880400</lastalertchgtimestamp></alert></device><device identifier="14276 0012345" id="20" functionbitmask="335888" fwversion="0.0" manufacturer="0x37c4" productname="Rollotron 1213"><present>1</present><txbusy>0</txbusy><name>Bedroom blind</name><levelcontrol><level>128</level><levelpercentage>50</levelpercentage></levelcontrol></device><group synchronized="0" identifier="65:3A:18-900" id="900" functionbitmask="37376" fwversion="1.0" manufacturer="AVM" productname=""><present>1</present><txbusy>0</txbusy><name>Kitchen plugs</name><groupinfo><masterdeviceid>0</masterdeviceid><members>16</members></groupinfo></group></devicelist>'

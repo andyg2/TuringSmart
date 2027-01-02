@@ -4,12 +4,14 @@ name: Awair air monitor (local)
 category: Smart home / Air quality
 brand: Awair
 aliases: [co2, air quality, awair element, indoor air]
-hint: The Awair score, CO2, fine dust, temperature and humidity, from an Awair with "Local API" switched on in the app (Awair+, Awair APIs Beta). No sign-in.
+hint: The Awair score, CO2, fine dust, VOC, temperature, humidity and dew point, with the monitor's firmware, network and display settings, from an Awair with "Local API" switched on in the app (Awair+, Awair APIs Beta). No sign-in.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.140, required: true}
 poll: {every: 30, at_least: 10}
 requests:
   latest: {url: "http://{host}/air-data/latest"}
+  config: {url: "http://{host}/settings/config/data", optional: true}
+probe: latest
 readings:
   - {id: score, path: score, name: Awair score, sample: 88}
   - {id: co2, path: co2, name: CO2, unit: " ppm", sample: 640, moves: true}
@@ -17,5 +19,24 @@ readings:
   - {id: voc, path: voc, name: VOC, unit: " ppb", sample: 210}
   - {id: temperature, path: temp, name: Temperature, round: 1, unit: " C", sample: 21.8, moves: true}
   - {id: humidity, path: humid, name: Humidity, round: 0, unit: "%", sample: 47, moves: true}
+  - {id: dew_point, path: dew_point, name: Dew point, round: 1, unit: " C", sample: 10.1, moves: true}
+  - {id: absolute_humidity, path: abs_humid, name: Water in the air, round: 1, unit: " g/m3", sample: 9.0, moves: true}
+  - {id: pm10, path: pm10_est, name: PM10 (estimated), unit: " ug/m3", sample: 6, moves: true}
+  - {id: co2_estimated, path: co2_est, name: CO2 estimated from VOC, unit: " ppm", sample: 489}
+  - {id: co2_baseline, path: co2_est_baseline, name: CO2 estimate baseline, sample: 37021}
+  - {id: voc_baseline, path: voc_baseline, name: VOC baseline, sample: 37783}
+  - {id: voc_hydrogen_raw, path: voc_h2_raw, name: VOC sensor hydrogen signal, sample: 26}
+  - {id: voc_ethanol_raw, path: voc_ethanol_raw, name: VOC sensor ethanol signal, sample: 37}
+  - {id: measured_at, path: timestamp, kind: word, name: Measured at (UTC), sample: "2027-01-02T10:40:00.000Z"}
+  - {id: device, from: config, path: device_uuid, kind: word, name: Device, sample: awair-element_5366}
+  - {id: firmware, from: config, path: fw_version, kind: word, name: Firmware, sample: 1.2.8}
+  - {id: wifi_name, from: config, path: ssid, kind: word, name: Wi-Fi network, sample: Home}
+  - {id: ip_address, from: config, path: ip, kind: word, name: IP address, sample: 192.168.1.140}
+  - {id: mac_address, from: config, path: wifi_mac, kind: word, name: MAC address, sample: "70:88:6B:00:00:01"}
+  - {id: timezone, from: config, path: timezone, kind: word, name: Time zone, sample: Europe/London}
+  - {id: display, from: config, path: display, kind: word, name: Display shows, sample: score}
+  - {id: led_mode, from: config, path: led.mode, kind: word, name: LED mode, sample: auto}
+  - {id: led_brightness, from: config, path: led.brightness, name: LED brightness, sample: 179}
 recorded:
-  latest: {"timestamp": "2027-01-02T10:40:00.000Z", "score": 88, "dew_point": 10.1, "temp": 21.8, "humid": 47.2, "co2": 640, "voc": 210, "pm25": 5}
+  latest: {"timestamp": "2027-01-02T10:40:00.000Z", "score": 88, "dew_point": 10.1, "temp": 21.8, "humid": 47.2, "abs_humid": 9.0, "co2": 640, "co2_est": 489, "co2_est_baseline": 37021, "voc": 210, "voc_baseline": 37783, "voc_h2_raw": 26, "voc_ethanol_raw": 37, "pm25": 5, "pm10_est": 6}
+  config: {"device_uuid": "awair-element_5366", "wifi_mac": "70:88:6B:00:00:01", "ssid": "Home", "ip": "192.168.1.140", "netmask": "255.255.255.0", "gateway": "none", "fw_version": "1.2.8", "timezone": "Europe/London", "display": "score", "led": {"mode": "auto", "brightness": 179}, "voc_feature_set": 34}

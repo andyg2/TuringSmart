@@ -3,19 +3,43 @@ id: solaredge
 name: SolarEdge monitoring
 category: Energy / Solar
 brand: SolarEdge
-aliases: [solar, inverter, pv, photovoltaic]
-hint: Solar power now and energy today, this month and in total, from SolarEdge's monitoring service. The site number and API key are in the monitoring portal under Admin, Site Access. The service allows 300 requests a day.
+aliases: [solar, inverter, pv, photovoltaic, battery, storage]
+hint: Solar power now and energy today, this month, this year and in total, from SolarEdge's monitoring service, with what the house is using, what goes to or from the grid and the battery's charge where the site measures them, and the carbon dioxide saved. The site number and API key are in the monitoring portal under Admin, Site Access. The service allows 300 requests a day and this source makes three each time, so it asks every 15 minutes, which is also how often most sites report.
 settings:
   - {key: site, label: Site number, placeholder: "1234567", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {query: api_key}}
-poll: {every: 600, at_least: 300}
+poll: {every: 900, at_least: 900}
 requests:
   overview: {url: "https://monitoringapi.solaredge.com/site/{site}/overview"}
+  flow: {url: "https://monitoringapi.solaredge.com/site/{site}/currentPowerFlow", optional: true}
+  benefits: {url: "https://monitoringapi.solaredge.com/site/{site}/envBenefits", query: {systemUnits: Metrics}, optional: true}
 readings:
   - {id: power, path: overview.currentPower.power, name: Power now, scale: 0.001, round: 2, unit: " kW", sample: 3.42, moves: true}
   - {id: today, path: overview.lastDayData.energy, name: Today, scale: 0.001, round: 1, unit: " kWh", sample: 18.6}
   - {id: month, path: overview.lastMonthData.energy, name: This month, scale: 0.001, round: 0, unit: " kWh", sample: 212}
   - {id: total, path: overview.lifeTimeData.energy, name: In total, scale: 0.000001, round: 2, unit: " MWh", sample: 24.81}
+  - {id: year, path: overview.lastYearData.energy, name: This year, scale: 0.001, round: 0, unit: " kWh", sample: 4630}
+  - {id: revenue, path: overview.lifeTimeData.revenue, name: Earned in total, round: 2, sample: 5831.42}
+  - {id: updated, path: overview.lastUpdateTime, kind: word, name: Last reported, sample: "2027-01-02 11:00:00"}
+  - {id: measured_by, path: overview.measuredBy, kind: word, name: Measured by, sample: INVERTER}
+  - {id: flow_unit, from: flow, path: siteCurrentPowerFlow.unit, kind: word, name: Unit of the power flow, sample: kW}
+  - {id: solar_power, from: flow, path: siteCurrentPowerFlow.PV.currentPower, name: From the panels, round: 2, unit: " kW", sample: 3.42, moves: true}
+  - {id: solar_state, from: flow, path: siteCurrentPowerFlow.PV.status, kind: word, name: Panels, sample: Active}
+  - {id: house_power, from: flow, path: siteCurrentPowerFlow.LOAD.currentPower, name: House is using, round: 2, unit: " kW", sample: 1.18, moves: true}
+  - {id: house_state, from: flow, path: siteCurrentPowerFlow.LOAD.status, kind: word, name: House, sample: Active}
+  - {id: grid_power, from: flow, path: siteCurrentPowerFlow.GRID.currentPower, name: To or from the grid, round: 2, unit: " kW", sample: 1.44, moves: true}
+  - {id: grid_state, from: flow, path: siteCurrentPowerFlow.GRID.status, kind: word, name: Grid, sample: Active}
+  - {id: battery_power, from: flow, path: siteCurrentPowerFlow.STORAGE.currentPower, name: To or from the battery, round: 2, unit: " kW", sample: 0.8, moves: true}
+  - {id: battery_level, from: flow, path: siteCurrentPowerFlow.STORAGE.chargeLevel, name: Battery charge, round: 0, unit: "%", sample: 74}
+  - {id: battery_state, from: flow, path: siteCurrentPowerFlow.STORAGE.status, kind: word, name: Battery, sample: Charging}
+  - {id: battery_critical, from: flow, path: siteCurrentPowerFlow.STORAGE.critical, kind: word, name: Battery critically low, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: flow_first_from, from: flow, path: "siteCurrentPowerFlow.connections[0].from", kind: word, name: Power is flowing from, sample: PV}
+  - {id: flow_first_to, from: flow, path: "siteCurrentPowerFlow.connections[0].to", kind: word, name: Power is flowing to, sample: Load}
+  - {id: co2_saved, from: benefits, path: envBenefits.gasEmissionSaved.co2, name: Carbon dioxide saved, round: 0, unit: " kg", sample: 9734}
+  - {id: trees, from: benefits, path: envBenefits.treesPlanted, name: Equal to trees planted, round: 0, sample: 291}
+  - {id: light_bulbs, from: benefits, path: envBenefits.lightBulbs, name: Equal to light bulbs for a day, round: 0, sample: 75182}
 recorded:
-  overview: {"overview": {"lastUpdateTime": "2027-01-02 11:00:00", "lifeTimeData": {"energy": 24810000}, "lastYearData": {"energy": 212000}, "lastMonthData": {"energy": 212000}, "lastDayData": {"energy": 18600}, "currentPower": {"power": 3420}}}
+  overview: {"overview": {"lastUpdateTime": "2027-01-02 11:00:00", "lifeTimeData": {"energy": 24810000, "revenue": 5831.42}, "lastYearData": {"energy": 4630000}, "lastMonthData": {"energy": 212000}, "lastDayData": {"energy": 18600}, "currentPower": {"power": 3420}, "measuredBy": "INVERTER"}}
+  flow: {"siteCurrentPowerFlow": {"updateRefreshRate": 3, "unit": "kW", "connections": [{"from": "PV", "to": "Load"}, {"from": "PV", "to": "Storage"}, {"from": "LOAD", "to": "Grid"}], "GRID": {"status": "Active", "currentPower": 1.44}, "LOAD": {"status": "Active", "currentPower": 1.18}, "PV": {"status": "Active", "currentPower": 3.42}, "STORAGE": {"status": "Charging", "currentPower": 0.8, "chargeLevel": 74, "critical": false}}}
+  benefits: {"envBenefits": {"gasEmissionSaved": {"units": "KG", "co2": 9734.21, "so2": 12318.4, "nox": 3912.7}, "treesPlanted": 290.6, "lightBulbs": 75181.8}}

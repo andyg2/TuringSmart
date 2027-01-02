@@ -4,7 +4,7 @@ name: Tautulli (Plex activity)
 category: Media / Servers
 brand: Tautulli
 aliases: [plex, streams, bandwidth]
-hint: How many Plex streams are playing, how many are transcoding and the bandwidth they use, from Tautulli. The API key is in Settings, Web Interface.
+hint: How many Plex streams are playing, how many are transcoding and the bandwidth they use, from Tautulli, with who is watching what, on which player and how far in, what was watched last, what was added last, what each library holds and the Plex server's name and version. The API key is in Settings, Web Interface.
 settings:
   - {key: host, label: Address, default: "localhost:8181", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
@@ -12,10 +12,84 @@ auth: {type: key, send: {query: apikey}}
 poll: {every: 15, at_least: 5}
 requests:
   activity: {url: "http://{host}/api/v2", query: {cmd: get_activity}}
+  history: {url: "http://{host}/api/v2", query: {cmd: get_history, length: "1"}, optional: true}
+  added: {url: "http://{host}/api/v2", query: {cmd: get_recently_added, count: "1"}, optional: true}
+  libraries: {url: "http://{host}/api/v2", query: {cmd: get_libraries}, optional: true}
+  server: {url: "http://{host}/api/v2", query: {cmd: get_server_info}, optional: true}
+  about: {url: "http://{host}/api/v2", query: {cmd: get_tautulli_info}, optional: true}
 readings:
   - {id: streams, path: response.data.stream_count, name: Streams, sample: 2}
   - {id: transcodes, path: response.data.stream_count_transcode, name: Transcoding, sample: 1}
   - {id: bandwidth, path: response.data.total_bandwidth, name: Bandwidth, scale: 0.001, round: 1, unit: " Mbit/s", sample: 14.2, moves: true}
   - {id: title, path: "response.data.sessions[0].full_title", kind: word, name: First stream, sample: Breaking Bad - Ozymandias}
+  - {id: direct_plays, path: response.data.stream_count_direct_play, name: Playing directly, sample: 1}
+  - {id: direct_streams, path: response.data.stream_count_direct_stream, name: Streaming directly, sample: 0}
+  - {id: bandwidth_lan, path: response.data.lan_bandwidth, name: Bandwidth at home, scale: 0.001, round: 1, unit: " Mbit/s", sample: 9.8, moves: true}
+  - {id: bandwidth_wan, path: response.data.wan_bandwidth, name: Bandwidth away, scale: 0.001, round: 1, unit: " Mbit/s", sample: 4.4, moves: true}
+  - {id: user, path: "response.data.sessions[0].friendly_name", kind: word, name: Who is watching, sample: sam}
+  - {id: state, path: "response.data.sessions[0].state", kind: word, name: Playing or paused, sample: playing}
+  - {id: progress, path: "response.data.sessions[0].progress_percent", name: How far in, unit: "%", sample: 42, moves: true}
+  - {id: position_min, path: "response.data.sessions[0].view_offset", name: Minutes in, scale: 0.0000166667, round: 0, unit: " min", sample: 20, moves: true}
+  - {id: length_min, path: "response.data.sessions[0].duration", name: Length, scale: 0.0000166667, round: 0, unit: " min", sample: 47}
+  - {id: show, path: "response.data.sessions[0].grandparent_title", kind: word, name: Series or artist, sample: Breaking Bad}
+  - {id: season, path: "response.data.sessions[0].parent_title", kind: word, name: Season or album, sample: Season 5}
+  - {id: episode, path: "response.data.sessions[0].title", kind: word, name: Episode or track, sample: Ozymandias}
+  - {id: season_number, path: "response.data.sessions[0].parent_media_index", name: Season number, sample: 5}
+  - {id: episode_number, path: "response.data.sessions[0].media_index", name: Episode number, sample: 14}
+  - {id: year, path: "response.data.sessions[0].year", name: Year, sample: 2013}
+  - {id: media_type, path: "response.data.sessions[0].media_type", kind: word, name: Kind of thing playing, sample: episode}
+  - {id: synopsis, path: "response.data.sessions[0].summary", kind: word, name: Synopsis, sample: "Everyone copes with radically changed circumstances."}
+  - {id: certificate, path: "response.data.sessions[0].content_rating", kind: word, name: Certificate, sample: TV-MA}
+  - {id: rating, path: "response.data.sessions[0].rating", name: Rating out of ten, round: 1, sample: 9.9}
+  - {id: library, path: "response.data.sessions[0].library_name", kind: word, name: From the library, sample: TV Shows}
+  - {id: player, path: "response.data.sessions[0].player", kind: word, name: Watching on, sample: Living room}
+  - {id: platform, path: "response.data.sessions[0].platform", kind: word, name: Kind of player, sample: Android}
+  - {id: product, path: "response.data.sessions[0].product", kind: word, name: Watching with, sample: Plex for Android (TV)}
+  - {id: decision, path: "response.data.sessions[0].transcode_decision", kind: word, name: How it is being sent, sample: transcode}
+  - {id: quality, path: "response.data.sessions[0].quality_profile", kind: word, name: Quality, sample: 4 Mbps 720p}
+  - {id: resolution, path: "response.data.sessions[0].stream_video_full_resolution", kind: word, name: Picture size sent, sample: 720p}
+  - {id: source_resolution, path: "response.data.sessions[0].video_full_resolution", kind: word, name: Picture size of the file, sample: 1080p}
+  - {id: video_codec, path: "response.data.sessions[0].stream_video_codec", kind: word, name: Video sent as, sample: h264}
+  - {id: audio_codec, path: "response.data.sessions[0].stream_audio_codec", kind: word, name: Sound sent as, sample: aac}
+  - {id: stream_bandwidth, path: "response.data.sessions[0].bandwidth", name: Bandwidth of the first stream, scale: 0.001, round: 1, unit: " Mbit/s", sample: 4.4, moves: true}
+  - {id: location, path: "response.data.sessions[0].location", kind: word, name: At home or away, map: {lan: at home, wan: away, cellular: on mobile data}, sample: away}
+  - {id: ip, path: "response.data.sessions[0].ip_address", kind: word, name: Watching from, sample: 203.0.113.24}
+  - {id: title2, path: "response.data.sessions[1].full_title", kind: word, name: Second stream, sample: Dune}
+  - {id: user2, path: "response.data.sessions[1].friendly_name", kind: word, name: Who is watching the second, sample: alex}
+  - {id: state2, path: "response.data.sessions[1].state", kind: word, name: Second playing or paused, sample: paused}
+  - {id: progress2, path: "response.data.sessions[1].progress_percent", name: How far into the second, unit: "%", sample: 71}
+  - {id: player2, path: "response.data.sessions[1].player", kind: word, name: Second watching on, sample: Bedroom TV}
+  - {id: decision2, path: "response.data.sessions[1].transcode_decision", kind: word, name: How the second is being sent, sample: direct play}
+  - {id: last_watched, from: history, path: "response.data.data[0].full_title", kind: word, name: Last watched, sample: The Bear - Review}
+  - {id: last_watched_by, from: history, path: "response.data.data[0].friendly_name", kind: word, name: Last watched by, sample: alex}
+  - {id: last_watched_on, from: history, path: "response.data.data[0].player", kind: word, name: Last watched on, sample: Bedroom TV}
+  - {id: last_watched_percent, from: history, path: "response.data.data[0].percent_complete", name: How much of it was watched, unit: "%", sample: 100}
+  - {id: plays, from: history, path: response.data.recordsTotal, name: Plays in all, sample: 6120}
+  - {id: watched_time, from: history, path: response.data.total_duration, kind: word, name: Time watched in all, sample: 184 days 6 hrs 12 mins}
+  - {id: added, from: added, path: "response.data.recently_added[0].title", kind: word, name: Last added, sample: Nosferatu}
+  - {id: added_show, from: added, path: "response.data.recently_added[0].grandparent_title", kind: word, name: Series of the last added, sample: ""}
+  - {id: added_year, from: added, path: "response.data.recently_added[0].year", name: Year of the last added, sample: 2024}
+  - {id: added_type, from: added, path: "response.data.recently_added[0].media_type", kind: word, name: Kind of thing last added, sample: movie}
+  - {id: added_library, from: added, path: "response.data.recently_added[0].library_name", kind: word, name: Library it was added to, sample: Films}
+  - {id: libraries, from: libraries, path: "response.data.#", name: Libraries, sample: 3}
+  - {id: library1, from: libraries, path: "response.data[0].section_name", kind: word, name: Library 1, sample: Films}
+  - {id: library1_count, from: libraries, path: "response.data[0].count", name: Library 1 holds, sample: 412}
+  - {id: library2, from: libraries, path: "response.data[1].section_name", kind: word, name: Library 2, sample: TV Shows}
+  - {id: library2_count, from: libraries, path: "response.data[1].count", name: Library 2 holds, sample: 61}
+  - {id: library2_episodes, from: libraries, path: "response.data[1].child_count", name: Library 2 episodes or tracks, sample: 5230}
+  - {id: library3, from: libraries, path: "response.data[2].section_name", kind: word, name: Library 3, sample: Music}
+  - {id: library3_count, from: libraries, path: "response.data[2].count", name: Library 3 holds, sample: 214}
+  - {id: "{item.section_name} holds", from: libraries, each: response.data, path: count, name: "{item.section_name} holds"}
+  - {id: server, from: server, path: response.data.pms_name, kind: word, name: Plex server, sample: media}
+  - {id: server_version, from: server, path: response.data.pms_version, kind: word, match: "^([0-9.]+)", name: Plex version, sample: 1.41.3.9314}
+  - {id: server_platform, from: server, path: response.data.pms_platform, kind: word, name: Plex runs on, sample: Linux}
+  - {id: plex_pass, from: server, path: response.data.pms_plexpass, kind: word, name: Plex Pass, map: {"1": "yes", "0": "no"}, sample: "yes"}
+  - {id: version, from: about, path: response.data.tautulli_version, kind: word, name: Tautulli version, sample: v2.15.0}
+  - {id: branch, from: about, path: response.data.tautulli_branch, kind: word, name: Tautulli branch, sample: master}
 recorded:
-  activity: {"response": {"result": "success", "data": {"stream_count": "2", "stream_count_transcode": 1, "total_bandwidth": 14200, "sessions": [{"full_title": "Breaking Bad - Ozymandias", "user": "sam", "state": "playing"}]}}}
+  activity: {"response": {"result": "success", "message": null, "data": {"stream_count": "2", "stream_count_direct_play": 1, "stream_count_direct_stream": 0, "stream_count_transcode": 1, "total_bandwidth": 14200, "lan_bandwidth": 9800, "wan_bandwidth": 4400, "sessions": [{"session_key": "41", "media_type": "episode", "full_title": "Breaking Bad - Ozymandias", "title": "Ozymandias", "parent_title": "Season 5", "grandparent_title": "Breaking Bad", "media_index": "14", "parent_media_index": "5", "year": "2013", "summary": "Everyone copes with radically changed circumstances.", "content_rating": "TV-MA", "rating": "9.9", "library_name": "TV Shows", "rating_key": "4012", "thumb": "/library/metadata/4012/thumb/1700000000", "user": "sam", "friendly_name": "sam", "player": "Living room", "platform": "Android", "product": "Plex for Android (TV)", "state": "playing", "progress_percent": "42", "view_offset": "1200000", "duration": "2820000", "transcode_decision": "transcode", "video_decision": "transcode", "audio_decision": "transcode", "quality_profile": "4 Mbps 720p", "stream_video_full_resolution": "720p", "video_full_resolution": "1080p", "stream_video_codec": "h264", "stream_audio_codec": "aac", "bandwidth": "4400", "location": "wan", "ip_address": "203.0.113.24"}, {"session_key": "42", "media_type": "movie", "full_title": "Dune", "title": "Dune", "parent_title": "", "grandparent_title": "", "year": "2021", "user": "alex", "friendly_name": "alex", "player": "Bedroom TV", "platform": "Roku", "product": "Plex for Roku", "state": "paused", "progress_percent": "71", "view_offset": "6600000", "duration": "9300000", "transcode_decision": "direct play", "bandwidth": "9800", "location": "lan", "ip_address": "192.168.1.62"}]}}}
+  history: {"response": {"result": "success", "message": null, "data": {"recordsFiltered": 6120, "recordsTotal": 6120, "draw": 1, "filter_duration": "184 days 6 hrs 12 mins", "total_duration": "184 days 6 hrs 12 mins", "data": [{"date": 1798880000, "started": 1798878100, "stopped": 1798880000, "duration": 1810, "friendly_name": "alex", "user": "alex", "platform": "Roku", "player": "Bedroom TV", "full_title": "The Bear - Review", "title": "Review", "parent_title": "Season 1", "grandparent_title": "The Bear", "media_type": "episode", "percent_complete": 100, "watched_status": 1, "transcode_decision": "direct play"}]}}}
+  added: {"response": {"result": "success", "message": null, "data": {"recently_added": [{"added_at": "1798870000", "media_type": "movie", "title": "Nosferatu", "parent_title": "", "grandparent_title": "", "year": "2024", "library_name": "Films", "section_id": "1", "rating_key": "9120", "thumb": "/library/metadata/9120/thumb/1798870000"}]}}}
+  libraries: {"response": {"result": "success", "message": null, "data": [{"section_id": "1", "section_name": "Films", "section_type": "movie", "agent": "tv.plex.agents.movie", "count": "412", "is_active": 1}, {"section_id": "2", "section_name": "TV Shows", "section_type": "show", "agent": "tv.plex.agents.series", "count": "61", "parent_count": "288", "child_count": "5230", "is_active": 1}, {"section_id": "3", "section_name": "Music", "section_type": "artist", "agent": "tv.plex.agents.music", "count": "214", "parent_count": "704", "child_count": "9120", "is_active": 1}]}}
+  server: {"response": {"result": "success", "message": null, "data": {"pms_identifier": "0a1b2c3d4e5f", "pms_ip": "192.168.1.20", "pms_is_remote": 0, "pms_name": "media", "pms_platform": "Linux", "pms_plexpass": 1, "pms_port": 32400, "pms_ssl": 0, "pms_url": "http://192.168.1.20:32400", "pms_url_manual": 0, "pms_version": "1.41.3.9314-a0bfb8370"}}}
+  about: {"response": {"result": "success", "message": null, "data": {"tautulli_install_type": "docker", "tautulli_version": "v2.15.0", "tautulli_branch": "master", "tautulli_commit": "0a1b2c3d", "tautulli_platform": "Linux", "tautulli_platform_release": "6.8.0", "tautulli_platform_version": "#1 SMP", "tautulli_platform_linux_distro": "Debian GNU/Linux 12", "tautulli_platform_device_name": "media", "tautulli_python_version": "3.11.9"}}}

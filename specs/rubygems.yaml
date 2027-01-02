@@ -5,15 +5,43 @@ prefix: gem
 category: Developer
 brand: RubyGems
 aliases: [ruby, gem, downloads]
-hint: How many times a Ruby gem has been downloaded, and its newest version. No account.
+hint: How many times a Ruby gem has been downloaded, its newest version and when it came out, what it is for, who wrote and owns it, its licence, the Ruby it needs and how many versions there have been. No account.
 settings:
   - {key: gem, label: Gem, placeholder: rake, required: true}
 poll: {every: 3600, at_least: 900}
 requests:
   gem: {url: "https://rubygems.org/api/v1/gems/{gem}.json"}
+  versions: {url: "https://rubygems.org/api/v1/versions/{gem}.json", optional: true}
+  owners: {url: "https://rubygems.org/api/v1/gems/{gem}/owners.json", optional: true}
+probe: gem
 readings:
   - {id: downloads_m, path: downloads, name: Downloads in all, scale: 0.000001, round: 1, unit: " M", sample: 940.2}
   - {id: version_downloads, path: version_downloads, name: Downloads of this version, sample: 812400}
   - {id: version, path: version, kind: word, name: Newest version, sample: 13.2.1}
+  - {id: name, path: name, kind: word, name: Gem, sample: rake}
+  - {id: downloads, path: downloads, name: Downloads in all (exact), sample: 940200000}
+  - {id: released_at, path: version_created_at, kind: word, name: When the newest version came out, sample: "2026-04-16T04:47:46.997Z"}
+  - {id: authors, path: authors, kind: word, name: Authors, sample: "Hiroshi SHIBATA, Eric Hodel, Jim Weirich"}
+  - {id: about, path: info, kind: word, name: What it is for, sample: "Rake is a Make-like program implemented in Ruby. Tasks and dependencies are specified in standard Ruby syntax."}
+  - {id: license, path: "licenses[0]", kind: word, name: Licence, sample: MIT}
+  - {id: platform, path: platform, kind: word, name: Platform, sample: ruby}
+  - {id: homepage, path: homepage_uri, kind: word, name: Home page, sample: "https://github.com/ruby/rake"}
+  - {id: source_code, path: source_code_uri, kind: word, name: Where the code is, sample: "https://github.com/ruby/rake"}
+  - {id: page, path: project_uri, kind: word, name: Page on RubyGems, sample: "https://rubygems.org/gems/rake"}
+  - {id: withdrawn, path: yanked, kind: word, name: Newest version withdrawn, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: needs, path: "dependencies.runtime.#", name: Gems it needs to run, sample: 0}
+  - {id: versions, from: versions, path: "#", name: Versions in all, sample: 96}
+  - {id: summary, from: versions, path: "[0].summary", kind: word, name: Summary, sample: Rake is a Make-like program implemented in Ruby}
+  - {id: ruby_needed, from: versions, path: "[0].ruby_version", kind: word, name: Ruby it needs, sample: ">= 2.3"}
+  - {id: prerelease, from: versions, path: "[0].prerelease", kind: word, name: Newest upload is a pre-release, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: previous_version, from: versions, path: "[1].number", kind: word, name: Version before, sample: 13.2.0}
+  - {id: previous_version_downloads, from: versions, path: "[1].downloads_count", name: Downloads of the version before, sample: 1204800}
+  - {id: previous_released_at, from: versions, path: "[1].created_at", kind: word, name: When the version before came out, sample: "2026-03-11T02:17:05.113Z"}
+  - {id: first_released_at, from: versions, path: "[-1].created_at", kind: word, name: When the first version came out, sample: "2009-07-25T17:46:22.000Z"}
+  - {id: owners, from: owners, path: "#", name: Owners, sample: 3}
+  - {id: owner, from: owners, path: "[0].handle", kind: word, name: First owner, sample: jimweirich}
+  - {id: owner2, from: owners, path: "[1].handle", kind: word, name: Second owner, sample: drbrain}
 recorded:
-  gem: {"name": "rake", "downloads": 940200000, "version": "13.2.1", "version_downloads": 812400}
+  gem: {"name": "rake", "downloads": 940200000, "version": "13.2.1", "version_created_at": "2026-04-16T04:47:46.997Z", "version_downloads": 812400, "platform": "ruby", "ruby_abi": null, "authors": "Hiroshi SHIBATA, Eric Hodel, Jim Weirich", "info": "Rake is a Make-like program implemented in Ruby. Tasks and dependencies are specified in standard Ruby syntax.", "licenses": ["MIT"], "metadata": {"source_code_uri": "https://github.com/ruby/rake"}, "yanked": false, "sha": "cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701", "project_uri": "https://rubygems.org/gems/rake", "gem_uri": "https://rubygems.org/gems/rake-13.2.1.gem", "homepage_uri": "https://github.com/ruby/rake", "wiki_uri": null, "documentation_uri": "https://ruby.github.io/rake", "mailing_list_uri": null, "source_code_uri": "https://github.com/ruby/rake", "bug_tracker_uri": "https://github.com/ruby/rake/issues", "changelog_uri": "https://github.com/ruby/rake/releases", "funding_uri": null, "dependencies": {"development": [], "runtime": []}}
+  versions: [{"authors": "Hiroshi SHIBATA, Eric Hodel, Jim Weirich", "built_at": "1980-01-02T00:00:00.000Z", "created_at": "2026-04-16T04:47:46.997Z", "downloads_count": 812400, "number": "13.2.1", "summary": "Rake is a Make-like program implemented in Ruby", "platform": "ruby", "rubygems_version": ">= 0", "ruby_version": ">= 2.3", "prerelease": false, "licenses": ["MIT"]}, {"authors": "Hiroshi SHIBATA, Eric Hodel, Jim Weirich", "built_at": "1980-01-02T00:00:00.000Z", "created_at": "2026-03-11T02:17:05.113Z", "downloads_count": 1204800, "number": "13.2.0", "summary": "Rake is a Make-like program implemented in Ruby", "platform": "ruby", "rubygems_version": ">= 0", "ruby_version": ">= 2.3", "prerelease": false, "licenses": ["MIT"]}, {"authors": "Jim Weirich", "built_at": "2009-07-25T00:00:00.000Z", "created_at": "2009-07-25T17:46:22.000Z", "downloads_count": 2890, "number": "0.4.8", "summary": "Ruby based make-like utility.", "platform": "ruby", "rubygems_version": "> 0", "ruby_version": null, "prerelease": false, "licenses": null}]
+  owners: [{"id": 117, "handle": "jimweirich", "role": "owner"}, {"id": 2404, "handle": "drbrain", "role": "owner"}, {"id": 36956, "handle": "hsbt", "role": "owner"}]

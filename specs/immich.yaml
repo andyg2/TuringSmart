@@ -4,7 +4,7 @@ name: Immich photo server
 category: Media / Servers
 brand: Immich
 aliases: [photos, photo backup, google photos alternative]
-hint: How many photos and videos Immich holds and how much space they take. Needs an API key from an administrator account (Account Settings, API Keys).
+hint: How many photos and videos Immich holds and how much space they take, for the server and for each person, how full the disk is, the albums, and the server's version and whether a newer one is out. Needs an API key from an administrator account (Account Settings, API Keys).
 settings:
   - {key: host, label: Address, placeholder: "192.168.1.20:2283", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
@@ -12,10 +12,47 @@ auth: {type: key, send: {header: x-api-key}}
 poll: {every: 300, at_least: 30}
 requests:
   stats: {url: "http://{host}/api/server/statistics"}
+  storage: {url: "http://{host}/api/server/storage", optional: true}
+  about: {url: "http://{host}/api/server/about", optional: true}
+  newer: {url: "http://{host}/api/server/version-check", optional: true}
+  mine: {url: "http://{host}/api/assets/statistics", optional: true}
+  albums: {url: "http://{host}/api/albums/statistics", optional: true}
+  me: {url: "http://{host}/api/users/me", optional: true}
+probe: stats
 readings:
   - {id: photos, path: photos, name: Photos, sample: 48210}
   - {id: videos, path: videos, name: Videos, sample: 2140}
   - {id: usage_gb, path: usage, name: Space used, scale: 0.000000001, round: 1, unit: " GB", sample: 286.4}
   - {id: users, path: "usageByUser.#", name: Users, sample: 3}
+  - {id: photos_gb, path: usagePhotos, name: Space used by photos, scale: 0.000000001, round: 1, unit: " GB", sample: 171.2}
+  - {id: videos_gb, path: usageVideos, name: Space used by videos, scale: 0.000000001, round: 1, unit: " GB", sample: 115.2}
+  - {id: "{item.userName}_photos", name: "{item.userName} photos", each: usageByUser, path: photos}
+  - {id: "{item.userName}_videos", name: "{item.userName} videos", each: usageByUser, path: videos}
+  - {id: "{item.userName}_gb", name: "{item.userName} space used", each: usageByUser, path: usage, scale: 0.000000001, round: 1, unit: " GB"}
+  - {id: "{item.userName}_quota_gb", name: "{item.userName} space allowed", each: usageByUser, path: quotaSizeInBytes, scale: 0.000000001, round: 1, unit: " GB"}
+  - {id: disk_percent, from: storage, path: diskUsagePercentage, name: Disk used, round: 1, unit: "%", sample: 61.9}
+  - {id: disk_used_gb, from: storage, path: diskUseRaw, name: Disk space used, scale: 0.000000001, round: 0, unit: " GB", sample: 1238}
+  - {id: disk_free_gb, from: storage, path: diskAvailableRaw, name: Disk space free, scale: 0.000000001, round: 0, unit: " GB", sample: 762}
+  - {id: disk_size_gb, from: storage, path: diskSizeRaw, name: Disk size, scale: 0.000000001, round: 0, unit: " GB", sample: 2000}
+  - {id: disk_free, from: storage, path: diskAvailable, kind: word, name: Disk space free as Immich writes it, sample: 709.6 GiB}
+  - {id: version, from: about, path: version, kind: word, name: Version, sample: v2.4.1}
+  - {id: licensed, from: about, path: licensed, kind: word, name: Supporter licence, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: ffmpeg, from: about, path: ffmpeg, kind: word, name: FFmpeg version, sample: 7.1.1}
+  - {id: newest_version, from: newer, path: releaseVersion, kind: word, name: Newest version out, sample: v2.4.1}
+  - {id: version_checked, from: newer, path: checkedAt, kind: word, name: Last looked for a newer version, sample: "2027-01-02T06:00:00.000Z"}
+  - {id: my_photos, from: mine, path: images, name: My photos, sample: 30000}
+  - {id: my_videos, from: mine, path: videos, name: My videos, sample: 1200}
+  - {id: my_total, from: mine, path: total, name: My photos and videos, sample: 31200}
+  - {id: albums, from: albums, path: owned, name: My albums, sample: 42}
+  - {id: albums_shared, from: albums, path: shared, name: Albums shared with others or me, sample: 6}
+  - {id: albums_private, from: albums, path: notShared, name: Albums not shared, sample: 36}
+  - {id: account, from: me, path: name, kind: word, name: Whose key this is, sample: Sam}
+  - {id: my_gb, from: me, path: quotaUsageInBytes, name: My space used, scale: 0.000000001, round: 1, unit: " GB", sample: 180}
 recorded:
-  stats: {"photos": 48210, "videos": 2140, "usage": 286400000000, "usageByUser": [{"userName": "Sam", "photos": 30000, "videos": 1200, "usage": 180000000000}, {"userName": "Alex", "photos": 18210, "videos": 940, "usage": 106400000000}, {"userName": "Kit", "photos": 0, "videos": 0, "usage": 0}]}
+  stats: {"photos": 48210, "videos": 2140, "usage": 286400000000, "usagePhotos": 171200000000, "usageVideos": 115200000000, "usageByUser": [{"userId": "8f0b7c1e-0000-4000-8000-000000000001", "userName": "Sam", "photos": 30000, "videos": 1200, "usage": 180000000000, "usagePhotos": 108000000000, "usageVideos": 72000000000, "quotaSizeInBytes": 500000000000}, {"userId": "8f0b7c1e-0000-4000-8000-000000000002", "userName": "Alex", "photos": 18210, "videos": 940, "usage": 106400000000, "usagePhotos": 63200000000, "usageVideos": 43200000000, "quotaSizeInBytes": null}, {"userId": "8f0b7c1e-0000-4000-8000-000000000003", "userName": "Kit", "photos": 0, "videos": 0, "usage": 0, "usagePhotos": 0, "usageVideos": 0, "quotaSizeInBytes": null}]}
+  storage: {"diskSize": "1.8 TiB", "diskUse": "1.1 TiB", "diskAvailable": "709.6 GiB", "diskSizeRaw": 2000000000000, "diskUseRaw": 1238000000000, "diskAvailableRaw": 762000000000, "diskUsagePercentage": 61.9}
+  about: {"version": "v2.4.1", "versionUrl": "https://github.com/immich-app/immich/releases/tag/v2.4.1", "licensed": false, "build": "20123456789", "nodejs": "v22.21.1", "ffmpeg": "7.1.1", "exiftool": "13.41", "libvips": "8.17.3", "imagemagick": "7.1.2-8"}
+  newer: {"checkedAt": "2027-01-02T06:00:00.000Z", "releaseVersion": "v2.4.1"}
+  mine: {"images": 30000, "videos": 1200, "total": 31200}
+  albums: {"owned": 42, "shared": 6, "notShared": 36}
+  me: {"id": "8f0b7c1e-0000-4000-8000-000000000001", "name": "Sam", "email": "sam@example.org", "isAdmin": true, "quotaSizeInBytes": 500000000000, "quotaUsageInBytes": 180000000000, "status": "active"}

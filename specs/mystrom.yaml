@@ -4,15 +4,32 @@ name: myStrom Wi-Fi Switch
 category: Smart home / Energy
 brand: myStrom
 aliases: [smart plug, power meter]
-hint: Power, whether it is switched on and its temperature, from a myStrom Wi-Fi Switch. No sign-in.
+hint: Power, energy used since it started, whether it is switched on, its temperature, and its firmware and network details, from a myStrom Wi-Fi Switch. No sign-in.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.150, required: true}
 poll: {every: 5, at_least: 1}
 requests:
   report: {url: "http://{host}/report"}
+  info: {url: "http://{host}/api/v1/info", optional: true}
+  heat: {url: "http://{host}/api/v1/temperature", optional: true}
 readings:
   - {id: power, path: power, name: Power, round: 1, unit: " W", sample: 72.4, moves: true}
   - {id: switched, path: relay, kind: word, name: Switched, map: {"true": "on", "false": "off"}, sample: "on"}
   - {id: temperature, path: temperature, name: Temperature, round: 1, unit: " C", sample: 24.6, moves: true}
+  - {id: average_power, path: Ws, name: Average power since last asked, round: 1, unit: " W", sample: 71.9, moves: true}
+  - {id: energy_wh, path: energy_since_boot, name: Energy since it started, scale: 0.000277778, round: 1, unit: " Wh", sample: 1742.5}
+  - {id: energy_kwh, path: energy_since_boot, name: Energy since it started in kWh, scale: 0.000000277778, round: 3, unit: " kWh", sample: 1.743}
+  - {id: running_hours, path: time_since_boot, name: Running for, scale: 0.000277778, round: 1, unit: " h", sample: 24.1}
+  - {id: firmware, from: info, path: version, kind: word, name: Firmware, sample: 3.82.60}
+  - {id: model, from: info, path: type, kind: word, name: Model, map: {"101": Switch CH v1, "106": Switch CH v2, "107": Switch EU, "120": Switch Zero}, sample: Switch CH v2}
+  - {id: mac, from: info, path: mac, kind: word, name: MAC address, sample: 64002D0118F4}
+  - {id: wifi, from: info, path: ssid, kind: word, name: Wi-Fi network, sample: home}
+  - {id: ip, from: info, path: ip, kind: word, name: IP address, sample: 192.168.1.150}
+  - {id: connected, from: info, path: connected, kind: word, name: Connected to Wi-Fi, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: fixed_ip, from: info, path: static, kind: word, name: Fixed IP address, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: temperature_raw, from: heat, path: measured, name: Temperature as measured inside, round: 1, unit: " C", sample: 43.6}
+  - {id: temperature_correction, from: heat, path: compensation, name: Allowance for its own heat, round: 1, unit: " C", sample: 19.0}
 recorded:
-  report: {"power": 72.41, "Ws": 71.9, "relay": true, "temperature": 24.6}
+  report: {"power": 72.41, "Ws": 71.9, "relay": true, "temperature": 24.6, "boot_id": "8B4F3A21", "energy_since_boot": 6273000.0, "time_since_boot": 86760}
+  info: {"version": "3.82.60", "mac": "64002D0118F4", "type": 106, "ssid": "home", "ip": "192.168.1.150", "mask": "255.255.255.0", "gw": "192.168.1.1", "dns": "192.168.1.1", "static": false, "connected": true}
+  heat: {"measured": 43.56, "compensation": 19.0, "compensated": 24.56, "offset": 0}

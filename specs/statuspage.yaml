@@ -5,16 +5,53 @@ prefix: status
 category: Network
 brand: Statuspage
 aliases: [status, outage, incident, uptime, is it down]
-hint: Whether a service says it is working, read from its public status page. Works with any page run on Statuspage, such as www.githubstatus.com.
+hint: Whether a service says it is working, read from its public status page, with each of its parts, any incident going on and the latest word on it, planned maintenance, and the most recent incident. Works with any page run on Statuspage, such as www.githubstatus.com.
 settings:
   - {key: host, label: Address of the status page, placeholder: www.githubstatus.com, required: true}
 poll: {every: 300, at_least: 60}
 requests:
   status: {url: "https://{host}/api/v2/status.json"}
+  summary: {url: "https://{host}/api/v2/summary.json", optional: true}
+  incidents: {url: "https://{host}/api/v2/incidents.json", optional: true}
 readings:
   - {id: state, path: status.description, kind: word, name: Status, sample: All Systems Operational}
   - {id: level, path: status.indicator, kind: word, name: Level, sample: none}
   - {id: service, path: page.name, kind: word, name: Service, sample: GitHub}
   - {id: updated, path: page.updated_at, kind: word, name: Last updated, sample: "2027-01-02T09:41:12Z"}
+  - {id: address, path: page.url, kind: word, name: Address of the page, sample: "https://www.githubstatus.com"}
+  - {id: time_zone, path: page.time_zone, kind: word, name: Time zone of the page, sample: Etc/UTC}
+  - {id: components, from: summary, path: "components.#", name: Parts of the service, sample: 10}
+  - {id: component1, from: summary, path: "components[0].name", kind: word, name: Part 1, sample: Git Operations}
+  - {id: component1_state, from: summary, path: "components[0].status", kind: word, name: Part 1 status, sample: operational}
+  - {id: component2, from: summary, path: "components[1].name", kind: word, name: Part 2, sample: Webhooks}
+  - {id: component2_state, from: summary, path: "components[1].status", kind: word, name: Part 2 status, sample: operational}
+  - {id: component3, from: summary, path: "components[2].name", kind: word, name: Part 3, sample: API Requests}
+  - {id: component3_state, from: summary, path: "components[2].status", kind: word, name: Part 3 status, sample: operational}
+  - {id: component4, from: summary, path: "components[3].name", kind: word, name: Part 4, sample: Actions}
+  - {id: component4_state, from: summary, path: "components[3].status", kind: word, name: Part 4 status, sample: operational}
+  - {id: "part {item.name}", from: summary, each: components, path: status, kind: word, name: "{item.name}"}
+  - {id: open_incidents, from: summary, path: "incidents.#", name: Incidents going on, sample: 1}
+  - {id: incident, from: summary, path: "incidents[0].name", kind: word, name: Incident going on, sample: Delayed email notifications}
+  - {id: incident_state, from: summary, path: "incidents[0].status", kind: word, name: How far along it is, sample: monitoring}
+  - {id: incident_impact, from: summary, path: "incidents[0].impact", kind: word, name: How bad it is, sample: none}
+  - {id: incident_started, from: summary, path: "incidents[0].created_at", kind: word, name: When it started, sample: "2027-01-02T08:52:30Z"}
+  - {id: incident_update, from: summary, path: "incidents[0].incident_updates[0].body", kind: word, name: Latest word on it, sample: "A fix has been rolled out and we are watching the queue drain. Notifications sent in the last hour may arrive late."}
+  - {id: incident_update_at, from: summary, path: "incidents[0].incident_updates[0].created_at", kind: word, name: When that was said, sample: "2027-01-02T09:41:12Z"}
+  - {id: incident_link, from: summary, path: "incidents[0].shortlink", kind: word, name: Link to the incident, sample: "https://stspg.io/8nth7qgx66br"}
+  - {id: maintenances, from: summary, path: "scheduled_maintenances.#", name: Planned maintenance, sample: 1}
+  - {id: maintenance, from: summary, path: "scheduled_maintenances[0].name", kind: word, name: Next maintenance, sample: Database upgrade}
+  - {id: maintenance_state, from: summary, path: "scheduled_maintenances[0].status", kind: word, name: Maintenance status, sample: scheduled}
+  - {id: maintenance_from, from: summary, path: "scheduled_maintenances[0].scheduled_for", kind: word, name: Maintenance starts, sample: "2027-01-05T02:00:00Z"}
+  - {id: maintenance_until, from: summary, path: "scheduled_maintenances[0].scheduled_until", kind: word, name: Maintenance ends, sample: "2027-01-05T04:00:00Z"}
+  - {id: last_incident, from: incidents, path: "incidents[0].name", kind: word, name: Most recent incident, sample: Delayed email notifications}
+  - {id: last_incident_state, from: incidents, path: "incidents[0].status", kind: word, name: Most recent incident's status, sample: monitoring}
+  - {id: last_incident_impact, from: incidents, path: "incidents[0].impact", kind: word, name: How bad it was, sample: none}
+  - {id: last_incident_started, from: incidents, path: "incidents[0].created_at", kind: word, name: When it started, sample: "2027-01-02T08:52:30Z"}
+  - {id: last_incident_update, from: incidents, path: "incidents[0].incident_updates[0].body", kind: word, name: Last word on it, sample: "A fix has been rolled out and we are watching the queue drain. Notifications sent in the last hour may arrive late."}
+  - {id: before_incident, from: incidents, path: "incidents[1].name", kind: word, name: The incident before, sample: Run start delays for Actions runners}
+  - {id: before_incident_impact, from: incidents, path: "incidents[1].impact", kind: word, name: How bad that was, sample: minor}
+  - {id: before_incident_ended, from: incidents, path: "incidents[1].resolved_at", kind: word, name: When that ended, sample: "2026-12-31T00:19:06Z"}
 recorded:
-  status: {"page": {"id": "abc", "name": "GitHub", "url": "https://www.githubstatus.com", "updated_at": "2027-01-02T09:41:12Z"}, "status": {"indicator": "none", "description": "All Systems Operational"}}
+  status: {"page": {"id": "abc", "name": "GitHub", "url": "https://www.githubstatus.com", "time_zone": "Etc/UTC", "updated_at": "2027-01-02T09:41:12Z"}, "status": {"indicator": "none", "description": "All Systems Operational"}}
+  summary: {"page": {"id": "abc", "name": "GitHub", "url": "https://www.githubstatus.com", "time_zone": "Etc/UTC", "updated_at": "2027-01-02T09:41:12Z"}, "components": [{"id": "8l4ygp009s5s", "name": "Git Operations", "status": "operational", "created_at": "2017-01-31T20:05:05.370Z", "updated_at": "2026-11-25T16:25:34.166Z", "position": 1, "description": "Performance of git clones, pulls, pushes, and associated operations", "showcase": true, "group_id": null, "group": false, "only_show_if_degraded": false}, {"id": "4230lsnqdsld", "name": "Webhooks", "status": "operational", "position": 2, "description": "Real time HTTP callbacks of user-generated and system events", "group": false}, {"id": "brv1bkgrwx7q", "name": "API Requests", "status": "operational", "position": 4, "description": "Requests for GitHub APIs", "group": false}, {"id": "br0l2tvcx85d", "name": "Actions", "status": "operational", "position": 7, "description": "Workflows, Compute and Orchestration for GitHub Actions", "group": false}], "incidents": [{"id": "7tc25rmr251l", "name": "Delayed email notifications", "status": "monitoring", "created_at": "2027-01-02T08:52:30Z", "updated_at": "2027-01-02T09:41:12Z", "monitoring_at": "2027-01-02T09:41:12Z", "resolved_at": null, "impact": "none", "shortlink": "https://stspg.io/8nth7qgx66br", "started_at": "2027-01-02T08:52:30Z", "page_id": "abc", "incident_updates": [{"id": "3m857w493qvp", "status": "monitoring", "body": "A fix has been rolled out and we are watching the queue drain. Notifications sent in the last hour may arrive late.", "incident_id": "7tc25rmr251l", "created_at": "2027-01-02T09:41:12Z", "updated_at": "2027-01-02T09:41:12Z", "display_at": "2027-01-02T09:41:12Z"}]}], "scheduled_maintenances": [{"id": "w1zdr745wmfy", "name": "Database upgrade", "status": "scheduled", "created_at": "2026-12-29T14:00:00Z", "updated_at": "2026-12-29T14:00:00Z", "impact": "maintenance", "shortlink": "https://stspg.io/4hkw2p1m9x0c", "scheduled_for": "2027-01-05T02:00:00Z", "scheduled_until": "2027-01-05T04:00:00Z", "page_id": "abc", "incident_updates": [{"id": "qq0vx910b1yk", "status": "scheduled", "body": "We will be upgrading a database cluster. No downtime is expected.", "created_at": "2026-12-29T14:00:00Z"}]}], "status": {"indicator": "none", "description": "All Systems Operational"}}
+  incidents: {"page": {"id": "abc", "name": "GitHub", "url": "https://www.githubstatus.com", "time_zone": "Etc/UTC", "updated_at": "2027-01-02T09:41:12Z"}, "incidents": [{"id": "7tc25rmr251l", "name": "Delayed email notifications", "status": "monitoring", "created_at": "2027-01-02T08:52:30Z", "updated_at": "2027-01-02T09:41:12Z", "monitoring_at": "2027-01-02T09:41:12Z", "resolved_at": null, "impact": "none", "shortlink": "https://stspg.io/8nth7qgx66br", "started_at": "2027-01-02T08:52:30Z", "page_id": "abc", "incident_updates": [{"id": "3m857w493qvp", "status": "monitoring", "body": "A fix has been rolled out and we are watching the queue drain. Notifications sent in the last hour may arrive late.", "incident_id": "7tc25rmr251l", "created_at": "2027-01-02T09:41:12Z"}]}, {"id": "5xk2r9m1t0ab", "name": "Run start delays for Actions runners", "status": "resolved", "created_at": "2026-12-30T20:05:27Z", "updated_at": "2026-12-31T00:19:06Z", "monitoring_at": null, "resolved_at": "2026-12-31T00:19:06Z", "impact": "minor", "shortlink": "https://stspg.io/2bq7c8d4n6ze", "started_at": "2026-12-30T20:05:27Z", "page_id": "abc", "incident_updates": [{"id": "9d1c0f3a7b2e", "status": "resolved", "body": "This incident has been resolved.", "incident_id": "5xk2r9m1t0ab", "created_at": "2026-12-31T00:19:06Z"}]}]}

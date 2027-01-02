@@ -5,17 +5,44 @@ prefix: youtube
 category: Social
 brand: YouTube
 aliases: [subscribers, views, channel]
-hint: Subscribers, views and videos of one YouTube channel. Needs a free API key from the Google Cloud console with the YouTube Data API switched on, and the channel's ID (it starts with UC).
+hint: Subscribers, views and videos of one YouTube channel, its name and description, its three newest uploads, and the views, likes and comments on the newest one. Needs a free API key from the Google Cloud console with the YouTube Data API switched on, and the channel's ID (it starts with UC).
 settings:
   - {key: channel, label: Channel ID, placeholder: UC..., required: true}
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {query: key}}
 poll: {every: 1800, at_least: 300}
 requests:
-  channel: {url: "https://www.googleapis.com/youtube/v3/channels", query: {part: statistics, id: "{channel}"}}
+  channel: {url: "https://www.googleapis.com/youtube/v3/channels", query: {part: "snippet,statistics,contentDetails", id: "{channel}"}}
+  uploads: {url: "https://www.googleapis.com/youtube/v3/playlistItems", query: {part: "snippet,contentDetails", playlistId: "{channel.items.0.contentDetails.relatedPlaylists.uploads}", maxResults: "3"}, optional: true}
+  video: {url: "https://www.googleapis.com/youtube/v3/videos", query: {part: "snippet,statistics,contentDetails,liveStreamingDetails", id: "{uploads.items.0.contentDetails.videoId}"}, optional: true}
+probe: channel
 readings:
   - {id: subscribers, path: "items[0].statistics.subscriberCount", name: Subscribers, sample: 12400}
   - {id: views, path: "items[0].statistics.viewCount", name: Views, sample: 1840200}
   - {id: videos, path: "items[0].statistics.videoCount", name: Videos, sample: 214}
+  - {id: name, path: "items[0].snippet.title", kind: word, name: Channel name, sample: Workshop Diaries}
+  - {id: description, path: "items[0].snippet.description", kind: word, name: Channel description, sample: Small builds and repairs from a garden workshop. New video every Friday.}
+  - {id: handle, path: "items[0].snippet.customUrl", kind: word, name: Handle, sample: "@workshopdiaries"}
+  - {id: created, path: "items[0].snippet.publishedAt", kind: word, name: Channel started, sample: "2019-03-14T10:22:31Z"}
+  - {id: country, path: "items[0].snippet.country", kind: word, name: Country, sample: GB}
+  - {id: subscribers_hidden, path: "items[0].statistics.hiddenSubscriberCount", kind: word, name: Subscriber count hidden, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: latest_title, from: uploads, path: "items[0].snippet.title", kind: word, name: Newest video, sample: Restoring a rusty bench vice}
+  - {id: latest_published, from: uploads, path: "items[0].contentDetails.videoPublishedAt", kind: word, name: Newest video published, sample: "2027-01-01T17:00:08Z"}
+  - {id: latest_description, from: uploads, path: "items[0].snippet.description", kind: word, name: Description of the newest video, sample: Forty years of rust and one seized screw. Here is how it came apart and went back together.}
+  - {id: latest_id, from: uploads, path: "items[0].contentDetails.videoId", kind: word, name: ID of the newest video, sample: a1B2c3D4e5F}
+  - {id: second_title, from: uploads, path: "items[1].snippet.title", kind: word, name: Second newest video, sample: Five clamps every workshop needs}
+  - {id: second_published, from: uploads, path: "items[1].contentDetails.videoPublishedAt", kind: word, name: Second newest video published, sample: "2026-12-25T17:00:11Z"}
+  - {id: third_title, from: uploads, path: "items[2].snippet.title", kind: word, name: Third newest video, sample: Building a workbench from pallets}
+  - {id: third_published, from: uploads, path: "items[2].contentDetails.videoPublishedAt", kind: word, name: Third newest video published, sample: "2026-12-18T17:00:05Z"}
+  - {id: uploads, from: uploads, path: pageInfo.totalResults, name: Uploads listed, sample: 214}
+  - {id: latest_views, from: video, path: "items[0].statistics.viewCount", name: Views of the newest video, sample: 3812, moves: true}
+  - {id: latest_likes, from: video, path: "items[0].statistics.likeCount", name: Likes on the newest video, sample: 402}
+  - {id: latest_comments, from: video, path: "items[0].statistics.commentCount", name: Comments on the newest video, sample: 57}
+  - {id: latest_length, from: video, path: "items[0].contentDetails.duration", kind: word, name: Length of the newest video, sample: PT14M32S}
+  - {id: latest_quality, from: video, path: "items[0].contentDetails.definition", kind: word, name: Quality of the newest video, map: {hd: HD, sd: SD}, sample: HD}
+  - {id: live, from: video, path: "items[0].snippet.liveBroadcastContent", kind: word, name: Live now, map: {none: "No", live: Live, upcoming: Coming up}, sample: "No"}
+  - {id: live_viewers, from: video, path: "items[0].liveStreamingDetails.concurrentViewers", name: Watching live, sample: 0}
 recorded:
-  channel: {"kind": "youtube#channelListResponse", "items": [{"id": "UCabc", "statistics": {"viewCount": "1840200", "subscriberCount": "12400", "hiddenSubscriberCount": false, "videoCount": "214"}}]}
+  channel: {"kind": "youtube#channelListResponse", "pageInfo": {"totalResults": 1, "resultsPerPage": 5}, "items": [{"kind": "youtube#channel", "id": "UCabc", "snippet": {"title": "Workshop Diaries", "description": "Small builds and repairs from a garden workshop. New video every Friday.", "customUrl": "@workshopdiaries", "publishedAt": "2019-03-14T10:22:31Z", "thumbnails": {"default": {"url": "https://yt3.ggpht.com/abc=s88-c-k-c0x00ffffff-no-rj", "width": 88, "height": 88}}, "localized": {"title": "Workshop Diaries", "description": "Small builds and repairs from a garden workshop. New video every Friday."}, "country": "GB"}, "contentDetails": {"relatedPlaylists": {"likes": "", "uploads": "UUabc"}}, "statistics": {"viewCount": "1840200", "subscriberCount": "12400", "hiddenSubscriberCount": false, "videoCount": "214"}}]}
+  uploads: {"kind": "youtube#playlistItemListResponse", "nextPageToken": "EAAaBlBUOkNBTQ", "items": [{"kind": "youtube#playlistItem", "id": "VVVhYmMuZFF3", "snippet": {"publishedAt": "2027-01-01T17:00:08Z", "channelId": "UCabc", "title": "Restoring a rusty bench vice", "description": "Forty years of rust and one seized screw. Here is how it came apart and went back together.", "channelTitle": "Workshop Diaries", "playlistId": "UUabc", "position": 0, "resourceId": {"kind": "youtube#video", "videoId": "a1B2c3D4e5F"}}, "contentDetails": {"videoId": "a1B2c3D4e5F", "videoPublishedAt": "2027-01-01T17:00:08Z"}}, {"kind": "youtube#playlistItem", "id": "VVVhYmMuYWJj", "snippet": {"publishedAt": "2026-12-25T17:00:11Z", "channelId": "UCabc", "title": "Five clamps every workshop needs", "description": "", "channelTitle": "Workshop Diaries", "playlistId": "UUabc", "position": 1, "resourceId": {"kind": "youtube#video", "videoId": "abc123def45"}}, "contentDetails": {"videoId": "abc123def45", "videoPublishedAt": "2026-12-25T17:00:11Z"}}, {"kind": "youtube#playlistItem", "id": "VVVhYmMuZGVm", "snippet": {"publishedAt": "2026-12-18T17:00:05Z", "channelId": "UCabc", "title": "Building a workbench from pallets", "description": "", "channelTitle": "Workshop Diaries", "playlistId": "UUabc", "position": 2, "resourceId": {"kind": "youtube#video", "videoId": "def456abc78"}}, "contentDetails": {"videoId": "def456abc78", "videoPublishedAt": "2026-12-18T17:00:05Z"}}], "pageInfo": {"totalResults": 214, "resultsPerPage": 3}}
+  video: {"kind": "youtube#videoListResponse", "items": [{"kind": "youtube#video", "id": "a1B2c3D4e5F", "snippet": {"publishedAt": "2027-01-01T17:00:08Z", "channelId": "UCabc", "title": "Restoring a rusty bench vice", "channelTitle": "Workshop Diaries", "categoryId": "26", "liveBroadcastContent": "none"}, "contentDetails": {"duration": "PT14M32S", "dimension": "2d", "definition": "hd", "caption": "false"}, "statistics": {"viewCount": "3812", "likeCount": "402", "favoriteCount": "0", "commentCount": "57"}, "liveStreamingDetails": {"concurrentViewers": "0"}}], "pageInfo": {"totalResults": 1, "resultsPerPage": 1}}

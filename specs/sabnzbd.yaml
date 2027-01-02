@@ -4,7 +4,7 @@ name: SABnzbd
 category: Computers / Downloads
 brand: SABnzbd
 aliases: [usenet, downloads, nzb]
-hint: Download speed, what is left in the queue and how long it will take, from SABnzbd. The API key is in Config, General, Security.
+hint: Download speed, what is left in the queue and how long it will take, the job being downloaded and how far along it is, free disk space, how much was downloaded today, this week, this month and in all, the last finished job and any warnings, from SABnzbd. The API key is in Config, General, Security.
 settings:
   - {key: host, label: Address, default: "localhost:8080", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
@@ -12,11 +12,60 @@ auth: {type: key, send: {query: apikey}}
 poll: {every: 5, at_least: 1}
 requests:
   queue: {url: "http://{host}/api", query: {mode: queue, output: json}}
+  history: {url: "http://{host}/api", query: {mode: history, limit: "1", output: json}, optional: true}
+  totals: {url: "http://{host}/api", query: {mode: server_stats, output: json}, optional: true}
+  warnings: {url: "http://{host}/api", query: {mode: warnings, output: json}, optional: true}
+probe: queue
 readings:
   - {id: status, path: queue.status, kind: word, name: Status, sample: Downloading}
   - {id: speed, path: queue.kbpersec, name: Speed, scale: 0.001, round: 2, unit: " MB/s", sample: 11.6, moves: true}
   - {id: left_mb, path: queue.mbleft, name: Left to download, round: 0, unit: " MB", sample: 2840}
   - {id: jobs, path: queue.noofslots, name: Jobs in the queue, sample: 4}
   - {id: time_left, path: queue.timeleft, kind: word, name: Time left, sample: "0:04:05"}
+  - {id: total_mb, path: queue.mb, name: Size of the queue, round: 0, unit: " MB", sample: 5120}
+  - {id: paused, path: queue.paused, kind: word, name: Paused, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: pause_left, path: queue.pause_int, kind: word, name: Time until it carries on, sample: "0"}
+  - {id: speed_limit, path: queue.speedlimit, name: Speed limit, unit: "%", sample: 100}
+  - {id: speed_limit_abs, path: queue.speedlimit_abs, name: Speed limit in bytes a second, scale: 0.000001, round: 1, unit: " MB/s", sample: 20}
+  - {id: disk_free, path: queue.diskspace1, name: Free space in the download folder, round: 1, unit: " GB", sample: 161.2}
+  - {id: disk_total, path: queue.diskspacetotal1, name: Size of the download folder's disk, round: 1, unit: " GB", sample: 465.2}
+  - {id: complete_free, path: queue.diskspace2, name: Free space in the finished folder, round: 1, unit: " GB", sample: 812.4}
+  - {id: complete_total, path: queue.diskspacetotal2, name: Size of the finished folder's disk, round: 1, unit: " GB", sample: 3725.3}
+  - {id: has_warnings, path: queue.have_warnings, name: Warnings, sample: 1}
+  - {id: cache_articles, path: queue.cache_art, name: Articles held in memory, sample: 16}
+  - {id: cache_size, path: queue.cache_size, kind: word, name: Memory holding articles, sample: 6 MB}
+  - {id: version, path: queue.version, kind: word, name: Version, sample: 4.4.1}
+  - {id: job, path: "queue.slots[0].filename", kind: word, name: Job downloading, sample: ubuntu-26.04-desktop-amd64}
+  - {id: job_percent, path: "queue.slots[0].percentage", name: Its progress, unit: "%", sample: 44, moves: true}
+  - {id: job_status, path: "queue.slots[0].status", kind: word, name: Its status, sample: Downloading}
+  - {id: job_left_mb, path: "queue.slots[0].mbleft", name: Left of it, round: 0, unit: " MB", sample: 1277}
+  - {id: job_mb, path: "queue.slots[0].mb", name: Its size, round: 0, unit: " MB", sample: 2280}
+  - {id: job_time_left, path: "queue.slots[0].timeleft", kind: word, name: Its time left, sample: "0:01:50"}
+  - {id: job_category, path: "queue.slots[0].cat", kind: word, name: Its category, sample: software}
+  - {id: job_priority, path: "queue.slots[0].priority", kind: word, name: Its priority, sample: Normal}
+  - {id: job_age, path: "queue.slots[0].avg_age", kind: word, name: How old its posts are, sample: 12d}
+  - {id: next_job, path: "queue.slots[1].filename", kind: word, name: Next job, sample: debian-13.2.0-amd64-netinst}
+  - {id: last_done, from: history, path: "history.slots[0].name", kind: word, name: Last finished job, sample: archlinux-2026.12.01-x86_64}
+  - {id: last_done_status, from: history, path: "history.slots[0].status", kind: word, name: How it ended, sample: Completed}
+  - {id: last_done_size, from: history, path: "history.slots[0].size", kind: word, name: Its size, sample: 1.2 GB}
+  - {id: last_done_category, from: history, path: "history.slots[0].category", kind: word, name: Its category, sample: software}
+  - {id: last_done_error, from: history, path: "history.slots[0].fail_message", kind: word, name: What went wrong with it, sample: ""}
+  - {id: last_done_at, from: history, path: "history.slots[0].completed", name: When it finished (Unix time), sample: 1798848000}
+  - {id: last_done_seconds, from: history, path: "history.slots[0].download_time", name: How long it took to download, unit: " s", sample: 104}
+  - {id: history_jobs, from: history, path: history.noofslots, name: Jobs in the history, sample: 318}
+  - {id: history_today, from: history, path: history.day_size, kind: word, name: Downloaded today, sample: 3.5 G}
+  - {id: history_week, from: history, path: history.week_size, kind: word, name: Downloaded this week, sample: 41.2 G}
+  - {id: history_month, from: history, path: history.month_size, kind: word, name: Downloaded this month, sample: 41.2 G}
+  - {id: history_total, from: history, path: history.total_size, kind: word, name: Downloaded in all, sample: 1.8 T}
+  - {id: today_gb, from: totals, path: day, name: Downloaded today (number), scale: 0.000000001, round: 2, unit: " GB", sample: 3.76}
+  - {id: week_gb, from: totals, path: week, name: Downloaded this week (number), scale: 0.000000001, round: 1, unit: " GB", sample: 44.2}
+  - {id: month_gb, from: totals, path: month, name: Downloaded this month (number), scale: 0.000000001, round: 1, unit: " GB", sample: 44.2}
+  - {id: total_gb, from: totals, path: total, name: Downloaded in all (number), scale: 0.000000001, round: 0, unit: " GB", sample: 1979}
+  - {id: warnings, from: warnings, path: "warnings.#", name: Warnings waiting, sample: 1}
+  - {id: last_warning, from: warnings, path: "warnings[-1].text", kind: word, name: Newest warning, sample: "API Key Incorrect"}
+  - {id: last_warning_level, from: warnings, path: "warnings[-1].type", kind: word, name: How serious it is, sample: WARNING}
 recorded:
-  queue: {"queue": {"status": "Downloading", "speed": "11.6 M", "kbpersec": "11600.50", "mbleft": "2840.12", "mb": "5120.00", "noofslots": 4, "timeleft": "0:04:05", "paused": false}}
+  queue: {"queue": {"version": "4.4.1", "paused": false, "pause_int": "0", "paused_all": false, "diskspace1": "161.16", "diskspace2": "812.40", "diskspace1_norm": "161.2 G", "diskspace2_norm": "812.4 G", "diskspacetotal1": "465.21", "diskspacetotal2": "3725.29", "speedlimit": "100", "speedlimit_abs": "20000000", "have_warnings": "1", "finishaction": null, "quota": "0 ", "have_quota": false, "left_quota": "0 ", "cache_art": "16", "cache_size": "6 MB", "kbpersec": "11600.50", "speed": "11.6 M", "mbleft": "2840.12", "mb": "5120.00", "sizeleft": "2.8 GB", "size": "5.0 GB", "noofslots_total": 4, "noofslots": 4, "start": 0, "limit": 0, "finish": 0, "status": "Downloading", "timeleft": "0:04:05", "slots": [{"index": 0, "nzo_id": "SABnzbd_nzo_p86tgx", "unpackopts": "3", "priority": "Normal", "script": "None", "filename": "ubuntu-26.04-desktop-amd64", "labels": [], "password": "", "cat": "software", "mbleft": "1277.76", "mb": "2280.00", "size": "2.2 GB", "sizeleft": "1.2 GB", "percentage": "44", "mbmissing": "0.00", "direct_unpack": null, "status": "Downloading", "timeleft": "0:01:50", "avg_age": "12d"}, {"index": 1, "nzo_id": "SABnzbd_nzo_ksfai6", "priority": "Normal", "filename": "debian-13.2.0-amd64-netinst", "cat": "software", "mbleft": "660.00", "mb": "660.00", "percentage": "0", "status": "Queued", "timeleft": "0:00:57", "avg_age": "3d"}]}}
+  history: {"history": {"total_size": "1.8 T", "month_size": "41.2 G", "week_size": "41.2 G", "day_size": "3.5 G", "noofslots": 318, "ppslots": 0, "last_history_update": 1798848000, "version": "4.4.1", "slots": [{"name": "archlinux-2026.12.01-x86_64", "nzb_name": "archlinux-2026.12.01-x86_64.nzb", "category": "software", "status": "Completed", "fail_message": "", "size": "1.2 GB", "bytes": 1288490188, "completed": 1798848000, "download_time": 104, "postproc_time": 12, "storage": "/downloads/complete/archlinux-2026.12.01-x86_64", "nzo_id": "SABnzbd_nzo_x1y2z3"}]}}
+  totals: {"day": 3760000000, "week": 44200000000, "month": 44200000000, "total": 1979000000000, "servers": {"news.example.com": {"day": 3760000000, "week": 44200000000, "month": 44200000000, "total": 1979000000000}}}
+  warnings: {"warnings": [{"text": "API Key Incorrect", "type": "WARNING", "time": 1798840000}]}

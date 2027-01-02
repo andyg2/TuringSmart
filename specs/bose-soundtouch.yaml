@@ -5,20 +5,58 @@ prefix: soundtouch
 category: Media / Music
 brand: Bose
 aliases: [soundtouch, bose speaker, now playing]
-hint: What is playing, where from, and the volume, from a Bose SoundTouch speaker on port 8090. No sign-in.
+hint: What is playing, where from and how far in, the volume, mute and bass, the six presets, and the speaker's name, model and software, from a Bose SoundTouch speaker on port 8090. No sign-in.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.101, required: true}
 poll: {every: 5, at_least: 1}
 requests:
   playing: {url: "http://{host}:8090/now_playing", parse: xml}
   volume: {url: "http://{host}:8090/volume", parse: xml}
+  info: {url: "http://{host}:8090/info", parse: xml, optional: true}
+  bass: {url: "http://{host}:8090/bass", parse: xml, optional: true}
+  presets: {url: "http://{host}:8090/presets", parse: xml, optional: true}
 probe: playing
 readings:
-  - {id: source, from: playing, path: "nowPlaying.@source", kind: word, name: Source, map: {STANDBY: Standby, SPOTIFY: Spotify, BLUETOOTH: Bluetooth, AUX: Aux, TUNEIN: TuneIn, INTERNET_RADIO: Radio}, sample: Spotify}
+  - {id: source, from: playing, path: "nowPlaying.@source", kind: word, name: Source, map: {STANDBY: Standby, SPOTIFY: Spotify, BLUETOOTH: Bluetooth, AUX: Aux, TUNEIN: TuneIn, INTERNET_RADIO: Radio, AMAZON: Amazon Music, DEEZER: Deezer, STORED_MUSIC: Music library, RADIO_BROWSER: Radio, PRODUCT: TV, AIRPLAY: AirPlay, UPNP: Network player, QPLAY: QPlay, LOCAL_INTERNET_RADIO: Radio, PANDORA: Pandora, SIRIUSXM: SiriusXM, INVALID_SOURCE: Nothing}, sample: Spotify}
   - {id: track, from: playing, path: nowPlaying.track, kind: word, name: Track, sample: Teardrop}
   - {id: artist, from: playing, path: nowPlaying.artist, kind: word, name: Artist, sample: Massive Attack}
-  - {id: state, from: playing, path: nowPlaying.playStatus, kind: word, name: State, map: {PLAY_STATE: Playing, PAUSE_STATE: Paused, STOP_STATE: Stopped, BUFFERING_STATE: Loading}, sample: Playing}
+  - {id: state, from: playing, path: nowPlaying.playStatus, kind: word, name: State, map: {PLAY_STATE: Playing, PAUSE_STATE: Paused, STOP_STATE: Stopped, BUFFERING_STATE: Loading, INVALID_PLAY_STATUS: Stopped}, sample: Playing}
   - {id: volume, from: volume, path: volume.actualvolume, name: Volume, unit: "%", sample: 24}
+  - {id: album, from: playing, path: nowPlaying.album, kind: word, name: Album, sample: Mezzanine}
+  - {id: station, from: playing, path: nowPlaying.stationName, kind: word, name: Station or playlist, sample: Trip hop classics}
+  - {id: item, from: playing, path: nowPlaying.ContentItem.itemName, kind: word, name: Playing from (item), sample: Trip hop classics}
+  - {id: account, from: playing, path: "nowPlaying.@sourceAccount", kind: word, name: Account or input, sample: sam}
+  - {id: genre, from: playing, path: nowPlaying.genre, kind: word, name: Genre, sample: Trip hop}
+  - {id: description, from: playing, path: nowPlaying.description, kind: word, name: Description, sample: The sound of Bristol in the nineties.}
+  - {id: station_location, from: playing, path: nowPlaying.stationLocation, kind: word, name: Station location, sample: Bristol}
+  - {id: position, from: playing, path: "nowPlaying.time.#text", name: Seconds in, unit: " s", sample: 42, moves: true}
+  - {id: length, from: playing, path: "nowPlaying.time.@total", name: Length in seconds, unit: " s", sample: 331}
+  - {id: position_min, from: playing, path: "nowPlaying.time.#text", name: Minutes in, scale: 0.016666667, round: 1, unit: " min", sample: 0.7, moves: true}
+  - {id: length_min, from: playing, path: "nowPlaying.time.@total", name: Length, scale: 0.016666667, round: 1, unit: " min", sample: 5.5}
+  - {id: shuffle, from: playing, path: nowPlaying.shuffleSetting, kind: word, name: Shuffle, map: {SHUFFLE_OFF: "off", SHUFFLE_ON: "on"}, sample: "off"}
+  - {id: repeat, from: playing, path: nowPlaying.repeatSetting, kind: word, name: Repeat, map: {REPEAT_OFF: "Off", REPEAT_ALL: All, REPEAT_ONE: One}, sample: "Off"}
+  - {id: stream, from: playing, path: nowPlaying.streamType, kind: word, name: Kind of stream, map: {TRACK_ONDEMAND: On demand, RADIO_STREAMING: Radio, RADIO_TRACKS: Radio tracks, NO_TRANSPORT_CONTROLS: Live}, sample: On demand}
+  - {id: target_volume, from: volume, path: volume.targetvolume, name: Volume being moved to, unit: "%", sample: 24}
+  - {id: mute, from: volume, path: volume.muteenabled, kind: word, name: Muted, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: bass, from: bass, path: bass.actualbass, name: Bass, sample: -2}
+  - {id: speaker, from: info, path: info.name, kind: word, name: Speaker name, sample: Kitchen}
+  - {id: model, from: info, path: info.type, kind: word, name: Model, sample: SoundTouch 10}
+  - {id: device_id, from: info, path: "info.@deviceID", kind: word, name: Device ID, sample: A0F6FD000000}
+  - {id: software, from: info, path: "info.components.component[][0].softwareVersion", kind: word, name: Software version, sample: 27.0.6.46330.5043500 epdbuild.trunk.hepdswbld04.2022-08-04T11.20.29}
+  - {id: serial, from: info, path: "info.components.component[][0].serialNumber", kind: word, name: Serial number, sample: I6332527703739342000020}
+  - {id: ip_address, from: info, path: "info.networkInfo[][0].ipAddress", kind: word, name: IP address, sample: 192.168.1.101}
+  - {id: mac_address, from: info, path: "info.networkInfo[][0].macAddress", kind: word, name: MAC address, sample: A0F6FD000000}
+  - {id: region, from: info, path: info.countryCode, kind: word, name: Region, sample: GB}
+  - {id: preset_1, from: presets, path: "presets.preset[][@id=1].ContentItem.itemName", kind: word, name: Preset 1, sample: BBC Radio 4}
+  - {id: preset_2, from: presets, path: "presets.preset[][@id=2].ContentItem.itemName", kind: word, name: Preset 2, sample: BBC Radio 6 Music}
+  - {id: preset_3, from: presets, path: "presets.preset[][@id=3].ContentItem.itemName", kind: word, name: Preset 3, sample: Trip hop classics}
+  - {id: preset_4, from: presets, path: "presets.preset[][@id=4].ContentItem.itemName", kind: word, name: Preset 4, sample: Jazz FM}
+  - {id: preset_5, from: presets, path: "presets.preset[][@id=5].ContentItem.itemName", kind: word, name: Preset 5, sample: Morning mix}
+  - {id: preset_6, from: presets, path: "presets.preset[][@id=6].ContentItem.itemName", kind: word, name: Preset 6, sample: FIP}
+  - {id: preset_1_source, from: presets, path: "presets.preset[][@id=1].ContentItem.@source", kind: word, name: Preset 1 comes from, sample: TUNEIN}
 recorded:
-  playing: '<?xml version="1.0" encoding="UTF-8" ?><nowPlaying deviceID="A0F6FD000000" source="SPOTIFY"><ContentItem source="SPOTIFY" isPresetable="true"><itemName>Teardrop</itemName></ContentItem><track>Teardrop</track><artist>Massive Attack</artist><album>Mezzanine</album><playStatus>PLAY_STATE</playStatus></nowPlaying>'
+  playing: '<?xml version="1.0" encoding="UTF-8" ?><nowPlaying deviceID="A0F6FD000000" source="SPOTIFY" sourceAccount="sam"><ContentItem source="SPOTIFY" type="uri" location="spotify:playlist:37i9dQZF1DX" sourceAccount="sam" isPresetable="true"><itemName>Trip hop classics</itemName></ContentItem><track>Teardrop</track><artist>Massive Attack</artist><album>Mezzanine</album><genre>Trip hop</genre><stationName>Trip hop classics</stationName><art artImageStatus="IMAGE_PRESENT">http://i.scdn.co/image/ab67616d0000b273example</art><time total="331">42</time><skipEnabled /><playStatus>PLAY_STATE</playStatus><shuffleSetting>SHUFFLE_OFF</shuffleSetting><repeatSetting>REPEAT_OFF</repeatSetting><streamType>TRACK_ONDEMAND</streamType><description>The sound of Bristol in the nineties.</description><stationLocation>Bristol</stationLocation></nowPlaying>'
   volume: '<?xml version="1.0" encoding="UTF-8" ?><volume deviceID="A0F6FD000000"><targetvolume>24</targetvolume><actualvolume>24</actualvolume><muteenabled>false</muteenabled></volume>'
+  info: '<?xml version="1.0" encoding="UTF-8" ?><info deviceID="A0F6FD000000"><name>Kitchen</name><type>SoundTouch 10</type><margeAccountUUID>1234567</margeAccountUUID><components><component><componentCategory>SCM</componentCategory><softwareVersion>27.0.6.46330.5043500 epdbuild.trunk.hepdswbld04.2022-08-04T11.20.29</softwareVersion><serialNumber>I6332527703739342000020</serialNumber></component><component><componentCategory>PackagedProduct</componentCategory><serialNumber>069231P63364828AE</serialNumber></component></components><margeURL>https://streaming.bose.com</margeURL><networkInfo type="SCM"><macAddress>A0F6FD000000</macAddress><ipAddress>192.168.1.101</ipAddress></networkInfo><networkInfo type="SMSC"><macAddress>A0F6FD000001</macAddress><ipAddress>192.168.1.101</ipAddress></networkInfo><moduleType>sm2</moduleType><variant>rhino</variant><variantMode>normal</variantMode><countryCode>GB</countryCode><regionCode>GB</regionCode></info>'
+  bass: '<?xml version="1.0" encoding="UTF-8" ?><bass deviceID="A0F6FD000000"><targetbass>-2</targetbass><actualbass>-2</actualbass></bass>'
+  presets: '<?xml version="1.0" encoding="UTF-8" ?><presets><preset id="1" createdOn="1700000000" updatedOn="1700000000"><ContentItem source="TUNEIN" type="stationurl" location="/v1/playback/station/s25419" sourceAccount="" isPresetable="true"><itemName>BBC Radio 4</itemName></ContentItem></preset><preset id="2"><ContentItem source="TUNEIN" type="stationurl" location="/v1/playback/station/s44491" sourceAccount="" isPresetable="true"><itemName>BBC Radio 6 Music</itemName></ContentItem></preset><preset id="3"><ContentItem source="SPOTIFY" type="uri" location="spotify:playlist:37i9dQZF1DX" sourceAccount="sam" isPresetable="true"><itemName>Trip hop classics</itemName></ContentItem></preset><preset id="4"><ContentItem source="TUNEIN" type="stationurl" location="/v1/playback/station/s6854" sourceAccount="" isPresetable="true"><itemName>Jazz FM</itemName></ContentItem></preset><preset id="5"><ContentItem source="SPOTIFY" type="uri" location="spotify:playlist:37i9dQZF1DY" sourceAccount="sam" isPresetable="true"><itemName>Morning mix</itemName></ContentItem></preset><preset id="6"><ContentItem source="TUNEIN" type="stationurl" location="/v1/playback/station/s15200" sourceAccount="" isPresetable="true"><itemName>FIP</itemName></ContentItem></preset></presets>'

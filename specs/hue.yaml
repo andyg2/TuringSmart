@@ -4,7 +4,7 @@ name: Philips Hue bridge
 category: Smart home / Lighting
 brand: Philips Hue
 aliases: [hue, lights, motion sensor temperature]
-hint: How many lights are on and the temperature at each Hue motion sensor. Needs an application key from the bridge (developers.meethue.com, Get Started, shows how to make one by pressing the bridge's button).
+hint: Every light (on or off, brightness, whether it can be reached), every room, and every sensor's temperature, movement, light level and battery, with how many there are, whether anything is on, and the bridge's name and software. Needs an application key from the bridge (developers.meethue.com, Get Started, shows how to make one by pressing the bridge's button).
 settings:
   - {key: host, label: Bridge address, placeholder: 192.168.1.170, required: true}
   - {key: app_key, label: Application key, secret: true, required: true}
@@ -12,11 +12,46 @@ poll: {every: 10, at_least: 2}
 requests:
   lights: {url: "http://{host}/api/{app_key}/lights"}
   sensors: {url: "http://{host}/api/{app_key}/sensors"}
+  groups: {url: "http://{host}/api/{app_key}/groups", optional: true}
+  all: {url: "http://{host}/api/{app_key}/groups/0", optional: true}
+  bridge: {url: "http://{host}/api/{app_key}/config", optional: true}
 probe: lights
 readings:
   - {id: lights, from: lights, path: "#", name: Lights, sample: 14}
   - {id: "{item.name}", name: "{item.name}", each: ".", from: lights, path: state.on, kind: word, map: {"true": "on", "false": "off"}}
   - {id: "{item.name}_temperature", name: "{item.name}", each: ".", from: sensors, path: state.temperature, scale: 0.01, round: 1, unit: " C"}
+  - {id: "{item.name}_brightness", name: "{item.name} brightness", each: ".", from: lights, path: state.bri, scale: 0.3937, round: 0, unit: "%"}
+  - {id: "{item.name}_reachable", name: "{item.name} reachable", each: ".", from: lights, path: state.reachable, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_colour_temperature", name: "{item.name} colour temperature", each: ".", from: lights, path: state.ct, unit: " mired"}
+  - {id: "{item.name}_colour_mode", name: "{item.name} colour mode", each: ".", from: lights, path: state.colormode, kind: word}
+  - {id: "{item.name}_model", name: "{item.name} model", each: ".", from: lights, path: productname, kind: word}
+  - {id: sensors, from: sensors, path: "#", name: Sensors, sample: 4}
+  - {id: "{item.name}_presence", name: "{item.name} movement", each: ".", from: sensors, path: state.presence, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_light_level", name: "{item.name} light level", each: ".", from: sensors, path: state.lightlevel}
+  - {id: "{item.name}_dark", name: "{item.name} dark", each: ".", from: sensors, path: state.dark, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_daylight", name: "{item.name} daylight", each: ".", from: sensors, path: state.daylight, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_button", name: "{item.name} last button", each: ".", from: sensors, path: state.buttonevent}
+  - {id: "{item.name}_battery", name: "{item.name} battery", each: ".", from: sensors, path: config.battery, unit: "%"}
+  - {id: "{item.name}_updated", name: "{item.name} last changed", each: ".", from: sensors, path: state.lastupdated, kind: word}
+  - {id: groups, from: groups, path: "#", name: Rooms and groups, sample: 5}
+  - {id: "{item.name}_any_on", name: "{item.name} any light on", each: ".", from: groups, path: state.any_on, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_all_on", name: "{item.name} every light on", each: ".", from: groups, path: state.all_on, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_group_brightness", name: "{item.name} brightness", each: ".", from: groups, path: action.bri, scale: 0.3937, round: 0, unit: "%"}
+  - {id: any_on, from: all, path: state.any_on, kind: word, name: Any light on, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: all_on, from: all, path: state.all_on, kind: word, name: Every light on, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: bridge, from: bridge, path: name, kind: word, name: Bridge name, sample: Hue Bridge}
+  - {id: software, from: bridge, path: swversion, kind: word, name: Bridge software, sample: "1968096020"}
+  - {id: api_version, from: bridge, path: apiversion, kind: word, name: Bridge API version, sample: 1.68.0}
+  - {id: model, from: bridge, path: modelid, kind: word, name: Bridge model, sample: BSB002}
+  - {id: zigbee_channel, from: bridge, path: zigbeechannel, name: Zigbee channel, sample: 20}
+  - {id: update, from: bridge, path: swupdate2.state, kind: word, name: Bridge update, map: {noupdates: Up to date, readytoinstall: Ready to install, transferring: Downloading, installing: Installing, anyreadytoinstall: Ready for a device, allreadytoinstall: Ready for all, unknown: Unknown}, sample: Up to date}
+  - {id: internet, from: bridge, path: internetservices.internet, kind: word, name: Bridge internet, sample: connected}
+  - {id: remote_access, from: bridge, path: internetservices.remoteaccess, kind: word, name: Away-from-home access, sample: connected}
+  - {id: local_time, from: bridge, path: localtime, kind: word, name: Bridge's clock, sample: "2027-01-02T12:14:05"}
+  - {id: apps, from: bridge, path: "whitelist.#", name: Apps allowed on the bridge, sample: 2}
 recorded:
-  lights: {"1": {"name": "Desk lamp", "state": {"on": true, "bri": 200}}, "2": {"name": "Hall", "state": {"on": false, "bri": 0}}}
-  sensors: {"5": {"name": "Hall sensor", "type": "ZLLTemperature", "state": {"temperature": 2104}}, "6": {"name": "Daylight", "type": "Daylight", "state": {"daylight": true}}}
+  lights: {"1": {"state": {"on": true, "bri": 200, "hue": 8402, "sat": 140, "ct": 366, "alert": "select", "colormode": "ct", "mode": "homeautomation", "reachable": true}, "type": "Extended color light", "name": "Desk lamp", "modelid": "LCA001", "manufacturername": "Signify Netherlands B.V.", "productname": "Hue color lamp", "swversion": "1.104.2"}, "2": {"state": {"on": false, "bri": 0, "alert": "select", "mode": "homeautomation", "reachable": true}, "type": "Dimmable light", "name": "Hall", "modelid": "LWA001", "manufacturername": "Signify Netherlands B.V.", "productname": "Hue white lamp", "swversion": "1.104.2"}}
+  sensors: {"1": {"state": {"daylight": true, "lastupdated": "2027-01-02T07:58:00"}, "config": {"on": true, "configured": true, "sunriseoffset": 30, "sunsetoffset": -30}, "name": "Daylight", "type": "Daylight", "modelid": "PHDL00"}, "5": {"state": {"temperature": 2104, "lastupdated": "2027-01-02T12:10:31"}, "config": {"on": true, "battery": 87, "reachable": true}, "name": "Hall sensor", "type": "ZLLTemperature", "modelid": "SML001"}, "6": {"state": {"presence": false, "lastupdated": "2027-01-02T11:52:07"}, "config": {"on": true, "battery": 87, "reachable": true}, "name": "Hall movement", "type": "ZLLPresence", "modelid": "SML001"}, "7": {"state": {"lightlevel": 12840, "dark": false, "daylight": false, "lastupdated": "2027-01-02T12:10:31"}, "config": {"on": true, "battery": 87, "reachable": true}, "name": "Hall light level", "type": "ZLLLightLevel", "modelid": "SML001"}, "9": {"state": {"buttonevent": 1002, "lastupdated": "2027-01-02T08:01:12"}, "config": {"on": true, "battery": 64, "reachable": true}, "name": "Hall dimmer", "type": "ZLLSwitch", "modelid": "RWL021"}}
+  groups: {"1": {"name": "Study", "lights": ["1"], "sensors": [], "type": "Room", "state": {"all_on": true, "any_on": true}, "class": "Office", "action": {"on": true, "bri": 200, "ct": 366, "alert": "select", "colormode": "ct"}}, "2": {"name": "Hallway", "lights": ["2"], "sensors": [], "type": "Room", "state": {"all_on": false, "any_on": false}, "class": "Hallway", "action": {"on": false, "bri": 0, "alert": "select"}}}
+  all: {"name": "Group 0", "lights": ["1", "2"], "sensors": [], "type": "LightGroup", "state": {"all_on": false, "any_on": true}, "recycle": false, "action": {"on": false, "bri": 0, "alert": "select"}}
+  bridge: {"name": "Hue Bridge", "zigbeechannel": 20, "bridgeid": "0000000000000000", "mac": "00:00:00:00:00:00", "dhcp": true, "ipaddress": "192.168.1.170", "UTC": "2027-01-02T12:14:05", "localtime": "2027-01-02T12:14:05", "timezone": "Europe/London", "modelid": "BSB002", "datastoreversion": "172", "swversion": "1968096020", "apiversion": "1.68.0", "swupdate2": {"checkforupdate": false, "lastchange": "2026-12-11T10:02:44", "bridge": {"state": "noupdates", "lastinstall": "2026-12-11T10:02:44"}, "state": "noupdates", "autoinstall": {"updatetime": "T14:00:00", "on": true}}, "linkbutton": false, "portalservices": true, "internetservices": {"internet": "connected", "remoteaccess": "connected", "time": "connected", "swupdate": "connected"}, "factorynew": false, "whitelist": {"aaaa": {"last use date": "2027-01-02T12:14:05", "create date": "2026-03-01T09:00:00", "name": "Hue#Phone"}, "bbbb": {"last use date": "2027-01-02T12:14:05", "create date": "2026-11-20T18:30:00", "name": "status-screen#desk"}}}

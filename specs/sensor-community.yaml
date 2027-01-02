@@ -3,8 +3,8 @@ id: sensor-community
 name: Sensor.Community air sensor
 prefix: airrohr
 category: Weather / Air quality
-aliases: [luftdaten, airrohr, pm10, pm2.5, fine dust]
-hint: Fine dust from one Sensor.Community (Luftdaten) sensor, by its number on the map at maps.sensor.community. Use the number of the dust sensor (SDS011 or PMS), not the temperature sensor beside it. No account and no key.
+aliases: [luftdaten, airrohr, pm10, pm2.5, fine dust, temperature, humidity, pressure, noise]
+hint: Fine dust, temperature, humidity, air pressure or noise from one Sensor.Community (Luftdaten) sensor, by its number on the map at maps.sensor.community. Each part of a station has its own number, so the dust sensor (SDS011 or PMS) gives the dust readings and the one beside it (BME280 or DHT22) the weather ones; add the source once for each. No account and no key.
 settings:
   - {key: sensor, label: Sensor number, placeholder: "12345", required: true}
 poll: {every: 300, at_least: 120}
@@ -14,5 +14,22 @@ readings:
   - {id: pm10, path: "[0].sensordatavalues[value_type=P1].value", name: PM10, round: 1, unit: " ug/m3", sample: 14.8, moves: true}
   - {id: pm25, path: "[0].sensordatavalues[value_type=P2].value", name: PM2.5, round: 1, unit: " ug/m3", sample: 8.3, moves: true}
   - {id: measured, path: "[0].timestamp", kind: word, name: Measured at (UTC), sample: "2027-01-02 10:41:02"}
+  - {id: pm1, path: "[0].sensordatavalues[value_type=P0].value", name: PM1, round: 1, unit: " ug/m3", sample: 5.1, moves: true}
+  - {id: pm4, path: "[0].sensordatavalues[value_type=P4].value", name: PM4, round: 1, unit: " ug/m3", sample: 11.2, moves: true}
+  - {id: pm10_before, path: "[1].sensordatavalues[value_type=P1].value", name: PM10 the time before, round: 1, unit: " ug/m3", sample: 15.3}
+  - {id: pm25_before, path: "[1].sensordatavalues[value_type=P2].value", name: PM2.5 the time before, round: 1, unit: " ug/m3", sample: 8.6}
+  - {id: temperature, path: "[0].sensordatavalues[value_type=temperature].value", name: Temperature, round: 1, unit: " C", sample: 5.8, moves: true}
+  - {id: humidity, path: "[0].sensordatavalues[value_type=humidity].value", name: Humidity, round: 0, unit: "%", sample: 71, moves: true}
+  - {id: pressure, path: "[0].sensordatavalues[value_type=pressure].value", name: Air pressure, scale: 0.01, round: 1, unit: " hPa", sample: 998.6, moves: true}
+  - {id: pressure_sealevel, path: "[0].sensordatavalues[value_type=pressure_at_sealevel].value", name: Air pressure at sea level, scale: 0.01, round: 1, unit: " hPa", sample: 1001.5, moves: true}
+  - {id: noise, path: "[0].sensordatavalues[value_type=noise_LAeq].value", name: Noise, round: 1, unit: " dB", sample: 48.2, moves: true}
+  - {id: noise_min, path: "[0].sensordatavalues[value_type=noise_LA_min].value", name: Quietest, round: 1, unit: " dB", sample: 41.7}
+  - {id: noise_max, path: "[0].sensordatavalues[value_type=noise_LA_max].value", name: Loudest, round: 1, unit: " dB", sample: 63.9}
+  - {id: measured_before, path: "[1].timestamp", kind: word, name: The time before (UTC), sample: "2027-01-02 10:38:31"}
+  - {id: sensor_type, path: "[0].sensor.sensor_type.name", kind: word, name: Kind of sensor, sample: SDS011}
+  - {id: maker, path: "[0].sensor.sensor_type.manufacturer", kind: word, name: Made by, sample: Nova Fitness}
+  - {id: country, path: "[0].location.country", kind: word, name: Country, sample: GB}
+  - {id: altitude, path: "[0].location.altitude", name: Height above sea level, round: 0, unit: " m", sample: 38}
+  - {id: indoor, path: "[0].location.indoor", kind: word, name: Indoors or outdoors, map: {"0": outdoors, "1": indoors}, sample: outdoors}
 recorded:
-  latest: [{"id": 1, "timestamp": "2027-01-02 10:41:02", "sensor": {"id": 12345, "sensor_type": {"name": "SDS011"}}, "sensordatavalues": [{"value_type": "P1", "value": "14.80"}, {"value_type": "P2", "value": "8.30"}]}]
+  latest: [{"sensor": {"pin": "1", "sensor_type": {"manufacturer": "Nova Fitness", "name": "SDS011", "id": 14}, "id": 12345}, "sampling_rate": null, "timestamp": "2027-01-02 10:41:02", "sensordatavalues": [{"value": "14.80", "value_type": "P1", "id": 74794401897}, {"value": "8.30", "value_type": "P2", "id": 74794401898}, {"value": "5.10", "value_type": "P0"}, {"value": "11.20", "value_type": "P4"}, {"value": "99856.51", "value_type": "pressure"}, {"value": "71.00", "value_type": "humidity"}, {"value": "5.82", "value_type": "temperature"}, {"value": 100151.23, "value_type": "pressure_at_sealevel"}, {"value": "48.20", "value_type": "noise_LAeq"}, {"value": "41.70", "value_type": "noise_LA_min"}, {"value": "63.90", "value_type": "noise_LA_max"}], "location": {"altitude": "38.1", "indoor": 0, "country": "GB", "latitude": "51.366", "exact_location": 0, "longitude": "-0.222", "id": 74462}, "id": 31893678262}, {"sensor": {"pin": "1", "sensor_type": {"manufacturer": "Nova Fitness", "name": "SDS011", "id": 14}, "id": 12345}, "sampling_rate": null, "timestamp": "2027-01-02 10:38:31", "sensordatavalues": [{"value": "15.30", "value_type": "P1", "id": 74794349912}, {"value": "8.60", "value_type": "P2", "id": 74794349913}], "location": {"altitude": "38.1", "indoor": 0, "country": "GB", "latitude": "51.366", "exact_location": 0, "longitude": "-0.222", "id": 74462}, "id": 31893657743}]

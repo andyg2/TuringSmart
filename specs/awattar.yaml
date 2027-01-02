@@ -4,7 +4,7 @@ name: Electricity market price (aWATTar)
 category: Energy / Prices
 brand: aWATTar
 aliases: [epex spot, day ahead, electricity price, strompreis]
-hint: The wholesale electricity price this hour and the next few, for Germany or Austria, from aWATTar. No account and no key.
+hint: The wholesale electricity price this hour and for each of the next twelve, for Germany or Austria, from aWATTar. No account and no key.
 settings:
   - {key: country, label: Country, type: select, options: [de, at], default: de}
 poll: {every: 900, at_least: 300}
@@ -14,5 +14,20 @@ readings:
   - {id: price_now, path: "data[0].marketprice", name: Price this hour, scale: 0.1, round: 2, unit: " ct/kWh", sample: 12.46, moves: true}
   - {id: price_next, path: "data[1].marketprice", name: Price next hour, scale: 0.1, round: 2, unit: " ct/kWh", sample: 12.24}
   - {id: price_in_2h, path: "data[2].marketprice", name: Price in two hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 11.79}
+  - {id: price_in_3h, path: "data[3].marketprice", name: Price in 3 hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 13.15}
+  - {id: price_in_4h, path: "data[4].marketprice", name: Price in 4 hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 14.99}
+  - {id: price_in_5h, path: "data[5].marketprice", name: Price in 5 hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 16.06}
+  - {id: price_in_6h, path: "data[6].marketprice", name: Price in 6 hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 15.8}
+  - {id: price_in_7h, path: "data[7].marketprice", name: Price in 7 hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 14.28}
+  - {id: price_in_8h, path: "data[8].marketprice", name: Price in 8 hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 12.04}
+  - {id: price_in_9h, path: "data[9].marketprice", name: Price in 9 hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 10.5}
+  - {id: price_in_10h, path: "data[10].marketprice", name: Price in 10 hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 9.81}
+  - {id: price_in_11h, path: "data[11].marketprice", name: Price in 11 hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 9.25}
+  - {id: price_in_12h, path: "data[12].marketprice", name: Price in 12 hours, scale: 0.1, round: 2, unit: " ct/kWh", sample: 8.87}
+  - {id: price_now_mwh, path: "data[0].marketprice", name: Price this hour per MWh, round: 2, unit: " EUR/MWh", sample: 124.59, moves: true}
+  - {id: price_next_mwh, path: "data[1].marketprice", name: Price next hour per MWh, round: 2, unit: " EUR/MWh", sample: 122.35}
+  - {id: price_last, path: "data[-1].marketprice", name: Price in the last hour published, scale: 0.1, round: 2, unit: " ct/kWh", sample: 8.87}
+  - {id: hours_known, path: "data.#", name: Hours of prices published, sample: 13}
+  - {id: price_unit, path: "data[0].unit", kind: word, name: Unit the market quotes, sample: Eur/MWh}
 recorded:
-  market: {"object": "list", "data": [{"start_timestamp": 1798884000000, "end_timestamp": 1798887600000, "marketprice": 124.59, "unit": "Eur/MWh"}, {"start_timestamp": 1798887600000, "end_timestamp": 1798891200000, "marketprice": 122.35, "unit": "Eur/MWh"}, {"start_timestamp": 1798891200000, "end_timestamp": 1798894800000, "marketprice": 117.92, "unit": "Eur/MWh"}]}
+  market: {"object": "list", "data": [{"start_timestamp": 1798884000000, "end_timestamp": 1798887600000, "marketprice": 124.59, "unit": "Eur/MWh"}, {"start_timestamp": 1798887600000, "end_timestamp": 1798891200000, "marketprice": 122.35, "unit": "Eur/MWh"}, {"start_timestamp": 1798891200000, "end_timestamp": 1798894800000, "marketprice": 117.92, "unit": "Eur/MWh"}, {"start_timestamp": 1798894800000, "end_timestamp": 1798898400000, "marketprice": 131.51, "unit": "Eur/MWh"}, {"start_timestamp": 1798898400000, "end_timestamp": 1798902000000, "marketprice": 149.93, "unit": "Eur/MWh"}, {"start_timestamp": 1798902000000, "end_timestamp": 1798905600000, "marketprice": 160.6, "unit": "Eur/MWh"}, {"start_timestamp": 1798905600000, "end_timestamp": 1798909200000, "marketprice": 158.02, "unit": "Eur/MWh"}, {"start_timestamp": 1798909200000, "end_timestamp": 1798912800000, "marketprice": 142.77, "unit": "Eur/MWh"}, {"start_timestamp": 1798912800000, "end_timestamp": 1798916400000, "marketprice": 120.4, "unit": "Eur/MWh"}, {"start_timestamp": 1798916400000, "end_timestamp": 1798920000000, "marketprice": 104.96, "unit": "Eur/MWh"}, {"start_timestamp": 1798920000000, "end_timestamp": 1798923600000, "marketprice": 98.13, "unit": "Eur/MWh"}, {"start_timestamp": 1798923600000, "end_timestamp": 1798927200000, "marketprice": 92.5, "unit": "Eur/MWh"}, {"start_timestamp": 1798927200000, "end_timestamp": 1798930800000, "marketprice": 88.71, "unit": "Eur/MWh"}], "url": "/de/v1/marketdata"}

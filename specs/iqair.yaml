@@ -4,7 +4,7 @@ name: IQAir (AirVisual)
 category: Weather / Air quality
 brand: IQAir
 aliases: [airvisual, aqi, air quality, pollution]
-hint: The air quality index at the station nearest a position, from IQAir. Needs a free Community API key from the IQAir dashboard.
+hint: The air quality index at the station nearest a position, on the US and Chinese scales with the main pollutant, and the weather there - temperature, humidity, pressure and wind - from IQAir. Needs a free Community API key from the IQAir dashboard.
 settings:
   - {key: latitude, label: Latitude, placeholder: "51.5", required: true}
   - {key: longitude, label: Longitude, placeholder: "-0.12", required: true}
@@ -18,5 +18,21 @@ readings:
   - {id: main, path: data.current.pollution.mainus, kind: word, name: Main pollutant, sample: p2}
   - {id: temperature, path: data.current.weather.tp, name: Temperature, unit: " C", sample: 7}
   - {id: city, path: data.city, kind: word, name: City, sample: London}
+  - {id: main_name, path: data.current.pollution.mainus, kind: word, name: Main pollutant in words, map: {p2: Fine particles (PM2.5), p1: Coarse particles (PM10), o3: Ozone, n2: Nitrogen dioxide, s2: Sulphur dioxide, co: Carbon monoxide}, sample: Fine particles (PM2.5)}
+  - {id: aqi_china, path: data.current.pollution.aqicn, name: Air quality index (China), sample: 13, moves: true}
+  - {id: main_china, path: data.current.pollution.maincn, kind: word, name: Main pollutant on the Chinese scale, map: {p2: Fine particles (PM2.5), p1: Coarse particles (PM10), o3: Ozone, n2: Nitrogen dioxide, s2: Sulphur dioxide, co: Carbon monoxide}, sample: Fine particles (PM2.5)}
+  - {id: measured, path: data.current.pollution.ts, kind: word, name: Air measured at, sample: "2027-01-02T12:00:00.000Z"}
+  - {id: humidity, path: data.current.weather.hu, name: Humidity, unit: "%", sample: 78}
+  - {id: pressure, path: data.current.weather.pr, name: Air pressure, unit: " hPa", sample: 1012}
+  - {id: wind, path: data.current.weather.ws, name: Wind speed, round: 1, unit: " m/s", sample: 5.1, moves: true}
+  - {id: wind_kmh, path: data.current.weather.ws, name: Wind speed in km/h, scale: 3.6, round: 0, unit: " km/h", sample: 18, moves: true}
+  - {id: wind_direction, path: data.current.weather.wd, name: Wind direction, unit: "°", sample: 240}
+  - {id: weather, path: data.current.weather.ic, kind: word, name: Weather, map: {01d: Clear, 01n: Clear night, 02d: A few clouds, 02n: A few clouds at night, 03d: Scattered clouds, 03n: Scattered clouds, 04d: Cloudy, 04n: Cloudy, 09d: Showers, 09n: Showers, 10d: Rain, 10n: Rain, 11d: Thunderstorm, 11n: Thunderstorm, 13d: Snow, 13n: Snow, 50d: Mist, 50n: Mist}, sample: Cloudy}
+  - {id: weather_code, path: data.current.weather.ic, kind: word, name: Weather icon code, sample: 04d}
+  - {id: weather_at, path: data.current.weather.ts, kind: word, name: Weather measured at, sample: "2027-01-02T12:00:00.000Z"}
+  - {id: state, path: data.state, kind: word, name: Region, sample: England}
+  - {id: country, path: data.country, kind: word, name: Country, sample: United Kingdom}
+  - {id: station_latitude, path: "data.location.coordinates[1]", name: Station latitude, round: 3, unit: "°", sample: 51.509}
+  - {id: station_longitude, path: "data.location.coordinates[0]", name: Station longitude, round: 3, unit: "°", sample: -0.126}
 recorded:
-  nearest: {"status": "success", "data": {"city": "London", "country": "United Kingdom", "current": {"pollution": {"aqius": 38, "mainus": "p2", "aqicn": 13}, "weather": {"tp": 7, "hu": 78, "ws": 5.1}}}}
+  nearest: {"status": "success", "data": {"city": "London", "state": "England", "country": "United Kingdom", "location": {"type": "Point", "coordinates": [-0.125532, 51.508972]}, "current": {"pollution": {"ts": "2027-01-02T12:00:00.000Z", "aqius": 38, "mainus": "p2", "aqicn": 13, "maincn": "p2"}, "weather": {"ts": "2027-01-02T12:00:00.000Z", "tp": 7, "pr": 1012, "hu": 78, "ws": 5.1, "wd": 240, "ic": "04d"}}}}

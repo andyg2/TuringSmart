@@ -4,17 +4,49 @@ name: Mastodon account
 category: Social
 brand: Mastodon
 aliases: [fediverse, followers, social]
-hint: Followers, following and posts of one public Mastodon account. No sign-in. Give the server and the account name without the @.
+hint: Followers, following and posts of one public Mastodon account, its profile, its latest post with how many replies, boosts and favourites it has, and the server it lives on. No sign-in. Give the server and the account name without the @.
 settings:
   - {key: host, label: Server, default: mastodon.social, required: true}
   - {key: account, label: Account, placeholder: Mastodon, required: true}
 poll: {every: 900, at_least: 120}
 requests:
   account: {url: "https://{host}/api/v1/accounts/lookup", query: {acct: "{account}"}}
+  posts: {url: "https://{host}/api/v1/accounts/{account.id}/statuses", query: {limit: "1", exclude_replies: "true", exclude_reblogs: "true"}, optional: true}
+  server: {url: "https://{host}/api/v2/instance", optional: true}
 readings:
   - {id: followers, path: followers_count, name: Followers, sample: 1284}
   - {id: following, path: following_count, name: Following, sample: 212}
   - {id: posts, path: statuses_count, name: Posts, sample: 3406}
   - {id: name, path: display_name, kind: word, name: Name, sample: Sam}
+  - {id: username, path: username, kind: word, name: Username, sample: sam}
+  - {id: handle, path: acct, kind: word, name: Handle, sample: sam}
+  - {id: bio, path: note, match: "<p>([^<]+)", kind: word, name: Start of the profile text, sample: Notes from a small workshop. Mostly woodwork and the odd loaf of bread.}
+  - {id: page, path: url, kind: word, name: Profile page, sample: "https://mastodon.social/@sam"}
+  - {id: joined, path: created_at, kind: word, name: Joined, sample: "2022-11-05T00:00:00.000Z"}
+  - {id: last_posted, path: last_status_at, kind: word, name: Day of the last post, sample: "2027-01-01"}
+  - {id: bot, path: bot, kind: word, name: Automated account, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: locked, path: locked, kind: word, name: Approves followers by hand, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: profile_fields, path: "fields.#", name: Links on the profile, sample: 2}
+  - {id: link1_label, path: "fields[0].name", kind: word, name: First profile link label, sample: Homepage}
+  - {id: avatar, path: avatar_static, kind: picture, name: Profile picture, sample: person1.png}
+  - {id: header, path: header_static, kind: picture, name: Header picture, sample: overlook.jpg}
+  - {id: post, from: posts, path: "[0].content", match: "<p>([^<]+)", kind: word, name: Start of the latest post, sample: Finished the oak bench today. Three coats of oil and it finally looks the part.}
+  - {id: post_at, from: posts, path: "[0].created_at", kind: word, name: Latest post written, sample: "2027-01-01T16:20:44.000Z"}
+  - {id: post_replies, from: posts, path: "[0].replies_count", name: Replies to the latest post, sample: 4}
+  - {id: post_boosts, from: posts, path: "[0].reblogs_count", name: Boosts of the latest post, sample: 17, moves: true}
+  - {id: post_favourites, from: posts, path: "[0].favourites_count", name: Favourites of the latest post, sample: 52, moves: true}
+  - {id: post_link, from: posts, path: "[0].url", kind: word, name: Link to the latest post, sample: "https://mastodon.social/@sam/113771224190318427"}
+  - {id: post_language, from: posts, path: "[0].language", kind: word, name: Language of the latest post, sample: en}
+  - {id: post_warning, from: posts, path: "[0].spoiler_text", kind: word, name: Content warning on the latest post, sample: ""}
+  - {id: post_pictures, from: posts, path: "[0].media_attachments.#", name: Pictures on the latest post, sample: 1}
+  - {id: post_picture, from: posts, path: "[0].media_attachments[0].preview_url", kind: picture, name: Picture on the latest post, sample: beach.jpg}
+  - {id: post_picture_caption, from: posts, path: "[0].media_attachments[0].description", kind: word, name: Caption of that picture, sample: An oak bench on a workshop floor}
+  - {id: server_name, from: server, path: title, kind: word, name: Server name, sample: Mastodon}
+  - {id: server_domain, from: server, path: domain, kind: word, name: Server address, sample: mastodon.social}
+  - {id: server_version, from: server, path: version, kind: word, name: Server version, sample: 4.5.2}
+  - {id: server_active, from: server, path: usage.users.active_month, name: People active on the server this month, sample: 311943}
+  - {id: server_about, from: server, path: description, kind: word, name: About the server, sample: "The original server operated by the Mastodon gGmbH non-profit"}
 recorded:
-  account: {"id": "13179", "username": "Mastodon", "display_name": "Sam", "followers_count": 1284, "following_count": 212, "statuses_count": 3406}
+  account: {"id": "13179", "username": "sam", "acct": "sam", "display_name": "Sam", "locked": false, "bot": false, "discoverable": true, "group": false, "created_at": "2022-11-05T00:00:00.000Z", "note": "<p>Notes from a small workshop. Mostly woodwork and the odd loaf of bread.</p><p>Also at <a href=\"https://example.com\">example.com</a></p>", "url": "https://mastodon.social/@sam", "uri": "https://mastodon.social/users/sam", "avatar": "https://mastodon.social/system/accounts/avatars/000/013/179/original/b4ceb19c9c54ec7e.png", "avatar_static": "https://mastodon.social/system/accounts/avatars/000/013/179/original/b4ceb19c9c54ec7e.png", "header": "https://mastodon.social/system/accounts/headers/000/013/179/original/1375be116fbe0f1d.png", "header_static": "https://mastodon.social/system/accounts/headers/000/013/179/original/1375be116fbe0f1d.png", "followers_count": 1284, "following_count": 212, "statuses_count": 3406, "last_status_at": "2027-01-01", "emojis": [], "fields": [{"name": "Homepage", "value": "<a href=\"https://example.com\" rel=\"nofollow noopener me\">example.com</a>", "verified_at": "2023-07-21T13:27:45.996+00:00"}, {"name": "Pronouns", "value": "they/them", "verified_at": null}]}
+  posts: [{"id": "113771224190318427", "created_at": "2027-01-01T16:20:44.000Z", "in_reply_to_id": null, "sensitive": false, "spoiler_text": "", "visibility": "public", "language": "en", "uri": "https://mastodon.social/users/sam/statuses/113771224190318427", "url": "https://mastodon.social/@sam/113771224190318427", "replies_count": 4, "reblogs_count": 17, "favourites_count": 52, "edited_at": null, "content": "<p>Finished the oak bench today. Three coats of oil and it finally looks the part.</p>", "reblog": null, "media_attachments": [{"id": "113771223000112233", "type": "image", "url": "https://mastodon.social/system/media_attachments/files/113/771/223/000/112/233/original/0f1e2d3c4b5a6978.jpg", "preview_url": "https://mastodon.social/system/media_attachments/files/113/771/223/000/112/233/small/0f1e2d3c4b5a6978.jpg", "description": "An oak bench on a workshop floor"}], "mentions": [], "tags": []}]
+  server: {"domain": "mastodon.social", "title": "Mastodon", "version": "4.5.2", "source_url": "https://github.com/mastodon/mastodon", "description": "The original server operated by the Mastodon gGmbH non-profit", "usage": {"users": {"active_month": 311943}}, "languages": ["en"]}

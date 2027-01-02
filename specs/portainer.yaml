@@ -4,7 +4,7 @@ name: Portainer
 category: Computers / Servers
 brand: Portainer
 aliases: [docker, containers, homelab]
-hint: How many containers are running, stopped and unhealthy on a Docker environment managed by Portainer. Make an access token under My account, Access tokens.
+hint: How many containers are running, stopped, healthy and unhealthy on a Docker environment managed by Portainer, with its images, volumes, stacks, processors, memory and Docker version, each container's state, and Portainer's own version. Make an access token under My account, Access tokens.
 settings:
   - {key: host, label: Address, placeholder: "192.168.1.20:9000", required: true}
   - {key: environment, label: Environment number, default: "1", hint: "The number in the address when you open the environment in Portainer."}
@@ -13,11 +13,51 @@ auth: {type: key, send: {header: X-API-Key}}
 poll: {every: 30, at_least: 5}
 requests:
   environment: {url: "http://{host}/api/endpoints/{environment}"}
+  docker: {url: "http://{host}/api/endpoints/{environment}/docker/info", optional: true}
+  containers: {url: "http://{host}/api/endpoints/{environment}/docker/containers/json", query: {all: "true"}, optional: true}
+  stacks: {url: "http://{host}/api/stacks", optional: true}
+  environments: {url: "http://{host}/api/endpoints", optional: true}
+  portainer: {url: "http://{host}/api/system/status", optional: true}
+  update: {url: "http://{host}/api/system/version", optional: true}
+probe: environment
 readings:
   - {id: running, path: "Snapshots[0].RunningContainerCount", name: Running, sample: 14}
   - {id: stopped, path: "Snapshots[0].StoppedContainerCount", name: Stopped, sample: 2}
   - {id: unhealthy, path: "Snapshots[0].UnhealthyContainerCount", name: Unhealthy, sample: 0}
   - {id: images, path: "Snapshots[0].ImageCount", name: Images, sample: 31}
   - {id: name, path: Name, kind: word, name: Environment, sample: local}
+  - {id: healthy, path: "Snapshots[0].HealthyContainerCount", name: Healthy, sample: 6}
+  - {id: containers, path: "Snapshots[0].ContainerCount", name: Containers in all, sample: 16}
+  - {id: volumes, path: "Snapshots[0].VolumeCount", name: Volumes, sample: 12}
+  - {id: snapshot_stacks, path: "Snapshots[0].StackCount", name: Compose stacks Docker sees, sample: 5}
+  - {id: services, path: "Snapshots[0].ServiceCount", name: Swarm services, sample: 0}
+  - {id: nodes, path: "Snapshots[0].NodeCount", name: Nodes, sample: 1}
+  - {id: processors, path: "Snapshots[0].TotalCPU", name: Processors, sample: 8}
+  - {id: memory, path: "Snapshots[0].TotalMemory", name: Memory, scale: 0.000000001, round: 1, unit: " GB", sample: 33.5}
+  - {id: docker_version, path: "Snapshots[0].DockerVersion", kind: word, name: Docker version, sample: 27.3.1}
+  - {id: swarm, path: "Snapshots[0].Swarm", kind: word, name: Part of a swarm, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: snapshot_time, path: "Snapshots[0].Time", name: When this was counted (Unix time), sample: 1798848000}
+  - {id: status, path: Status, kind: word, name: Environment reachable, map: {1: Up, 2: Down}, sample: Up}
+  - {id: address, path: URL, kind: word, name: Environment address, sample: "unix:///var/run/docker.sock"}
+  - {id: paused, from: docker, path: ContainersPaused, name: Paused, sample: 0}
+  - {id: system, from: docker, path: OperatingSystem, kind: word, name: Host system, sample: Debian GNU/Linux 12 (bookworm)}
+  - {id: kernel, from: docker, path: KernelVersion, kind: word, name: Host kernel, sample: 6.1.0-28-amd64}
+  - {id: host_name, from: docker, path: Name, kind: word, name: Host name, sample: docker01}
+  - {id: architecture, from: docker, path: Architecture, kind: word, name: Processor type, sample: x86_64}
+  - {id: storage_driver, from: docker, path: Driver, kind: word, name: Storage driver, sample: overlay2}
+  - {id: "{item.Names[0]}", name: "Container {item.Names[0]}", each: ".", from: containers, path: State, kind: word, map: {running: Running, exited: Stopped, paused: Paused, restarting: Restarting, created: Created, dead: Dead}}
+  - {id: "{item.Names[0]}_status", name: "Container {item.Names[0]} status", each: ".", from: containers, path: Status, kind: word}
+  - {id: "{item.Names[0]}_image", name: "Container {item.Names[0]} image", each: ".", from: containers, path: Image, kind: word}
+  - {id: stacks, from: stacks, path: "#", name: Stacks made in Portainer, sample: 4}
+  - {id: environments, from: environments, path: "#", name: Environments, sample: 2}
+  - {id: version, from: portainer, path: Version, kind: word, name: Portainer version, sample: 2.21.4}
+  - {id: update, from: update, path: UpdateAvailable, kind: word, name: Update waiting, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: version_latest, from: update, path: LatestVersion, kind: word, name: Newest Portainer version, sample: 2.21.4}
 recorded:
-  environment: {"Id": 1, "Name": "local", "Snapshots": [{"RunningContainerCount": 14, "StoppedContainerCount": 2, "HealthyContainerCount": 6, "UnhealthyContainerCount": 0, "ImageCount": 31, "VolumeCount": 12}]}
+  environment: {"Id": 1, "Name": "local", "Type": 1, "URL": "unix:///var/run/docker.sock", "Status": 1, "Snapshots": [{"Time": 1798848000, "DockerVersion": "27.3.1", "Swarm": false, "TotalCPU": 8, "TotalMemory": 33500000000, "ContainerCount": 16, "RunningContainerCount": 14, "StoppedContainerCount": 2, "HealthyContainerCount": 6, "UnhealthyContainerCount": 0, "VolumeCount": 12, "ImageCount": 31, "ServiceCount": 0, "StackCount": 5, "NodeCount": 1}]}
+  docker: {"ID": "7TRN:IPZB", "Containers": 16, "ContainersRunning": 14, "ContainersPaused": 0, "ContainersStopped": 2, "Images": 31, "Driver": "overlay2", "KernelVersion": "6.1.0-28-amd64", "OperatingSystem": "Debian GNU/Linux 12 (bookworm)", "OSType": "linux", "Architecture": "x86_64", "NCPU": 8, "MemTotal": 33500000000, "Name": "docker01", "ServerVersion": "27.3.1"}
+  containers: [{"Id": "8dfafdbc3a40", "Names": ["/web"], "Image": "nginx:1.27", "State": "running", "Status": "Up 3 days (healthy)", "Created": 1798588800}, {"Id": "9cd87474be90", "Names": ["/db"], "Image": "postgres:17", "State": "running", "Status": "Up 3 days", "Created": 1798588800}, {"Id": "3176a2479c92", "Names": ["/backup"], "Image": "restic/restic:0.17", "State": "exited", "Status": "Exited (0) 5 hours ago", "Created": 1798588800}]
+  stacks: [{"Id": 1, "Name": "web", "Type": 2, "EndpointId": 1, "Status": 1}, {"Id": 2, "Name": "media", "Type": 2, "EndpointId": 1, "Status": 1}, {"Id": 3, "Name": "monitoring", "Type": 2, "EndpointId": 1, "Status": 1}, {"Id": 4, "Name": "backup", "Type": 2, "EndpointId": 1, "Status": 2}]
+  environments: [{"Id": 1, "Name": "local", "Type": 1, "Status": 1}, {"Id": 2, "Name": "nas", "Type": 2, "Status": 1}]
+  portainer: {"Version": "2.21.4", "InstanceID": "299ab403-70a8-4c05-92f7-bf7a994d50df"}
+  update: {"UpdateAvailable": false, "LatestVersion": "2.21.4", "ServerVersion": "2.21.4", "DatabaseVersion": "2.21.4", "Build": {"BuildNumber": "183", "GoVersion": "1.22.5"}}

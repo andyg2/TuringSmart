@@ -4,16 +4,76 @@ name: OpenDTU (Hoymiles and TSUN micro inverters)
 category: Energy / Solar
 brand: OpenDTU
 aliases: [hoymiles, tsun, balcony solar, micro inverter, ahoydtu]
-hint: The solar power now and the yield today and in total, across every inverter an OpenDTU reads. No sign-in for reading.
+hint: The solar power now and the yield today and in total across every inverter an OpenDTU reads, then for the first inverter its grid voltage, current and frequency, each panel input, temperature, efficiency and power limit, and the OpenDTU's own Wi-Fi signal, uptime and version. No sign-in for reading.
 settings:
   - {key: host, label: Address, placeholder: opendtu.local, required: true}
 poll: {every: 10, at_least: 2}
 requests:
   live: {url: "http://{host}/api/livedata/status"}
+  inverter: {url: "http://{host}/api/livedata/status", query: {inv: "{live.inverters.0.serial}"}, optional: true}
+  system: {url: "http://{host}/api/system/status", optional: true}
+  network: {url: "http://{host}/api/network/status", optional: true}
+probe: live
 readings:
   - {id: power, path: total.Power.v, name: Solar power, round: 0, unit: " W", sample: 612, moves: true}
   - {id: yield_today, path: total.YieldDay.v, name: Yield today, scale: 0.001, round: 2, unit: " kWh", sample: 2.34}
   - {id: yield_total, path: total.YieldTotal.v, name: Yield in total, round: 1, unit: " kWh", sample: 1864.2}
   - {id: "{item.name}_power", name: "{item.name} power", each: inverters, path: "AC.0.Power.v", unit: " W"}
+  - {id: inverters, path: "inverters.#", name: Inverters, sample: 1}
+  - {id: time_synced, path: hints.time_sync, kind: word, name: Clock needs setting, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: radio_problem, path: hints.radio_problem, kind: word, name: Radio problem, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: "{item.name}_reachable", name: "{item.name} reachable", each: inverters, path: reachable, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_producing", name: "{item.name} producing", each: inverters, path: producing, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_limit", name: "{item.name} power limit", each: inverters, path: limit_relative, unit: "%"}
+  - {id: "{item.name}_limit_watts", name: "{item.name} power limit in watts", each: inverters, path: limit_absolute, unit: " W"}
+  - {id: "{item.name}_data_age", name: "{item.name} seconds since it answered", each: inverters, path: data_age, unit: " s"}
+  - {id: inv1_name, from: inverter, path: "inverters[0].name", kind: word, name: First inverter, sample: Roof}
+  - {id: inv1_serial, from: inverter, path: "inverters[0].serial", kind: word, name: First inverter serial number, sample: "116180000001"}
+  - {id: inv1_reachable, from: inverter, path: "inverters[0].reachable", kind: word, name: First inverter reachable, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: inv1_producing, from: inverter, path: "inverters[0].producing", kind: word, name: First inverter producing, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: inv1_data_age, from: inverter, path: "inverters[0].data_age", name: Seconds since the first inverter answered, unit: " s", sample: 4}
+  - {id: inv1_limit, from: inverter, path: "inverters[0].limit_relative", name: First inverter power limit, round: 0, unit: "%", sample: 100}
+  - {id: inv1_limit_watts, from: inverter, path: "inverters[0].limit_absolute", name: First inverter power limit in watts, round: 0, unit: " W", sample: 800}
+  - {id: inv1_power, from: inverter, path: "inverters[0].AC.0.Power.v", name: First inverter power, round: 1, unit: " W", sample: 612.4, moves: true}
+  - {id: inv1_voltage, from: inverter, path: "inverters[0].AC.0.Voltage.v", name: Grid voltage, round: 1, unit: " V", sample: 233.1, moves: true}
+  - {id: inv1_current, from: inverter, path: "inverters[0].AC.0.Current.v", name: Grid current, round: 2, unit: " A", sample: 2.63, moves: true}
+  - {id: inv1_frequency, from: inverter, path: "inverters[0].AC.0.Frequency.v", name: Grid frequency, round: 2, unit: " Hz", sample: 49.98}
+  - {id: inv1_power_factor, from: inverter, path: "inverters[0].AC.0.PowerFactor.v", name: Power factor, round: 3, sample: 0.998}
+  - {id: inv1_reactive_power, from: inverter, path: "inverters[0].AC.0.ReactivePower.v", name: Reactive power, round: 1, unit: " var", sample: 1.2}
+  - {id: inv1_dc_power, from: inverter, path: "inverters[0].INV.0.Power DC.v", name: Power from the panels, round: 1, unit: " W", sample: 644.6, moves: true}
+  - {id: inv1_temperature, from: inverter, path: "inverters[0].INV.0.Temperature.v", name: Inverter temperature, round: 1, unit: " C", sample: 31.4, moves: true}
+  - {id: inv1_efficiency, from: inverter, path: "inverters[0].INV.0.Efficiency.v", name: Inverter efficiency, round: 1, unit: "%", sample: 95}
+  - {id: inv1_yield_today, from: inverter, path: "inverters[0].INV.0.YieldDay.v", name: First inverter yield today, scale: 0.001, round: 2, unit: " kWh", sample: 2.34}
+  - {id: inv1_yield_total, from: inverter, path: "inverters[0].INV.0.YieldTotal.v", name: First inverter yield in total, round: 1, unit: " kWh", sample: 1864.2}
+  - {id: inv1_radio_signal, from: inverter, path: "inverters[0].radio_stats.rssi", name: Radio signal from the first inverter, unit: " dBm", sample: -72}
+  - {id: inv1_events, from: inverter, path: "inverters[0].events", name: Events the first inverter logged, sample: 2}
+  - {id: panel1_name, from: inverter, path: "inverters[0].DC.0.name.u", kind: word, name: Panel input 1 name, sample: East}
+  - {id: panel1_power, from: inverter, path: "inverters[0].DC.0.Power.v", name: Panel input 1 power, round: 1, unit: " W", sample: 330.2, moves: true}
+  - {id: panel1_voltage, from: inverter, path: "inverters[0].DC.0.Voltage.v", name: Panel input 1 voltage, round: 1, unit: " V", sample: 34.6}
+  - {id: panel1_current, from: inverter, path: "inverters[0].DC.0.Current.v", name: Panel input 1 current, round: 2, unit: " A", sample: 9.54}
+  - {id: panel1_yield_today, from: inverter, path: "inverters[0].DC.0.YieldDay.v", name: Panel input 1 yield today, scale: 0.001, round: 2, unit: " kWh", sample: 1.21}
+  - {id: panel1_yield_total, from: inverter, path: "inverters[0].DC.0.YieldTotal.v", name: Panel input 1 yield in total, round: 1, unit: " kWh", sample: 948.7}
+  - {id: panel1_irradiation, from: inverter, path: "inverters[0].DC.0.Irradiation.v", name: Panel input 1 share of its rated power, round: 1, unit: "%", sample: 80.5}
+  - {id: panel2_name, from: inverter, path: "inverters[0].DC.1.name.u", kind: word, name: Panel input 2 name, sample: West}
+  - {id: panel2_power, from: inverter, path: "inverters[0].DC.1.Power.v", name: Panel input 2 power, round: 1, unit: " W", sample: 314.4, moves: true}
+  - {id: panel2_voltage, from: inverter, path: "inverters[0].DC.1.Voltage.v", name: Panel input 2 voltage, round: 1, unit: " V", sample: 34.1}
+  - {id: panel2_current, from: inverter, path: "inverters[0].DC.1.Current.v", name: Panel input 2 current, round: 2, unit: " A", sample: 9.22}
+  - {id: panel2_yield_today, from: inverter, path: "inverters[0].DC.1.YieldDay.v", name: Panel input 2 yield today, scale: 0.001, round: 2, unit: " kWh", sample: 1.13}
+  - {id: panel2_yield_total, from: inverter, path: "inverters[0].DC.1.YieldTotal.v", name: Panel input 2 yield in total, round: 1, unit: " kWh", sample: 915.5}
+  - {id: panel2_irradiation, from: inverter, path: "inverters[0].DC.1.Irradiation.v", name: Panel input 2 share of its rated power, round: 1, unit: "%", sample: 76.7}
+  - {id: hostname, from: system, path: hostname, kind: word, name: OpenDTU name, sample: OpenDTU-A1B2C3}
+  - {id: version, from: system, path: git_hash, kind: word, name: OpenDTU version, sample: v24.6.10}
+  - {id: uptime_hours, from: system, path: uptime, name: OpenDTU running for, scale: 0.000277778, round: 1, unit: " h", sample: 212.5}
+  - {id: dtu_temperature, from: system, path: cputemp, name: OpenDTU chip temperature, round: 1, unit: " C", sample: 48.3, moves: true}
+  - {id: heap_used_kb, from: system, path: heap_used, name: Memory in use, scale: 0.001, round: 0, unit: " kB", sample: 142}
+  - {id: chip, from: system, path: chipmodel, kind: word, name: Chip, sample: ESP32-D0WD-V3}
+  - {id: radio_connected, from: system, path: nrf_connected, kind: word, name: Radio connected, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: wifi_signal, from: network, path: sta_rssi, name: Wi-Fi signal, unit: " dBm", sample: -61, moves: true}
+  - {id: wifi_name, from: network, path: sta_ssid, kind: word, name: Wi-Fi network, sample: Home}
+  - {id: ip_address, from: network, path: network_ip, kind: word, name: IP address, sample: 192.168.1.58}
+  - {id: network_mode, from: network, path: network_mode, kind: word, name: Connected by, sample: Station}
 recorded:
-  live: {"inverters": [{"serial": "116180000001", "name": "Roof", "reachable": true, "producing": true, "AC": {"0": {"Power": {"v": 612.4, "u": "W", "d": 1}}}}], "total": {"Power": {"v": 612.4, "u": "W", "d": 1}, "YieldDay": {"v": 2340, "u": "Wh", "d": 0}, "YieldTotal": {"v": 1864.2, "u": "kWh", "d": 3}}}
+  live: {"inverters": [{"serial": "116180000001", "name": "Roof", "order": 0, "data_age": 4, "poll_enabled": true, "reachable": true, "producing": true, "limit_relative": 100, "limit_absolute": 800, "AC": {"0": {"Power": {"v": 612.4, "u": "W", "d": 1}}}}], "total": {"Power": {"v": 612.4, "u": "W", "d": 1}, "YieldDay": {"v": 2340, "u": "Wh", "d": 0}, "YieldTotal": {"v": 1864.2, "u": "kWh", "d": 3}}, "hints": {"time_sync": false, "radio_problem": false, "default_password": false}}
+  inverter: {"inverters": [{"serial": "116180000001", "name": "Roof", "order": 0, "data_age": 4, "poll_enabled": true, "reachable": true, "producing": true, "limit_relative": 100, "limit_absolute": 800, "radio_stats": {"tx_request": 1204, "tx_re_request": 31, "rx_success": 1150, "rx_fail_nothing": 40, "rx_fail_partial": 12, "rx_fail_corrupt": 2, "rssi": -72}, "AC": {"0": {"Power": {"v": 612.4, "u": "W", "d": 1}, "Voltage": {"v": 233.1, "u": "V", "d": 1}, "Current": {"v": 2.63, "u": "A", "d": 2}, "Frequency": {"v": 49.98, "u": "Hz", "d": 2}, "PowerFactor": {"v": 0.998, "u": "", "d": 3}, "ReactivePower": {"v": 1.2, "u": "var", "d": 1}}}, "DC": {"0": {"name": {"u": "East"}, "Power": {"v": 330.2, "u": "W", "d": 1}, "Voltage": {"v": 34.6, "u": "V", "d": 1}, "Current": {"v": 9.54, "u": "A", "d": 2}, "YieldDay": {"v": 1210, "u": "Wh", "d": 0}, "YieldTotal": {"v": 948.7, "u": "kWh", "d": 3}, "Irradiation": {"v": 80.5, "u": "%", "d": 3, "max": 410}}, "1": {"name": {"u": "West"}, "Power": {"v": 314.4, "u": "W", "d": 1}, "Voltage": {"v": 34.1, "u": "V", "d": 1}, "Current": {"v": 9.22, "u": "A", "d": 2}, "YieldDay": {"v": 1130, "u": "Wh", "d": 0}, "YieldTotal": {"v": 915.5, "u": "kWh", "d": 3}, "Irradiation": {"v": 76.7, "u": "%", "d": 3, "max": 410}}}, "INV": {"0": {"Power DC": {"v": 644.6, "u": "W", "d": 1}, "YieldDay": {"v": 2340, "u": "Wh", "d": 0}, "YieldTotal": {"v": 1864.2, "u": "kWh", "d": 3}, "Temperature": {"v": 31.4, "u": "°C", "d": 1}, "Efficiency": {"v": 95.0, "u": "%", "d": 3}}}, "events": 2}], "total": {"Power": {"v": 612.4, "u": "W", "d": 1}, "YieldDay": {"v": 2340, "u": "Wh", "d": 0}, "YieldTotal": {"v": 1864.2, "u": "kWh", "d": 3}}, "hints": {"time_sync": false, "radio_problem": false, "default_password": false}}
+  system: {"hostname": "OpenDTU-A1B2C3", "sdkversion": "v5.1.4", "cpufreq": 240, "heap_total": 327680, "heap_used": 142000, "heap_max_block": 110000, "heap_min_free": 96000, "sketch_total": 1966080, "sketch_used": 1440000, "littlefs_total": 196608, "littlefs_used": 28672, "chiprevision": 3, "chipmodel": "ESP32-D0WD-V3", "chipcores": 2, "cfgsavecount": 12, "uptime": 765000, "resetreason_0": "Vbat power on reset", "resetreason_1": "for APP CPU, reset by PRO CPU", "config_version": "0.8.6", "git_hash": "v24.6.10", "pioenv": "generic_esp32", "git_branch": "master", "cputemp": 48.3, "nrf_configured": true, "nrf_connected": true, "nrf_pvariant": true, "cmt_configured": false, "cmt_connected": false}
+  network: {"sta_status": true, "sta_ssid": "Home", "sta_bssid": "AA:BB:CC:00:11:22", "sta_rssi": -61, "network_hostname": "OpenDTU-A1B2C3", "network_ip": "192.168.1.58", "network_netmask": "255.255.255.0", "network_gateway": "192.168.1.1", "network_dns1": "192.168.1.1", "network_dns2": "0.0.0.0", "network_mac": "AA:BB:CC:DD:EE:FF", "network_mode": "Station", "ap_status": false, "ap_ssid": "", "ap_ip": "0.0.0.0", "ap_mac": "AA:BB:CC:DD:EE:FE", "ap_stationnum": 0}

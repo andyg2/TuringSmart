@@ -4,7 +4,7 @@ name: TrueNAS
 category: Computers / Servers
 brand: TrueNAS
 aliases: [nas, freenas, storage, homelab]
-hint: Load, uptime, version and how many alerts a TrueNAS server has raised. Make an API key under the user menu, API Keys.
+hint: Load, uptime, memory and version of a TrueNAS server, its alerts and the newest one, each pool's health, size, free space and scrub, disk temperatures, whether an update is waiting, and the state of each service, app and virtual machine. Make an API key under the user menu, API Keys.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.30, required: true}
   - {key: api_key, label: API key, secret: true, required: true}
@@ -13,12 +13,62 @@ poll: {every: 30, at_least: 10}
 requests:
   info: {url: "http://{host}/api/v2.0/system/info"}
   alerts: {url: "http://{host}/api/v2.0/alert/list"}
+  pools: {url: "http://{host}/api/v2.0/pool", optional: true}
+  disks: {url: "http://{host}/api/v2.0/disk", optional: true}
+  temperatures: {method: POST, url: "http://{host}/api/v2.0/disk/temperatures", json: {names: []}, optional: true}
+  services: {url: "http://{host}/api/v2.0/service", optional: true}
+  apps: {url: "http://{host}/api/v2.0/app", optional: true}
+  vms: {url: "http://{host}/api/v2.0/vm", optional: true}
+  update: {method: POST, url: "http://{host}/api/v2.0/update/check_available", json: {}, optional: true}
 probe: info
 readings:
   - {id: load, from: info, path: "loadavg[0]", name: Load average, round: 2, sample: 0.64, moves: true}
   - {id: uptime_days, from: info, path: uptime_seconds, name: Uptime, scale: 0.0000115741, round: 1, unit: " days", sample: 41.2}
   - {id: version, from: info, path: version, kind: word, name: Version, sample: TrueNAS-SCALE-24.10.1}
   - {id: alerts, from: alerts, path: "#", name: Alerts, sample: 1}
+  - {id: load5, from: info, path: "loadavg[1]", name: Load average over 5 minutes, round: 2, sample: 0.52, moves: true}
+  - {id: load15, from: info, path: "loadavg[2]", name: Load average over 15 minutes, round: 2, sample: 0.48, moves: true}
+  - {id: hostname, from: info, path: hostname, kind: word, name: Name, sample: nas}
+  - {id: cores, from: info, path: cores, name: Processor threads, sample: 8}
+  - {id: physical_cores, from: info, path: physical_cores, name: Processor cores, sample: 4}
+  - {id: memory, from: info, path: physmem, name: Memory fitted, scale: 0.000000000931322575, round: 1, unit: " GiB", sample: 31.3}
+  - {id: processor, from: info, path: model, kind: word, name: Processor, sample: Intel(R) Xeon(R) E-2224G CPU @ 3.50GHz}
+  - {id: product, from: info, path: system_product, kind: word, name: Model, sample: X11SCL-F}
+  - {id: manufacturer, from: info, path: system_manufacturer, kind: word, name: Maker, sample: Supermicro}
+  - {id: ecc_memory, from: info, path: ecc_memory, kind: word, name: Error correcting memory, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: timezone, from: info, path: timezone, kind: word, name: Time zone, sample: Europe/London}
+  - {id: alert, from: alerts, path: "[0].formatted", kind: word, name: First alert, sample: Pool tank is 82% full}
+  - {id: alert_level, from: alerts, path: "[0].level", kind: word, name: How serious the first alert is, sample: WARNING}
+  - {id: alert_kind, from: alerts, path: "[0].klass", kind: word, name: Kind of the first alert, sample: ZpoolCapacityWarning}
+  - {id: pools, from: pools, path: "#", name: Pools, sample: 1}
+  - {id: pool_name, from: pools, path: "[0].name", kind: word, name: First pool, sample: tank}
+  - {id: pool_status, from: pools, path: "[0].status", kind: word, name: First pool's state, sample: ONLINE}
+  - {id: pool_healthy, from: pools, path: "[0].healthy", kind: word, name: First pool healthy, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: pool_size, from: pools, path: "[0].size", name: First pool's size, scale: 0.00000000000090949470, round: 2, unit: " TiB", sample: 14.5}
+  - {id: pool_used, from: pools, path: "[0].allocated", name: First pool used, scale: 0.00000000000090949470, round: 2, unit: " TiB", sample: 11.89}
+  - {id: pool_free, from: pools, path: "[0].free", name: First pool free, scale: 0.00000000000090949470, round: 2, unit: " TiB", sample: 2.61}
+  - {id: pool_fragmentation, from: pools, path: "[0].fragmentation", name: First pool's fragmentation, unit: "%", sample: 7}
+  - {id: scrub_state, from: pools, path: "[0].scan.state", kind: word, name: First pool's scrub, sample: FINISHED}
+  - {id: scrub_percent, from: pools, path: "[0].scan.percentage", name: First pool's scrub progress, round: 1, unit: "%", sample: 100}
+  - {id: scrub_errors, from: pools, path: "[0].scan.errors", name: Errors the scrub found, sample: 0}
+  - {id: "pool_{item.name}", name: "Pool {item.name}", from: pools, each: ".", path: status, kind: word}
+  - {id: "pool_{item.name}_free", name: "Pool {item.name} free", from: pools, each: ".", path: free, scale: 0.00000000000090949470, round: 2, unit: " TiB"}
+  - {id: disks, from: disks, path: "#", name: Disks, sample: 4}
+  - {id: "temp_{key}", name: "Temperature of {key}", from: temperatures, each: ".", path: "", unit: " C"}
+  - {id: "service_{item.service}", name: "Service {item.service}", from: services, each: ".", path: state, kind: word}
+  - {id: apps, from: apps, path: "#", name: Apps, sample: 2}
+  - {id: "app_{item.name}", name: "App {item.name}", from: apps, each: ".", path: state, kind: word}
+  - {id: vms, from: vms, path: "#", name: Virtual machines, sample: 1}
+  - {id: "vm_{item.name}", name: "Virtual machine {item.name}", from: vms, each: ".", path: status.state, kind: word}
+  - {id: update, from: update, path: status, kind: word, name: Update, map: {AVAILABLE: Waiting, UNAVAILABLE: Up to date, REBOOT_REQUIRED: Restart needed, HA_UNAVAILABLE: Not possible now}, sample: Waiting}
+  - {id: update_version, from: update, path: version, kind: word, name: Version waiting, sample: TrueNAS-SCALE-24.10.2}
 recorded:
-  info: {"version": "TrueNAS-SCALE-24.10.1", "hostname": "nas", "uptime_seconds": 3559680, "loadavg": [0.64, 0.52, 0.48], "cores": 8}
-  alerts: [{"level": "WARNING", "formatted": "Pool tank is 82% full", "dismissed": false}]
+  info: {"version": "TrueNAS-SCALE-24.10.1", "buildtime": {"$date": 1734000000000}, "hostname": "nas", "physmem": 33567993856, "model": "Intel(R) Xeon(R) E-2224G CPU @ 3.50GHz", "cores": 8, "physical_cores": 4, "loadavg": [0.64, 0.52, 0.48], "uptime": "41 days, 4:48:00", "uptime_seconds": 3559680, "system_serial": "A123456X", "system_product": "X11SCL-F", "system_manufacturer": "Supermicro", "timezone": "Europe/London", "ecc_memory": true}
+  alerts: [{"uuid": "0c6b2b0e-3d3a-4c0e-9d7e-1a2b3c4d5e6f", "source": "", "klass": "ZpoolCapacityWarning", "level": "WARNING", "formatted": "Pool tank is 82% full", "text": "Pool %(volume)s is %(capacity)d%% full", "dismissed": false, "datetime": {"$date": 1798880400000}}]
+  pools: [{"id": 1, "name": "tank", "guid": "1234567890123456789", "path": "/mnt/tank", "status": "ONLINE", "healthy": true, "warning": false, "status_detail": null, "size": 15942918602752, "allocated": 13073193254912, "free": 2869725347840, "freeing": 0, "fragmentation": "7", "autotrim": {"value": "off"}, "scan": {"function": "SCRUB", "state": "FINISHED", "percentage": 100.0, "errors": 0, "bytes_to_process": 13073193254912, "bytes_processed": 13073193254912}}]
+  disks: [{"identifier": "{serial}ZR5A1B2C", "name": "sda", "serial": "ZR5A1B2C", "size": 8001563222016, "type": "HDD", "model": "ST8000VN004", "pool": "tank"}, {"identifier": "{serial}ZR5A1B2D", "name": "sdb", "serial": "ZR5A1B2D", "size": 8001563222016, "type": "HDD", "model": "ST8000VN004", "pool": "tank"}, {"identifier": "{serial}ZR5A1B2E", "name": "sdc", "serial": "ZR5A1B2E", "size": 8001563222016, "type": "HDD", "model": "ST8000VN004", "pool": "tank"}, {"identifier": "{serial}S4EVNX0M", "name": "sdd", "serial": "S4EVNX0M", "size": 250059350016, "type": "SSD", "model": "Samsung SSD 860", "pool": "boot-pool"}]
+  temperatures: {"sda": 34, "sdb": 35, "sdc": 34, "sdd": 29}
+  services: [{"id": 4, "service": "cifs", "enable": true, "state": "RUNNING", "pids": [2211]}, {"id": 9, "service": "nfs", "enable": false, "state": "STOPPED", "pids": []}, {"id": 11, "service": "ssh", "enable": true, "state": "RUNNING", "pids": [1870]}]
+  apps: [{"name": "jellyfin", "id": "jellyfin", "state": "RUNNING", "upgrade_available": false, "human_version": "10.9.11_1.1.5"}, {"name": "syncthing", "id": "syncthing", "state": "STOPPED", "upgrade_available": true, "human_version": "1.27.12_1.0.30"}]
+  vms: [{"id": 1, "name": "homeassistant", "vcpus": 2, "memory": 4096, "autostart": true, "status": {"state": "RUNNING", "pid": 5121, "domain_state": "RUNNING"}}]
+  update: {"status": "AVAILABLE", "version": "TrueNAS-SCALE-24.10.2", "changelog": ""}

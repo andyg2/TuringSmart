@@ -4,7 +4,7 @@ name: Technitium DNS Server
 category: Network / DNS
 brand: Technitium
 aliases: [dns, ad blocking, pi-hole alternative]
-hint: Queries and blocked queries in the last hour, from a Technitium DNS Server. Make an API token under Administration, Sessions, Create Token.
+hint: Queries in the last hour and how they were answered, blocked or refused, the busiest clients and domains, zone and block list sizes, the version and whether an update is waiting, from a Technitium DNS Server. Make an API token under Administration, Sessions, Create Token.
 settings:
   - {key: host, label: Address, placeholder: "192.168.1.2:5380", required: true}
   - {key: token, label: API token, secret: true, required: true}
@@ -12,10 +12,53 @@ auth: {type: key, value: "{token}", send: {query: token}}
 poll: {every: 60, at_least: 10}
 requests:
   stats: {url: "http://{host}/api/dashboard/stats/get", query: {type: LastHour}}
+  session: {url: "http://{host}/api/user/session/get", optional: true}
+  update: {url: "http://{host}/api/user/checkForUpdate", optional: true}
+probe: stats
 readings:
   - {id: queries, path: response.stats.totalQueries, name: Queries in the last hour, sample: 4210}
   - {id: blocked, path: response.stats.totalBlocked, name: Blocked in the last hour, sample: 612}
   - {id: cached, path: response.stats.totalCached, name: Answered from cache, sample: 2804}
   - {id: clients, path: response.stats.totalClients, name: Clients, sample: 18}
+  - {id: no_error, path: response.stats.totalNoError, name: Answered without error, sample: 3980}
+  - {id: server_failure, path: response.stats.totalServerFailure, name: Server failures, sample: 6}
+  - {id: nx_domain, path: response.stats.totalNxDomain, name: Names that do not exist, sample: 221}
+  - {id: refused, path: response.stats.totalRefused, name: Refused, sample: 3}
+  - {id: authoritative, path: response.stats.totalAuthoritative, name: Answered from its own zones, sample: 148}
+  - {id: recursive, path: response.stats.totalRecursive, name: Looked up elsewhere, sample: 646}
+  - {id: dropped, path: response.stats.totalDropped, name: Dropped, sample: 0}
+  - {id: zones, path: response.stats.zones, name: Zones, sample: 4}
+  - {id: cached_entries, path: response.stats.cachedEntries, name: Entries in the cache, sample: 6330}
+  - {id: allowed_zones, path: response.stats.allowedZones, name: Allowed zones, sample: 10}
+  - {id: blocked_zones, path: response.stats.blockedZones, name: Blocked zones, sample: 1}
+  - {id: allow_list_zones, path: response.stats.allowListZones, name: Names on allow lists, sample: 0}
+  - {id: block_list_zones, path: response.stats.blockListZones, name: Names on block lists, sample: 307447}
+  - {id: top_client, path: "response.topClients[0].name", kind: word, name: Busiest client, sample: 192.168.1.50}
+  - {id: top_client_name, path: "response.topClients[0].domain", kind: word, name: Name of the busiest client, sample: desktop.home}
+  - {id: top_client_hits, path: "response.topClients[0].hits", name: Queries from the busiest client, sample: 1463}
+  - {id: top_client2, path: "response.topClients[1].name", kind: word, name: Second busiest client, sample: 192.168.1.61}
+  - {id: top_client2_hits, path: "response.topClients[1].hits", name: Queries from the second busiest client, sample: 902}
+  - {id: top_client3, path: "response.topClients[2].name", kind: word, name: Third busiest client, sample: 192.168.1.23}
+  - {id: top_client3_hits, path: "response.topClients[2].hits", name: Queries from the third busiest client, sample: 517}
+  - {id: top_domain, path: "response.topDomains[0].name", kind: word, name: Most asked for, sample: www.example.com}
+  - {id: top_domain_hits, path: "response.topDomains[0].hits", name: Times the most asked for was asked, sample: 214}
+  - {id: top_domain2, path: "response.topDomains[1].name", kind: word, name: Second most asked for, sample: api.example.net}
+  - {id: top_domain2_hits, path: "response.topDomains[1].hits", name: Times the second most asked for was asked, sample: 163}
+  - {id: top_domain3, path: "response.topDomains[2].name", kind: word, name: Third most asked for, sample: time.example.org}
+  - {id: top_domain3_hits, path: "response.topDomains[2].hits", name: Times the third most asked for was asked, sample: 98}
+  - {id: top_blocked, path: "response.topBlockedDomains[0].name", kind: word, name: Most blocked, sample: ads.example.com}
+  - {id: top_blocked_hits, path: "response.topBlockedDomains[0].hits", name: Times the most blocked was blocked, sample: 120}
+  - {id: top_blocked2, path: "response.topBlockedDomains[1].name", kind: word, name: Second most blocked, sample: tracker.example.net}
+  - {id: top_blocked2_hits, path: "response.topBlockedDomains[1].hits", name: Times the second most blocked was blocked, sample: 84}
+  - {id: top_blocked3, path: "response.topBlockedDomains[2].name", kind: word, name: Third most blocked, sample: telemetry.example.org}
+  - {id: top_blocked3_hits, path: "response.topBlockedDomains[2].hits", name: Times the third most blocked was blocked, sample: 61}
+  - {id: version, from: session, path: info.version, kind: word, name: Version, sample: "13.6"}
+  - {id: server, from: session, path: info.dnsServerDomain, kind: word, name: Server name, sample: dns.home}
+  - {id: started, from: session, path: info.uptimestamp, kind: word, name: Running since, sample: "2026-12-21T08:14:02Z"}
+  - {id: user, from: session, path: username, kind: word, name: Signed in as, sample: admin}
+  - {id: update, from: update, path: response.updateAvailable, kind: word, name: Update waiting, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: update_version, from: update, path: response.updateVersion, kind: word, name: Newest version, sample: "13.6"}
 recorded:
-  stats: {"status": "ok", "response": {"stats": {"totalQueries": 4210, "totalNoError": 3980, "totalBlocked": 612, "totalCached": 2804, "totalClients": 18, "zones": 4}}}
+  stats: {"status": "ok", "response": {"stats": {"totalQueries": 4210, "totalNoError": 3980, "totalServerFailure": 6, "totalNxDomain": 221, "totalRefused": 3, "totalAuthoritative": 148, "totalRecursive": 646, "totalCached": 2804, "totalBlocked": 612, "totalDropped": 0, "totalClients": 18, "zones": 4, "cachedEntries": 6330, "allowedZones": 10, "blockedZones": 1, "allowListZones": 0, "blockListZones": 307447}, "topClients": [{"name": "192.168.1.50", "domain": "desktop.home", "hits": 1463, "rateLimited": false}, {"name": "192.168.1.61", "domain": "tv.home", "hits": 902, "rateLimited": false}, {"name": "192.168.1.23", "domain": "phone.home", "hits": 517, "rateLimited": false}], "topDomains": [{"name": "www.example.com", "hits": 214}, {"name": "api.example.net", "hits": 163}, {"name": "time.example.org", "hits": 98}], "topBlockedDomains": [{"name": "ads.example.com", "hits": 120}, {"name": "tracker.example.net", "hits": 84}, {"name": "telemetry.example.org", "hits": 61}]}}
+  session: {"displayName": "Administrator", "username": "admin", "totpEnabled": false, "token": "0000", "info": {"version": "13.6", "uptimestamp": "2026-12-21T08:14:02Z", "dnsServerDomain": "dns.home", "defaultRecordTtl": 3600, "useSoaSerialDateScheme": false, "dnssecValidation": true}, "status": "ok"}
+  update: {"response": {"updateAvailable": false, "updateVersion": "13.6", "currentVersion": "13.6"}, "status": "ok"}

@@ -4,7 +4,7 @@ name: NextDNS
 category: Network / DNS
 brand: NextDNS
 aliases: [dns, ad blocking, privacy]
-hint: How many DNS queries NextDNS allowed and blocked for one profile in the last day. The API key is at the bottom of your account page, and the profile ID is the six characters in the setup address.
+hint: What NextDNS did for one profile in the last day - queries allowed and blocked, the busiest and most blocked domains, which blocklist and which device did the most, and how much was encrypted. The API key is at the bottom of your account page, and the profile ID is the six characters in the setup address.
 settings:
   - {key: profile, label: Profile ID, placeholder: abc123, required: true}
   - {key: api_key, label: API key, secret: true, required: true}
@@ -12,8 +12,71 @@ auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 600, at_least: 120}
 requests:
   status: {url: "https://api.nextdns.io/profiles/{profile}/analytics/status", query: {from: "-1d"}}
+  details: {url: "https://api.nextdns.io/profiles/{profile}", optional: true}
+  domains: {url: "https://api.nextdns.io/profiles/{profile}/analytics/domains", query: {from: "-1d", limit: "5"}, optional: true}
+  blocked_domains: {url: "https://api.nextdns.io/profiles/{profile}/analytics/domains", query: {from: "-1d", status: blocked, limit: "5"}, optional: true}
+  reasons: {url: "https://api.nextdns.io/profiles/{profile}/analytics/reasons", query: {from: "-1d", limit: "5"}, optional: true}
+  devices: {url: "https://api.nextdns.io/profiles/{profile}/analytics/devices", query: {from: "-1d", limit: "5"}, optional: true}
+  protocols: {url: "https://api.nextdns.io/profiles/{profile}/analytics/protocols", query: {from: "-1d"}, optional: true}
+  encryption: {url: "https://api.nextdns.io/profiles/{profile}/analytics/encryption", query: {from: "-1d"}, optional: true}
+  dnssec: {url: "https://api.nextdns.io/profiles/{profile}/analytics/dnssec", query: {from: "-1d"}, optional: true}
+  ip_versions: {url: "https://api.nextdns.io/profiles/{profile}/analytics/ipVersions", query: {from: "-1d"}, optional: true}
+  query_types: {url: "https://api.nextdns.io/profiles/{profile}/analytics/queryTypes", query: {from: "-1d", limit: "3"}, optional: true}
+  countries: {url: "https://api.nextdns.io/profiles/{profile}/analytics/destinations", query: {from: "-1d", type: countries, limit: "3"}, optional: true}
+probe: status
 readings:
   - {id: allowed, path: "data[status=default].queries", name: Allowed in a day, sample: 48210}
   - {id: blocked, path: "data[status=blocked].queries", name: Blocked in a day, sample: 6140}
+  - {id: allowlisted, path: "data[status=allowed].queries", name: Let through by your allowlist, sample: 210}
+  - {id: errors, path: "data[status=error].queries", name: Queries that failed, sample: 34}
+  - {id: rewritten, path: "data[status=rewritten].queries", name: Queries rewritten, sample: 12}
+  - {id: profile_name, from: details, path: data.name, kind: word, name: Profile name, sample: Home}
+  - {id: denylist_size, from: details, path: "data.denylist.#", name: Entries in your denylist, sample: 14}
+  - {id: allowlist_size, from: details, path: "data.allowlist.#", name: Entries in your allowlist, sample: 6}
+  - {id: top_domain, from: domains, path: "data[0].domain", kind: word, name: Busiest domain, sample: www.example.com}
+  - {id: top_domain_queries, from: domains, path: "data[0].queries", name: Queries for the busiest domain, sample: 3120}
+  - {id: domain2, from: domains, path: "data[1].domain", kind: word, name: Second busiest domain, sample: api.example.org}
+  - {id: domain2_queries, from: domains, path: "data[1].queries", name: Queries for the second busiest domain, sample: 2240}
+  - {id: domain3, from: domains, path: "data[2].domain", kind: word, name: Third busiest domain, sample: mail.example.net}
+  - {id: domain3_queries, from: domains, path: "data[2].queries", name: Queries for the third busiest domain, sample: 1710}
+  - {id: top_blocked, from: blocked_domains, path: "data[0].domain", kind: word, name: Most blocked domain, sample: ads.example.com}
+  - {id: top_blocked_queries, from: blocked_domains, path: "data[0].queries", name: Times the most blocked domain was blocked, sample: 860}
+  - {id: blocked2, from: blocked_domains, path: "data[1].domain", kind: word, name: Second most blocked domain, sample: tracker.example.org}
+  - {id: blocked2_queries, from: blocked_domains, path: "data[1].queries", name: Times the second most blocked domain was blocked, sample: 410}
+  - {id: blocked3, from: blocked_domains, path: "data[2].domain", kind: word, name: Third most blocked domain, sample: metrics.example.net}
+  - {id: blocked3_queries, from: blocked_domains, path: "data[2].queries", name: Times the third most blocked domain was blocked, sample: 275}
+  - {id: top_reason, from: reasons, path: "data[0].name", kind: word, name: List that blocked the most, sample: NextDNS Ads & Trackers Blocklist}
+  - {id: top_reason_queries, from: reasons, path: "data[0].queries", name: Queries that list blocked, sample: 5480}
+  - {id: reason2, from: reasons, path: "data[1].name", kind: word, name: List that blocked the second most, sample: Denylist}
+  - {id: reason2_queries, from: reasons, path: "data[1].queries", name: Queries the second list blocked, sample: 340}
+  - {id: top_device, from: devices, path: "data[0].name", kind: word, name: Busiest device, sample: Kitchen tablet}
+  - {id: top_device_queries, from: devices, path: "data[0].queries", name: Queries from the busiest device, sample: 21400}
+  - {id: device2, from: devices, path: "data[1].name", kind: word, name: Second busiest device, sample: Office laptop}
+  - {id: device2_queries, from: devices, path: "data[1].queries", name: Queries from the second busiest device, sample: 14820}
+  - {id: devices, from: devices, path: "data.#", name: Devices seen (up to five), sample: 4}
+  - {id: top_protocol, from: protocols, path: "data[0].protocol", kind: word, name: Most used protocol, sample: DNS-over-HTTPS}
+  - {id: top_protocol_queries, from: protocols, path: "data[0].queries", name: Queries over the most used protocol, sample: 39800}
+  - {id: encrypted, from: encryption, path: "data[encrypted=True].queries", name: Encrypted queries, sample: 52600}
+  - {id: unencrypted, from: encryption, path: "data[encrypted=False].queries", name: Unencrypted queries, sample: 1994}
+  - {id: dnssec_validated, from: dnssec, path: "data[validated=True].queries", name: Answers checked with DNSSEC, sample: 9120}
+  - {id: dnssec_unsigned, from: dnssec, path: "data[validated=False].queries", name: Answers not signed, sample: 39300}
+  - {id: ipv4, from: ip_versions, path: "data[version=4].queries", name: Queries over IPv4, sample: 31200}
+  - {id: ipv6, from: ip_versions, path: "data[version=6].queries", name: Queries over IPv6, sample: 23394}
+  - {id: top_query_type, from: query_types, path: "data[0].name", kind: word, name: Most asked record type, sample: A}
+  - {id: top_query_type_queries, from: query_types, path: "data[0].queries", name: Queries for that record type, sample: 24100}
+  - {id: top_country, from: countries, path: "data[0].name", kind: word, name: Country most answers point to, sample: United States}
+  - {id: top_country_code, from: countries, path: "data[0].code", kind: word, name: That country's code, sample: US}
+  - {id: top_country_queries, from: countries, path: "data[0].queries", name: Queries answered from that country, sample: 28400}
 recorded:
-  status: {"data": [{"status": "default", "queries": 48210}, {"status": "blocked", "queries": 6140}, {"status": "allowed", "queries": 210}]}
+  status: {"data": [{"status": "default", "queries": 48210}, {"status": "blocked", "queries": 6140}, {"status": "allowed", "queries": 210}, {"status": "error", "queries": 34}, {"status": "rewritten", "queries": 12}], "meta": {"pagination": {"cursor": null}}}
+  details: {"data": {"id": "abc123", "name": "Home", "denylist": [{"id": "example.com", "active": true}, {"id": "example.org", "active": true}, {"id": "example.net", "active": false}, {"id": "a.example", "active": true}, {"id": "b.example", "active": true}, {"id": "c.example", "active": true}, {"id": "d.example", "active": true}, {"id": "e.example", "active": true}, {"id": "f.example", "active": true}, {"id": "g.example", "active": true}, {"id": "h.example", "active": true}, {"id": "i.example", "active": true}, {"id": "j.example", "active": true}, {"id": "k.example", "active": true}], "allowlist": [{"id": "l.example", "active": true}, {"id": "m.example", "active": true}, {"id": "n.example", "active": true}, {"id": "o.example", "active": true}, {"id": "p.example", "active": true}, {"id": "q.example", "active": true}], "rewrites": []}}
+  domains: {"data": [{"domain": "www.example.com", "root": "example.com", "queries": 3120}, {"domain": "api.example.org", "root": "example.org", "queries": 2240}, {"domain": "mail.example.net", "root": "example.net", "queries": 1710}, {"domain": "example.com", "queries": 1405}, {"domain": "cdn.example.org", "root": "example.org", "queries": 1290}], "meta": {"pagination": {"cursor": "a1b2"}}}
+  blocked_domains: {"data": [{"domain": "ads.example.com", "root": "example.com", "queries": 860}, {"domain": "tracker.example.org", "root": "example.org", "queries": 410}, {"domain": "metrics.example.net", "root": "example.net", "queries": 275}, {"domain": "pixel.example.com", "root": "example.com", "queries": 190}, {"domain": "telemetry.example.org", "root": "example.org", "queries": 122}], "meta": {"pagination": {"cursor": "c3d4"}}}
+  reasons: {"data": [{"id": "blocklist:nextdns-recommended", "name": "NextDNS Ads & Trackers Blocklist", "queries": 5480}, {"id": "denylist", "name": "Denylist", "queries": 340}], "meta": {"pagination": {"cursor": null}}}
+  devices: {"data": [{"id": "8TD1G", "name": "Kitchen tablet", "queries": 21400}, {"id": "4KQ2Z", "name": "Office laptop", "model": "Laptop", "queries": 14820}, {"id": "9PL0M", "name": "Phone", "queries": 12310}, {"id": "__UNIDENTIFIED__", "queries": 6064}], "meta": {"pagination": {"cursor": null}}}
+  protocols: {"data": [{"protocol": "DNS-over-HTTPS", "queries": 39800}, {"protocol": "DNS-over-TLS", "queries": 12800}, {"protocol": "UDP", "queries": 1994}], "meta": {"pagination": {"cursor": null}}}
+  encryption: {"data": [{"encrypted": true, "queries": 52600}, {"encrypted": false, "queries": 1994}], "meta": {"pagination": {"cursor": null}}}
+  dnssec: {"data": [{"validated": false, "queries": 39300}, {"validated": true, "queries": 9120}], "meta": {"pagination": {"cursor": null}}}
+  ip_versions: {"data": [{"version": 4, "queries": 31200}, {"version": 6, "queries": 23394}], "meta": {"pagination": {"cursor": null}}}
+  query_types: {"data": [{"type": 1, "name": "A", "queries": 24100}, {"type": 28, "name": "AAAA", "queries": 17800}, {"type": 65, "name": "HTTPS", "queries": 9400}], "meta": {"pagination": {"cursor": "e5f6"}}}
+  countries: {"data": [{"code": "US", "name": "United States", "domains": ["www.example.com", "api.example.org"], "queries": 28400}, {"code": "DE", "name": "Germany", "domains": ["mail.example.net"], "queries": 6100}, {"code": "NL", "name": "Netherlands", "domains": ["cdn.example.org"], "queries": 4210}], "meta": {"pagination": {"cursor": "g7h8"}}}

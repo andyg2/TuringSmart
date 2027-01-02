@@ -3,8 +3,8 @@ id: tasmota
 name: Tasmota device
 category: Smart home / Energy
 brand: Tasmota
-aliases: [sonoff, smart plug, esp8266, energy monitor]
-hint: Power, energy and the on or off state of any device running Tasmota, read from its web interface. Give a password only if one is set in Tasmota's web admin.
+aliases: [sonoff, smart plug, esp8266, esp32, energy monitor, dimmer, temperature sensor]
+hint: Power, energy, voltage, current and the on or off state of any device running Tasmota, read from its web interface, with a dimmer's level, the temperature, humidity and pressure of common attached sensors, and the device's Wi-Fi, firmware, address and how long it has been up. Give a password only if one is set in Tasmota's web admin.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.50, required: true}
   - {key: password, label: Web admin password, secret: true}
@@ -19,5 +19,55 @@ readings:
   - {id: switched, path: StatusSTS.POWER, kind: word, name: Switched, map: {"ON": "on", "OFF": "off"}, sample: "on"}
   - {id: wifi_signal, path: StatusSTS.Wifi.RSSI, name: Wi-Fi signal, unit: "%", sample: 76}
   - {id: name, path: Status.DeviceName, kind: word, name: Device name, sample: Kettle}
+  - {id: current, path: StatusSNS.ENERGY.Current, name: Current, round: 2, unit: " A", sample: 0.27, moves: true}
+  - {id: apparent_power, path: StatusSNS.ENERGY.ApparentPower, name: Apparent power, unit: " VA", sample: 62, moves: true}
+  - {id: reactive_power, path: StatusSNS.ENERGY.ReactivePower, name: Reactive power, unit: " var", sample: 11, moves: true}
+  - {id: power_factor, path: StatusSNS.ENERGY.Factor, name: Power factor, round: 2, sample: 0.98}
+  - {id: energy_yesterday, path: StatusSNS.ENERGY.Yesterday, name: Energy yesterday, unit: " kWh", sample: 1.1}
+  - {id: energy_since, path: StatusSNS.ENERGY.TotalStartTime, kind: word, name: Energy counted since, sample: "2026-03-14T09:20:11"}
+  - {id: switched1, path: StatusSTS.POWER1, kind: word, name: Switch 1, map: {"ON": "on", "OFF": "off"}, sample: "on"}
+  - {id: switched2, path: StatusSTS.POWER2, kind: word, name: Switch 2, map: {"ON": "on", "OFF": "off"}, sample: "off"}
+  - {id: switched3, path: StatusSTS.POWER3, kind: word, name: Switch 3, map: {"ON": "on", "OFF": "off"}, sample: "off"}
+  - {id: switched4, path: StatusSTS.POWER4, kind: word, name: Switch 4, map: {"ON": "on", "OFF": "off"}, sample: "off"}
+  - {id: dimmer, path: StatusSTS.Dimmer, name: Dimmer, unit: "%", sample: 60}
+  - {id: colour, path: StatusSTS.Color, kind: word, name: Colour, sample: FF8800}
+  - {id: colour_temperature, path: StatusSTS.CT, name: Colour temperature, unit: " mired", sample: 327}
+  - {id: temperature, path: StatusSNS.DS18B20.Temperature, name: Temperature (DS18B20), round: 1, unit: " C", sample: 21.4, moves: true}
+  - {id: am2301_temperature, path: StatusSNS.AM2301.Temperature, name: Temperature (AM2301 or DHT22), round: 1, unit: " C", sample: 21.6, moves: true}
+  - {id: am2301_humidity, path: StatusSNS.AM2301.Humidity, name: Humidity (AM2301 or DHT22), round: 1, unit: "%", sample: 48.2, moves: true}
+  - {id: am2301_dew_point, path: StatusSNS.AM2301.DewPoint, name: Dew point (AM2301 or DHT22), round: 1, unit: " C", sample: 10.2}
+  - {id: bme280_temperature, path: StatusSNS.BME280.Temperature, name: Temperature (BME280), round: 1, unit: " C", sample: 21.5, moves: true}
+  - {id: bme280_humidity, path: StatusSNS.BME280.Humidity, name: Humidity (BME280), round: 1, unit: "%", sample: 47.9, moves: true}
+  - {id: bme280_pressure, path: StatusSNS.BME280.Pressure, name: Air pressure (BME280), round: 1, unit: " hPa", sample: 1012.4, moves: true}
+  - {id: bme280_dew_point, path: StatusSNS.BME280.DewPoint, name: Dew point (BME280), round: 1, unit: " C", sample: 10.1}
+  - {id: si7021_temperature, path: StatusSNS.SI7021.Temperature, name: Temperature (SI7021), round: 1, unit: " C", sample: 21.3, moves: true}
+  - {id: si7021_humidity, path: StatusSNS.SI7021.Humidity, name: Humidity (SI7021), round: 1, unit: "%", sample: 48.6, moves: true}
+  - {id: chip_temperature, path: StatusSNS.ESP32.Temperature, name: Chip temperature (ESP32), round: 1, unit: " C", sample: 46.1, moves: true}
+  - {id: analog, path: StatusSNS.ANALOG.A0, name: Analogue input, sample: 512, moves: true}
+  - {id: temperature_unit, path: StatusSNS.TempUnit, kind: word, name: Temperature unit, sample: C}
+  - {id: wifi_dbm, path: StatusSTS.Wifi.Signal, name: Wi-Fi signal strength, unit: " dBm", sample: -62}
+  - {id: wifi_name, path: StatusSTS.Wifi.SSId, kind: word, name: Wi-Fi network, sample: Home}
+  - {id: wifi_channel, path: StatusSTS.Wifi.Channel, name: Wi-Fi channel, sample: 6}
+  - {id: wifi_reconnects, path: StatusSTS.Wifi.LinkCount, name: Wi-Fi reconnections, sample: 2}
+  - {id: wifi_downtime, path: StatusSTS.Wifi.Downtime, kind: word, name: Wi-Fi time lost, sample: "0T00:00:07"}
+  - {id: uptime, path: StatusSTS.Uptime, kind: word, name: Up for, sample: "3T04:12:09"}
+  - {id: uptime_hours, path: StatusSTS.UptimeSec, name: Hours up, scale: 0.000277778, round: 1, unit: " h", sample: 76.2}
+  - {id: memory_free, path: StatusSTS.Heap, name: Memory free, unit: " kB", sample: 26}
+  - {id: load, path: StatusSTS.LoadAvg, name: Load, sample: 19}
+  - {id: mqtt_reconnects, path: StatusSTS.MqttCount, name: MQTT reconnections, sample: 1}
+  - {id: friendly_name, path: "Status.FriendlyName[0]", kind: word, name: Friendly name, sample: Kettle}
+  - {id: topic, path: Status.Topic, kind: word, name: MQTT topic, sample: tasmota_4A2B1C}
+  - {id: firmware, path: StatusFWR.Version, kind: word, match: "^([0-9.]+)", name: Firmware, sample: 14.4.1}
+  - {id: built, path: StatusFWR.BuildDateTime, kind: word, name: Firmware built, sample: "2026-12-09T14:14:25"}
+  - {id: hardware, path: StatusFWR.Hardware, kind: word, name: Chip, sample: ESP8266EX}
+  - {id: restart_reason, path: StatusPRM.RestartReason, kind: word, name: Why it last restarted, sample: Power On}
+  - {id: boots, path: StatusPRM.BootCount, name: Times started, sample: 41}
+  - {id: started, path: StatusPRM.StartupUTC, kind: word, name: Started at (UTC), sample: "2026-12-30T05:48:51"}
+  - {id: hostname, path: StatusNET.Hostname, kind: word, name: Host name, sample: tasmota-4A2B1C-2844}
+  - {id: ip, path: StatusNET.IPAddress, kind: word, name: IP address, sample: 192.168.1.50}
+  - {id: mac, path: StatusNET.Mac, kind: word, name: MAC address, sample: "5C:CF:7F:4A:2B:1C"}
+  - {id: local_time, path: StatusTIM.Local, kind: word, name: Device clock, sample: "2027-01-02T10:00:00"}
+  - {id: sunrise, path: StatusTIM.Sunrise, kind: word, name: Sunrise, sample: "08:05"}
+  - {id: sunset, path: StatusTIM.Sunset, kind: word, name: Sunset, sample: "16:03"}
 recorded:
-  status: {"Status": {"Module": 0, "DeviceName": "Kettle", "FriendlyName": ["Kettle"], "Power": 1}, "StatusSTS": {"POWER": "ON", "Wifi": {"RSSI": 76, "Signal": -62}}, "StatusSNS": {"Time": "2027-01-02T10:00:00", "ENERGY": {"Total": 212.6, "Yesterday": 1.1, "Today": 0.84, "Power": 61, "Voltage": 229, "Current": 0.27}}}
+  status: {"Status": {"Module": 0, "DeviceName": "Kettle", "FriendlyName": ["Kettle"], "Topic": "tasmota_4A2B1C", "ButtonTopic": "0", "Power": 1, "PowerOnState": 3, "LedState": 1, "LedMask": "FFFF", "SaveData": 1, "SaveState": 1, "SwitchTopic": "0", "SwitchMode": [0, 0, 0, 0, 0, 0, 0, 0], "ButtonRetain": 0, "SwitchRetain": 0, "SensorRetain": 0, "PowerRetain": 0}, "StatusPRM": {"Baudrate": 115200, "SerialConfig": "8N1", "GroupTopic": "tasmotas", "OtaUrl": "http://ota.tasmota.com/tasmota/release/tasmota.bin.gz", "RestartReason": "Power On", "Uptime": "3T04:12:09", "StartupUTC": "2026-12-30T05:48:51", "Sleep": 50, "CfgHolder": 4617, "BootCount": 41, "BCResetTime": "2026-03-14T09:20:11", "SaveCount": 312}, "StatusFWR": {"Version": "14.4.1(release-tasmota)", "BuildDateTime": "2026-12-09T14:14:25", "Boot": 31, "Core": "2_7_8", "SDK": "2.2.2-dev(38a443e)", "CpuFrequency": 80, "Hardware": "ESP8266EX", "CR": "412/699"}, "StatusLOG": {"SerialLog": 2, "WebLog": 2, "MqttLog": 0, "SysLog": 0, "LogHost": "", "LogPort": 514, "TelePeriod": 300}, "StatusMEM": {"ProgramSize": 648, "Free": 352, "Heap": 26, "ProgramFlashSize": 1024, "FlashSize": 1024, "FlashMode": "DOUT"}, "StatusNET": {"Hostname": "tasmota-4A2B1C-2844", "IPAddress": "192.168.1.50", "Gateway": "192.168.1.1", "Subnetmask": "255.255.255.0", "DNSServer1": "192.168.1.1", "DNSServer2": "0.0.0.0", "Mac": "5C:CF:7F:4A:2B:1C", "Webserver": 2, "HTTP_API": 1, "WifiConfig": 4, "WifiPower": 17.0}, "StatusMQT": {"MqttHost": "", "MqttPort": 1883, "MqttClient": "DVES_4A2B1C", "MqttUser": "DVES_USER", "MqttCount": 1, "MAX_PACKET_SIZE": 1200, "KEEPALIVE": 30, "SOCKET_TIMEOUT": 4}, "StatusTIM": {"UTC": "2027-01-02T10:00:00", "Local": "2027-01-02T10:00:00", "StartDST": "2027-03-28T01:00:00", "EndDST": "2027-10-31T02:00:00", "Timezone": "+00:00", "Sunrise": "08:05", "Sunset": "16:03"}, "StatusPTH": {"PowerDelta": [0, 0, 0], "PowerLow": 0, "PowerHigh": 0, "VoltageLow": 0, "VoltageHigh": 0, "CurrentLow": 0, "CurrentHigh": 0}, "StatusSNS": {"Time": "2027-01-02T10:00:00", "ANALOG": {"A0": 512}, "DS18B20": {"Id": "0316A4798BFF", "Temperature": 21.4}, "AM2301": {"Temperature": 21.6, "Humidity": 48.2, "DewPoint": 10.2}, "BME280": {"Temperature": 21.5, "Humidity": 47.9, "DewPoint": 10.1, "Pressure": 1012.4}, "SI7021": {"Temperature": 21.3, "Humidity": 48.6, "DewPoint": 10.1}, "ESP32": {"Temperature": 46.1}, "ENERGY": {"TotalStartTime": "2026-03-14T09:20:11", "Total": 212.6, "Yesterday": 1.1, "Today": 0.84, "Power": 61, "ApparentPower": 62, "ReactivePower": 11, "Factor": 0.98, "Voltage": 229, "Current": 0.27}, "PressureUnit": "hPa", "TempUnit": "C"}, "StatusSTS": {"Time": "2027-01-02T10:00:00", "Uptime": "3T04:12:09", "UptimeSec": 274329, "Heap": 26, "SleepMode": "Dynamic", "Sleep": 50, "LoadAvg": 19, "MqttCount": 1, "POWER": "ON", "POWER1": "ON", "POWER2": "OFF", "POWER3": "OFF", "POWER4": "OFF", "Dimmer": 60, "Color": "FF8800", "CT": 327, "Wifi": {"AP": 1, "SSId": "Home", "BSSId": "AA:BB:CC:DD:EE:FF", "Channel": 6, "Mode": "11n", "RSSI": 76, "Signal": -62, "LinkCount": 2, "Downtime": "0T00:00:07"}}}

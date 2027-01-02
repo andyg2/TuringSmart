@@ -4,7 +4,7 @@ name: Proxmox VE node
 category: Computers / Servers
 brand: Proxmox
 aliases: [pve, hypervisor, homelab, virtual machines]
-hint: Processor load, memory, uptime and how many guests are running on one Proxmox VE node. Make an API token (Datacenter, Permissions, API Tokens) with read-only rights. The node's own certificate is accepted.
+hint: Processor load, memory, swap, disk, uptime and versions of one Proxmox VE node, each virtual machine's and container's state, load and memory, and how full each storage is. Make an API token (Datacenter, Permissions, API Tokens) with read-only rights. The node's own certificate is accepted.
 settings:
   - {key: host, label: Address, placeholder: "192.168.1.5:8006", required: true}
   - {key: node, label: Node name, placeholder: pve, required: true}
@@ -15,6 +15,11 @@ poll: {every: 15, at_least: 5}
 requests:
   status: {url: "https://{host}/api2/json/nodes/{node}/status", verify: false}
   guests: {url: "https://{host}/api2/json/nodes/{node}/qemu", verify: false}
+  containers: {url: "https://{host}/api2/json/nodes/{node}/lxc", verify: false, optional: true}
+  storage: {url: "https://{host}/api2/json/nodes/{node}/storage", verify: false, optional: true}
+  nodes: {url: "https://{host}/api2/json/nodes", verify: false, optional: true}
+  cluster: {url: "https://{host}/api2/json/cluster/status", verify: false, optional: true}
+  updates: {url: "https://{host}/api2/json/nodes/{node}/apt/update", verify: false, optional: true}
 probe: status
 readings:
   - {id: cpu, from: status, path: data.cpu, name: Processor load, scale: 100, round: 1, unit: "%", sample: 12.4, moves: true}
@@ -23,6 +28,44 @@ readings:
   - {id: uptime_days, from: status, path: data.uptime, name: Up for, scale: 0.0000115741, round: 1, unit: " days", sample: 23.6}
   - {id: load, from: status, path: "data.loadavg[0]", name: Load average, sample: 1.82, moves: true}
   - {id: guests, from: guests, path: "data.#", name: Virtual machines, sample: 7}
+  - {id: io_wait, from: status, path: data.wait, name: Waiting on disks, scale: 100, round: 1, unit: "%", sample: 0.8, moves: true}
+  - {id: memory_free, from: status, path: data.memory.free, name: Memory free, scale: 0.000000001, round: 1, unit: " GB", sample: 26.1, moves: true}
+  - {id: load5, from: status, path: "data.loadavg[1]", name: Load average over 5 minutes, sample: 1.64, moves: true}
+  - {id: load15, from: status, path: "data.loadavg[2]", name: Load average over 15 minutes, sample: 1.51}
+  - {id: swap_used, from: status, path: data.swap.used, name: Swap used, scale: 0.000000001, round: 1, unit: " GB", sample: 0.3}
+  - {id: swap_total, from: status, path: data.swap.total, name: Swap, scale: 0.000000001, round: 1, unit: " GB", sample: 8.0}
+  - {id: disk_used, from: status, path: data.rootfs.used, name: System disk used, scale: 0.000000001, round: 1, unit: " GB", sample: 18.6}
+  - {id: disk_total, from: status, path: data.rootfs.total, name: System disk, scale: 0.000000001, round: 1, unit: " GB", sample: 93.9}
+  - {id: disk_free, from: status, path: data.rootfs.avail, name: System disk free, scale: 0.000000001, round: 1, unit: " GB", sample: 70.5}
+  - {id: shared_memory, from: status, path: data.ksm.shared, name: Memory shared between guests, scale: 0.000000001, round: 1, unit: " GB", sample: 2.4}
+  - {id: processor, from: status, path: data.cpuinfo.model, kind: word, name: Processor, sample: Intel(R) Core(TM) i5-12500T}
+  - {id: threads, from: status, path: data.cpuinfo.cpus, name: Processor threads, sample: 12}
+  - {id: cores, from: status, path: data.cpuinfo.cores, name: Processor cores, sample: 6}
+  - {id: sockets, from: status, path: data.cpuinfo.sockets, name: Processor sockets, sample: 1}
+  - {id: version, from: status, path: data.pveversion, kind: word, name: Proxmox version, sample: pve-manager/8.2.4/faa83925c9641325}
+  - {id: kernel, from: status, path: data.current-kernel.release, kind: word, name: Kernel, sample: 6.8.8-2-pve}
+  - {id: containers, from: containers, path: "data.#", name: Containers, sample: 4}
+  - {id: storages, from: storage, path: "data.#", name: Storages, sample: 3}
+  - {id: nodes, from: nodes, path: "data.#", name: Nodes in the cluster, sample: 1}
+  - {id: cluster, from: cluster, path: "data[type=cluster].name", kind: word, name: Cluster name, sample: homelab}
+  - {id: quorate, from: cluster, path: "data[type=cluster].quorate", kind: word, name: Cluster has a quorum, map: {1: "yes", 0: "no"}, sample: "yes"}
+  - {id: updates, from: updates, path: "data.#", name: Package updates waiting, sample: 12}
+  - {id: "vm_{item.name}", name: "{item.name}", each: data, from: guests, path: status, kind: word, map: {running: Running, stopped: Stopped, paused: Paused}}
+  - {id: "vm_{item.name}_cpu", name: "{item.name} processor load", each: data, from: guests, path: cpu, scale: 100, round: 1, unit: "%", moves: true}
+  - {id: "vm_{item.name}_memory", name: "{item.name} memory used", each: data, from: guests, path: mem, scale: 0.000000001, round: 2, unit: " GB", moves: true}
+  - {id: "vm_{item.name}_uptime_days", name: "{item.name} up for", each: data, from: guests, path: uptime, scale: 0.0000115741, round: 1, unit: " days"}
+  - {id: "ct_{item.name}", name: "{item.name}", each: data, from: containers, path: status, kind: word, map: {running: Running, stopped: Stopped}}
+  - {id: "ct_{item.name}_cpu", name: "{item.name} processor load", each: data, from: containers, path: cpu, scale: 100, round: 1, unit: "%", moves: true}
+  - {id: "ct_{item.name}_memory", name: "{item.name} memory used", each: data, from: containers, path: mem, scale: 0.000000001, round: 2, unit: " GB", moves: true}
+  - {id: "ct_{item.name}_uptime_days", name: "{item.name} up for", each: data, from: containers, path: uptime, scale: 0.0000115741, round: 1, unit: " days"}
+  - {id: "storage_{item.storage}_used", name: "{item.storage} full", each: data, from: storage, path: used_fraction, scale: 100, round: 1, unit: "%"}
+  - {id: "storage_{item.storage}_free", name: "{item.storage} free", each: data, from: storage, path: avail, scale: 0.000000001, round: 1, unit: " GB"}
+  - {id: "storage_{item.storage}_total", name: "{item.storage} size", each: data, from: storage, path: total, scale: 0.000000001, round: 1, unit: " GB"}
 recorded:
-  status: {"data": {"cpu": 0.124, "loadavg": ["1.82", "1.64", "1.51"], "memory": {"used": 41200000000, "total": 67300000000, "free": 26100000000}, "uptime": 2039000, "pveversion": "pve-manager/8.2.4"}}
-  guests: {"data": [{"vmid": 100, "name": "web", "status": "running"}, {"vmid": 101, "name": "db", "status": "running"}]}
+  status: {"data": {"cpu": 0.124, "wait": 0.008, "loadavg": ["1.82", "1.64", "1.51"], "memory": {"used": 41200000000, "total": 67300000000, "free": 26100000000}, "swap": {"used": 300000000, "total": 8000000000, "free": 7700000000}, "rootfs": {"used": 18600000000, "total": 93900000000, "avail": 70500000000, "free": 75300000000}, "ksm": {"shared": 2400000000}, "cpuinfo": {"model": "Intel(R) Core(TM) i5-12500T", "cpus": 12, "cores": 6, "sockets": 1, "mhz": "2000.000", "user_hz": 100, "hvm": "1"}, "uptime": 2039000, "pveversion": "pve-manager/8.2.4/faa83925c9641325", "kversion": "Linux 6.8.8-2-pve #1 SMP PREEMPT_DYNAMIC PMX 6.8.8-2", "current-kernel": {"sysname": "Linux", "release": "6.8.8-2-pve", "version": "#1 SMP PREEMPT_DYNAMIC PMX 6.8.8-2", "machine": "x86_64"}}}
+  guests: {"data": [{"vmid": 100, "name": "web", "status": "running", "cpu": 0.031, "cpus": 2, "mem": 1720000000, "maxmem": 4294967296, "uptime": 2038000}, {"vmid": 101, "name": "db", "status": "running", "cpu": 0.084, "cpus": 4, "mem": 6110000000, "maxmem": 8589934592, "uptime": 2038000}, {"vmid": 102, "name": "win11", "status": "stopped", "cpu": 0, "cpus": 4, "mem": 0, "maxmem": 8589934592, "uptime": 0}, {"vmid": 103, "name": "nas", "status": "running", "cpu": 0.012, "cpus": 2, "mem": 3020000000, "maxmem": 4294967296, "uptime": 2038000}, {"vmid": 104, "name": "hass", "status": "running", "cpu": 0.022, "cpus": 2, "mem": 2210000000, "maxmem": 4294967296, "uptime": 2038000}, {"vmid": 105, "name": "build", "status": "stopped", "cpu": 0, "cpus": 8, "mem": 0, "maxmem": 17179869184, "uptime": 0}, {"vmid": 106, "name": "lab", "status": "running", "cpu": 0.004, "cpus": 1, "mem": 610000000, "maxmem": 2147483648, "uptime": 86000}]}
+  containers: {"data": [{"vmid": "200", "name": "pihole", "status": "running", "type": "lxc", "cpu": 0.002, "cpus": 1, "mem": 92000000, "maxmem": 536870912, "uptime": 2038000}, {"vmid": "201", "name": "proxy", "status": "running", "type": "lxc", "cpu": 0.006, "cpus": 2, "mem": 210000000, "maxmem": 1073741824, "uptime": 2038000}, {"vmid": "202", "name": "mqtt", "status": "running", "type": "lxc", "cpu": 0.001, "cpus": 1, "mem": 41000000, "maxmem": 268435456, "uptime": 2038000}, {"vmid": "203", "name": "test", "status": "stopped", "type": "lxc", "cpu": 0, "cpus": 1, "mem": 0, "maxmem": 536870912, "uptime": 0}]}
+  storage: {"data": [{"storage": "local", "type": "dir", "content": "iso,vztmpl,backup", "active": 1, "enabled": 1, "shared": 0, "used": 18600000000, "avail": 70500000000, "total": 93900000000, "used_fraction": 0.198}, {"storage": "local-lvm", "type": "lvmthin", "content": "images,rootdir", "active": 1, "enabled": 1, "shared": 0, "used": 212000000000, "avail": 588000000000, "total": 800000000000, "used_fraction": 0.265}, {"storage": "backup", "type": "nfs", "content": "backup", "active": 1, "enabled": 1, "shared": 1, "used": 1410000000000, "avail": 2590000000000, "total": 4000000000000, "used_fraction": 0.3525}]}
+  nodes: {"data": [{"node": "pve", "status": "online", "type": "node", "id": "node/pve", "cpu": 0.124, "maxcpu": 12, "mem": 41200000000, "maxmem": 67300000000, "uptime": 2039000}]}
+  cluster: {"data": [{"type": "cluster", "id": "cluster", "name": "homelab", "nodes": 1, "quorate": 1, "version": 1}, {"type": "node", "id": "node/pve", "name": "pve", "nodeid": 1, "online": 1, "local": 1, "ip": "192.168.1.5", "level": ""}]}
+  updates: {"data": [{"Package": "pve-manager", "Title": "Proxmox VE manager", "OldVersion": "8.2.4", "Version": "8.2.7", "Priority": "optional", "Section": "admin"}, {"Package": "proxmox-kernel-6.8", "Title": "Latest Proxmox Kernel Image", "OldVersion": "6.8.8-2", "Version": "6.8.12-1", "Priority": "optional", "Section": "admin"}, {"Package": "qemu-server", "Title": "Qemu Server Tools", "OldVersion": "8.2.1", "Version": "8.2.4", "Priority": "optional", "Section": "admin"}, {"Package": "libpve-common-perl", "Title": "Proxmox VE base library", "OldVersion": "8.2.1", "Version": "8.2.2", "Priority": "optional", "Section": "perl"}, {"Package": "pve-container", "Title": "Proxmox VE Container management tool", "OldVersion": "5.1.12", "Version": "5.2.0", "Priority": "optional", "Section": "admin"}, {"Package": "pve-firmware", "Title": "Binary firmware code for the pve-kernel", "OldVersion": "3.12-1", "Version": "3.13-1", "Priority": "optional", "Section": "misc"}, {"Package": "openssl", "Title": "Secure Sockets Layer toolkit", "OldVersion": "3.0.13-1", "Version": "3.0.14-1", "Priority": "optional", "Section": "utils"}, {"Package": "libssl3", "Title": "Secure Sockets Layer toolkit - shared libraries", "OldVersion": "3.0.13-1", "Version": "3.0.14-1", "Priority": "optional", "Section": "libs"}, {"Package": "curl", "Title": "command line tool for transferring data with URL syntax", "OldVersion": "7.88.1-10", "Version": "7.88.1-11", "Priority": "optional", "Section": "web"}, {"Package": "libcurl4", "Title": "easy-to-use client-side URL transfer library", "OldVersion": "7.88.1-10", "Version": "7.88.1-11", "Priority": "optional", "Section": "libs"}, {"Package": "tzdata", "Title": "time zone and daylight-saving time data", "OldVersion": "2024a-0", "Version": "2024b-0", "Priority": "required", "Section": "localtime"}, {"Package": "systemd", "Title": "system and service manager", "OldVersion": "252.26-1", "Version": "252.30-1", "Priority": "important", "Section": "admin"}]}

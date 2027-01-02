@@ -4,7 +4,7 @@ name: Elasticsearch or OpenSearch cluster
 category: Computers / Servers
 brand: Elasticsearch
 aliases: [opensearch, elastic, cluster health, search]
-hint: The health of an Elasticsearch or OpenSearch cluster, showing its colour, nodes and shards that have nowhere to go.
+hint: The health of an Elasticsearch or OpenSearch cluster, showing its colour, nodes, shards that are moving or have nowhere to go and tasks waiting, with how many indices and documents it holds and the disk, memory and processor they use.
 settings:
   - {key: host, label: Address, default: "localhost:9200", required: true}
   - {key: username, label: Username}
@@ -17,11 +17,40 @@ auth:
 poll: {every: 30, at_least: 5}
 requests:
   health: {url: "http://{host}/_cluster/health"}
+  stats: {url: "http://{host}/_cluster/stats", optional: true}
+  root: {url: "http://{host}/", optional: true}
 readings:
   - {id: status, path: status, kind: word, name: Health, sample: green}
   - {id: nodes, path: number_of_nodes, name: Nodes, sample: 3}
+  - {id: data_nodes, path: number_of_data_nodes, name: Nodes holding data, sample: 3}
   - {id: shards, path: active_shards, name: Active shards, sample: 142}
+  - {id: primary_shards, path: active_primary_shards, name: Active primary shards, sample: 71}
   - {id: unassigned, path: unassigned_shards, name: Unassigned shards, sample: 0}
+  - {id: relocating, path: relocating_shards, name: Shards moving, sample: 0}
+  - {id: initializing, path: initializing_shards, name: Shards starting, sample: 0}
+  - {id: delayed, path: delayed_unassigned_shards, name: Shards waiting for a node to return, sample: 0}
+  - {id: active_percent, path: active_shards_percent_as_number, name: Shards active, round: 1, unit: "%", sample: 100}
+  - {id: pending_tasks, path: number_of_pending_tasks, name: Tasks waiting, sample: 0}
+  - {id: longest_wait, path: task_max_waiting_in_queue_millis, name: Longest a task has waited, scale: 0.001, round: 1, unit: " s", sample: 0}
   - {id: cluster, path: cluster_name, kind: word, name: Cluster, sample: logs}
+  - {id: indices, from: stats, path: indices.count, name: Indices, sample: 48}
+  - {id: documents_m, from: stats, path: indices.docs.count, name: Documents, scale: 0.000001, round: 2, unit: " M", sample: 18.42, moves: true}
+  - {id: documents, from: stats, path: indices.docs.count, name: Documents (exact), sample: 18423310, moves: true}
+  - {id: deleted_documents, from: stats, path: indices.docs.deleted, name: Deleted documents not yet cleared, sample: 5120}
+  - {id: store_gb, from: stats, path: indices.store.size_in_bytes, name: Size on disk, scale: 0.000000001, round: 1, unit: " GB", sample: 42.9}
+  - {id: disk_total_gb, from: stats, path: nodes.fs.total_in_bytes, name: Disk in all, scale: 0.000000001, round: 0, unit: " GB", sample: 600}
+  - {id: disk_free_gb, from: stats, path: nodes.fs.available_in_bytes, name: Disk free, scale: 0.000000001, round: 0, unit: " GB", sample: 512}
+  - {id: cpu, from: stats, path: nodes.process.cpu.percent, name: Processor in use, unit: "%", sample: 7, moves: true}
+  - {id: memory, from: stats, path: nodes.os.mem.used_percent, name: Memory in use, unit: "%", sample: 62, moves: true}
+  - {id: heap_used_gb, from: stats, path: nodes.jvm.mem.heap_used_in_bytes, name: Heap in use, scale: 0.000000001, round: 1, unit: " GB", sample: 5.8, moves: true}
+  - {id: heap_max_gb, from: stats, path: nodes.jvm.mem.heap_max_in_bytes, name: Heap allowed, scale: 0.000000001, round: 1, unit: " GB", sample: 12.0}
+  - {id: threads, from: stats, path: nodes.jvm.threads, name: Threads, sample: 212}
+  - {id: processors, from: stats, path: nodes.os.allocated_processors, name: Processors, sample: 12}
+  - {id: uptime_days, from: stats, path: nodes.jvm.max_uptime_in_millis, name: Longest a node has been up, scale: 0.000000011574074, round: 1, unit: " d", sample: 23.4}
+  - {id: version, from: stats, path: "nodes.versions[0]", kind: word, name: Version, sample: 8.15.1}
+  - {id: node, from: root, path: name, kind: word, name: Node that answered, sample: es-node-1}
+  - {id: lucene, from: root, path: version.lucene_version, kind: word, name: Lucene version, sample: 9.11.1}
 recorded:
-  health: {"cluster_name": "logs", "status": "green", "number_of_nodes": 3, "number_of_data_nodes": 3, "active_shards": 142, "unassigned_shards": 0}
+  health: {"cluster_name": "logs", "status": "green", "timed_out": false, "number_of_nodes": 3, "number_of_data_nodes": 3, "active_primary_shards": 71, "active_shards": 142, "relocating_shards": 0, "initializing_shards": 0, "unassigned_shards": 0, "delayed_unassigned_shards": 0, "number_of_pending_tasks": 0, "number_of_in_flight_fetch": 0, "task_max_waiting_in_queue_millis": 0, "active_shards_percent_as_number": 100.0}
+  stats: {"cluster_name": "logs", "cluster_uuid": "Xq3kT0mNRbW1xkq0t8o2Tg", "timestamp": 1798894815000, "status": "green", "indices": {"count": 48, "shards": {"total": 142, "primaries": 71, "replication": 1.0}, "docs": {"count": 18423310, "deleted": 5120}, "store": {"size_in_bytes": 42949672960, "reserved_in_bytes": 0}}, "nodes": {"count": {"total": 3, "data": 3, "master": 3, "ingest": 3}, "versions": ["8.15.1"], "os": {"available_processors": 12, "allocated_processors": 12, "mem": {"total_in_bytes": 50465865728, "free_in_bytes": 19177029632, "used_in_bytes": 31288836096, "free_percent": 38, "used_percent": 62}}, "process": {"cpu": {"percent": 7}, "open_file_descriptors": {"min": 512, "max": 580, "avg": 541}}, "jvm": {"max_uptime_in_millis": 2021760000, "mem": {"heap_used_in_bytes": 5798205850, "heap_max_in_bytes": 12000000000}, "threads": 212}, "fs": {"total_in_bytes": 600000000000, "free_in_bytes": 530000000000, "available_in_bytes": 512000000000}}}
+  root: {"name": "es-node-1", "cluster_name": "logs", "cluster_uuid": "Xq3kT0mNRbW1xkq0t8o2Tg", "version": {"number": "8.15.1", "build_flavor": "default", "build_type": "docker", "lucene_version": "9.11.1", "minimum_wire_compatibility_version": "7.17.0"}, "tagline": "You Know, for Search"}

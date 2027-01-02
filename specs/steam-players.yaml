@@ -4,14 +4,41 @@ name: Steam players in a game
 prefix: steamplayers
 category: Games
 brand: Steam
-aliases: [steam, player count, concurrent, game]
-hint: How many people are playing a game on Steam right now. No account and no key. The app number is in the game's store address, 730 for Counter-Strike 2.
+aliases: [steam, player count, concurrent, game, price, sale, patch notes]
+hint: How many people are playing a game on Steam right now, with the game's name, description, maker, genre, release date, price and any discount from the store, its review scores, and its newest news item. No account and no key. The app number is in the game's store address, 730 for Counter-Strike 2.
 settings:
   - {key: appid, label: App number, default: "730", required: true}
 poll: {every: 300, at_least: 60}
 requests:
   players: {url: "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/", query: {appid: "{appid}"}}
+  news: {url: "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/", query: {appid: "{appid}", count: "2", maxlength: "300"}, optional: true}
+  store: {url: "https://store.steampowered.com/api/appdetails", query: {appids: "{appid}", filters: "basic,price_overview,metacritic,genres,release_date,recommendations,developers,publishers,achievements"}, optional: true}
 readings:
   - {id: players, path: response.player_count, name: Playing now, sample: 842610, moves: true}
+  - {id: news, from: news, path: "appnews.newsitems[0].title", kind: word, name: Newest news, sample: Counter-Strike 2 Update}
+  - {id: news_text, from: news, path: "appnews.newsitems[0].contents", kind: word, name: What it says, sample: "Fixed a pixel gap on ammo crates, adjusted clipping on the stairs and made several stability improvements..."}
+  - {id: news_from, from: news, path: "appnews.newsitems[0].feedlabel", kind: word, name: Where the news is from, sample: Community Announcements}
+  - {id: news_author, from: news, path: "appnews.newsitems[0].author", kind: word, name: Who wrote it, sample: Vitaliy}
+  - {id: news_link, from: news, path: "appnews.newsitems[0].url", kind: word, name: Link to the news, sample: "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1852363463726828"}
+  - {id: news_before, from: news, path: "appnews.newsitems[1].title", kind: word, name: The news before, sample: Release Notes for 12/18/2026}
+  - {id: news_items, from: news, path: appnews.count, name: News items in all, sample: 1789}
+  - {id: game, from: store, path: "{appid}.data.name", kind: word, name: Game, sample: Counter-Strike 2}
+  - {id: about, from: store, path: "{appid}.data.short_description", kind: word, name: About the game, sample: "For over two decades, Counter-Strike has offered an elite competitive experience, one shaped by millions of players from across the globe."}
+  - {id: type, from: store, path: "{appid}.data.type", kind: word, name: Kind of thing, sample: game}
+  - {id: developer, from: store, path: "{appid}.data.developers[0]", kind: word, name: Made by, sample: Valve}
+  - {id: publisher, from: store, path: "{appid}.data.publishers[0]", kind: word, name: Published by, sample: Valve}
+  - {id: genre, from: store, path: "{appid}.data.genres[0].description", kind: word, name: Genre, sample: Action}
+  - {id: released, from: store, path: "{appid}.data.release_date.date", kind: word, name: Released, sample: "Aug 21, 2012"}
+  - {id: free, from: store, path: "{appid}.data.is_free", kind: word, name: Free to play, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: price, from: store, path: "{appid}.data.price_overview.final_formatted", kind: word, name: Price, sample: "$9.74"}
+  - {id: price_before, from: store, path: "{appid}.data.price_overview.initial_formatted", kind: word, name: Price before the discount, sample: "$14.99"}
+  - {id: discount, from: store, path: "{appid}.data.price_overview.discount_percent", name: Discount, unit: "%", sample: 35}
+  - {id: currency, from: store, path: "{appid}.data.price_overview.currency", kind: word, name: Currency, sample: USD}
+  - {id: metacritic, from: store, path: "{appid}.data.metacritic.score", name: Metacritic score, sample: 83}
+  - {id: recommendations, from: store, path: "{appid}.data.recommendations.total", name: Recommendations, sample: 5404845}
+  - {id: achievements, from: store, path: "{appid}.data.achievements.total", name: Achievements, sample: 1}
+  - {id: age, from: store, path: "{appid}.data.required_age", name: Age rating, sample: 0}
 recorded:
   players: {"response": {"player_count": 842610, "result": 1}}
+  news: {"appnews": {"appid": 730, "newsitems": [{"gid": "1852363463726828", "title": "Counter-Strike 2 Update", "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1852363463726828", "is_external_url": true, "author": "Vitaliy", "contents": "Fixed a pixel gap on ammo crates, adjusted clipping on the stairs and made several stability improvements...", "feedlabel": "Community Announcements", "date": 1797462593, "feedname": "steam_community_announcements", "feed_type": 1, "appid": 730, "tags": ["patchnotes"]}, {"gid": "1852363463701204", "title": "Release Notes for 12/18/2026", "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1852363463701204", "is_external_url": true, "author": "Vitaliy", "contents": "Various map fixes.", "feedlabel": "Community Announcements", "date": 1797030000, "feedname": "steam_community_announcements", "feed_type": 1, "appid": 730}], "count": 1789}}
+  store: {"730": {"success": true, "data": {"type": "game", "name": "Counter-Strike 2", "steam_appid": 730, "required_age": 0, "is_free": true, "short_description": "For over two decades, Counter-Strike has offered an elite competitive experience, one shaped by millions of players from across the globe.", "header_image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/730/header.jpg?t=1793054556", "developers": ["Valve"], "publishers": ["Valve"], "price_overview": {"currency": "USD", "initial": 1499, "final": 974, "discount_percent": 35, "initial_formatted": "$14.99", "final_formatted": "$9.74"}, "metacritic": {"score": 83, "url": "https://www.metacritic.com/game/pc/counter-strike-global-offensive"}, "genres": [{"id": "1", "description": "Action"}, {"id": "37", "description": "Free To Play"}], "recommendations": {"total": 5404845}, "achievements": {"total": 1}, "release_date": {"coming_soon": false, "date": "Aug 21, 2012"}}}}

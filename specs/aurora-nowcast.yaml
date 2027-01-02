@@ -4,17 +4,70 @@ name: Aurora forecast (NOAA space weather)
 prefix: aurora
 category: Science / Space weather
 aliases: [northern lights, kp index, geomagnetic, swpc]
-hint: The planetary K index, minute by minute, from NOAA's Space Weather Prediction Center. 5 and above is a geomagnetic storm, when aurora reach lower latitudes. No account and no key.
+hint: The planetary K index minute by minute and its forecast, the power of the aurora over each hemisphere, the solar wind and its magnetic field, NOAA's storm, radiation and radio blackout scales, and the latest solar flare, from NOAA's Space Weather Prediction Center. 5 and above is a geomagnetic storm, when aurora reach lower latitudes. No account and no key.
 poll: {every: 300, at_least: 60}
 requests:
   kp: {url: "https://services.swpc.noaa.gov/json/planetary_k_index_1m.json"}
   wind: {url: "https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json"}
+  field: {url: "https://services.swpc.noaa.gov/products/summary/solar-wind-mag-field.json", optional: true}
+  power: {url: "https://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt", parse: text, optional: true}
+  scales: {url: "https://services.swpc.noaa.gov/products/noaa-scales.json", optional: true}
+  kp3: {url: "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json", optional: true}
+  forecast: {url: "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json", optional: true}
+  flux: {url: "https://services.swpc.noaa.gov/products/summary/10cm-flux.json", optional: true}
+  flare: {url: "https://services.swpc.noaa.gov/json/goes/primary/xray-flares-latest.json", optional: true}
 probe: kp
 readings:
   - {id: kp, from: kp, path: "[-1].estimated_kp", name: K index now, round: 2, sample: 2.33, moves: true}
   - {id: kp_label, from: kp, path: "[-1].kp", kind: word, name: K index label, sample: 2P}
   - {id: kp_time, from: kp, path: "[-1].time_tag", kind: word, name: Measured at (UTC), sample: "2027-01-02T04:38:00"}
   - {id: wind_speed, from: wind, path: "[0].proton_speed", name: Solar wind speed, unit: " km/s", sample: 420, moves: true}
+  - {id: kp_whole, from: kp, path: "[-1].kp_index", name: K index now (whole number), sample: 2}
+  - {id: wind_time, from: wind, path: "[0].time_tag", kind: word, name: Solar wind measured at (UTC), sample: "2027-01-02T04:35:00Z"}
+  - {id: field_bt, from: field, path: "[0].bt", name: Magnetic field strength (Bt), unit: " nT", sample: 5, moves: true}
+  - {id: field_bz, from: field, path: "[0].bz_gsm", name: Magnetic field north-south (Bz), unit: " nT", sample: -3, moves: true}
+  - {id: field_time, from: field, path: "[0].time_tag", kind: word, name: Magnetic field measured at (UTC), sample: "2027-01-02T04:35:00Z"}
+  - {id: power_north, from: power, match: "(\\d+)\\s+\\d+\\s*$", name: Aurora power in the north, unit: " GW", sample: 31, moves: true}
+  - {id: power_south, from: power, match: "(\\d+)\\s*$", name: Aurora power in the south, unit: " GW", sample: 27, moves: true}
+  - {id: power_time, from: power, match: "(\\d{4}-\\d\\d-\\d\\d_\\d\\d:\\d\\d)\\s+\\d+\\s+\\d+\\s*$", kind: word, name: Aurora power forecast for (UTC), sample: "2027-01-02_05:22"}
+  - {id: storm_scale, from: scales, path: "0.G.Scale", name: Geomagnetic storm scale now (G), sample: 0}
+  - {id: storm_text, from: scales, path: "0.G.Text", kind: word, name: Geomagnetic storm now, sample: none}
+  - {id: radiation_scale, from: scales, path: "0.S.Scale", name: Radiation storm scale now (S), sample: 0}
+  - {id: radiation_text, from: scales, path: "0.S.Text", kind: word, name: Radiation storm now, sample: none}
+  - {id: blackout_scale, from: scales, path: "0.R.Scale", name: Radio blackout scale now (R), sample: 0}
+  - {id: blackout_text, from: scales, path: "0.R.Text", kind: word, name: Radio blackout now, sample: none}
+  - {id: storm_scale_past_day, from: scales, path: "-1.G.Scale", name: Highest storm scale in the past day, sample: 1}
+  - {id: storm_text_past_day, from: scales, path: "-1.G.Text", kind: word, name: Strongest storm in the past day, sample: minor}
+  - {id: storm_scale_today, from: scales, path: "1.G.Scale", name: Storm scale forecast for today, sample: 1}
+  - {id: storm_text_today, from: scales, path: "1.G.Text", kind: word, name: Storm forecast for today, sample: minor}
+  - {id: storm_scale_tomorrow, from: scales, path: "2.G.Scale", name: Storm scale forecast for tomorrow, sample: 0}
+  - {id: storm_text_tomorrow, from: scales, path: "2.G.Text", kind: word, name: Storm forecast for tomorrow, sample: none}
+  - {id: storm_scale_day_after, from: scales, path: "3.G.Scale", name: Storm scale forecast for the day after, sample: 0}
+  - {id: blackout_chance_today, from: scales, path: "1.R.MinorProb", name: Chance of a radio blackout today, unit: "%", sample: 10}
+  - {id: blackout_major_chance_today, from: scales, path: "1.R.MajorProb", name: Chance of a major radio blackout today, unit: "%", sample: 1}
+  - {id: radiation_chance_today, from: scales, path: "1.S.Prob", name: Chance of a radiation storm today, unit: "%", sample: 1}
+  - {id: kp_3h, from: kp3, path: "[-1].Kp", name: K index over the last three hours, round: 2, sample: 1.67}
+  - {id: kp_3h_time, from: kp3, path: "[-1].time_tag", kind: word, name: Three hours starting (UTC), sample: "2027-01-02T00:00:00"}
+  - {id: a_index, from: kp3, path: "[-1].a_running", name: A index, sample: 6}
+  - {id: kp_stations, from: kp3, path: "[-1].station_count", name: Stations reporting, sample: 8}
+  - {id: kp_expected, from: forecast, path: "[observed=estimated].kp", name: K index expected these three hours, round: 2, sample: 2.67}
+  - {id: kp_expected_time, from: forecast, path: "[observed=estimated].time_tag", kind: word, name: Expected for the three hours starting (UTC), sample: "2027-01-02T03:00:00"}
+  - {id: kp_predicted, from: forecast, path: "[observed=predicted].kp", name: K index first predicted, round: 2, sample: 3.33}
+  - {id: kp_predicted_time, from: forecast, path: "[observed=predicted].time_tag", kind: word, name: Predicted for the three hours starting (UTC), sample: "2027-01-03T00:00:00"}
+  - {id: kp_predicted_last, from: forecast, path: "[-1].kp", name: K index at the end of the forecast, round: 2, sample: 2.0}
+  - {id: radio_flux, from: flux, path: "[0].flux", name: Solar radio flux at 10.7 cm, unit: " sfu", sample: 112}
+  - {id: flare_now, from: flare, path: "[0].current_class", kind: word, name: X-ray level now, sample: C1.7}
+  - {id: flare_peak, from: flare, path: "[0].max_class", kind: word, name: Latest flare peaked at, sample: C1.6}
+  - {id: flare_peak_time, from: flare, path: "[0].max_time", kind: word, name: Latest flare peaked (UTC), sample: "2027-01-02T01:54:00Z"}
+  - {id: flare_began, from: flare, path: "[0].begin_time", kind: word, name: Latest flare began (UTC), sample: "2027-01-02T01:47:00Z"}
+  - {id: flare_ended, from: flare, path: "[0].end_time", kind: word, name: Latest flare ended (UTC), sample: "2027-01-02T01:56:00Z"}
 recorded:
   kp: [{"time_tag": "2027-01-02T04:37:00", "kp_index": 1, "estimated_kp": 1.33, "kp": "1P"}, {"time_tag": "2027-01-02T04:38:00", "kp_index": 2, "estimated_kp": 2.33, "kp": "2P"}]
-  wind: [{"proton_speed": 535, "time_tag": "2027-01-02T10:28:00Z"}]
+  wind: [{"proton_speed": 420, "time_tag": "2027-01-02T04:35:00Z"}]
+  field: [{"bt": 5, "bz_gsm": -3, "time_tag": "2027-01-02T04:35:00Z"}]
+  power: "#Aurora Hemispheric Power Tabular Values\n# Product: Ovation Aurora Short Term Forecast    http://services.swpc.noaa.gov/text/aurora-nowcast-hemi-power.txt\n# Timestamp is the valid time of a 30 minute forecast\n# This file contains data for 2027-01-02\n#\n# Missing Data:  (n/a)\n# Cadence:   5 minutes\n#\n# Observation        Forecast            North-Hemispheric-Power-Index    South-Hemispheric-Power-Index-GigaWatts\n# YYYY-MM-DD_HH:MM   YYYY-MM-DD_HH:MM    GigaWatts    \t\t\t  GigaWatts\n#------------------------------------------------------------------------------------------------\n2027-01-02_04:25    2027-01-02_05:12      27      24\n2027-01-02_04:30    2027-01-02_05:17      29      25\n2027-01-02_04:35    2027-01-02_05:22      31      27\n"
+  scales: {"0": {"DateStamp": "2027-01-02", "TimeStamp": "04:38:00", "R": {"Scale": "0", "Text": "none", "MinorProb": null, "MajorProb": null}, "S": {"Scale": "0", "Text": "none", "Prob": null}, "G": {"Scale": "0", "Text": "none"}}, "1": {"DateStamp": "2027-01-02", "TimeStamp": "04:38:00", "R": {"Scale": null, "Text": null, "MinorProb": "10", "MajorProb": "1"}, "S": {"Scale": null, "Text": null, "Prob": "1"}, "G": {"Scale": "1", "Text": "minor"}}, "2": {"DateStamp": "2027-01-03", "TimeStamp": "00:00:00", "R": {"Scale": null, "Text": null, "MinorProb": "10", "MajorProb": "1"}, "S": {"Scale": null, "Text": null, "Prob": "1"}, "G": {"Scale": "0", "Text": "none"}}, "3": {"DateStamp": "2027-01-04", "TimeStamp": "00:00:00", "R": {"Scale": null, "Text": null, "MinorProb": "10", "MajorProb": "1"}, "S": {"Scale": null, "Text": null, "Prob": "1"}, "G": {"Scale": "0", "Text": "none"}}, "-1": {"DateStamp": "2027-01-01", "TimeStamp": "04:38:00", "R": {"Scale": "0", "Text": "none", "MinorProb": null, "MajorProb": null}, "S": {"Scale": "0", "Text": "none", "Prob": null}, "G": {"Scale": "1", "Text": "minor"}}}
+  kp3: [{"time_tag": "2027-01-01T21:00:00", "Kp": 2.00, "a_running": 7, "station_count": 8}, {"time_tag": "2027-01-02T00:00:00", "Kp": 1.67, "a_running": 6, "station_count": 8}]
+  forecast: [{"time_tag": "2027-01-02T00:00:00", "kp": 1.67, "observed": "observed", "noaa_scale": null}, {"time_tag": "2027-01-02T03:00:00", "kp": 2.67, "observed": "estimated", "noaa_scale": null}, {"time_tag": "2027-01-02T06:00:00", "kp": 2.33, "observed": "estimated", "noaa_scale": null}, {"time_tag": "2027-01-03T00:00:00", "kp": 3.33, "observed": "predicted", "noaa_scale": null}, {"time_tag": "2027-01-03T03:00:00", "kp": 5.00, "observed": "predicted", "noaa_scale": "G1"}, {"time_tag": "2027-01-05T00:00:00", "kp": 2.00, "observed": "predicted", "noaa_scale": null}]
+  flux: [{"flux": 112, "time_tag": "2027-01-01T20:00:00"}]
+  flare: [{"time_tag": "2027-01-02T04:38:00Z", "satellite": 18, "current_class": "C1.7", "current_ratio": 0.0372, "current_int_xrlong": 0.000947, "begin_time": "2027-01-02T01:47:00Z", "begin_class": "C1.1", "max_time": "2027-01-02T01:54:00Z", "max_class": "C1.6", "max_xrlong": 1.609e-06, "end_time": "2027-01-02T01:56:00Z", "max_ratio_time": "2027-01-02T01:53:33Z", "max_ratio": 0.1529, "end_class": "C1.3"}]

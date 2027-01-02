@@ -5,7 +5,7 @@ prefix: nginx
 category: Computers / Servers
 brand: nginx
 aliases: [web server, connections, stub_status]
-hint: Open connections and requests handled, from an nginx server's stub_status page. Give the whole address of that page.
+hint: Everything on an nginx server's stub_status page - open, reading, writing and idle connections, and the connections accepted and requests handled since it started. Give the whole address of that page.
 settings:
   - {key: host, label: Address of the status page, placeholder: "192.168.1.20/nginx_status", required: true}
 poll: {every: 10, at_least: 2}
@@ -15,5 +15,9 @@ readings:
   - {id: active, match: "Active connections:\\s*(\\d+)", name: Open connections, sample: 12, moves: true}
   - {id: requests, match: "\\n\\s*\\d+\\s+\\d+\\s+(\\d+)", name: Requests handled, sample: 184220}
   - {id: waiting, match: "Waiting:\\s*(\\d+)", name: Idle connections, sample: 9}
+  - {id: reading, match: "Reading:\\s*(\\d+)", name: Connections sending a request, sample: 0, moves: true}
+  - {id: writing, match: "Writing:\\s*(\\d+)", name: Connections being answered, sample: 3, moves: true}
+  - {id: accepted, match: "\\n\\s*(\\d+)\\s+\\d+\\s+\\d+", name: Connections accepted, sample: 9021}
+  - {id: handled, match: "\\n\\s*\\d+\\s+(\\d+)\\s+\\d+", name: Connections handled, sample: 9021}
 recorded:
   status: "Active connections: 12 \nserver accepts handled requests\n 9021 9021 184220 \nReading: 0 Writing: 3 Waiting: 9 \n"

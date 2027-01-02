@@ -5,12 +5,15 @@ prefix: awtrix
 category: Smart home / Displays
 brand: Ulanzi
 aliases: [awtrix, ulanzi, pixel clock, tc001]
-hint: Battery, light level, temperature and humidity from an AWTRIX 3 pixel clock. No sign-in.
+hint: Battery, light level, temperature and humidity from an AWTRIX 3 pixel clock, with what it is showing, its brightness, memory, uptime, indicators, firmware and how its apps are set to rotate. No sign-in.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.70, required: true}
 poll: {every: 30, at_least: 5}
 requests:
   stats: {url: "http://{host}/api/stats"}
+  settings: {url: "http://{host}/api/settings", optional: true}
+  loop: {url: "http://{host}/api/loop", optional: true}
+probe: stats
 readings:
   - {id: battery, path: bat, name: Battery, unit: "%", sample: 92}
   - {id: light, path: lux, name: Light, unit: " lx", sample: 140, moves: true}
@@ -18,5 +21,34 @@ readings:
   - {id: humidity, path: hum, name: Humidity, unit: "%", sample: 41, moves: true}
   - {id: wifi_signal, path: wifi_signal, name: Wi-Fi signal, unit: " dBm", sample: -57}
   - {id: app, path: app, kind: word, name: Showing, sample: Time}
+  - {id: brightness, path: bri, name: Brightness, scale: 0.39215686, round: 0, unit: "%", sample: 47}
+  - {id: brightness_raw, path: bri, name: Brightness (0 to 255), sample: 120}
+  - {id: display, path: matrix, kind: word, name: Display, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: battery_raw, path: bat_raw, name: Battery sensor raw, sample: 640}
+  - {id: light_raw, path: ldr_raw, name: Light sensor raw, sample: 310}
+  - {id: free_memory, path: ram, name: Free memory, scale: 0.001, round: 0, unit: " kB", sample: 152}
+  - {id: uptime_hours, path: uptime, name: Running for, scale: 0.00027777778, round: 1, unit: " h", sample: 24.0}
+  - {id: messages, path: messages, name: Messages received, sample: 18}
+  - {id: version, path: version, kind: word, name: Firmware, sample: "0.98"}
+  - {id: indicator_1, path: indicator1, kind: word, name: Indicator 1, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: indicator_2, path: indicator2, kind: word, name: Indicator 2, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: indicator_3, path: indicator3, kind: word, name: Indicator 3, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: device_name, path: uid, kind: word, name: Device name, sample: awtrix_b6d76c}
+  - {id: ip_address, path: ip_address, kind: word, name: IP address, sample: 192.168.1.70}
+  - {id: apps_in_loop, from: loop, path: "#", name: Apps in rotation, sample: 5}
+  - {id: app_seconds, from: settings, path: ATIME, name: Seconds each app is shown, unit: " s", sample: 7}
+  - {id: auto_brightness, from: settings, path: ABRI, kind: word, name: Automatic brightness, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: auto_rotate, from: settings, path: ATRANS, kind: word, name: Apps change by themselves, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: transition_ms, from: settings, path: TSPEED, name: Transition time, unit: " ms", sample: 400}
+  - {id: scroll_speed, from: settings, path: SSPEED, name: Scroll speed, unit: "%", sample: 100}
+  - {id: volume, from: settings, path: VOL, name: Buzzer volume (0 to 30), sample: 25}
+  - {id: time_format, from: settings, path: TFORMAT, kind: word, name: Time format, sample: "%H:%M:%S"}
+  - {id: date_format, from: settings, path: DFORMAT, kind: word, name: Date format, sample: "%d.%m.%y"}
+  - {id: celsius, from: settings, path: CEL, kind: word, name: Temperature shown in, map: {"true": Celsius, "false": Fahrenheit}, sample: Celsius}
+  - {id: week_starts_monday, from: settings, path: SOM, kind: word, name: Week starts on Monday, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: uppercase, from: settings, path: UPPERCASE, kind: word, name: Text in capitals, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: buttons_blocked, from: settings, path: BLOCKN, kind: word, name: Buttons blocked, map: {"true": "yes", "false": "no"}, sample: "no"}
 recorded:
-  stats: {"bat": 92, "bat_raw": 640, "type": 0, "lux": 140, "ldr_raw": 310, "ram": 152000, "bri": 120, "temp": 23.4, "hum": 41, "uptime": 86400, "wifi_signal": -57, "messages": 0, "version": "0.96", "indicator1": false, "app": "Time"}
+  stats: {"bat": 92, "bat_raw": 640, "type": 0, "lux": 140, "ldr_raw": 310, "ram": 152000, "bri": 120, "temp": 23.4, "hum": 41, "uptime": 86400, "wifi_signal": -57, "messages": 18, "version": "0.98", "indicator1": false, "indicator2": false, "indicator3": false, "app": "Time", "uid": "awtrix_b6d76c", "matrix": true, "ip_address": "192.168.1.70"}
+  settings: {"MATP": true, "ABRI": true, "BRI": 120, "ATRANS": true, "TCOL": 16777215, "TEFF": 1, "TSPEED": 400, "ATIME": 7, "TMODE": 1, "CHCOL": 16711680, "CTCOL": 0, "CBCOL": 16777215, "TFORMAT": "%H:%M:%S", "DFORMAT": "%d.%m.%y", "SOM": true, "CEL": true, "BLOCKN": false, "UPPERCASE": true, "TIME_COL": 0, "DATE_COL": 0, "HUM_COL": 0, "TEMP_COL": 0, "BAT_COL": 0, "SSPEED": 100, "TIM": true, "DAT": true, "HUM": true, "TEMP": true, "BAT": true, "VOL": 25, "OVERLAY": "clear"}
+  loop: {"Time": 0, "Date": 1, "Temperature": 2, "Humidity": 3, "Battery": 4}

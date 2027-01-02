@@ -4,17 +4,43 @@ name: Frigate NVR
 category: Smart home / Cameras
 brand: Frigate
 aliases: [cameras, nvr, cctv, object detection]
-hint: Each camera's frame rate and the detector's speed, from Frigate on its unauthenticated port (5000 by default, inside your network).
+hint: Each camera's frame rates and latest picture, the detector's speed, how full the recordings disk is, and the newest thing detected with its picture, from Frigate on its unauthenticated port (5000 by default, inside your network).
 settings:
   - {key: host, label: Address, placeholder: "192.168.1.20:5000", required: true}
 poll: {every: 15, at_least: 5}
 requests:
   stats: {url: "http://{host}/api/stats"}
+  events: {url: "http://{host}/api/events", query: {limit: "1"}, optional: true}
+  config: {url: "http://{host}/api/config", optional: true}
 readings:
   - {id: uptime_hours, path: service.uptime, name: Uptime, scale: 0.000277778, round: 1, unit: " h", sample: 212.4}
   - {id: version, path: service.version, kind: word, name: Version, sample: 0.15.0}
+  - {id: latest_version, path: service.latest_version, kind: word, name: Newest version there is, sample: 0.15.1}
   - {id: cameras, path: "cameras.#", name: Cameras, sample: 4}
+  - {id: detection_fps, path: detection_fps, name: Detections a second in all, round: 1, sample: 1.2, moves: true}
+  - {id: detectors, path: "detectors.#", name: Detectors, sample: 1}
+  - {id: recordings_used_gb, path: "service.storage./media/frigate/recordings.used", name: Recordings disk used, scale: 0.001, round: 1, unit: " GB", sample: 412.6}
+  - {id: recordings_free_gb, path: "service.storage./media/frigate/recordings.free", name: Recordings disk free, scale: 0.001, round: 1, unit: " GB", sample: 524.5}
+  - {id: recordings_total_gb, path: "service.storage./media/frigate/recordings.total", name: Recordings disk size, scale: 0.001, round: 1, unit: " GB", sample: 937.1}
   - {id: "{key}_fps", name: "{key} frames a second", each: cameras, path: camera_fps, round: 1, moves: true}
   - {id: "{key}_detect_fps", name: "{key} detections a second", each: cameras, path: detection_fps, round: 1, moves: true}
+  - {id: "{key}_process_fps", name: "{key} frames examined a second", each: cameras, path: process_fps, round: 1, moves: true}
+  - {id: "{key}_skipped_fps", name: "{key} frames skipped a second", each: cameras, path: skipped_fps, round: 1, moves: true}
+  - {id: "{key}_detecting", name: "{key} detection", each: cameras, path: detection_enabled, kind: word, map: {"true": "on", "false": "off", "1": "on", "0": "off"}}
+  - {id: "{key}_sound_db", name: "{key} sound level", each: cameras, path: audio_dBFS, round: 1, unit: " dB", moves: true}
+  - {id: "{key}_inference_ms", name: "{key} time for one detection", each: detectors, path: inference_speed, round: 1, unit: " ms", moves: true}
+  - {id: "{key}_gpu", name: "{key} load", each: gpu_usages, path: gpu, match: "([\\d.]+)", round: 1, unit: "%", moves: true}
+  - {id: "{key}_gpu_memory", name: "{key} memory in use", each: gpu_usages, path: mem, match: "([\\d.]+)", round: 1, unit: "%", moves: true}
+  - {id: last_event, from: events, path: "[0].label", kind: word, name: Newest thing detected, sample: person}
+  - {id: last_event_camera, from: events, path: "[0].camera", kind: word, name: Camera that saw it, sample: front_door}
+  - {id: last_event_name, from: events, path: "[0].sub_label", kind: word, name: Who or what it was recognised as, sample: Sam}
+  - {id: last_event_zone, from: events, path: "[0].zones[0]", kind: word, name: Zone it was in, sample: porch}
+  - {id: last_event_score, from: events, path: "[0].data.top_score", name: How sure it was, scale: 100, round: 0, unit: "%", sample: 87}
+  - {id: last_event_clip, from: events, path: "[0].has_clip", kind: word, name: Has a clip, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: last_event_picture, from: events, path: "[0].id", kind: picture, url: "http://{host}/api/events/{value}/thumbnail.jpg", name: Picture of the newest detection, sample: person1.png}
+  - {id: last_event_snapshot, from: events, path: "[0].id", kind: picture, url: "http://{host}/api/events/{value}/snapshot.jpg?h=480", name: Snapshot of the newest detection, sample: overlook.jpg}
+  - {id: "{key}_picture", name: "{key} latest picture", from: config, each: cameras, path: name, kind: picture, url: "http://{host}/api/{value}/latest.jpg?h=480"}
 recorded:
-  stats: {"cameras": {"front_door": {"camera_fps": 5.1, "process_fps": 5.0, "detection_fps": 1.2}, "garden": {"camera_fps": 5.0, "process_fps": 5.0, "detection_fps": 0.0}}, "detectors": {"coral": {"inference_speed": 9.8}}, "service": {"uptime": 764640, "version": "0.15.0"}}
+  stats: {"cameras": {"front_door": {"camera_fps": 5.1, "process_fps": 5.0, "skipped_fps": 0.0, "detection_fps": 1.2, "detection_enabled": true, "pid": 345, "capture_pid": 350, "ffmpeg_pid": 352, "audio_rms": 31.4, "audio_dBFS": -42.3}, "garden": {"camera_fps": 5.0, "process_fps": 5.0, "skipped_fps": 0.0, "detection_fps": 0.0, "detection_enabled": true, "pid": 346, "capture_pid": 351, "ffmpeg_pid": 353, "audio_rms": 0.0, "audio_dBFS": 0.0}}, "detectors": {"coral": {"inference_speed": 9.8, "detection_start": 0.0, "pid": 320}}, "detection_fps": 1.2, "gpu_usages": {"intel-qsv": {"gpu": "4.5%", "mem": "12.0%"}}, "service": {"uptime": 764640, "version": "0.15.0", "latest_version": "0.15.1", "storage": {"/media/frigate/recordings": {"total": 937100.0, "used": 412600.0, "free": 524500.0, "mount_type": "ext4"}, "/media/frigate/clips": {"total": 937100.0, "used": 412600.0, "free": 524500.0, "mount_type": "ext4"}, "/tmp/cache": {"total": 1000.0, "used": 12.4, "free": 987.6, "mount_type": "tmpfs"}, "/dev/shm": {"total": 256.0, "used": 38.1, "free": 217.9, "mount_type": "tmpfs"}}, "temperatures": {}, "last_updated": 1798894815}}
+  events: [{"id": "1798894650.123456-ab12cd", "camera": "front_door", "label": "person", "sub_label": "Sam", "zones": ["porch"], "start_time": 1798894650.123456, "end_time": 1798894672.5, "has_clip": true, "has_snapshot": true, "top_score": null, "false_positive": null, "retain_indefinitely": false, "plus_id": null, "data": {"box": [0.41, 0.32, 0.12, 0.38], "region": [0.2, 0.1, 0.5, 0.7], "score": 0.82, "top_score": 0.87, "type": "object"}}]
+  config: {"cameras": {"front_door": {"name": "front_door", "enabled": true, "detect": {"enabled": true, "width": 1280, "height": 720, "fps": 5}}, "garden": {"name": "garden", "enabled": true, "detect": {"enabled": true, "width": 1280, "height": 720, "fps": 5}}}, "mqtt": {"enabled": false}}

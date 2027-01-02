@@ -5,16 +5,36 @@ prefix: holiday
 category: Clock and calendar
 brand: Nager.Date
 aliases: [bank holiday, day off, calendar, nager]
-hint: The next public holiday in a country, and the one after. No account. The country is its two-letter code, such as GB, US or DE.
+hint: The next three public holidays in a country, with each one's date, its name in English, whether the whole country gets it and the first region that does, and how many are coming in the next year. No account. The country is its two-letter code, such as GB, US or DE.
 settings:
   - {key: country, label: Country code, default: GB, required: true}
 poll: {every: 21600, at_least: 3600}
 requests:
   next: {url: "https://date.nager.at/api/v3/NextPublicHolidays/{country}"}
+  country: {url: "https://date.nager.at/api/v3/CountryInfo/{country}", optional: true}
+probe: next
 readings:
   - {id: name, path: "[0].localName", kind: word, name: Next holiday, sample: Good Friday}
   - {id: date, path: "[0].date", kind: word, name: Its date, sample: "2027-03-26"}
   - {id: after_name, path: "[1].localName", kind: word, name: The one after, sample: Easter Monday}
   - {id: after_date, path: "[1].date", kind: word, name: Its date, sample: "2027-03-29"}
+  - {id: english_name, path: "[0].name", kind: word, name: Next holiday in English, sample: Good Friday}
+  - {id: nationwide, path: "[0].global", kind: word, name: Next holiday is for the whole country, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: region, path: "[0].counties[0]", kind: word, name: First region that gets the next holiday, sample: GB-ENG}
+  - {id: type, path: "[0].types[0]", kind: word, name: Kind of holiday, sample: Public}
+  - {id: since, path: "[0].launchYear", name: Year the next holiday was first kept, sample: 1871}
+  - {id: after_english_name, path: "[1].name", kind: word, name: The one after in English, sample: Easter Monday}
+  - {id: after_nationwide, path: "[1].global", kind: word, name: The one after is for the whole country, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: after_region, path: "[1].counties[0]", kind: word, name: First region that gets the one after, sample: GB-ENG}
+  - {id: after_type, path: "[1].types[0]", kind: word, name: Kind of the one after, sample: Public}
+  - {id: third_name, path: "[2].localName", kind: word, name: The third to come, sample: Early May Bank Holiday}
+  - {id: third_english_name, path: "[2].name", kind: word, name: The third to come in English, sample: Early May Bank Holiday}
+  - {id: third_date, path: "[2].date", kind: word, name: Its date, sample: "2027-05-03"}
+  - {id: third_nationwide, path: "[2].global", kind: word, name: The third is for the whole country, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: coming, path: "#", name: Holidays in the next year, sample: 3}
+  - {id: country, from: country, path: commonName, kind: word, name: Country, sample: United Kingdom}
+  - {id: country_official, from: country, path: officialName, kind: word, name: Country's full name, sample: United Kingdom of Great Britain and Northern Ireland}
+  - {id: continent, from: country, path: region, kind: word, name: Part of the world, sample: Europe}
 recorded:
-  next: [{"date": "2027-03-26", "localName": "Good Friday", "name": "Good Friday", "countryCode": "GB"}, {"date": "2027-03-29", "localName": "Easter Monday", "name": "Easter Monday", "countryCode": "GB"}]
+  next: [{"date": "2027-03-26", "localName": "Good Friday", "name": "Good Friday", "countryCode": "GB", "fixed": false, "global": true, "counties": ["GB-ENG"], "launchYear": 1871, "types": ["Public"]}, {"date": "2027-03-29", "localName": "Easter Monday", "name": "Easter Monday", "countryCode": "GB", "fixed": false, "global": false, "counties": ["GB-ENG", "GB-WLS", "GB-NIR"], "launchYear": null, "types": ["Public"]}, {"date": "2027-05-03", "localName": "Early May Bank Holiday", "name": "Early May Bank Holiday", "countryCode": "GB", "fixed": false, "global": true, "counties": null, "launchYear": 1978, "types": ["Public"]}]
+  country: {"commonName": "United Kingdom", "nativeName": "United Kingdom", "officialName": "United Kingdom of Great Britain and Northern Ireland", "countryCode": "GB", "region": "Europe", "borders": [{"commonName": "Ireland", "nativeName": "Éire", "officialName": "Republic of Ireland", "countryCode": "IE", "region": "Europe"}]}

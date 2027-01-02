@@ -4,8 +4,8 @@ name: Shelly plug or relay (first generation)
 prefix: shellyone
 category: Smart home / Energy
 brand: Shelly
-aliases: [shelly plug s, shelly 1pm, shelly 2.5, smart plug]
-hint: Power, energy and whether it is on, from a first-generation Shelly such as the Plug S, 1PM or 2.5. Works with or without the device's sign-in switched on.
+aliases: [shelly plug s, shelly 1pm, shelly 2.5, shelly em, shelly 3em, shelly dimmer, smart plug]
+hint: Power, energy, voltage and whether it is on, from a first-generation Shelly such as the Plug S, 1PM, 2.5, Dimmer, EM or 3EM, with its temperature, Wi-Fi, firmware, name and how long it has been up. A roller shutter gives its position and an energy meter its readings for the chosen channel or phase. Works with or without the device's sign-in switched on.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.41, required: true}
   - {key: channel, label: Channel, default: "0"}
@@ -19,11 +19,53 @@ auth:
 poll: {every: 5, at_least: 1}
 requests:
   status: {url: "http://{host}/status"}
+  settings: {url: "http://{host}/settings", optional: true}
 readings:
   - {id: power, path: "meters[{channel}].power", name: Power, unit: " W", sample: 38.5, moves: true}
   - {id: energy, path: "meters[{channel}].total", name: Energy in total, scale: 0.0000166667, round: 2, unit: " kWh", sample: 84.1}
   - {id: switched_on, path: "relays[{channel}].ison", kind: word, name: Switched, map: {"true": "on", "false": "off"}, sample: "on"}
   - {id: temperature, path: temperature, name: Device temperature, unit: " C", sample: 39.6, moves: true}
   - {id: wifi_rssi, path: wifi_sta.rssi, name: Wi-Fi signal, unit: " dBm", sample: -61}
+  - {id: energy_last_minute, path: "meters[{channel}].counters[0]", name: Energy in the last minute, scale: 0.0166667, round: 2, unit: " Wh", sample: 0.64}
+  - {id: overpower, path: "relays[{channel}].overpower", kind: word, name: Cut out for too much power, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: switched_by, path: "relays[{channel}].source", kind: word, name: What switched it last, sample: input}
+  - {id: timer_left, path: "relays[{channel}].timer_remaining", name: Timer left, unit: " s", sample: 0}
+  - {id: input, path: "inputs[{channel}].input", kind: word, name: Wall switch, map: {"0": "off", "1": "on"}, sample: "off"}
+  - {id: voltage, path: voltage, name: Voltage, round: 1, unit: " V", sample: 231.2, moves: true}
+  - {id: overtemperature, path: overtemperature, kind: word, name: Too hot, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: light_on, path: "lights[{channel}].ison", kind: word, name: Light, map: {"true": "on", "false": "off"}, sample: "on"}
+  - {id: brightness, path: "lights[{channel}].brightness", name: Brightness, unit: "%", sample: 60}
+  - {id: roller_state, path: "rollers[0].state", kind: word, name: Shutter, sample: stop}
+  - {id: roller_position, path: "rollers[0].current_pos", name: Shutter position, unit: "%", sample: 75}
+  - {id: roller_power, path: "rollers[0].power", name: Shutter motor power, unit: " W", sample: 0}
+  - {id: roller_direction, path: "rollers[0].last_direction", kind: word, name: Shutter last moved, sample: open}
+  - {id: em_power, path: "emeters[{channel}].power", name: Metered power, round: 1, unit: " W", sample: 412.6, moves: true}
+  - {id: em_voltage, path: "emeters[{channel}].voltage", name: Metered voltage, round: 1, unit: " V", sample: 231.2, moves: true}
+  - {id: em_current, path: "emeters[{channel}].current", name: Metered current, round: 2, unit: " A", sample: 1.84, moves: true}
+  - {id: em_power_factor, path: "emeters[{channel}].pf", name: Power factor, round: 2, sample: 0.97}
+  - {id: em_reactive, path: "emeters[{channel}].reactive", name: Reactive power, round: 1, unit: " var", sample: 48.3, moves: true}
+  - {id: em_energy, path: "emeters[{channel}].total", name: Metered energy used, scale: 0.001, round: 2, unit: " kWh", sample: 1824.37}
+  - {id: em_returned, path: "emeters[{channel}].total_returned", name: Metered energy returned, scale: 0.001, round: 2, unit: " kWh", sample: 312.05}
+  - {id: total_power, path: total_power, name: Power on all phases, round: 1, unit: " W", sample: 1204.8, moves: true}
+  - {id: ext_temperature, path: ext_temperature.0.tC, name: Add-on temperature, round: 1, unit: " C", sample: 21.4, moves: true}
+  - {id: ext_humidity, path: ext_humidity.0.hum, name: Add-on humidity, round: 0, unit: "%", sample: 48, moves: true}
+  - {id: wifi_name, path: wifi_sta.ssid, kind: word, name: Wi-Fi network, sample: Home}
+  - {id: ip, path: wifi_sta.ip, kind: word, name: IP address, sample: 192.168.1.41}
+  - {id: cloud, path: cloud.connected, kind: word, name: Shelly cloud, map: {"true": connected, "false": not connected}, sample: connected}
+  - {id: mqtt, path: mqtt.connected, kind: word, name: MQTT, map: {"true": connected, "false": not connected}, sample: not connected}
+  - {id: time, path: time, kind: word, name: Device clock, sample: "10:41"}
+  - {id: uptime_hours, path: uptime, name: Up for, scale: 0.000277778, round: 1, unit: " h", sample: 24}
+  - {id: update, path: has_update, kind: word, name: Update waiting, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: firmware, path: update.old_version, kind: word, match: "/v?([0-9][0-9.]*)", name: Firmware, sample: 1.14.0}
+  - {id: firmware_new, path: update.new_version, kind: word, match: "/v?([0-9][0-9.]*)", name: Newest firmware, sample: 1.14.0}
+  - {id: mac, path: mac, kind: word, name: MAC address, sample: 98CDAC2DA1B2}
+  - {id: memory_free, path: ram_free, name: Memory free, scale: 0.001, round: 1, unit: " kB", sample: 38.4}
+  - {id: storage_free, path: fs_free, name: Storage free, scale: 0.001, round: 0, unit: " kB", sample: 147}
+  - {id: name, from: settings, path: name, kind: word, name: Device name, sample: Kettle}
+  - {id: channel_name, from: settings, path: "relays[{channel}].name", kind: word, name: Channel name, sample: Kettle}
+  - {id: model, from: settings, path: device.type, kind: word, name: Model, sample: SHSW-25}
+  - {id: hostname, from: settings, path: device.hostname, kind: word, name: Host name, sample: shellyswitch25-2DA1B2}
+  - {id: max_power, from: settings, path: max_power, name: Power limit, unit: " W", sample: 2300}
 recorded:
-  status: {"wifi_sta": {"connected": true, "rssi": -61}, "relays": [{"ison": true}], "meters": [{"power": 38.5, "total": 5046000}], "temperature": 39.6, "uptime": 86400}
+  status: {"wifi_sta": {"connected": true, "ssid": "Home", "ip": "192.168.1.41", "rssi": -61}, "cloud": {"enabled": true, "connected": true}, "mqtt": {"connected": false}, "time": "10:41", "unixtime": 1798886460, "serial": 42, "has_update": false, "mac": "98CDAC2DA1B2", "relays": [{"ison": true, "has_timer": false, "timer_started": 0, "timer_duration": 0, "timer_remaining": 0, "overpower": false, "overtemperature": false, "is_valid": true, "source": "input"}], "rollers": [{"state": "stop", "power": 0, "is_valid": true, "safety_switch": false, "overtemperature": false, "stop_reason": "normal", "last_direction": "open", "current_pos": 75, "calibrating": false, "positioning": true}], "lights": [{"ison": true, "source": "http", "has_timer": false, "mode": "white", "brightness": 60}], "meters": [{"power": 38.5, "overpower": 0, "is_valid": true, "timestamp": 1798886460, "counters": [38.4, 38.6, 38.5], "total": 5046000}], "emeters": [{"power": 412.6, "reactive": 48.3, "pf": 0.97, "current": 1.84, "voltage": 231.2, "is_valid": true, "total": 1824370.5, "total_returned": 312050.2}], "total_power": 1204.8, "inputs": [{"input": 0, "event": "", "event_cnt": 0}], "ext_temperature": {"0": {"hwID": "2882379497020381", "tC": 21.4, "tF": 70.5}}, "ext_humidity": {"0": {"hwID": "0000", "hum": 48}}, "temperature": 39.6, "overtemperature": false, "tmp": {"tC": 39.6, "tF": 103.3, "is_valid": true}, "update": {"status": "idle", "has_update": false, "new_version": "20230913-114008/v1.14.0-gcb84623", "old_version": "20230913-114008/v1.14.0-gcb84623"}, "ram_total": 50712, "ram_free": 38412, "fs_size": 233681, "fs_free": 147333, "voltage": 231.2, "uptime": 86400}
+  settings: {"device": {"type": "SHSW-25", "mac": "98CDAC2DA1B2", "hostname": "shellyswitch25-2DA1B2", "num_outputs": 2, "num_meters": 2}, "name": "Kettle", "fw": "20230913-114008/v1.14.0-gcb84623", "max_power": 2300, "mode": "relay", "relays": [{"name": "Kettle", "ison": true, "default_state": "last", "btn_type": "toggle"}]}

@@ -365,6 +365,11 @@ class SpecSource:
         base = self._vars()
 
         def look(name: str):
+            # A setting and a request may share a name, "repo" say. Written
+            # bare, the name means the setting: a whole answer is never what
+            # belongs in an address, and it used to be put there.
+            if name in base and isinstance(extra.get(name), (dict, list)):
+                return base[name]
             if name in extra:
                 return extra[name]
             if name in base:
@@ -635,10 +640,19 @@ class SpecSource:
             return proto(self)
         reqs = {**self.spec.requests, **(m.requests or {})}
         answers: dict[str, Any] = {}
+        blank = {k for k, v in self._vars().items() if v is None or str(v).strip() == ""}
         for name, req in reqs.items():
+            # An optional request built on a setting left empty is not made
+            # at all: a spare "second sensor" box nobody filled in would
+            # otherwise cost the device a refused request on every read.
+            if req.optional and blank & names_in(" ".join([req.url, *req.query.values()])):
+                continue
             try:
                 answers[name] = self._request(name, req, answers).data
-            except TemplateError:
+            except (TemplateError, ValueError, ET.ParseError):
+                # An optional request that cannot be made, or whose answer
+                # cannot be read (an empty one from an idle printer, say),
+                # costs only its own readings.
                 if not req.optional:
                     raise
             except SpecError as e:

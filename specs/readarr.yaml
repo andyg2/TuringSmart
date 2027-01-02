@@ -4,22 +4,89 @@ name: Readarr
 category: Media / Servers
 brand: Readarr
 aliases: [books, ebooks, downloads, arr]
-hint: How many books are downloading and how many are missing, from Readarr. The API key is in Settings, General.
+hint: How many books are downloading and how many are missing or could be better, what the first download is and how far along, the last thing that happened, what is due in the next two days, free disk space, health warnings and whether an update is waiting, from Readarr. The API key is in Settings, General. Covers are not shown, because Readarr only serves them with the key.
 settings:
   - {key: host, label: Address, default: "localhost:8787", required: true}
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 60, at_least: 10}
 requests:
-  queue: {url: "http://{host}/api/v1/queue", query: {pageSize: "1"}}
-  missing: {url: "http://{host}/api/v1/wanted/missing", query: {pageSize: "1"}}
+  queue: {url: "http://{host}/api/v1/queue", query: {pageSize: "1", includeBook: "true", includeAuthor: "true"}}
+  missing: {url: "http://{host}/api/v1/wanted/missing", query: {pageSize: "1", includeAuthor: "true"}}
   status: {url: "http://{host}/api/v1/system/status"}
+  cutoff: {url: "http://{host}/api/v1/wanted/cutoff", query: {pageSize: "1"}, optional: true}
+  queue_status: {url: "http://{host}/api/v1/queue/status", optional: true}
+  history: {url: "http://{host}/api/v1/history", query: {pageSize: "1", sortKey: date, sortDirection: descending}, optional: true}
+  calendar: {url: "http://{host}/api/v1/calendar", query: {includeAuthor: "true"}, optional: true}
+  disk: {url: "http://{host}/api/v1/diskspace", optional: true}
+  folders: {url: "http://{host}/api/v1/rootfolder", optional: true}
+  health: {url: "http://{host}/api/v1/health", optional: true}
+  update: {url: "http://{host}/api/v1/update", optional: true}
 probe: status
 readings:
   - {id: queue, from: queue, path: totalRecords, name: In the queue, sample: 2}
   - {id: missing, from: missing, path: totalRecords, name: Missing books, sample: 9}
   - {id: version, from: status, path: version, kind: word, name: Version, sample: 2.5.3.4341}
+  - {id: downloading, from: queue, path: "records[0].title", kind: word, name: First download, sample: "Susanna Clarke - Piranesi (2020) [EPUB]"}
+  - {id: downloading_book, from: queue, path: "records[0].book.title", kind: word, name: Book being downloaded, sample: Piranesi}
+  - {id: downloading_author, from: queue, path: "records[0].author.authorName", kind: word, name: Its author, sample: Susanna Clarke}
+  - {id: downloading_synopsis, from: queue, path: "records[0].book.overview", kind: word, name: Its synopsis, sample: "A man lives alone in a house of endless halls and tides, and begins to doubt what he has been told about it."}
+  - {id: downloading_pages, from: queue, path: "records[0].book.pageCount", name: Its pages, sample: 272}
+  - {id: downloading_status, from: queue, path: "records[0].status", kind: word, name: Its status, map: {downloading: Downloading, queued: Queued, paused: Paused, completed: Downloaded, delay: Delayed, warning: Warning, failed: Failed, downloadClientUnavailable: Download client is not answering}, sample: Downloading}
+  - {id: downloading_step, from: queue, path: "records[0].trackedDownloadState", kind: word, name: Where it has got to, map: {downloading: Downloading, importPending: Waiting to be imported, importing: Importing, imported: Imported, failedPending: Failing, failed: Failed, ignored: Ignored}, sample: Downloading}
+  - {id: downloading_health, from: queue, path: "records[0].trackedDownloadStatus", kind: word, name: Whether it is going well, map: {ok: OK, warning: Warning, error: Error}, sample: OK}
+  - {id: downloading_size, from: queue, path: "records[0].size", name: Its size, scale: 0.000000001, round: 2, unit: " GB", sample: 0.01}
+  - {id: downloading_left, from: queue, path: "records[0].sizeleft", name: Left to download, scale: 0.000000001, round: 2, unit: " GB", sample: 0.0, moves: true}
+  - {id: downloading_time_left, from: queue, path: "records[0].timeleft", kind: word, name: Time left, sample: "00:12:40"}
+  - {id: downloading_done_at, from: queue, path: "records[0].estimatedCompletionTime", kind: word, name: When it should finish, sample: "2027-01-02T20:14:40Z"}
+  - {id: downloading_quality, from: queue, path: "records[0].quality.quality.name", kind: word, name: Its quality, sample: EPUB}
+  - {id: downloading_client, from: queue, path: "records[0].downloadClient", kind: word, name: Download client, sample: qBittorrent}
+  - {id: downloading_protocol, from: queue, path: "records[0].protocol", kind: word, name: Torrent or usenet, map: {torrent: Torrent, usenet: Usenet}, sample: Torrent}
+  - {id: downloading_indexer, from: queue, path: "records[0].indexer", kind: word, name: Where it was found, sample: Example Indexer}
+  - {id: downloading_error, from: queue, path: "records[0].errorMessage", kind: word, name: What went wrong with it, sample: ""}
+  - {id: missing_first, from: missing, path: "records[0].title", kind: word, name: A missing book, sample: "The Dispossessed"}
+  - {id: missing_first_author, from: missing, path: "records[0].author.authorName", kind: word, name: Its author, sample: Ursula K. Le Guin}
+  - {id: missing_first_released, from: missing, path: "records[0].releaseDate", kind: word, name: When it came out, sample: "1974-05-01T00:00:00Z"}
+  - {id: could_be_better, from: cutoff, path: totalRecords, name: Books that could be better quality, sample: 3}
+  - {id: queue_errors, from: queue_status, path: errors, kind: word, name: Queue has errors, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: queue_warnings, from: queue_status, path: warnings, kind: word, name: Queue has warnings, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: queue_unknown, from: queue_status, path: unknownCount, name: Downloads it does not recognise, sample: 0}
+  - {id: last_event, from: history, path: "records[0].eventType", kind: word, name: Last thing that happened, map: {grabbed: Grabbed, bookFileImported: Imported, downloadFailed: Download failed, bookFileDeleted: File deleted, bookFileRenamed: File renamed, bookImportIncomplete: Import not finished, downloadImported: Imported, bookFileRetagged: File retagged, downloadIgnored: Download ignored}, sample: Imported}
+  - {id: last_event_title, from: history, path: "records[0].sourceTitle", kind: word, name: What it happened to, sample: "Ursula K. Le Guin - The Lathe of Heaven (1971) [EPUB]"}
+  - {id: last_event_at, from: history, path: "records[0].date", kind: word, name: When it happened, sample: "2027-01-02T18:05:11Z"}
+  - {id: last_event_quality, from: history, path: "records[0].quality.quality.name", kind: word, name: Its quality, sample: EPUB}
+  - {id: events, from: history, path: totalRecords, name: Events in the history, sample: 964}
+  - {id: due, from: calendar, path: "#", name: Due in the next two days, sample: 1}
+  - {id: due_first, from: calendar, path: "[0].title", kind: word, name: First one due, sample: "The Glass Hotel Revisited"}
+  - {id: due_first_author, from: calendar, path: "[0].author.authorName", kind: word, name: Its author, sample: Emily St. John Mandel}
+  - {id: due_first_date, from: calendar, path: "[0].releaseDate", kind: word, name: When it comes out, sample: "2027-01-03T00:00:00Z"}
+  - {id: due_first_pages, from: calendar, path: "[0].pageCount", name: Its pages, sample: 320}
+  - {id: disk_free, from: disk, path: "[0].freeSpace", name: Free disk space, scale: 0.000000001, round: 1, unit: " GB", sample: 812.4}
+  - {id: disk_total, from: disk, path: "[0].totalSpace", name: Disk size, scale: 0.000000001, round: 1, unit: " GB", sample: 4000.0}
+  - {id: disk_path, from: disk, path: "[0].path", kind: word, name: Disk, sample: /data}
+  - {id: folder, from: folders, path: "[0].path", kind: word, name: Library folder, sample: /data/books}
+  - {id: folder_free, from: folders, path: "[0].freeSpace", name: Free space in the library folder, scale: 0.000000001, round: 1, unit: " GB", sample: 812.4}
+  - {id: folders, from: folders, path: "#", name: Library folders, sample: 1}
+  - {id: health_problems, from: health, path: "#", name: Health warnings, sample: 1}
+  - {id: health_first, from: health, path: "[0].message", kind: word, name: First health warning, sample: "Indexers unavailable due to failures - Example Indexer"}
+  - {id: health_level, from: health, path: "[0].type", kind: word, name: How serious it is, map: {ok: OK, notice: Notice, warning: Warning, error: Error}, sample: Warning}
+  - {id: update, from: update, path: "[0].installed", kind: word, name: Update waiting, map: {"true": "no", "false": "yes"}, sample: "no"}
+  - {id: version_latest, from: update, path: "[0].version", kind: word, name: Newest version, sample: 2.5.3.4341}
+  - {id: app, from: status, path: appName, kind: word, name: Program, sample: Readarr}
+  - {id: instance, from: status, path: instanceName, kind: word, name: Instance name, sample: Readarr}
+  - {id: branch, from: status, path: branch, kind: word, name: Release branch, sample: develop}
+  - {id: system, from: status, path: osName, kind: word, name: System it runs on, sample: debian}
+  - {id: docker, from: status, path: isDocker, kind: word, name: Runs in Docker, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: started_at, from: status, path: startTime, kind: word, name: Started at, sample: "2026-12-28T06:00:12Z"}
 recorded:
-  queue: {"page": 1, "pageSize": 1, "totalRecords": 2, "records": []}
-  missing: {"page": 1, "pageSize": 1, "totalRecords": 9, "records": []}
-  status: {"appName": "Readarr", "version": "2.5.3.4341"}
+  queue: {"page": 1, "pageSize": 1, "totalRecords": 2, "records": [{"id": 311, "authorId": 14, "bookId": 208, "title": "Susanna Clarke - Piranesi (2020) [EPUB]", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "errorMessage": "", "size": 10000000, "sizeleft": 0, "timeleft": "00:12:40", "estimatedCompletionTime": "2027-01-02T20:14:40Z", "protocol": "torrent", "downloadClient": "qBittorrent", "indexer": "Example Indexer", "quality": {"quality": {"id": 3, "name": "EPUB"}}, "author": {"id": 14, "authorName": "Susanna Clarke"}, "book": {"id": 208, "title": "Piranesi", "pageCount": 272, "overview": "A man lives alone in a house of endless halls and tides, and begins to doubt what he has been told about it.", "releaseDate": "2020-09-15T00:00:00Z"}}]}
+  missing: {"page": 1, "pageSize": 1, "totalRecords": 9, "records": [{"id": 77, "title": "The Dispossessed", "releaseDate": "1974-05-01T00:00:00Z", "pageCount": 387, "monitored": true, "author": {"id": 9, "authorName": "Ursula K. Le Guin"}}]}
+  status: {"appName": "Readarr", "instanceName": "Readarr", "version": "2.5.3.4341", "branch": "develop", "osName": "debian", "isDocker": true, "startTime": "2026-12-28T06:00:12Z", "runtimeVersion": "8.0.11", "databaseType": "sqLite", "authentication": "forms"}
+  cutoff: {"page": 1, "pageSize": 1, "totalRecords": 3, "records": []}
+  queue_status: {"totalCount": 2, "count": 2, "unknownCount": 0, "errors": false, "warnings": false, "unknownErrors": false, "unknownWarnings": false}
+  history: {"page": 1, "pageSize": 1, "sortKey": "date", "sortDirection": "descending", "totalRecords": 964, "records": [{"id": 964, "bookId": 61, "authorId": 9, "sourceTitle": "Ursula K. Le Guin - The Lathe of Heaven (1971) [EPUB]", "eventType": "bookFileImported", "date": "2027-01-02T18:05:11Z", "quality": {"quality": {"id": 3, "name": "EPUB"}}}]}
+  calendar: [{"id": 215, "title": "The Glass Hotel Revisited", "releaseDate": "2027-01-03T00:00:00Z", "pageCount": 320, "monitored": true, "author": {"id": 31, "authorName": "Emily St. John Mandel"}}]
+  disk: [{"path": "/data", "label": "", "freeSpace": 812400000000, "totalSpace": 4000000000000}]
+  folders: [{"id": 1, "path": "/data/books", "accessible": true, "freeSpace": 812400000000}]
+  health: [{"source": "IndexerStatusCheck", "type": "warning", "message": "Indexers unavailable due to failures - Example Indexer", "wikiUrl": "https://wiki.servarr.com/"}]
+  update: [{"version": "2.5.3.4341", "branch": "develop", "releaseDate": "2026-12-20T10:00:00Z", "installed": true, "installable": false, "latest": true}]

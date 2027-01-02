@@ -4,7 +4,7 @@ name: Pi-hole
 category: Network / Ad blocking
 brand: Pi-hole
 aliases: [pi hole, dns blocker, ad blocker]
-hint: Queries, how many were blocked and whether blocking is on, from a Pi-hole version 6. Give its address and its app password (Settings, Web interface / API, Configure app password).
+hint: Queries, how many were blocked, forwarded and cached, the busiest domains and clients, whether blocking is on, and the Pi-hole's own load, memory, temperature and versions, from a Pi-hole version 6. Give its address and its app password (Settings, Web interface / API, Configure app password).
 settings:
   - {key: host, label: Address, placeholder: pi.hole, required: true}
   - {key: password, label: App password, secret: true, hint: "Blank if the Pi-hole has no password."}
@@ -18,6 +18,15 @@ poll: {every: 30, at_least: 5}
 requests:
   summary: {url: "http://{host}/api/stats/summary"}
   blocking: {url: "http://{host}/api/dns/blocking"}
+  top_allowed: {url: "http://{host}/api/stats/top_domains", query: {count: "3"}, optional: true}
+  top_blocked: {url: "http://{host}/api/stats/top_domains", query: {blocked: "true", count: "3"}, optional: true}
+  top_clients: {url: "http://{host}/api/stats/top_clients", query: {count: "3"}, optional: true}
+  recent: {url: "http://{host}/api/stats/recent_blocked", query: {count: "1"}, optional: true}
+  upstreams: {url: "http://{host}/api/stats/upstreams", optional: true}
+  system: {url: "http://{host}/api/info/system", optional: true}
+  sensors: {url: "http://{host}/api/info/sensors", optional: true}
+  version: {url: "http://{host}/api/info/version", optional: true}
+  messages: {url: "http://{host}/api/info/messages/count", optional: true}
 probe: summary
 readings:
   - {id: queries_today, from: summary, path: queries.total, name: Queries today, sample: 48213}
@@ -26,6 +35,56 @@ readings:
   - {id: clients, from: summary, path: clients.active, name: Active clients, sample: 9}
   - {id: blocklist, from: summary, path: gravity.domains_being_blocked, name: Domains on the blocklist, sample: 146512}
   - {id: blocking, from: blocking, path: blocking, kind: word, name: Blocking, map: {enabled: "on", disabled: "off"}, sample: "on"}
+  - {id: blocking_timer, from: blocking, path: timer, name: Seconds until blocking changes back, round: 0, unit: " s", sample: 0}
+  - {id: forwarded, from: summary, path: queries.forwarded, name: Forwarded today, sample: 21540}
+  - {id: cached, from: summary, path: queries.cached, name: Answered from cache today, sample: 19833}
+  - {id: unique_domains, from: summary, path: queries.unique_domains, name: Different domains today, sample: 4021}
+  - {id: frequency, from: summary, path: queries.frequency, name: Queries a second, round: 2, sample: 0.56, moves: true}
+  - {id: clients_total, from: summary, path: clients.total, name: Clients ever seen, sample: 14}
+  - {id: blocklist_updated, from: summary, path: gravity.last_update, name: Blocklist updated (Unix time), sample: 1798761600}
+  - {id: queries_a, from: summary, path: queries.types.A, name: IPv4 lookups today, sample: 31210}
+  - {id: queries_aaaa, from: summary, path: queries.types.AAAA, name: IPv6 lookups today, sample: 9864}
+  - {id: queries_https, from: summary, path: queries.types.HTTPS, name: HTTPS record lookups today, sample: 5122}
+  - {id: queries_ptr, from: summary, path: queries.types.PTR, name: Reverse lookups today, sample: 1140}
+  - {id: blocked_gravity, from: summary, path: queries.status.GRAVITY, name: Blocked by the blocklist today, sample: 6702}
+  - {id: blocked_denylist, from: summary, path: queries.status.DENYLIST, name: Blocked by your own deny list today, sample: 138}
+  - {id: top_domain, from: top_allowed, path: "domains[0].domain", kind: word, name: Most asked for domain, sample: api.github.com}
+  - {id: top_domain_count, from: top_allowed, path: "domains[0].count", name: Times it was asked for, sample: 1820}
+  - {id: top_domain2, from: top_allowed, path: "domains[1].domain", kind: word, name: Second most asked for domain, sample: time.cloudflare.com}
+  - {id: top_domain3, from: top_allowed, path: "domains[2].domain", kind: word, name: Third most asked for domain, sample: en.wikipedia.org}
+  - {id: top_blocked, from: top_blocked, path: "domains[0].domain", kind: word, name: Most blocked domain, sample: doubleclick.net}
+  - {id: top_blocked_count, from: top_blocked, path: "domains[0].count", name: Times it was blocked, sample: 912}
+  - {id: top_blocked2, from: top_blocked, path: "domains[1].domain", kind: word, name: Second most blocked domain, sample: app-measurement.com}
+  - {id: top_blocked3, from: top_blocked, path: "domains[2].domain", kind: word, name: Third most blocked domain, sample: graph.facebook.com}
+  - {id: top_client, from: top_clients, path: "clients[0].name", kind: word, name: Busiest client, sample: living-room-tv.lan}
+  - {id: top_client_ip, from: top_clients, path: "clients[0].ip", kind: word, name: Busiest client's address, sample: 192.168.1.44}
+  - {id: top_client_count, from: top_clients, path: "clients[0].count", name: Busiest client's queries, sample: 11204}
+  - {id: top_client2, from: top_clients, path: "clients[1].name", kind: word, name: Second busiest client, sample: laptop.lan}
+  - {id: last_blocked, from: recent, path: "blocked[0]", kind: word, name: Last domain blocked, sample: doubleclick.net}
+  - {id: upstream, from: upstreams, path: "upstreams[0].name", kind: word, name: Most used upstream, sample: one.one.one.one}
+  - {id: upstream_count, from: upstreams, path: "upstreams[0].count", name: Queries it handled, sample: 21540}
+  - {id: upstream_ms, from: upstreams, path: "upstreams[0].statistics.response", name: Its answer time, scale: 1000, round: 1, unit: " ms", sample: 25.5, moves: true}
+  - {id: uptime_days, from: system, path: system.uptime, name: Up for, scale: 0.0000115741, round: 1, unit: " days", sample: 18.4}
+  - {id: cpu, from: system, path: "system.cpu.%cpu", name: Processor load, round: 1, unit: "%", sample: 3.2, moves: true}
+  - {id: load, from: system, path: "system.cpu.load.raw[0]", name: Load average, round: 2, sample: 0.58, moves: true}
+  - {id: memory, from: system, path: "system.memory.ram.%used", name: Memory used, round: 1, unit: "%", sample: 26.9, moves: true}
+  - {id: ftl_cpu, from: system, path: "system.ftl.%cpu", name: Processor used by Pi-hole, round: 1, unit: "%", sample: 1.2, moves: true}
+  - {id: ftl_memory, from: system, path: "system.ftl.%mem", name: Memory used by Pi-hole, round: 1, unit: "%", sample: 0.8}
+  - {id: temperature, from: sensors, path: sensors.cpu_temp, name: Processor temperature, round: 1, unit: " C", sample: 48.0, moves: true}
+  - {id: version, from: version, path: version.core.local.version, kind: word, name: Pi-hole version, sample: v6.1}
+  - {id: version_latest, from: version, path: version.core.remote.version, kind: word, name: Newest Pi-hole version, sample: v6.1}
+  - {id: ftl_version, from: version, path: version.ftl.local.version, kind: word, name: FTL version, sample: v6.1}
+  - {id: web_version, from: version, path: version.web.local.version, kind: word, name: Web interface version, sample: v6.1}
+  - {id: messages, from: messages, path: count, name: Warnings waiting, sample: 0}
 recorded:
-  summary: {"queries": {"total": 48213, "blocked": 6840, "percent_blocked": 14.18, "unique_domains": 4021}, "clients": {"active": 9, "total": 14}, "gravity": {"domains_being_blocked": 146512}}
-  blocking: {"blocking": "enabled", "timer": null}
+  summary: {"queries": {"total": 48213, "blocked": 6840, "percent_blocked": 14.18, "unique_domains": 4021, "forwarded": 21540, "cached": 19833, "frequency": 0.558, "types": {"A": 31210, "AAAA": 9864, "ANY": 0, "SRV": 12, "SOA": 3, "PTR": 1140, "TXT": 96, "NAPTR": 0, "MX": 0, "DS": 410, "RRSIG": 0, "DNSKEY": 120, "NS": 6, "SVCB": 230, "HTTPS": 5122, "OTHER": 0}, "status": {"UNKNOWN": 0, "GRAVITY": 6702, "FORWARDED": 21540, "CACHE": 19833, "REGEX": 0, "DENYLIST": 138, "EXTERNAL_BLOCKED_IP": 0, "EXTERNAL_BLOCKED_NULL": 0, "EXTERNAL_BLOCKED_NXRA": 0, "GRAVITY_CNAME": 0, "REGEX_CNAME": 0, "DENYLIST_CNAME": 0, "RETRIED": 0, "RETRIED_DNSSEC": 0, "IN_PROGRESS": 0, "DBBUSY": 0, "SPECIAL_DOMAIN": 0, "CACHE_STALE": 0}, "replies": {"UNKNOWN": 0, "NODATA": 5210, "NXDOMAIN": 1204, "CNAME": 9120, "IP": 31899, "DOMAIN": 780}}, "clients": {"active": 9, "total": 14}, "gravity": {"domains_being_blocked": 146512, "last_update": 1798761600}, "took": 0.00003}
+  blocking: {"blocking": "enabled", "timer": 0, "took": 0.00002}
+  top_allowed: {"domains": [{"domain": "api.github.com", "count": 1820}, {"domain": "time.cloudflare.com", "count": 1411}, {"domain": "en.wikipedia.org", "count": 902}], "total_queries": 48213, "blocked_queries": 6840, "took": 0.0004}
+  top_blocked: {"domains": [{"domain": "doubleclick.net", "count": 912}, {"domain": "app-measurement.com", "count": 640}, {"domain": "graph.facebook.com", "count": 377}], "total_queries": 48213, "blocked_queries": 6840, "took": 0.0004}
+  top_clients: {"clients": [{"ip": "192.168.1.44", "name": "living-room-tv.lan", "count": 11204}, {"ip": "192.168.1.23", "name": "laptop.lan", "count": 8020}, {"ip": "192.168.1.31", "name": "phone.lan", "count": 6611}], "total_queries": 48213, "blocked_queries": 6840, "took": 0.0003}
+  recent: {"blocked": ["doubleclick.net"], "took": 0.0002}
+  upstreams: {"upstreams": [{"ip": "1.1.1.1", "name": "one.one.one.one", "port": 53, "count": 21540, "statistics": {"response": 0.0254856, "variance": 0.02058}}, {"ip": "cache", "name": "cache", "port": -1, "count": 19833, "statistics": {"response": 0, "variance": 0}}, {"ip": "blocklist", "name": "blocklist", "port": -1, "count": 6840, "statistics": {"response": 0, "variance": 0}}], "forwarded_queries": 21540, "total_queries": 48213, "took": 0.0002}
+  system: {"system": {"uptime": 1589760, "memory": {"ram": {"total": 3884360, "free": 308736, "used": 1044892, "available": 2718200, "%used": 26.9}, "swap": {"total": 102396, "used": 0, "free": 102396, "%used": 0.0}}, "procs": 182, "cpu": {"nprocs": 4, "%cpu": 3.2, "load": {"raw": [0.58, 0.65, 0.67], "percent": [14.5, 16.25, 16.75]}}, "ftl": {"%mem": 0.8, "%cpu": 1.2}}, "took": 0.0001}
+  sensors: {"sensors": {"list": [{"name": "cpu_thermal", "path": "hwmon0", "source": "devices/virtual/thermal/thermal_zone0", "temps": [{"name": null, "value": 48.0, "max": null, "crit": null, "sensor": "temp1"}]}], "cpu_temp": 48.0, "hot_limit": 60.0, "unit": "C"}, "took": 0.0003}
+  version: {"version": {"core": {"local": {"branch": "master", "version": "v6.1", "hash": "955e36a9"}, "remote": {"version": "v6.1", "hash": "955e36a9"}}, "web": {"local": {"branch": "master", "version": "v6.1", "hash": "f69f7e88"}, "remote": {"version": "v6.1", "hash": "f69f7e88"}}, "ftl": {"local": {"branch": "master", "version": "v6.1", "hash": "64441ed6", "date": "2026-11-09 20:25:24 +0100"}, "remote": {"version": "v6.1", "hash": "64441ed6"}}, "docker": {"local": null, "remote": null}}, "took": 0.0002}
+  messages: {"count": 0, "took": 0.00002}

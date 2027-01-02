@@ -5,13 +5,38 @@ prefix: spacenews
 category: Space
 brand: Spaceflight News
 aliases: [space, rockets, nasa, headlines, news]
-hint: The newest spaceflight headline and where it was published. No account.
+hint: The three newest spaceflight headlines with who published them, when, and a summary, plus the newest agency blog post and the newest mission report. No account.
 poll: {every: 900, at_least: 300}
 requests:
-  news: {url: "https://api.spaceflightnewsapi.net/v4/articles/", query: {limit: "2"}}
+  news: {url: "https://api.spaceflightnewsapi.net/v4/articles/", query: {limit: "3"}}
+  blogs: {url: "https://api.spaceflightnewsapi.net/v4/blogs/", query: {limit: "1"}, optional: true}
+  reports: {url: "https://api.spaceflightnewsapi.net/v4/reports/", query: {limit: "1"}, optional: true}
 readings:
   - {id: headline, path: "results[0].title", kind: word, name: Newest headline, sample: Crew returns after six months in orbit}
   - {id: site, path: "results[0].news_site", kind: word, name: Published by, sample: SpaceNews}
   - {id: earlier, path: "results[1].title", kind: word, name: The one before, sample: New launch window set for lunar lander}
+  - {id: summary, path: "results[0].summary", kind: word, name: Summary of the newest, sample: "The four astronauts splashed down off the coast of Florida early on Saturday, ending a 186-day stay aboard the station."}
+  - {id: published, path: "results[0].published_at", kind: word, name: Newest published at, sample: "2027-01-02T06:00:42Z"}
+  - {id: author, path: "results[0].authors[0].name", kind: word, name: Written by, sample: Jeff Foust}
+  - {id: link, path: "results[0].url", kind: word, name: Link to the newest, sample: "https://spacenews.com/crew-returns-after-six-months-in-orbit/"}
+  - {id: featured, path: "results[0].featured", kind: word, name: Newest is featured, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: earlier_site, path: "results[1].news_site", kind: word, name: The one before was published by, sample: NASASpaceflight}
+  - {id: earlier_summary, path: "results[1].summary", kind: word, name: Summary of the one before, sample: "Engineers have cleared the lander for a launch attempt in the second week of February after replacing a faulty valve."}
+  - {id: earlier_published, path: "results[1].published_at", kind: word, name: The one before published at, sample: "2027-01-02T05:05:00Z"}
+  - {id: third, path: "results[2].title", kind: word, name: Third newest headline, sample: Europe picks two firms for cargo return study}
+  - {id: third_site, path: "results[2].news_site", kind: word, name: Third was published by, sample: European Spaceflight}
+  - {id: third_summary, path: "results[2].summary", kind: word, name: Summary of the third, sample: "The agency has awarded two study contracts for a capsule able to bring cargo back from low Earth orbit by 2030."}
+  - {id: third_published, path: "results[2].published_at", kind: word, name: Third published at, sample: "2027-01-01T18:22:10Z"}
+  - {id: articles, path: count, name: Articles in all, sample: 37412}
+  - {id: blog, from: blogs, path: "results[0].title", kind: word, name: Newest blog post, sample: Spacecraft fuelling begins ahead of launch}
+  - {id: blog_site, from: blogs, path: "results[0].news_site", kind: word, name: Blog post by, sample: NASA}
+  - {id: blog_summary, from: blogs, path: "results[0].summary", kind: word, name: Summary of the blog post, sample: "Teams began several days of fuelling this week to load the spacecraft with propellant ahead of launch next month."}
+  - {id: blog_published, from: blogs, path: "results[0].published_at", kind: word, name: Blog post published at, sample: "2026-12-29T19:30:40Z"}
+  - {id: report, from: reports, path: "results[0].title", kind: word, name: Newest mission report, sample: Capsule arrives safely back on Earth}
+  - {id: report_site, from: reports, path: "results[0].news_site", kind: word, name: Report by, sample: Boeing}
+  - {id: report_summary, from: reports, path: "results[0].summary", kind: word, name: Summary of the report, sample: "The reusable crew module touched down at its landing site in the desert just after midnight."}
+  - {id: report_published, from: reports, path: "results[0].published_at", kind: word, name: Report published at, sample: "2026-12-07T04:14:32Z"}
 recorded:
-  news: {"count": 2, "results": [{"id": 1, "title": "Crew returns after six months in orbit", "news_site": "SpaceNews"}, {"id": 2, "title": "New launch window set for lunar lander", "news_site": "NASASpaceflight"}]}
+  news: {"count": 37412, "next": "https://api.spaceflightnewsapi.net/v4/articles/?limit=3&offset=3", "previous": null, "results": [{"id": 41644, "title": "Crew returns after six months in orbit", "authors": [{"name": "Jeff Foust", "socials": null}], "url": "https://spacenews.com/crew-returns-after-six-months-in-orbit/", "image_url": "https://spacenews.com/wp-content/uploads/2027/01/splashdown.jpg", "news_site": "SpaceNews", "summary": "The four astronauts splashed down off the coast of Florida early on Saturday, ending a 186-day stay aboard the station.", "published_at": "2027-01-02T06:00:42Z", "updated_at": "2027-01-02T06:10:14.057916Z", "featured": false, "launches": [], "events": []}, {"id": 41643, "title": "New launch window set for lunar lander", "authors": [{"name": "Chris Bergin", "socials": null}], "url": "https://www.nasaspaceflight.com/2027/01/lunar-lander-window/", "image_url": "https://www.nasaspaceflight.com/wp-content/uploads/2027/01/lander.jpg", "news_site": "NASASpaceflight", "summary": "Engineers have cleared the lander for a launch attempt in the second week of February after replacing a faulty valve.", "published_at": "2027-01-02T05:05:00Z", "updated_at": "2027-01-02T05:50:11.035103Z", "featured": false, "launches": [], "events": []}, {"id": 41642, "title": "Europe picks two firms for cargo return study", "authors": [{"name": "European Spaceflight", "socials": null}], "url": "https://europeanspaceflight.com/europe-picks-two-firms-for-cargo-return-study/", "image_url": "https://europeanspaceflight.com/wp-content/uploads/2027/01/cargo.webp", "news_site": "European Spaceflight", "summary": "The agency has awarded two study contracts for a capsule able to bring cargo back from low Earth orbit by 2030.", "published_at": "2027-01-01T18:22:10Z", "updated_at": "2027-01-01T18:30:02.511201Z", "featured": false, "launches": [], "events": []}]}
+  blogs: {"count": 2262, "next": "https://api.spaceflightnewsapi.net/v4/blogs/?limit=1&offset=1", "previous": null, "results": [{"id": 2672, "title": "Spacecraft fuelling begins ahead of launch", "authors": [{"name": "NASA", "socials": null}], "url": "https://www.nasa.gov/blogs/commercialcrew/2026/12/29/spacecraft-fuelling-begins/", "image_url": "https://www.nasa.gov/wp-content/uploads/2026/12/fuelling.jpg", "news_site": "NASA", "summary": "Teams began several days of fuelling this week to load the spacecraft with propellant ahead of launch next month.", "published_at": "2026-12-29T19:30:40Z", "updated_at": "2026-12-29T19:40:10.901Z", "featured": false, "launches": [], "events": []}]}
+  reports: {"count": 1415, "next": "https://api.spaceflightnewsapi.net/v4/reports/?limit=1&offset=1", "previous": null, "results": [{"id": 1662, "title": "Capsule arrives safely back on Earth", "authors": [], "url": "https://starlinerupdates.com/capsule-arrives-safely-back-on-earth/", "image_url": "https://starlinerupdates.com/wp-content/uploads/2026/12/landing.png", "news_site": "Boeing", "summary": "The reusable crew module touched down at its landing site in the desert just after midnight.", "published_at": "2026-12-07T04:14:32Z", "updated_at": "2026-12-07T04:18:06.656360Z"}]}

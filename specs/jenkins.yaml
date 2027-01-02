@@ -4,7 +4,7 @@ name: Jenkins jobs
 category: Developer
 brand: Jenkins
 aliases: [ci, build status, pipeline]
-hint: Whether each Jenkins job last passed or failed, one reading for each. Give your username and an API token (your name, Security, API Token).
+hint: Whether each Jenkins job last passed or failed, with its build number, how long it took and its health, plus the build queue, the executors in use and which build machines are offline. Give your username and an API token (your name, Security, API Token).
 settings:
   - {key: host, label: Address, placeholder: "192.168.1.20:8080", required: true}
   - {key: username, label: Username, required: true}
@@ -12,9 +12,36 @@ settings:
 auth: {type: basic}
 poll: {every: 60, at_least: 10}
 requests:
-  jobs: {url: "http://{host}/api/json", query: {tree: "jobs[name,color]"}}
+  jobs: {url: "http://{host}/api/json", query: {tree: "mode,nodeDescription,numExecutors,quietingDown,jobs[name,color,lastBuild[number,result,duration,building],lastSuccessfulBuild[number],lastFailedBuild[number],healthReport[score,description]]"}}
+  computer: {url: "http://{host}/computer/api/json", query: {tree: "busyExecutors,totalExecutors,computer[displayName,offline,idle,numExecutors]"}, optional: true}
+  queue: {url: "http://{host}/queue/api/json", query: {tree: "items[id,why,stuck,blocked,task[name]]"}, optional: true}
 readings:
-  - {id: jobs, path: "jobs.#", name: Jobs, sample: 6}
+  - {id: jobs, path: "jobs.#", name: Jobs, sample: 3}
+  - {id: first_failing, path: "jobs[color=red].name", kind: word, name: First job that is failing, sample: nightly-tests}
+  - {id: first_unstable, path: "jobs[color=yellow].name", kind: word, name: First job that is unstable, sample: api-lint}
+  - {id: first_building, path: "jobs[color=blue_anime].name", kind: word, name: First passing job being built again, sample: site-deploy}
+  - {id: shutting_down, path: quietingDown, kind: word, name: Preparing to shut down, map: {"true": "yes", "false": "no"}, sample: "no"}
+  - {id: description, path: nodeDescription, kind: word, name: Description of the server, sample: the Jenkins controller's built-in node}
+  - {id: mode, path: mode, kind: word, name: How the built-in node is used, map: {NORMAL: any job, EXCLUSIVE: tied jobs only}, sample: any job}
+  - {id: executors, from: computer, path: totalExecutors, name: Executors, sample: 6}
+  - {id: busy, from: computer, path: busyExecutors, name: Executors in use, sample: 2, moves: true}
+  - {id: nodes, from: computer, path: "computer.#", name: Build machines, sample: 3}
+  - {id: first_offline, from: computer, path: "computer[offline=True].displayName", kind: word, name: First build machine that is offline, sample: mac-mini}
+  - {id: queue, from: queue, path: "items.#", name: Waiting in the queue, sample: 1, moves: true}
+  - {id: queue_first, from: queue, path: "items[0].task.name", kind: word, name: First in the queue, sample: ios-app}
+  - {id: queue_why, from: queue, path: "items[0].why", kind: word, name: Why it is waiting, sample: Waiting for next available executor on mac-mini}
+  - {id: queue_stuck, from: queue, path: "items[0].stuck", kind: word, name: First in the queue is stuck, map: {"true": "yes", "false": "no"}, sample: "yes"}
   - {id: "{item.name}", name: "{item.name}", each: jobs, path: color, kind: word, map: {blue: passing, red: failing, yellow: unstable, aborted: stopped, disabled: "off", notbuilt: not built, blue_anime: building, red_anime: building, yellow_anime: building, aborted_anime: building, notbuilt_anime: building}}
+  - {id: "{item.name}_build", name: "{item.name} build number", each: jobs, path: lastBuild.number}
+  - {id: "{item.name}_result", name: "{item.name} last result", each: jobs, path: lastBuild.result, kind: word, map: {SUCCESS: passed, FAILURE: failed, UNSTABLE: unstable, ABORTED: stopped, NOT_BUILT: not built}}
+  - {id: "{item.name}_seconds", name: "{item.name} last build took", each: jobs, path: lastBuild.duration, scale: 0.001, round: 0, unit: " s"}
+  - {id: "{item.name}_building", name: "{item.name} building now", each: jobs, path: lastBuild.building, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_health", name: "{item.name} health", each: jobs, path: "healthReport[0].score", unit: "%"}
+  - {id: "{item.name}_health_note", name: "{item.name} health note", each: jobs, path: "healthReport[0].description", kind: word}
+  - {id: "{item.name}_last_good", name: "{item.name} last build that passed", each: jobs, path: lastSuccessfulBuild.number}
+  - {id: "{item.name}_last_bad", name: "{item.name} last build that failed", each: jobs, path: lastFailedBuild.number}
+  - {id: "{item.displayName}_node", name: "{item.displayName}", from: computer, each: computer, path: offline, kind: word, map: {"true": offline, "false": online}}
 recorded:
-  jobs: {"_class": "hudson.model.Hudson", "jobs": [{"name": "site-deploy", "color": "blue"}, {"name": "nightly-tests", "color": "red_anime"}]}
+  jobs: {"_class": "hudson.model.Hudson", "mode": "NORMAL", "nodeDescription": "the Jenkins controller's built-in node", "numExecutors": 2, "quietingDown": false, "jobs": [{"_class": "hudson.model.FreeStyleProject", "name": "site-deploy", "color": "blue_anime", "lastBuild": {"number": 214, "result": "SUCCESS", "duration": 83412, "building": false}, "lastSuccessfulBuild": {"number": 214}, "lastFailedBuild": {"number": 198}, "healthReport": [{"description": "Build stability: No recent builds failed.", "score": 100}]}, {"_class": "hudson.model.FreeStyleProject", "name": "nightly-tests", "color": "red", "lastBuild": {"number": 1032, "result": "FAILURE", "duration": 1260433, "building": false}, "lastSuccessfulBuild": {"number": 1029}, "lastFailedBuild": {"number": 1032}, "healthReport": [{"description": "Build stability: 3 out of the last 5 builds failed.", "score": 40}]}, {"_class": "hudson.model.FreeStyleProject", "name": "api-lint", "color": "yellow", "lastBuild": {"number": 77, "result": "UNSTABLE", "duration": 41200, "building": false}, "lastSuccessfulBuild": {"number": 77}, "lastFailedBuild": {"number": 61}, "healthReport": [{"description": "Build stability: No recent builds failed.", "score": 100}]}]}
+  computer: {"_class": "hudson.model.ComputerSet", "busyExecutors": 2, "totalExecutors": 6, "computer": [{"_class": "hudson.model.Hudson$MasterComputer", "displayName": "Built-In Node", "idle": false, "numExecutors": 2, "offline": false}, {"_class": "hudson.slaves.SlaveComputer", "displayName": "linux-agent", "idle": true, "numExecutors": 4, "offline": false}, {"_class": "hudson.slaves.SlaveComputer", "displayName": "mac-mini", "idle": true, "numExecutors": 2, "offline": true}]}
+  queue: {"_class": "hudson.model.Queue", "items": [{"_class": "hudson.model.Queue$BuildableItem", "blocked": false, "id": 4411, "stuck": true, "why": "Waiting for next available executor on mac-mini", "task": {"_class": "hudson.model.FreeStyleProject", "name": "ios-app"}}]}

@@ -5,12 +5,17 @@ prefix: apsystems
 category: Energy / Solar
 brand: APsystems
 aliases: [balcony solar, micro inverter, ez1-m]
-hint: Power and energy from both panels of an APsystems EZ1, through its local API on port 8050. Turn on "Local mode" in the AP EasyPower app first. No sign-in.
+hint: Power and energy from both panels of an APsystems EZ1, its output limit, whether it is switched on, its alarms and its firmware, through its local API on port 8050. Turn on "Local mode" in the AP EasyPower app first. No sign-in.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.90, required: true}
 poll: {every: 15, at_least: 5}
 requests:
   output: {url: "http://{host}:8050/getOutputData"}
+  info: {url: "http://{host}:8050/getDeviceInfo", optional: true}
+  limit: {url: "http://{host}:8050/getMaxPower", optional: true}
+  alarm: {url: "http://{host}:8050/getAlarm", optional: true}
+  onoff: {url: "http://{host}:8050/getOnOff", optional: true}
+probe: output
 readings:
   - {id: power_1, path: data.p1, name: Panel 1 power, unit: " W", sample: 184, moves: true}
   - {id: power_2, path: data.p2, name: Panel 2 power, unit: " W", sample: 191, moves: true}
@@ -18,5 +23,22 @@ readings:
   - {id: energy_today_2, path: data.e2, name: Panel 2 today, unit: " kWh", sample: 0.97}
   - {id: energy_total_1, path: data.te1, name: Panel 1 in total, unit: " kWh", sample: 412.3}
   - {id: energy_total_2, path: data.te2, name: Panel 2 in total, unit: " kWh", sample: 430.8}
+  - {id: answer, path: message, kind: word, name: Inverter answered, sample: SUCCESS}
+  - {id: device_id, from: info, path: data.deviceId, kind: word, name: Inverter ID, sample: E07000000001}
+  - {id: firmware, from: info, path: data.devVer, kind: word, name: Firmware, sample: EZ1 1.7.0}
+  - {id: wifi_name, from: info, path: data.ssid, kind: word, name: Wi-Fi network, sample: Home}
+  - {id: ip_address, from: info, path: data.ipAddr, kind: word, name: IP address, sample: 192.168.1.90}
+  - {id: limit_lowest, from: info, path: data.minPower, name: Lowest output limit, unit: " W", sample: 30}
+  - {id: limit_highest, from: info, path: data.maxPower, name: Highest output limit, unit: " W", sample: 800}
+  - {id: limit, from: limit, path: data.maxPower, name: Output limit, unit: " W", sample: 600}
+  - {id: switched, from: onoff, path: data.status, kind: word, name: Inverter switched, map: {"0": "on", "1": "off"}, sample: "on"}
+  - {id: alarm_grid, from: alarm, path: data.og, kind: word, name: Grid, map: {"0": Connected, "1": Off grid}, sample: Connected}
+  - {id: alarm_panel_1, from: alarm, path: data.isce1, kind: word, name: Panel 1 input, map: {"0": Normal, "1": Short circuit}, sample: Normal}
+  - {id: alarm_panel_2, from: alarm, path: data.isce2, kind: word, name: Panel 2 input, map: {"0": Normal, "1": Short circuit}, sample: Normal}
+  - {id: alarm_output, from: alarm, path: data.oe, kind: word, name: Output, map: {"0": Normal, "1": Fault}, sample: Normal}
 recorded:
   output: {"data": {"p1": 184, "e1": 0.92, "te1": 412.3, "p2": 191, "e2": 0.97, "te2": 430.8}, "message": "SUCCESS", "deviceId": "E07000000001"}
+  info: {"data": {"deviceId": "E07000000001", "devVer": "EZ1 1.7.0", "ssid": "Home", "ipAddr": "192.168.1.90", "minPower": "30", "maxPower": "800"}, "message": "SUCCESS", "deviceId": "E07000000001"}
+  limit: {"data": {"maxPower": "600"}, "message": "SUCCESS", "deviceId": "E07000000001"}
+  alarm: {"data": {"og": "0", "isce1": "0", "isce2": "0", "oe": "0"}, "message": "SUCCESS", "deviceId": "E07000000001"}
+  onoff: {"data": {"status": "0"}, "message": "SUCCESS", "deviceId": "E07000000001"}

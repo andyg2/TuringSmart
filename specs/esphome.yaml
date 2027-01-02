@@ -4,10 +4,15 @@ name: ESPHome sensor (web server)
 category: Smart home / Sensors
 brand: ESPHome
 aliases: [esp32, esp8266, diy sensor]
-hint: One sensor from an ESPHome device that has the web_server component. The sensor's id is its name in lowercase with spaces as underscores, such as living_room_temperature.
+hint: Up to four sensors, a binary sensor and a text sensor from an ESPHome device that has the web_server component, each with its value, name and unit. An id is the entity's name in lowercase with spaces as underscores, such as living_room_temperature. Only the first sensor is needed.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.120, required: true}
   - {key: sensor, label: Sensor id, placeholder: living_room_temperature, required: true}
+  - {key: sensor2, label: Second sensor id, placeholder: living_room_humidity}
+  - {key: sensor3, label: Third sensor id, placeholder: living_room_pressure}
+  - {key: sensor4, label: Fourth sensor id, placeholder: wifi_signal}
+  - {key: binary_sensor, label: Binary sensor id, placeholder: front_door}
+  - {key: text_sensor, label: Text sensor id, placeholder: esphome_version}
   - {key: username, label: Username, hint: "Only if web_server has auth set."}
   - {key: password, label: Password, secret: true}
 auth:
@@ -17,9 +22,38 @@ auth:
     - {id: password, label: Signed in, type: digest, settings: [username, password]}
 poll: {every: 10, at_least: 1}
 requests:
-  sensor: {url: "http://{host}/sensor/{sensor}"}
+  sensor: {url: "http://{host}/sensor/{sensor}", query: {detail: all}}
+  sensor2: {url: "http://{host}/sensor/{sensor2}", query: {detail: all}, optional: true}
+  sensor3: {url: "http://{host}/sensor/{sensor3}", query: {detail: all}, optional: true}
+  sensor4: {url: "http://{host}/sensor/{sensor4}", query: {detail: all}, optional: true}
+  binary: {url: "http://{host}/binary_sensor/{binary_sensor}", query: {detail: all}, optional: true}
+  text: {url: "http://{host}/text_sensor/{text_sensor}", query: {detail: all}, optional: true}
 readings:
   - {id: value, path: value, name: Value, round: 2, sample: 21.6, moves: true}
   - {id: state, path: state, kind: word, name: As shown, sample: "21.6 C"}
+  - {id: name, path: name, kind: word, name: Name, sample: Living Room Temperature}
+  - {id: unit, path: uom, kind: word, name: Unit, sample: "°C"}
+  - {id: value2, from: sensor2, path: value, name: Second value, round: 2, sample: 48.3, moves: true}
+  - {id: state2, from: sensor2, path: state, kind: word, name: Second as shown, sample: "48.3 %"}
+  - {id: name2, from: sensor2, path: name, kind: word, name: Second name, sample: Living Room Humidity}
+  - {id: unit2, from: sensor2, path: uom, kind: word, name: Second unit, sample: "%"}
+  - {id: value3, from: sensor3, path: value, name: Third value, round: 2, sample: 1013.2, moves: true}
+  - {id: state3, from: sensor3, path: state, kind: word, name: Third as shown, sample: "1013.2 hPa"}
+  - {id: name3, from: sensor3, path: name, kind: word, name: Third name, sample: Living Room Pressure}
+  - {id: unit3, from: sensor3, path: uom, kind: word, name: Third unit, sample: hPa}
+  - {id: value4, from: sensor4, path: value, name: Fourth value, round: 2, sample: -58, moves: true}
+  - {id: state4, from: sensor4, path: state, kind: word, name: Fourth as shown, sample: "-58 dBm"}
+  - {id: name4, from: sensor4, path: name, kind: word, name: Fourth name, sample: WiFi Signal}
+  - {id: unit4, from: sensor4, path: uom, kind: word, name: Fourth unit, sample: dBm}
+  - {id: binary, from: binary, path: value, kind: word, name: Binary sensor, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: binary_state, from: binary, path: state, kind: word, name: Binary sensor as shown, sample: "OFF"}
+  - {id: binary_name, from: binary, path: name, kind: word, name: Binary sensor name, sample: Front Door}
+  - {id: text, from: text, path: value, kind: word, name: Text sensor, sample: 2026.12.1}
+  - {id: text_name, from: text, path: name, kind: word, name: Text sensor name, sample: ESPHome Version}
 recorded:
-  sensor: {"id": "sensor-living_room_temperature", "value": 21.625, "state": "21.6 \u00b0C"}
+  sensor: {"id": "sensor-living_room_temperature", "name": "Living Room Temperature", "icon": "", "entity_category": 0, "value": 21.625, "state": "21.6 \u00b0C", "uom": "\u00b0C"}
+  sensor2: {"id": "sensor-living_room_humidity", "name": "Living Room Humidity", "icon": "", "entity_category": 0, "value": 48.3, "state": "48.3 %", "uom": "%"}
+  sensor3: {"id": "sensor-living_room_pressure", "name": "Living Room Pressure", "icon": "", "entity_category": 0, "value": 1013.2, "state": "1013.2 hPa", "uom": "hPa"}
+  sensor4: {"id": "sensor-wifi_signal", "name": "WiFi Signal", "icon": "", "entity_category": 2, "value": -58, "state": "-58 dBm", "uom": "dBm"}
+  binary: {"id": "binary_sensor-front_door", "name": "Front Door", "icon": "", "entity_category": 0, "value": false, "state": "OFF"}
+  text: {"id": "text_sensor-esphome_version", "name": "ESPHome Version", "icon": "", "entity_category": 2, "value": "2026.12.1", "state": "2026.12.1"}

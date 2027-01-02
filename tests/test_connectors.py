@@ -365,3 +365,11 @@ def test_a_dead_connector_claims_to_fill_nothing():
     for option in recommend():
         if not option["ok"]:
             assert option["fills"] == []
+
+
+def test_a_number_written_without_a_leading_zero_is_not_read_as_a_whole_number():
+    assert parse_number(".00734") == 0.00734
+    assert parse_number("-.5 V") == -0.5
+    assert parse_number("CPULoad: .25") == 0.25
+    # A full stop at the end of a sentence is still not a number.
+    assert parse_number("Done.") is None and parse_number("v1.2") == 1.2

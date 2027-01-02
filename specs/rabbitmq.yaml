@@ -4,7 +4,7 @@ name: RabbitMQ
 category: Computers / Servers
 brand: RabbitMQ
 aliases: [message queue, broker, amqp]
-hint: Messages waiting, queues and connections on a RabbitMQ broker with the management plugin switched on. Use an account with the monitoring tag.
+hint: Messages waiting and being handled, how fast they are published and delivered, queues, exchanges, connections, channels and consumers, the node's memory, disk, sockets and alarms, and how many messages sit in each queue, on a RabbitMQ broker with the management plugin switched on. Use an account with the monitoring tag.
 settings:
   - {key: host, label: Address, default: "localhost:15672", required: true}
   - {key: username, label: Username, default: guest, required: true}
@@ -13,11 +13,46 @@ auth: {type: basic}
 poll: {every: 10, at_least: 2}
 requests:
   overview: {url: "http://{host}/api/overview"}
+  nodes: {url: "http://{host}/api/nodes", optional: true}
+  queues: {url: "http://{host}/api/queues", optional: true}
+probe: overview
 readings:
   - {id: waiting, path: queue_totals.messages_ready, name: Messages waiting, sample: 42, moves: true}
   - {id: unacked, path: queue_totals.messages_unacknowledged, name: Being handled, sample: 6, moves: true}
   - {id: queues, path: object_totals.queues, name: Queues, sample: 14}
   - {id: connections, path: object_totals.connections, name: Connections, sample: 9}
   - {id: version, path: rabbitmq_version, kind: word, name: Version, sample: 4.0.5}
+  - {id: messages, path: queue_totals.messages, name: Messages in all, sample: 48, moves: true}
+  - {id: messages_rate, path: queue_totals.messages_details.rate, name: Change in messages a second, round: 1, unit: "/s", sample: 0.4, moves: true}
+  - {id: channels, path: object_totals.channels, name: Channels, sample: 12}
+  - {id: consumers, path: object_totals.consumers, name: Consumers, sample: 11}
+  - {id: exchanges, path: object_totals.exchanges, name: Exchanges, sample: 21}
+  - {id: publish_rate, path: message_stats.publish_details.rate, name: Published a second, round: 1, unit: "/s", sample: 18.4, moves: true}
+  - {id: deliver_rate, path: message_stats.deliver_get_details.rate, name: Delivered a second, round: 1, unit: "/s", sample: 18.0, moves: true}
+  - {id: ack_rate, path: message_stats.ack_details.rate, name: Acknowledged a second, round: 1, unit: "/s", sample: 17.8, moves: true}
+  - {id: redeliver_rate, path: message_stats.redeliver_details.rate, name: Delivered again a second, round: 1, unit: "/s", sample: 0}
+  - {id: published, path: message_stats.publish, name: Published in all, sample: 1824310}
+  - {id: delivered, path: message_stats.deliver_get, name: Delivered in all, sample: 1824262}
+  - {id: cluster, path: cluster_name, kind: word, name: Cluster name, sample: rabbit@broker01}
+  - {id: node, path: node, kind: word, name: Node answering, sample: rabbit@broker01}
+  - {id: erlang_version, path: erlang_version, kind: word, name: Erlang version, sample: "26.2.5"}
+  - {id: nodes, from: nodes, path: "#", name: Nodes, sample: 1}
+  - {id: running, from: nodes, path: "[0].running", kind: word, name: Node running, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: memory_used, from: nodes, path: "[0].mem_used", name: Memory used, scale: 0.000001, round: 0, unit: " MB", sample: 148, moves: true}
+  - {id: memory_limit, from: nodes, path: "[0].mem_limit", name: Memory limit, scale: 0.000001, round: 0, unit: " MB", sample: 3277}
+  - {id: memory_alarm, from: nodes, path: "[0].mem_alarm", kind: word, name: Memory alarm, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: disk_free, from: nodes, path: "[0].disk_free", name: Disk free, scale: 0.000000001, round: 1, unit: " GB", sample: 41.8}
+  - {id: disk_alarm, from: nodes, path: "[0].disk_free_alarm", kind: word, name: Disk alarm, map: {"true": "on", "false": "off"}, sample: "off"}
+  - {id: files_used, from: nodes, path: "[0].fd_used", name: Files open, sample: 52}
+  - {id: files_limit, from: nodes, path: "[0].fd_total", name: Files it may open, sample: 1048576}
+  - {id: sockets_used, from: nodes, path: "[0].sockets_used", name: Sockets open, sample: 9}
+  - {id: processes, from: nodes, path: "[0].proc_used", name: Erlang processes, sample: 451}
+  - {id: run_queue, from: nodes, path: "[0].run_queue", name: Erlang run queue, sample: 1, moves: true}
+  - {id: uptime_days, from: nodes, path: "[0].uptime", name: Up for, scale: 0.0000000115741, round: 1, unit: " days", sample: 12.5}
+  - {id: "queue_{item.name}", name: "{item.name} messages", each: ".", from: queues, path: messages, moves: true}
+  - {id: "queue_{item.name}_consumers", name: "{item.name} consumers", each: ".", from: queues, path: consumers}
+  - {id: "queue_{item.name}_state", name: "{item.name} state", each: ".", from: queues, path: state, kind: word}
 recorded:
-  overview: {"rabbitmq_version": "4.0.5", "queue_totals": {"messages": 48, "messages_ready": 42, "messages_unacknowledged": 6}, "object_totals": {"queues": 14, "connections": 9, "channels": 12, "consumers": 11}}
+  overview: {"management_version": "4.0.5", "rabbitmq_version": "4.0.5", "erlang_version": "26.2.5", "product_name": "RabbitMQ", "product_version": "4.0.5", "cluster_name": "rabbit@broker01", "node": "rabbit@broker01", "message_stats": {"publish": 1824310, "publish_details": {"rate": 18.4}, "deliver_get": 1824262, "deliver_get_details": {"rate": 18.0}, "ack": 1824256, "ack_details": {"rate": 17.8}, "redeliver": 12, "redeliver_details": {"rate": 0.0}}, "queue_totals": {"messages": 48, "messages_details": {"rate": 0.4}, "messages_ready": 42, "messages_ready_details": {"rate": 0.4}, "messages_unacknowledged": 6, "messages_unacknowledged_details": {"rate": 0.0}}, "object_totals": {"queues": 14, "exchanges": 21, "connections": 9, "channels": 12, "consumers": 11}}
+  nodes: [{"name": "rabbit@broker01", "type": "disc", "running": true, "mem_used": 148000000, "mem_limit": 3277000000, "mem_alarm": false, "disk_free": 41800000000, "disk_free_limit": 50000000, "disk_free_alarm": false, "fd_used": 52, "fd_total": 1048576, "sockets_used": 9, "sockets_total": 943629, "proc_used": 451, "proc_total": 1048576, "run_queue": 1, "uptime": 1080000000, "processors": 4}]
+  queues: [{"name": "orders", "vhost": "/", "state": "running", "type": "quorum", "messages": 31, "messages_ready": 28, "messages_unacknowledged": 3, "consumers": 4}, {"name": "emails", "vhost": "/", "state": "running", "type": "classic", "messages": 17, "messages_ready": 14, "messages_unacknowledged": 3, "consumers": 2}]

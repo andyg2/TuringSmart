@@ -5,16 +5,40 @@ prefix: npm
 category: Developer
 brand: npm
 aliases: [javascript, node, package, downloads]
-hint: How many times an npm package was downloaded in the last day and week. No account.
+hint: How many times an npm package was downloaded in the last day, week, month and year, with its latest version, description, licence, size and how many packages it depends on. No account.
 settings:
   - {key: package, label: Package, placeholder: express, required: true}
 poll: {every: 3600, at_least: 900}
 requests:
   day: {url: "https://api.npmjs.org/downloads/point/last-day/{package}"}
   week: {url: "https://api.npmjs.org/downloads/point/last-week/{package}"}
+  month: {url: "https://api.npmjs.org/downloads/point/last-month/{package}", optional: true}
+  year: {url: "https://api.npmjs.org/downloads/point/last-year/{package}", optional: true}
+  latest: {url: "https://registry.npmjs.org/{package}/latest", optional: true}
 readings:
   - {id: last_day, from: day, path: downloads, name: Yesterday, sample: 4210}
   - {id: last_week, from: week, path: downloads, name: Last week, sample: 31840}
+  - {id: last_month, from: month, path: downloads, name: Last 30 days, sample: 136400}
+  - {id: last_year, from: year, path: downloads, name: Last year, sample: 1612000}
+  - {id: last_month_m, from: month, path: downloads, name: Last 30 days in millions, scale: 0.000001, round: 2, unit: " M", sample: 0.14}
+  - {id: last_year_m, from: year, path: downloads, name: Last year in millions, scale: 0.000001, round: 1, unit: " M", sample: 1.6}
+  - {id: day_counted, from: day, path: end, kind: word, name: Day the daily count is for, sample: "2027-01-01"}
+  - {id: week_from, from: week, path: start, kind: word, name: Week counted from, sample: "2026-12-26"}
+  - {id: package, from: day, path: package, kind: word, name: Package, sample: express}
+  - {id: version, from: latest, path: version, kind: word, name: Latest version, sample: 5.3.0}
+  - {id: description, from: latest, path: description, kind: word, name: Description, sample: "Fast, unopinionated, minimalist web framework"}
+  - {id: license, from: latest, path: license, kind: word, name: Licence, sample: MIT}
+  - {id: author, from: latest, path: author.name, kind: word, name: Author, sample: TJ Holowaychuk}
+  - {id: homepage, from: latest, path: homepage, kind: word, name: Home page, sample: "https://expressjs.com/"}
+  - {id: published_by, from: latest, path: _npmUser.name, kind: word, name: Published by, sample: GitHub Actions}
+  - {id: node_needed, from: latest, path: engines.node, kind: word, name: Node version needed, sample: ">= 18"}
+  - {id: dependencies, from: latest, path: "dependencies.#", name: Packages it depends on, sample: 28}
+  - {id: maintainers, from: latest, path: "maintainers.#", name: Maintainers, sample: 5}
+  - {id: files, from: latest, path: dist.fileCount, name: Files in the package, sample: 10}
+  - {id: size_kb, from: latest, path: dist.unpackedSize, name: Size unpacked, scale: 0.001, round: 1, unit: " kB", sample: 76.6}
 recorded:
   day: {"downloads": 4210, "start": "2027-01-01", "end": "2027-01-01", "package": "express"}
   week: {"downloads": 31840, "start": "2026-12-26", "end": "2027-01-01", "package": "express"}
+  month: {"downloads": 136400, "start": "2026-12-03", "end": "2027-01-01", "package": "express"}
+  year: {"downloads": 1612000, "start": "2026-01-02", "end": "2027-01-01", "package": "express"}
+  latest: {"name": "express", "version": "5.3.0", "description": "Fast, unopinionated, minimalist web framework", "license": "MIT", "author": {"name": "TJ Holowaychuk", "email": "tj@vision-media.ca"}, "homepage": "https://expressjs.com/", "engines": {"node": ">= 18"}, "dist": {"shasum": "ab72dace89c50c8417bd3f865dad0b4fd1ca1c73", "tarball": "https://registry.npmjs.org/express/-/express-5.3.0.tgz", "fileCount": 10, "unpackedSize": 76638}, "_npmUser": {"name": "GitHub Actions", "email": "npm-oidc-no-reply@github.com"}, "maintainers": [{"name": "wesleytodd"}, {"name": "jonchurch"}, {"name": "ctcpip"}, {"name": "sheplu"}, {"name": "ulisesgascon"}], "dependencies": {"qs": "^6.14.0", "depd": "^2.0.0", "etag": "^1.8.1", "once": "^1.4.0", "send": "^1.1.0", "vary": "^1.1.2", "debug": "^4.4.0", "fresh": "^2.0.0", "cookie": "^0.7.1", "router": "^2.2.0", "accepts": "^2.0.0", "type-is": "^2.0.1", "parseurl": "^1.3.3", "statuses": "^2.0.1", "encodeurl": "^2.0.0", "mime-types": "^3.0.0", "proxy-addr": "^2.0.7", "body-parser": "^2.2.0", "escape-html": "^1.0.3", "http-errors": "^2.0.0", "on-finished": "^2.4.1", "content-type": "^1.0.5", "finalhandler": "^2.1.0", "range-parser": "^1.2.1", "serve-static": "^2.2.0", "cookie-signature": "^1.2.1", "merge-descriptors": "^2.0.0", "content-disposition": "^1.0.0"}}

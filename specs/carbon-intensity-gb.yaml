@@ -4,18 +4,81 @@ name: Grid carbon intensity (Great Britain)
 prefix: carbon
 category: Energy / Grid
 aliases: [national grid, co2, electricity, green energy, uk]
-hint: How clean Great Britain's electricity is this half hour, in grams of CO2 per kWh, from the National Energy System Operator. No account and no key.
+hint: How clean Great Britain's electricity is this half hour in grams of CO2 per kWh, the forecast for the next day, today's low and high, what is generating it, and the figure for each region, from the National Energy System Operator. No account and no key.
 poll: {every: 900, at_least: 300}
 requests:
   now: {url: "https://api.carbonintensity.org.uk/intensity"}
   mix: {url: "https://api.carbonintensity.org.uk/generation"}
+  ahead: {url: "https://api.carbonintensity.org.uk/intensity/{now.data.0.from}/fw24h", optional: true}
+  today: {url: "https://api.carbonintensity.org.uk/intensity/date", optional: true}
+  stats: {url: "https://api.carbonintensity.org.uk/intensity/stats/{today.data.0.from}/{now.data.0.to}", optional: true}
+  regional: {url: "https://api.carbonintensity.org.uk/regional", optional: true}
 readings:
   - {id: forecast, from: now, path: "data[0].intensity.forecast", name: Forecast, unit: " g/kWh", sample: 142, moves: true}
+  - {id: actual, from: now, path: "data[0].intensity.actual", name: Measured, unit: " g/kWh", sample: 139, moves: true}
   - {id: level, from: now, path: "data[0].intensity.index", kind: word, name: Level, sample: moderate}
+  - {id: from, from: now, path: "data[0].from", kind: word, name: Half hour starting, sample: "2027-01-02T11:00Z"}
+  - {id: to, from: now, path: "data[0].to", kind: word, name: Half hour ending, sample: "2027-01-02T11:30Z"}
   - {id: wind, from: mix, path: "data.generationmix[fuel=wind].perc", name: Wind, round: 1, unit: "%", sample: 38.2, moves: true}
   - {id: solar, from: mix, path: "data.generationmix[fuel=solar].perc", name: Solar, round: 1, unit: "%", sample: 4.6, moves: true}
   - {id: gas, from: mix, path: "data.generationmix[fuel=gas].perc", name: Gas, round: 1, unit: "%", sample: 24.9, moves: true}
   - {id: nuclear, from: mix, path: "data.generationmix[fuel=nuclear].perc", name: Nuclear, round: 1, unit: "%", sample: 13.1}
+  - {id: biomass, from: mix, path: "data.generationmix[fuel=biomass].perc", name: Biomass, round: 1, unit: "%", sample: 7.8}
+  - {id: coal, from: mix, path: "data.generationmix[fuel=coal].perc", name: Coal, round: 1, unit: "%", sample: 0}
+  - {id: imports, from: mix, path: "data.generationmix[fuel=imports].perc", name: Imports, round: 1, unit: "%", sample: 10.2, moves: true}
+  - {id: hydro, from: mix, path: "data.generationmix[fuel=hydro].perc", name: Hydro, round: 1, unit: "%", sample: 1.2}
+  - {id: other, from: mix, path: "data.generationmix[fuel=other].perc", name: Other, round: 1, unit: "%", sample: 0}
+  - {id: next, from: ahead, path: "data[2].intensity.forecast", name: Forecast for the next half hour, unit: " g/kWh", sample: 138}
+  - {id: next_level, from: ahead, path: "data[2].intensity.index", kind: word, name: Level in the next half hour, sample: moderate}
+  - {id: in_1h, from: ahead, path: "data[3].intensity.forecast", name: Forecast in an hour, unit: " g/kWh", sample: 131}
+  - {id: in_3h, from: ahead, path: "data[7].intensity.forecast", name: Forecast in three hours, unit: " g/kWh", sample: 118}
+  - {id: in_3h_level, from: ahead, path: "data[7].intensity.index", kind: word, name: Level in three hours, sample: low}
+  - {id: in_6h, from: ahead, path: "data[13].intensity.forecast", name: Forecast in six hours, unit: " g/kWh", sample: 164}
+  - {id: in_6h_level, from: ahead, path: "data[13].intensity.index", kind: word, name: Level in six hours, sample: moderate}
+  - {id: in_12h, from: ahead, path: "data[25].intensity.forecast", name: Forecast in twelve hours, unit: " g/kWh", sample: 96}
+  - {id: in_12h_level, from: ahead, path: "data[25].intensity.index", kind: word, name: Level in twelve hours, sample: low}
+  - {id: in_24h, from: ahead, path: "data[-1].intensity.forecast", name: Forecast in a day, unit: " g/kWh", sample: 151}
+  - {id: in_24h_level, from: ahead, path: "data[-1].intensity.index", kind: word, name: Level in a day, sample: moderate}
+  - {id: today_min, from: stats, path: "data[0].intensity.min", name: Lowest today so far, unit: " g/kWh", sample: 88}
+  - {id: today_average, from: stats, path: "data[0].intensity.average", name: Average today so far, unit: " g/kWh", sample: 121}
+  - {id: today_max, from: stats, path: "data[0].intensity.max", name: Highest today so far, unit: " g/kWh", sample: 156}
+  - {id: today_level, from: stats, path: "data[0].intensity.index", kind: word, name: Level today so far, sample: moderate}
+  - {id: "region{item.regionid}_forecast", name: "{item.shortname} forecast", from: regional, each: "data[0].regions", path: intensity.forecast, unit: " g/kWh", moves: true}
+  - {id: "region{item.regionid}_level", name: "{item.shortname} level", from: regional, each: "data[0].regions", path: intensity.index, kind: word}
 recorded:
   now: {"data": [{"from": "2027-01-02T11:00Z", "to": "2027-01-02T11:30Z", "intensity": {"forecast": 142, "actual": 139, "index": "moderate"}}]}
-  mix: {"data": {"from": "2027-01-02T10:30Z", "to": "2027-01-02T11:00Z", "generationmix": [{"fuel": "gas", "perc": 24.9}, {"fuel": "nuclear", "perc": 13.1}, {"fuel": "solar", "perc": 4.6}, {"fuel": "wind", "perc": 38.2}]}}
+  mix: {"data": {"from": "2027-01-02T10:30Z", "to": "2027-01-02T11:00Z", "generationmix": [{"fuel": "biomass", "perc": 7.8}, {"fuel": "coal", "perc": 0}, {"fuel": "imports", "perc": 10.2}, {"fuel": "gas", "perc": 24.9}, {"fuel": "nuclear", "perc": 13.1}, {"fuel": "other", "perc": 0}, {"fuel": "hydro", "perc": 1.2}, {"fuel": "solar", "perc": 4.6}, {"fuel": "wind", "perc": 38.2}]}}
+  ahead: {"data": [
+    {"from": "2027-01-02T10:30Z", "to": "2027-01-02T11:00Z", "intensity": {"forecast": 147, "actual": 144, "index": "moderate"}},
+    {"from": "2027-01-02T11:00Z", "to": "2027-01-02T11:30Z", "intensity": {"forecast": 142, "actual": 139, "index": "moderate"}},
+    {"from": "2027-01-02T11:30Z", "to": "2027-01-02T12:00Z", "intensity": {"forecast": 138, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T12:00Z", "to": "2027-01-02T12:30Z", "intensity": {"forecast": 131, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T12:30Z", "to": "2027-01-02T13:00Z", "intensity": {"forecast": 127, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T13:00Z", "to": "2027-01-02T13:30Z", "intensity": {"forecast": 124, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T13:30Z", "to": "2027-01-02T14:00Z", "intensity": {"forecast": 120, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T14:00Z", "to": "2027-01-02T14:30Z", "intensity": {"forecast": 118, "actual": null, "index": "low"}},
+    {"from": "2027-01-02T14:30Z", "to": "2027-01-02T15:00Z", "intensity": {"forecast": 122, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T15:00Z", "to": "2027-01-02T15:30Z", "intensity": {"forecast": 129, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T15:30Z", "to": "2027-01-02T16:00Z", "intensity": {"forecast": 137, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T16:00Z", "to": "2027-01-02T16:30Z", "intensity": {"forecast": 148, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T16:30Z", "to": "2027-01-02T17:00Z", "intensity": {"forecast": 157, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T17:00Z", "to": "2027-01-02T17:30Z", "intensity": {"forecast": 164, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T17:30Z", "to": "2027-01-02T18:00Z", "intensity": {"forecast": 166, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T18:00Z", "to": "2027-01-02T18:30Z", "intensity": {"forecast": 163, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T18:30Z", "to": "2027-01-02T19:00Z", "intensity": {"forecast": 158, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T19:00Z", "to": "2027-01-02T19:30Z", "intensity": {"forecast": 151, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T19:30Z", "to": "2027-01-02T20:00Z", "intensity": {"forecast": 143, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T20:00Z", "to": "2027-01-02T20:30Z", "intensity": {"forecast": 134, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T20:30Z", "to": "2027-01-02T21:00Z", "intensity": {"forecast": 126, "actual": null, "index": "moderate"}},
+    {"from": "2027-01-02T21:00Z", "to": "2027-01-02T21:30Z", "intensity": {"forecast": 117, "actual": null, "index": "low"}},
+    {"from": "2027-01-02T21:30Z", "to": "2027-01-02T22:00Z", "intensity": {"forecast": 110, "actual": null, "index": "low"}},
+    {"from": "2027-01-02T22:00Z", "to": "2027-01-02T22:30Z", "intensity": {"forecast": 104, "actual": null, "index": "low"}},
+    {"from": "2027-01-02T22:30Z", "to": "2027-01-02T23:00Z", "intensity": {"forecast": 99, "actual": null, "index": "low"}},
+    {"from": "2027-01-02T23:00Z", "to": "2027-01-02T23:30Z", "intensity": {"forecast": 96, "actual": null, "index": "low"}},
+    {"from": "2027-01-03T10:30Z", "to": "2027-01-03T11:00Z", "intensity": {"forecast": 151, "actual": null, "index": "moderate"}}]}
+  today: {"data": [{"from": "2027-01-02T00:00Z", "to": "2027-01-02T00:30Z", "intensity": {"forecast": 94, "actual": 91, "index": "low"}}, {"from": "2027-01-02T00:30Z", "to": "2027-01-02T01:00Z", "intensity": {"forecast": 92, "actual": 88, "index": "low"}}]}
+  stats: {"data": [{"from": "2027-01-02T00:00Z", "to": "2027-01-02T11:30Z", "intensity": {"max": 156, "average": 121, "min": 88, "index": "moderate"}}]}
+  regional: {"data": [{"from": "2027-01-02T11:00Z", "to": "2027-01-02T11:30Z", "regions": [
+    {"regionid": 1, "dnoregion": "Scottish Hydro Electric Power Distribution", "shortname": "North Scotland", "intensity": {"forecast": 12, "index": "very low"}, "generationmix": [{"fuel": "gas", "perc": 2.1}, {"fuel": "wind", "perc": 91.4}]},
+    {"regionid": 13, "dnoregion": "UKPN London", "shortname": "London", "intensity": {"forecast": 171, "index": "moderate"}, "generationmix": [{"fuel": "gas", "perc": 41.3}, {"fuel": "wind", "perc": 22.8}]},
+    {"regionid": 18, "shortname": "GB", "intensity": {"forecast": 142, "index": "moderate"}, "generationmix": [{"fuel": "gas", "perc": 24.9}, {"fuel": "wind", "perc": 38.2}]}]}]}

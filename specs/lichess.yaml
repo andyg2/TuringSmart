@@ -4,7 +4,7 @@ name: Lichess player
 category: Games
 brand: Lichess
 aliases: [chess, rating, elo]
-hint: A Lichess player's ratings and how many games they have played. No account needed.
+hint: A Lichess player's ratings in every kind of chess the site has, how those ratings are moving, puzzle scores, games won, lost and drawn, time spent playing and what their profile says. No account needed.
 settings:
   - {key: username, label: Username, required: true}
 poll: {every: 600, at_least: 60}
@@ -16,5 +16,44 @@ readings:
   - {id: rapid, path: perfs.rapid.rating, name: Rapid rating, sample: 1915}
   - {id: games, path: count.all, name: Games played, sample: 6240}
   - {id: wins, path: count.win, name: Wins, sample: 3105}
+  - {id: losses, path: count.loss, name: Losses, sample: 2890}
+  - {id: draws, path: count.draw, name: Draws, sample: 245}
+  - {id: rated, path: count.rated, name: Rated games, sample: 5980}
+  - {id: playing, path: count.playing, name: Games in progress, sample: 1}
+  - {id: classical, path: perfs.classical.rating, name: Classical rating, sample: 1858}
+  - {id: correspondence, path: perfs.correspondence.rating, name: Correspondence rating, sample: 1960}
+  - {id: ultrabullet, path: perfs.ultraBullet.rating, name: UltraBullet rating, sample: 1688}
+  - {id: puzzle, path: perfs.puzzle.rating, name: Puzzle rating, sample: 1944}
+  - {id: chess960, path: perfs.chess960.rating, name: Chess960 rating, sample: 1551}
+  - {id: crazyhouse, path: perfs.crazyhouse.rating, name: Crazyhouse rating, sample: 1567}
+  - {id: antichess, path: perfs.antichess.rating, name: Antichess rating, sample: 1465}
+  - {id: atomic, path: perfs.atomic.rating, name: Atomic rating, sample: 1633}
+  - {id: horde, path: perfs.horde.rating, name: Horde rating, sample: 1592}
+  - {id: king_of_the_hill, path: perfs.kingOfTheHill.rating, name: King of the Hill rating, sample: 1744}
+  - {id: racing_kings, path: perfs.racingKings.rating, name: Racing Kings rating, sample: 1552}
+  - {id: three_check, path: perfs.threeCheck.rating, name: Three-check rating, sample: 1728}
+  - {id: bullet_games, path: perfs.bullet.games, name: Bullet games, sample: 1200}
+  - {id: blitz_games, path: perfs.blitz.games, name: Blitz games, sample: 4100}
+  - {id: rapid_games, path: perfs.rapid.games, name: Rapid games, sample: 900}
+  - {id: classical_games, path: perfs.classical.games, name: Classical games, sample: 25}
+  - {id: puzzles, path: perfs.puzzle.games, name: Puzzles solved, sample: 6024}
+  - {id: bullet_change, path: perfs.bullet.prog, name: Bullet rating lately, sample: 23}
+  - {id: blitz_change, path: perfs.blitz.prog, name: Blitz rating lately, sample: -8}
+  - {id: rapid_change, path: perfs.rapid.prog, name: Rapid rating lately, sample: 10}
+  - {id: classical_change, path: perfs.classical.prog, name: Classical rating lately, sample: 48}
+  - {id: storm, path: perfs.storm.score, name: Puzzle Storm best, sample: 33}
+  - {id: racer, path: perfs.racer.score, name: Puzzle Racer best, sample: 51}
+  - {id: streak, path: perfs.streak.score, name: Puzzle Streak best, sample: 33}
+  - {id: name, path: username, kind: word, name: Username, sample: sam}
+  - {id: title, path: title, kind: word, name: Title, sample: FM}
+  - {id: real_name, path: profile.realName, kind: word, name: Real name, sample: Sam Carter}
+  - {id: bio, path: profile.bio, kind: word, name: Profile text, sample: Mostly blitz. Always up for a rematch.}
+  - {id: location, path: profile.location, kind: word, name: Place, sample: London}
+  - {id: country, path: profile.flag, kind: word, name: Country code, sample: GB}
+  - {id: fide, path: profile.fideRating, name: FIDE rating, sample: 2310}
+  - {id: patron, path: patron, kind: word, name: Patron, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: hours, path: playTime.total, name: Time spent playing, scale: 0.000277778, round: 0, unit: " h", sample: 1901}
+  - {id: tv_hours, path: playTime.tv, name: Time on Lichess TV, scale: 0.000277778, round: 0, unit: " h", sample: 5}
+  - {id: page, path: url, kind: word, name: Profile page, sample: "https://lichess.org/@/sam"}
 recorded:
-  user: {"id": "sam", "username": "sam", "perfs": {"bullet": {"games": 1200, "rating": 1710}, "blitz": {"games": 4100, "rating": 1842}, "rapid": {"games": 900, "rating": 1915}}, "count": {"all": 6240, "win": 3105, "loss": 2890, "draw": 245}}
+  user: {"id": "sam", "username": "sam", "perfs": {"ultraBullet": {"games": 3, "rating": 1688, "rd": 365, "prog": 0, "prov": true}, "bullet": {"games": 1200, "rating": 1710, "rd": 96, "prog": 23}, "blitz": {"games": 4100, "rating": 1842, "rd": 48, "prog": -8}, "rapid": {"games": 900, "rating": 1915, "rd": 45, "prog": 10}, "classical": {"games": 25, "rating": 1858, "rd": 252, "prog": 48, "prov": true}, "correspondence": {"games": 15, "rating": 1960, "rd": 177, "prog": 41, "prov": true}, "chess960": {"games": 48, "rating": 1551, "rd": 274, "prog": 61, "prov": true}, "kingOfTheHill": {"games": 94, "rating": 1744, "rd": 294, "prog": 14, "prov": true}, "threeCheck": {"games": 66, "rating": 1728, "rd": 267, "prog": 132, "prov": true}, "antichess": {"games": 73, "rating": 1465, "rd": 259, "prog": -56, "prov": true}, "atomic": {"games": 99, "rating": 1633, "rd": 306, "prog": 18, "prov": true}, "horde": {"games": 46, "rating": 1592, "rd": 288, "prog": -20, "prov": true}, "racingKings": {"games": 13, "rating": 1552, "rd": 337, "prog": -75, "prov": true}, "crazyhouse": {"games": 50, "rating": 1567, "rd": 304, "prog": -34, "prov": true}, "puzzle": {"games": 6024, "rating": 1944, "rd": 74, "prog": 0}, "storm": {"runs": 44, "score": 33}, "racer": {"runs": 85, "score": 51}, "streak": {"runs": 49, "score": 33}}, "title": "FM", "patron": true, "createdAt": 1290415680000, "profile": {"bio": "Mostly blitz. Always up for a rematch.", "realName": "Sam Carter", "flag": "GB", "location": "London", "fideRating": 2310}, "seenAt": 1798885722953, "playTime": {"total": 6842838, "tv": 18024}, "url": "https://lichess.org/@/sam", "count": {"all": 6240, "rated": 5980, "draw": 245, "loss": 2890, "win": 3105, "bookmark": 81, "playing": 1, "import": 74, "me": 0}}
