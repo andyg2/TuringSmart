@@ -43,6 +43,11 @@ readings:
   - {id: craft12, from: astros, path: "people[11].craft", kind: word, name: Twelfth person's craft, sample: Tiangong}
   - {id: last_name, from: astros, path: "people[-1].name", kind: word, name: Last person listed, sample: Ye Guangfu}
   - {id: tiangong_name, from: astros, path: "people[craft=Tiangong].name", kind: word, name: First person aboard Tiangong, sample: Li Guangsu}
+  - {id: iss_people, from: astros, path: "people[?craft=ISS].#", name: People aboard the ISS, sample: 9}
+  - {id: tiangong_people, from: astros, path: "people[?craft=Tiangong].#", name: People aboard Tiangong, sample: 3}
+  - {id: tiangong_name2, from: astros, path: "people[?craft=Tiangong][1].name", kind: word, name: Second person aboard Tiangong, sample: "Li Cong"}
+  - {id: tiangong_name3, from: astros, path: "people[?craft=Tiangong][2].name", kind: word, name: Third person aboard Tiangong, sample: "Ye Guangfu"}
+  - {id: iss_time_at, from: iss, path: timestamp, kind: word, time: unix, show: "%H:%M:%S", name: Time of the ISS position, sample: "10:32:54"}
 recorded:
   astros: {"people": [{"craft": "ISS", "name": "Sunita Williams"}, {"craft": "ISS", "name": "Oleg Kononenko"}, {"craft": "ISS", "name": "Nikolai Chub"}, {"craft": "ISS", "name": "Tracy Caldwell Dyson"}, {"craft": "ISS", "name": "Matthew Dominick"}, {"craft": "ISS", "name": "Michael Barratt"}, {"craft": "ISS", "name": "Jeanette Epps"}, {"craft": "ISS", "name": "Alexander Grebenkin"}, {"craft": "ISS", "name": "Butch Wilmore"}, {"craft": "Tiangong", "name": "Li Guangsu"}, {"craft": "Tiangong", "name": "Li Cong"}, {"craft": "Tiangong", "name": "Ye Guangfu"}], "number": 12, "message": "success"}
   iss: {"message": "success", "iss_position": {"longitude": "-65.4429", "latitude": "19.4334"}, "timestamp": 1798885974}

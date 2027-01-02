@@ -30,6 +30,7 @@ readings:
   - {id: country, from: below, path: country_code, kind: word, name: Country below, map: {"??": Open sea}, sample: PR}
   - {id: timezone, from: below, path: timezone_id, kind: word, name: Time zone below, sample: America/Puerto_Rico}
   - {id: utc_offset, from: below, path: offset, name: Hours from UTC below, unit: " h", sample: -4}
+  - {id: time_at, path: timestamp, time: unix, show: "%H:%M:%S", kind: word, name: Time of this position, sample: "12:59:52"}
 recorded:
   iss: {"name": "iss", "id": 25544, "latitude": 19.3912, "longitude": -65.6734, "altitude": 418.62, "velocity": 27580.3, "visibility": "daylight", "footprint": 4504.0962637201, "timestamp": 1798894792, "daynum": 2461408.0415741, "solar_lat": -22.906004659444, "solar_lon": 346.01582091988, "units": "kilometers"}
   below: {"latitude": "19.3912", "longitude": "-65.6734", "timezone_id": "America/Puerto_Rico", "offset": -4, "country_code": "PR", "map_url": "https://maps.google.com/maps?q=19.3912,-65.6734&z=4"}

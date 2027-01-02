@@ -16,29 +16,29 @@ requests:
   info: {url: "http://{host}/emby/System/Info"}
   ping: {url: "http://{host}/emby/System/Ping", parse: text, optional: true}
   activity: {url: "http://{host}/emby/System/ActivityLog/Entries", query: {Limit: "1"}, optional: true}
-  item: {url: "http://{host}/emby/Items", query: {Ids: "{sessions.0.NowPlayingItem.Id}", Fields: "People"}, optional: true}
+  item: {url: "http://{host}/emby/Items", query: {Ids: "{sessions.[?NowPlayingItem.Name!=][0].NowPlayingItem.Id}", Fields: "People"}, optional: true}
 probe: info
 readings:
   - {id: active, from: sessions, path: "#", name: Active sessions, sample: 2}
-  - {id: playing, from: sessions, path: "[0].NowPlayingItem.Name", kind: word, name: Now playing, sample: Arrival}
-  - {id: series, from: sessions, path: "[0].NowPlayingItem.SeriesName", kind: word, name: Series of what is playing, sample: ""}
-  - {id: year, from: sessions, path: "[0].NowPlayingItem.ProductionYear", name: Year of what is playing, sample: 2016}
-  - {id: type, from: sessions, path: "[0].NowPlayingItem.Type", kind: word, name: Kind of thing playing, sample: Movie}
-  - {id: user, from: sessions, path: "[0].UserName", kind: word, name: Who is watching, sample: sam}
-  - {id: client, from: sessions, path: "[0].Client", kind: word, name: Watching with, sample: Emby Theater}
-  - {id: device, from: sessions, path: "[0].DeviceName", kind: word, name: Watching on, sample: Living room}
-  - {id: state, from: sessions, path: "[0].PlayState.IsPaused", kind: word, name: Playing or paused, map: {"true": Paused, "false": Playing}, sample: Playing}
-  - {id: method, from: sessions, path: "[0].PlayState.PlayMethod", kind: word, name: How it is being sent, sample: DirectPlay}
-  - {id: position_min, from: sessions, path: "[0].PlayState.PositionTicks", name: Minutes in, scale: 0.0000000016666667, round: 0, unit: " min", sample: 47, moves: true}
-  - {id: length_min, from: sessions, path: "[0].NowPlayingItem.RunTimeTicks", name: Length, scale: 0.0000000016666667, round: 0, unit: " min", sample: 116}
-  - {id: synopsis, from: sessions, path: "[0].NowPlayingItem.Overview", kind: word, name: Synopsis, sample: "A linguist is brought in to find a way of talking to the visitors whose ships have appeared around the world, before fear of them turns into war."}
-  - {id: tagline, from: sessions, path: "[0].NowPlayingItem.Taglines[0]", kind: word, name: Tagline, sample: "Why are they here?"}
-  - {id: genre, from: sessions, path: "[0].NowPlayingItem.Genres[0]", kind: word, name: Genre, sample: Science Fiction}
-  - {id: rating, from: sessions, path: "[0].NowPlayingItem.CommunityRating", name: Rating out of ten, round: 1, sample: 7.6}
-  - {id: certificate, from: sessions, path: "[0].NowPlayingItem.OfficialRating", kind: word, name: Certificate, sample: PG-13}
-  - {id: poster, from: sessions, path: "[0].NowPlayingItem.Id", kind: picture, url: "http://{host}/emby/Items/{value}/Images/Primary?maxHeight=480", name: Poster, sample: poster.jpg}
-  - {id: backdrop, from: sessions, path: "[0].NowPlayingItem.Id", kind: picture, url: "http://{host}/emby/Items/{value}/Images/Backdrop?maxWidth=640", name: Backdrop, sample: backdrop.jpg}
-  - {id: series_poster, from: sessions, path: "[0].NowPlayingItem.SeriesId", kind: picture, url: "http://{host}/emby/Items/{value}/Images/Primary?maxHeight=480", name: Poster of the series, sample: poster.jpg}
+  - {id: playing, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Name", kind: word, name: Now playing, sample: Arrival}
+  - {id: series, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.SeriesName", kind: word, name: Series of what is playing, sample: ""}
+  - {id: year, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.ProductionYear", name: Year of what is playing, sample: 2016}
+  - {id: type, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Type", kind: word, name: Kind of thing playing, sample: Movie}
+  - {id: user, from: sessions, path: "[?NowPlayingItem.Name!=][0].UserName", kind: word, name: Who is watching, sample: sam}
+  - {id: client, from: sessions, path: "[?NowPlayingItem.Name!=][0].Client", kind: word, name: Watching with, sample: Emby Theater}
+  - {id: device, from: sessions, path: "[?NowPlayingItem.Name!=][0].DeviceName", kind: word, name: Watching on, sample: Living room}
+  - {id: state, from: sessions, path: "[?NowPlayingItem.Name!=][0].PlayState.IsPaused", kind: word, name: Playing or paused, map: {"true": Paused, "false": Playing}, sample: Playing}
+  - {id: method, from: sessions, path: "[?NowPlayingItem.Name!=][0].PlayState.PlayMethod", kind: word, name: How it is being sent, sample: DirectPlay}
+  - {id: position_min, from: sessions, path: "[?NowPlayingItem.Name!=][0].PlayState.PositionTicks", name: Minutes in, scale: 0.0000000016666667, round: 0, unit: " min", sample: 47, moves: true}
+  - {id: length_min, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.RunTimeTicks", name: Length, scale: 0.0000000016666667, round: 0, unit: " min", sample: 116}
+  - {id: synopsis, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Overview", kind: word, name: Synopsis, sample: "A linguist is brought in to find a way of talking to the visitors whose ships have appeared around the world, before fear of them turns into war."}
+  - {id: tagline, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Taglines[0]", kind: word, name: Tagline, sample: "Why are they here?"}
+  - {id: genre, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Genres[0]", kind: word, name: Genre, sample: Science Fiction}
+  - {id: rating, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.CommunityRating", name: Rating out of ten, round: 1, sample: 7.6}
+  - {id: certificate, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.OfficialRating", kind: word, name: Certificate, sample: PG-13}
+  - {id: poster, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Id", kind: picture, url: "http://{host}/emby/Items/{value}/Images/Primary?maxHeight=480", name: Poster, sample: poster.jpg}
+  - {id: backdrop, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Id", kind: picture, url: "http://{host}/emby/Items/{value}/Images/Backdrop?maxWidth=640", name: Backdrop, sample: backdrop.jpg}
+  - {id: series_poster, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.SeriesId", kind: picture, url: "http://{host}/emby/Items/{value}/Images/Primary?maxHeight=480", name: Poster of the series, sample: poster.jpg}
   - {id: cast1_name, from: item, path: "Items[0].People[0].Name", kind: word, name: Cast 1, sample: Ana Reyes}
   - {id: cast1_role, from: item, path: "Items[0].People[0].Role", kind: word, name: Cast 1 plays, sample: The Linguist}
   - {id: cast1_picture, from: item, path: "Items[0].People[0].Id", kind: picture, url: "http://{host}/emby/Items/{value}/Images/Primary?maxHeight=300", name: Cast 1 picture, sample: person1.png}
@@ -69,8 +69,17 @@ readings:
   - {id: last_event_at, from: activity, path: "Items[0].Date", kind: word, name: When it was logged, sample: "2027-01-02T19:42:10.0000000Z"}
   - {id: last_event_level, from: activity, path: "Items[0].Severity", kind: word, name: How serious it was, sample: Info}
   - {id: events, from: activity, path: TotalRecordCount, name: Log entries in all, sample: 1842}
+  - {id: watching, from: sessions, path: "[?NowPlayingItem.MediaType=Video].#", name: Sessions playing video, sample: 1}
+  - {id: listening, from: sessions, path: "[?NowPlayingItem.MediaType=Audio].#", name: Sessions playing music, sample: 0}
+  - {id: transcoding, from: sessions, path: "[?PlayState.PlayMethod=Transcode].#", name: Sessions being transcoded, sample: 0}
+  - {id: paused, from: sessions, path: "[?PlayState.IsPaused=true].#", name: Sessions paused, sample: 0}
+  - {id: progress, calc: "position_min / length_min * 100", name: How far through, round: 0, unit: "%", sample: 41, moves: true}
+  - {id: left_min, calc: "length_min - position_min", name: Time left, round: 0, unit: " min", sample: 69, moves: true}
+  - {id: last_event_ago, from: activity, path: "Items[0].Date", kind: word, time: iso, show: relative, name: Newest log entry (how long ago), sample: 3 min ago}
+  - {id: sessions_playing, from: sessions, path: "[?NowPlayingItem.Name!=].#", name: Sessions with something playing, sample: 1}
+  - {id: sessions_idle, from: sessions, path: "[?NowPlayingItem.Name=].#", name: Sessions with nothing playing, sample: 1}
 recorded:
-  sessions: [{"UserName": "sam", "Client": "Emby Theater", "DeviceName": "Living room", "PlayState": {"PositionTicks": 28200000000, "IsPaused": false, "PlayMethod": "DirectPlay"}, "NowPlayingItem": {"Id": "4821", "SeriesId": "3310", "Overview": "A linguist is brought in to find a way of talking to the visitors whose ships have appeared around the world, before fear of them turns into war.", "Taglines": ["Why are they here?"], "Genres": ["Science Fiction", "Drama"], "CommunityRating": 7.6, "OfficialRating": "PG-13", "Name": "Arrival", "Type": "Movie", "ProductionYear": 2016, "RunTimeTicks": 69600000000, "SeriesName": ""}}, {"UserName": "alex", "Client": "Web"}]
+  sessions: [{"UserName": "alex", "Client": "Emby Web", "DeviceName": "Firefox", "PlayState": {"IsPaused": false}}, {"UserName": "sam", "Client": "Emby Theater", "DeviceName": "Living room", "PlayState": {"PositionTicks": 28200000000, "IsPaused": false, "PlayMethod": "DirectPlay"}, "NowPlayingItem": {"Id": "4821", "SeriesId": "3310", "Overview": "A linguist is brought in to find a way of talking to the visitors whose ships have appeared around the world, before fear of them turns into war.", "Taglines": ["Why are they here?"], "Genres": ["Science Fiction", "Drama"], "CommunityRating": 7.6, "OfficialRating": "PG-13", "Name": "Arrival", "Type": "Movie", "MediaType": "Video", "ProductionYear": 2016, "RunTimeTicks": 69600000000, "SeriesName": ""}}]
   counts: {"MovieCount": 388, "SeriesCount": 52, "EpisodeCount": 4410, "GameCount": 0, "ArtistCount": 214, "ProgramCount": 0, "GameSystemCount": 0, "TrailerCount": 0, "SongCount": 8340, "AlbumCount": 652, "MusicVideoCount": 0, "BoxSetCount": 18, "BookCount": 0, "ItemCount": 14120}
   info: {"ServerName": "media", "Version": "4.8.10.0", "OperatingSystem": "Linux", "HasPendingRestart": false, "HasUpdateAvailable": false}
   ping: "Emby Server"

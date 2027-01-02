@@ -10,6 +10,7 @@ settings:
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 60, at_least: 10}
+picture_hosts: [image.tmdb.org]
 requests:
   queue: {url: "http://{host}/api/v3/queue", query: {pageSize: "1", includeMovie: "true"}}
   missing: {url: "http://{host}/api/v3/wanted/missing", query: {pageSize: "1"}}
@@ -79,14 +80,28 @@ readings:
   - {id: system, from: status, path: osName, kind: word, name: System it runs on, sample: debian}
   - {id: docker, from: status, path: isDocker, kind: word, name: Runs in Docker, map: {"true": "yes", "false": "no"}, sample: "yes"}
   - {id: started_at, from: status, path: startTime, kind: word, name: Started at, sample: "2026-12-28T06:00:12Z"}
+  - {id: downloading_percent, calc: "(downloading_size - downloading_left) / downloading_size * 100", round: 0, unit: "%", name: First download done, sample: 63, moves: true}
+  - {id: downloading_done_in, from: queue, path: "records[0].estimatedCompletionTime", kind: word, time: iso, show: relative, name: First download will be done, sample: in 13 min}
+  - {id: downloading_done_clock, from: queue, path: "records[0].estimatedCompletionTime", kind: word, time: iso, show: "%H:%M", name: First download will be done at, sample: "20:14"}
+  - {id: last_event_ago, from: history, path: "records[0].date", kind: word, time: iso, show: relative, name: Last event was, sample: 2 h ago}
+  - {id: started_ago, from: status, path: startTime, kind: word, time: iso, show: relative, name: Radarr was started, sample: 5 d ago}
+  - {id: disk_used_percent, calc: "(disk_total - disk_free) / disk_total * 100", round: 0, unit: "%", name: Share of the first disk in use, sample: 80}
+  - {id: health_errors, from: health, path: "[?type=error].#", name: Health errors, sample: 0}
+  - {id: health_warnings, from: health, path: "[?type=warning].#", name: Health warnings, sample: 1}
+  - {id: due_first_digital_in, from: calendar, path: "[0].digitalRelease", kind: word, time: iso, show: relative, name: First film due comes out to stream, sample: in 6 h}
+  - {id: due_without_file, from: calendar, path: "[?hasFile=false].#", name: Films due that are not yet here, sample: 1}
+  - {id: downloading_poster, from: queue, path: "records[0].movie.images[coverType=poster].remoteUrl", kind: picture, url: "{raw}", name: Poster of the first download, sample: poster.jpg}
+  - {id: downloading_backdrop, from: queue, path: "records[0].movie.images[coverType=fanart].remoteUrl", kind: picture, url: "{raw}", name: Backdrop of the first download, sample: backdrop.jpg}
+  - {id: missing_first_poster, from: missing, path: "records[0].images[coverType=poster].remoteUrl", kind: picture, url: "{raw}", name: Poster of the first missing film, sample: poster.jpg}
+  - {id: due_first_poster, from: calendar, path: "[0].images[coverType=poster].remoteUrl", kind: picture, url: "{raw}", name: Poster of the first film due, sample: poster.jpg}
 recorded:
-  queue: {"page": 1, "pageSize": 1, "totalRecords": 3, "records": [{"id": 1412, "movieId": 88, "title": "Arrival.2016.1080p.BluRay.x264-GROUP", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "errorMessage": "", "size": 11200000000, "sizeleft": 4100000000, "timeleft": "00:12:40", "estimatedCompletionTime": "2027-01-02T20:14:40Z", "protocol": "torrent", "downloadClient": "qBittorrent", "indexer": "Example Indexer", "quality": {"quality": {"id": 7, "name": "Bluray-1080p", "resolution": 1080}}, "movie": {"id": 88, "title": "Arrival", "year": 2016, "runtime": 116, "overview": "A linguist is asked to find a way to talk to visitors whose ships have appeared around the world.", "studio": "Paramount"}}]}
-  missing: {"page": 1, "pageSize": 1, "totalRecords": 12, "records": [{"id": 140, "title": "The Long Road", "year": 2027, "studio": "Example Pictures", "monitored": true, "hasFile": false, "status": "released"}]}
+  queue: {"page": 1, "pageSize": 1, "totalRecords": 3, "records": [{"id": 1412, "movieId": 88, "title": "Arrival.2016.1080p.BluRay.x264-GROUP", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "errorMessage": "", "size": 11200000000, "sizeleft": 4100000000, "timeleft": "00:12:40", "estimatedCompletionTime": "2027-01-02T20:14:40Z", "protocol": "torrent", "downloadClient": "qBittorrent", "indexer": "Example Indexer", "quality": {"quality": {"id": 7, "name": "Bluray-1080p", "resolution": 1080}}, "movie": {"id": 88, "title": "Arrival", "year": 2016, "runtime": 116, "overview": "A linguist is asked to find a way to talk to visitors whose ships have appeared around the world.", "studio": "Paramount", "images": [{"coverType": "poster", "remoteUrl": "https://image.tmdb.org/t/p/original/poster.jpg"}, {"coverType": "fanart", "remoteUrl": "https://image.tmdb.org/t/p/original/backdrop.jpg"}]}}]}
+  missing: {"page": 1, "pageSize": 1, "totalRecords": 12, "records": [{"id": 140, "title": "The Long Road", "year": 2027, "studio": "Example Pictures", "monitored": true, "hasFile": false, "status": "released", "images": [{"coverType": "poster", "url": "/MediaCover/140/poster.jpg?lastWrite=639029000000000000", "remoteUrl": "https://image.tmdb.org/t/p/original/poster.jpg"}]}]}
   status: {"appName": "Radarr", "instanceName": "Radarr", "version": "5.11.0.9244", "branch": "master", "osName": "debian", "isDocker": true, "startTime": "2026-12-28T06:00:12Z", "runtimeVersion": "8.0.11", "databaseType": "sqLite", "authentication": "forms"}
   cutoff: {"page": 1, "pageSize": 1, "totalRecords": 4, "records": []}
   queue_status: {"totalCount": 3, "count": 3, "unknownCount": 0, "errors": false, "warnings": false, "unknownErrors": false, "unknownWarnings": false}
   history: {"page": 1, "pageSize": 1, "sortKey": "date", "sortDirection": "descending", "totalRecords": 2841, "records": [{"id": 2841, "movieId": 71, "sourceTitle": "Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "eventType": "downloadFolderImported", "date": "2027-01-02T18:05:11Z", "quality": {"quality": {"id": 7, "name": "Bluray-1080p"}}}]}
-  calendar: [{"id": 151, "title": "The Quiet Harbour", "year": 2026, "inCinemas": "2026-10-16T00:00:00Z", "digitalRelease": "2027-01-03T00:00:00Z", "hasFile": false, "monitored": true, "status": "inCinemas"}]
+  calendar: [{"id": 151, "title": "The Quiet Harbour", "year": 2026, "inCinemas": "2026-10-16T00:00:00Z", "digitalRelease": "2027-01-03T00:00:00Z", "hasFile": false, "monitored": true, "status": "inCinemas", "images": [{"coverType": "poster", "url": "/MediaCover/151/poster.jpg?lastWrite=639029000000000000", "remoteUrl": "https://image.tmdb.org/t/p/original/poster.jpg"}]}]
   disk: [{"path": "/data", "label": "", "freeSpace": 812400000000, "totalSpace": 4000000000000}]
   folders: [{"id": 1, "path": "/data/films", "accessible": true, "freeSpace": 812400000000}]
   health: [{"source": "IndexerStatusCheck", "type": "warning", "message": "Indexers unavailable due to failures - Example Indexer", "wikiUrl": "https://wiki.servarr.com/"}]

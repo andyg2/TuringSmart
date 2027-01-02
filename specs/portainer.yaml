@@ -53,6 +53,17 @@ readings:
   - {id: version, from: portainer, path: Version, kind: word, name: Portainer version, sample: 2.21.4}
   - {id: update, from: update, path: UpdateAvailable, kind: word, name: Update waiting, map: {"true": "yes", "false": "no"}, sample: "no"}
   - {id: version_latest, from: update, path: LatestVersion, kind: word, name: Newest Portainer version, sample: 2.21.4}
+  - {id: containers_running, from: containers, path: "[?State=running].#", name: Containers running (counted now), sample: 2}
+  - {id: containers_not_running, from: containers, path: "[?State!=running].#", name: Containers not running, sample: 1}
+  - {id: containers_exited, from: containers, path: "[?State=exited].#", name: Containers that have exited, sample: 1}
+  - {id: containers_restarting, from: containers, path: "[?State=restarting].#", name: Containers restarting, sample: 0}
+  - {id: first_not_running, from: containers, path: "[?State!=running][0].Names[0]", kind: word, match: "^/?(.*)$", name: First container not running, sample: "backup"}
+  - {id: stacks_active, from: stacks, path: "[?Status=1].#", name: Stacks running, sample: 3}
+  - {id: stacks_inactive, from: stacks, path: "[?Status=2].#", name: Stacks stopped, sample: 1}
+  - {id: first_inactive_stack, from: stacks, path: "[?Status=2][0].Name", kind: word, name: First stack stopped, sample: "backup"}
+  - {id: environments_up, from: environments, path: "[?Status=1].#", name: Environments up, sample: 2}
+  - {id: environments_down, from: environments, path: "[?Status=2].#", name: Environments down, sample: 0}
+  - {id: snapshot_ago, path: "Snapshots[0].Time", kind: word, time: unix, show: relative, name: Counts were taken, sample: 4 min ago}
 recorded:
   environment: {"Id": 1, "Name": "local", "Type": 1, "URL": "unix:///var/run/docker.sock", "Status": 1, "Snapshots": [{"Time": 1798848000, "DockerVersion": "27.3.1", "Swarm": false, "TotalCPU": 8, "TotalMemory": 33500000000, "ContainerCount": 16, "RunningContainerCount": 14, "StoppedContainerCount": 2, "HealthyContainerCount": 6, "UnhealthyContainerCount": 0, "VolumeCount": 12, "ImageCount": 31, "ServiceCount": 0, "StackCount": 5, "NodeCount": 1}]}
   docker: {"ID": "7TRN:IPZB", "Containers": 16, "ContainersRunning": 14, "ContainersPaused": 0, "ContainersStopped": 2, "Images": 31, "Driver": "overlay2", "KernelVersion": "6.1.0-28-amd64", "OperatingSystem": "Debian GNU/Linux 12 (bookworm)", "OSType": "linux", "Architecture": "x86_64", "NCPU": 8, "MemTotal": 33500000000, "Name": "docker01", "ServerVersion": "27.3.1"}

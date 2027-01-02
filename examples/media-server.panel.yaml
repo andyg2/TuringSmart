@@ -1,0 +1,95 @@
+meta:
+  name: Media server
+  category: Media
+  description: >
+    The media server and everything feeding it. While somebody is watching,
+    the top half is what Jellyfin is playing: backdrop, poster, title, a
+    wrapped synopsis, who is watching and how far in they are. When nobody
+    is, that block gives way to a "nothing playing" card with the next episode
+    Sonarr expects. Below, the download queue: usenet and torrent speeds as
+    two rolling graphs, the SABnzbd job and the first torrent with progress
+    bars, and what Sonarr and Radarr are fetching. At the bottom, the size of
+    the library and how many episodes are still missing.
+
+    Connect in Settings: Jellyfin, SABnzbd, qBittorrent, Sonarr and Radarr.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c0a14"
+
+layers:
+  # --- now playing, drawn only while somebody is watching
+  - {id: backdrop, type: image, at: {x: 0, y: 0}, size: {w: 320, h: 176}, bind: /jellyfin1/backdrop, fit: cover, show_when: {bind: /jellyfin1/active, above: 0}}
+  - {id: backdrop-shade, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 178}, fill: {type: linear, angle: 90, stops: [{at: 0.0, color: '#0c0a14e0'}, {at: 0.5, color: '#0c0a14a6'}, {at: 1.0, color: '#0c0a14'}]}, show_when: {bind: /jellyfin1/active, above: 0}}
+  - {id: poster, type: image, at: {x: 14, y: 38}, size: {w: 88, h: 132}, bind: /jellyfin1/poster, fit: cover, radius: 7, show_when: {bind: /jellyfin1/active, above: 0}}
+  - {id: np-title, type: text, at: {x: 114, y: 38}, bind: /jellyfin1/playing, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 21, fill: '#ffffff', show_when: {bind: /jellyfin1/active, above: 0}, width: 192, max_lines: 2, line_height: 1.1}
+  - {id: np-year, type: text, at: {x: 114, y: 90}, bind: /jellyfin1/year, format: '{value:.0f}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#b3abcf', show_when: {bind: /jellyfin1/active, above: 0}}
+  - {id: np-genre, type: text, at: {x: 146, y: 90}, bind: /jellyfin1/genre, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#b3abcf', show_when: {bind: /jellyfin1/active, above: 0}}
+  - {id: np-rating, type: text, at: {x: 306, y: 89, anchor: top-right}, bind: /jellyfin1/rating, format: '{value:.1f} / 10', font: roboto/Roboto-Bold.ttf, size: 11, fill: '#f5c518', show_when: {bind: /jellyfin1/active, above: 0}}
+  - {id: np-synopsis, type: text, at: {x: 114, y: 108}, bind: /jellyfin1/synopsis, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#d8d2ee', show_when: {bind: /jellyfin1/active, above: 0}, width: 192, max_lines: 4, line_height: 1.28}
+  - {id: np-user, type: text, at: {x: 14, y: 182}, bind: /jellyfin1/user, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 11, fill: '#f2effa', show_when: {bind: /jellyfin1/active, above: 0}}
+  - {id: np-client, type: text, at: {x: 306, y: 183, anchor: top-right}, bind: /jellyfin1/client, format: 'on {value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#b3abcf', show_when: {bind: /jellyfin1/active, above: 0}}
+  - {id: np-progress, type: bar, at: {x: 14, y: 202}, size: {w: 292, h: 5}, radius: 2.5, bind: /jellyfin1/position_min, min: 0, max: 136, fill: '#00a4dc', track: '#2a2544', show_when: {bind: /jellyfin1/active, above: 0}}
+  - {id: np-pos, type: text, at: {x: 14, y: 212}, bind: /jellyfin1/position_min, format: '{value:.0f} min in', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#7a7199', show_when: {bind: /jellyfin1/active, above: 0}}
+  - {id: np-state, type: text, at: {x: 160, y: 212, anchor: top}, bind: /jellyfin1/state, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: '#00a4dc', show_when: {bind: /jellyfin1/active, above: 0}, rules: [{equals: Paused, fill: '#f5a524'}]}
+  - {id: np-len, type: text, at: {x: 306, y: 212, anchor: top-right}, bind: /jellyfin1/length_min, format: 'of {value:.0f} min', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#7a7199', show_when: {bind: /jellyfin1/active, above: 0}}
+
+  # --- nothing playing: the same space, while nobody is
+  - {id: idle-card, type: rect, at: {x: 14, y: 36}, size: {w: 292, h: 186}, radius: 12, fill: '#171428', show_when: {bind: /jellyfin1/active, below: 1}}
+  - {id: idle-title, type: text, at: {x: 160, y: 52, anchor: top}, text: Nothing playing, font: roboto/Roboto-Bold.ttf, size: 20, fill: '#f2effa', show_when: {bind: /jellyfin1/active, below: 1}}
+  - {id: idle-last, type: text, at: {x: 160, y: 80, anchor: top}, bind: /jellyfin1/last_event, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#7a7199', show_when: {bind: /jellyfin1/active, below: 1}, width: 260, max_lines: 1, align: center}
+  - {id: idle-rule, type: rect, at: {x: 30, y: 102}, size: {w: 260, h: 1}, fill: '#2a2544', show_when: {bind: /jellyfin1/active, below: 1}}
+  - {id: idle-next-l, type: text, at: {x: 30, y: 112}, text: NEXT TO AIR, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#c678dd', show_when: {bind: /jellyfin1/active, below: 1}}
+  - {id: idle-next-net, type: text, at: {x: 290, y: 112, anchor: top-right}, bind: /sonarr1/next_network, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#7a7199', show_when: {bind: /jellyfin1/active, below: 1}}
+  - {id: idle-next-series, type: text, at: {x: 30, y: 126}, bind: /sonarr1/next_series, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 16, fill: '#f2effa', show_when: {bind: /jellyfin1/active, below: 1}}
+  - {id: idle-next-title, type: text, at: {x: 30, y: 148}, bind: /sonarr1/next_title, format: '{value}', font: roboto/Roboto-Italic.ttf, size: 11, fill: '#b3abcf', show_when: {bind: /jellyfin1/active, below: 1}}
+  - {id: idle-next-syn, type: text, at: {x: 30, y: 166}, bind: /sonarr1/next_synopsis, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#d8d2ee', show_when: {bind: /jellyfin1/active, below: 1}, width: 260, max_lines: 3, line_height: 1.28}
+
+  # --- header, over whichever block is showing
+  - {id: brand, type: text, at: {x: 14, y: 12}, text: MEDIA SERVER, font: roboto/Roboto-Bold.ttf, size: 11, fill: '#d9ccff'}
+  - {id: watching, type: text, at: {x: 306, y: 12, anchor: top-right}, bind: /jellyfin1/active, format: '{value:.0f} watching', font: roboto/Roboto-Bold.ttf, size: 10, fill: '#00a4dc', rules: [{below: 1, fill: '#7a7199'}]}
+
+  # --- downloads: two speeds as graphs, then what is in the queue
+  - {id: dl-l, type: text, at: {x: 14, y: 232}, text: DOWNLOADS, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#7a7199'}
+  - {id: dl-free, type: text, at: {x: 306, y: 231, anchor: top-right}, bind: /sonarr1/disk_free, format: '{value:.0f} GB free', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#7a7199', rules: [{below: 50, fill: '#ff5d5d'}]}
+  - {id: usenet-bg, type: rect, at: {x: 14, y: 246}, size: {w: 142, h: 64}, radius: 8, fill: '#171428'}
+  - {id: usenet-l, type: text, at: {x: 24, y: 253}, text: USENET, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#7a7199'}
+  - {id: usenet, type: text, at: {x: 146, y: 251, anchor: top-right}, bind: /sabnzbd1/speed, format: '{value:.1f} MB/s', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#4ade80'}
+  - {id: usenet-g, type: linegraph, at: {x: 20, y: 270}, size: {w: 130, h: 36}, bind: /sabnzbd1/speed, max: 20, history: 50, autoscale: true, stroke: {width: 1.5, fill: '#4ade80', cap: round, join: round}, under: '#4ade8026'}
+  - {id: torrent-bg, type: rect, at: {x: 164, y: 246}, size: {w: 142, h: 64}, radius: 8, fill: '#171428'}
+  - {id: torrent-l, type: text, at: {x: 174, y: 253}, text: TORRENTS, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#7a7199'}
+  - {id: torrent, type: text, at: {x: 296, y: 251, anchor: top-right}, bind: /qbittorrent1/download, format: '{value:.1f} MB/s', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#c678dd'}
+  - {id: torrent-g, type: linegraph, at: {x: 170, y: 270}, size: {w: 130, h: 36}, bind: /qbittorrent1/download, max: 20, history: 50, autoscale: true, stroke: {width: 1.5, fill: '#c678dd', cap: round, join: round}, under: '#c678dd26'}
+  - {id: q-sab-tag, type: rect, at: {x: 14, y: 318}, size: {w: 34, h: 14}, radius: 4, fill: '#4ade8033'}
+  - {id: q-sab-tag-l, type: text, at: {x: 31, y: 321, anchor: top}, text: NZB, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#4ade80'}
+  - {id: q-sab-name, type: text, at: {x: 56, y: 319}, bind: /sabnzbd1/job, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#f2effa', width: 176, max_lines: 1}
+  - {id: q-sab-right, type: text, at: {x: 306, y: 319, anchor: top-right}, bind: /sabnzbd1/job_percent, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#b3abcf'}
+  - {id: q-sab-bar, type: bar, at: {x: 56, y: 335}, size: {w: 250, h: 3}, radius: 1.5, bind: /sabnzbd1/job_percent, min: 0, max: 100, fill: '#4ade80', track: '#2a2544'}
+  - {id: q-qb-tag, type: rect, at: {x: 14, y: 344}, size: {w: 34, h: 14}, radius: 4, fill: '#c678dd33'}
+  - {id: q-qb-tag-l, type: text, at: {x: 31, y: 347, anchor: top}, text: TOR, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#c678dd'}
+  - {id: q-qb-name, type: text, at: {x: 56, y: 345}, bind: /qbittorrent1/first_name, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#f2effa', width: 176, max_lines: 1}
+  - {id: q-qb-right, type: text, at: {x: 306, y: 345, anchor: top-right}, bind: /qbittorrent1/first_progress, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#b3abcf'}
+  - {id: q-qb-bar, type: bar, at: {x: 56, y: 361}, size: {w: 250, h: 3}, radius: 1.5, bind: /qbittorrent1/first_progress, min: 0, max: 100, fill: '#c678dd', track: '#2a2544'}
+  - {id: q-tv-tag, type: rect, at: {x: 14, y: 372}, size: {w: 34, h: 14}, radius: 4, fill: '#00a4dc33'}
+  - {id: q-tv-tag-l, type: text, at: {x: 31, y: 375, anchor: top}, text: TV, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#00a4dc'}
+  - {id: q-tv-name, type: text, at: {x: 56, y: 373}, bind: /sonarr1/downloading_series, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#f2effa', width: 176, max_lines: 1}
+  - {id: q-tv-right, type: text, at: {x: 306, y: 373, anchor: top-right}, bind: /sonarr1/downloading_left, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#b3abcf'}
+  - {id: q-film-tag, type: rect, at: {x: 14, y: 392}, size: {w: 34, h: 14}, radius: 4, fill: '#f5c51833'}
+  - {id: q-film-tag-l, type: text, at: {x: 31, y: 395, anchor: top}, text: FILM, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#f5c518'}
+  - {id: q-film-name, type: text, at: {x: 56, y: 393}, bind: /radarr1/downloading_film, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#f2effa', width: 176, max_lines: 1}
+  - {id: q-film-right, type: text, at: {x: 306, y: 393, anchor: top-right}, bind: /radarr1/downloading_time_left, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#b3abcf'}
+
+  # --- the library
+  - {id: films-bg, type: rect, at: {x: 14, y: 418}, size: {w: 67, h: 48}, radius: 8, fill: '#171428'}
+  - {id: films-l, type: text, at: {x: 47.5, y: 425, anchor: top}, text: FILMS, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#7a7199'}
+  - {id: films, type: text, at: {x: 47.5, y: 438, anchor: top}, bind: /jellyfin1/movies, format: '{value:,.0f}', font: roboto/Roboto-Bold.ttf, size: 15, fill: '#f2effa'}
+  - {id: series-bg, type: rect, at: {x: 89, y: 418}, size: {w: 67, h: 48}, radius: 8, fill: '#171428'}
+  - {id: series-l, type: text, at: {x: 122.5, y: 425, anchor: top}, text: SERIES, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#7a7199'}
+  - {id: series, type: text, at: {x: 122.5, y: 438, anchor: top}, bind: /jellyfin1/shows, format: '{value:,.0f}', font: roboto/Roboto-Bold.ttf, size: 15, fill: '#f2effa'}
+  - {id: episodes-bg, type: rect, at: {x: 164, y: 418}, size: {w: 67, h: 48}, radius: 8, fill: '#171428'}
+  - {id: episodes-l, type: text, at: {x: 197.5, y: 425, anchor: top}, text: EPISODES, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#7a7199'}
+  - {id: episodes, type: text, at: {x: 197.5, y: 438, anchor: top}, bind: /jellyfin1/episodes, format: '{value:,.0f}', font: roboto/Roboto-Bold.ttf, size: 15, fill: '#f2effa'}
+  - {id: missing-bg, type: rect, at: {x: 239, y: 418}, size: {w: 67, h: 48}, radius: 8, fill: '#171428'}
+  - {id: missing-l, type: text, at: {x: 272.5, y: 425, anchor: top}, text: MISSING, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#7a7199'}
+  - {id: missing, type: text, at: {x: 272.5, y: 438, anchor: top}, bind: /sonarr1/missing, format: '{value:,.0f}', font: roboto/Roboto-Bold.ttf, size: 15, fill: '#f5a524', rules: [{below: 1, fill: '#4ade80'}]}

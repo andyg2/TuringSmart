@@ -13,6 +13,7 @@ here too, because a spec can come from anywhere:
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -23,6 +24,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field, replace
+from datetime import datetime, timezone
 from email.utils import formatdate
 from typing import Any, Callable
 
@@ -198,11 +200,51 @@ def parse_answer(body: bytes, content_type: str, how: str) -> Any:
     return text
 
 
-_SEG = re.compile(r"([^.\[\]]+)|\[(-?\d+)\]|\[([^\]=]+)=([^\]]*)\]|(\[\])")
+_SEG = re.compile(r"([^.\[\]]+)|\[(-?\d+)\]|\[\?([^\]=!<>]+)(!=|>=|<=|=|>|<)([^\]]*)\]"
+                  r"|\[([^\]=]+)=([^\]]*)\]|(\[\])")
+
+
+def _meets(found: Any, op: str, wanted: str) -> bool:
+    """Whether a value passes a filter: the same, different, or a size."""
+    if op == "=":
+        return _is(found, wanted)
+    if op == "!=":
+        return not _is(found, wanted)
+    a, b = parse_number(found), parse_number(wanted)
+    if a is None or b is None or isinstance(found, bool):
+        return False
+    return {">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b}[op]
+
+
+def _items(cur: Any) -> list | None:
+    """What a filter looks through: a list, or the values of an object keyed
+    by name or number, which is how many devices list their parts."""
+    if isinstance(cur, list):
+        return cur
+    if isinstance(cur, dict) and cur and all(isinstance(v, dict) for v in cur.values()):
+        return list(cur.values())
+    return None
+
+
+def _is(found: Any, wanted: str) -> bool:
+    """Whether a value is the one a filter names. True may be written true."""
+    if isinstance(found, bool):
+        return str(found).lower() == wanted.lower()
+    if found is None or isinstance(found, (dict, list)):
+        # Nothing there is the empty word, so `[?playing.title!=]` keeps the
+        # items that have one. A whole object or list is something.
+        return wanted == "" and found is None
+    return str(found) == wanted
 
 
 def pick(data: Any, path: str) -> Any:
     """Follow a path: a.b, list[0], list[-1], items[name=CPU].value, list.#
+
+    `[?state=down]` keeps every item that matches, and `[?state!=up]` every
+    one that does not, so `checks[?status=down].#` counts them and
+    `checks[?status=down][0].name` names the first. `[?level>=5]` and the
+    other sizes compare numbers. A filter also looks through an object whose
+    values are all objects, such as lights keyed by number.
 
     `#` is how many items a list or object has. `[]` makes a list of one out
     of a single item, for XML, where one <device> and several look different.
@@ -214,8 +256,14 @@ def pick(data: Any, path: str) -> Any:
     for m in _SEG.finditer(path):
         if cur is None:
             return None
-        key, index, fkey, fval, as_list = m.groups()
-        if as_list:
+        key, index, akey, aop, aval, fkey, fval, as_list = m.groups()
+        if akey is not None:
+            cur = _items(cur)
+            if cur is None:
+                return None
+            cur = [x for x in cur if isinstance(x, dict)
+                   and _meets(pick(x, akey), aop, aval)]
+        elif as_list:
             cur = cur if isinstance(cur, list) else [cur]
         elif key == "#":
             cur = len(cur) if isinstance(cur, (list, dict)) else None
@@ -230,10 +278,11 @@ def pick(data: Any, path: str) -> Any:
             i = int(index)
             cur = cur[i] if isinstance(cur, list) and -len(cur) <= i < len(cur) else None
         else:
-            if not isinstance(cur, list):
+            cur = _items(cur)
+            if cur is None:
                 return None
             cur = next((x for x in cur if isinstance(x, dict)
-                        and str(pick(x, fkey)) == fval), None)
+                        and _is(pick(x, fkey), fval)), None)
     return cur
 
 
@@ -486,7 +535,12 @@ class SpecSource:
         if split.scheme not in ("http", "https"):
             return False
         host = (split.hostname or "").lower()
-        return host in self._typed_hosts() or host in set(written_hosts(self.spec))
+        if host in self._typed_hosts() or host in set(written_hosts(self.spec)):
+            return True
+        # Or a picture host the spec names outright, "*.example.com" meaning
+        # any host under example.com.
+        return any(host == h or (h.startswith("*.") and host.endswith(h[1:]))
+                   for h in self.spec.picture_hosts)
 
     def _download(self, url: str) -> tuple[str, float] | None:
         """The picture at `url` as a file on this machine, and when it changed."""
@@ -726,6 +780,12 @@ def _value(r: Reading, raw: Any, source: str, rid: str, name: str) -> Sensor | N
     key = str(raw).lower() if isinstance(raw, bool) else str(raw)
     label = r.name or name or rid
     sid = f"/{source}/{rid}"
+    if r.time is not None:
+        moment = _moment(r.time, raw, r.local)
+        if moment is None:
+            return None
+        return Sensor(id=sid, name=label, kind=r.category or "Time",
+                      value=moment.timestamp(), unit="", text=_shown(moment, r.show))
     cat = r.category or ("Status" if r.kind == "word" else "Reading")
     if r.kind == "picture":
         cat = PICTURE_KIND
@@ -753,6 +813,87 @@ def _value(r: Reading, raw: Any, source: str, rid: str, name: str) -> Sensor | N
     return Sensor(id=sid, name=label, kind=cat, value=float(number), unit=r.unit)
 
 
+def _moment(how: str, raw: Any, local: bool = False) -> datetime | None:
+    """The moment a value names, or None when it names none.
+
+    `local` is for a device that reports its own wall clock with no zone: the
+    figures are taken to be this machine's time, which is right whenever the
+    two sit in the same zone, as a device on the same desk does.
+    """
+    try:
+        if how == "iso":
+            text = str(raw).strip().replace("Z", "+00:00")
+            # Seven decimals, as .NET writes them, are more than Python reads.
+            text = re.sub(r"(\.\d{6})\d+", r"\1", text)
+            moment = datetime.fromisoformat(text)
+            if moment.tzinfo:
+                return moment
+            # A bare date is that day here, not midnight in Greenwich, or it
+            # would show as the day before anywhere west of it.
+            if local or len(text) == 10:
+                return moment.astimezone()
+            return moment.replace(tzinfo=timezone.utc)
+        number = parse_number(raw)
+        if number is None or number <= 0:
+            return None
+        moment = datetime.fromtimestamp(number / (1000.0 if how == "unix_ms" else 1.0),
+                                        tz=timezone.utc)
+        return moment.replace(tzinfo=None).astimezone() if local else moment
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def _shown(moment: datetime, show: str, now: datetime | None = None) -> str:
+    """A moment as the spec asks: a pattern in local time, or how long from now."""
+    if show != "relative":
+        return moment.astimezone().strftime(show)
+    now = now or datetime.now(timezone.utc)
+    gap = (moment - now).total_seconds()
+    size = abs(gap)
+    for limit, each, word in ((90, 1, "s"), (5400, 60, "min"), (129600, 3600, "h")):
+        if size < limit:
+            amount = f"{round(size / each)} {word}"
+            break
+    else:
+        amount = f"{round(size / 86400)} d"
+    if size < 45:
+        return "now"
+    return f"in {amount}" if gap > 0 else f"{amount} ago"
+
+
+_CALC_OPS = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b,
+             ast.Mult: lambda a, b: a * b, ast.Div: lambda a, b: a / b}
+_CALC_FNS = {"min": min, "max": max, "abs": abs}
+
+
+def work_out(expr: str, values: dict[str, float]) -> float | None:
+    """A calc's answer, or None when a reading it names is absent.
+
+    The sum was checked to be only arithmetic when the spec loaded; this
+    walks the same tree rather than handing text to eval.
+    """
+    def go(node):
+        if isinstance(node, ast.Expression):
+            return go(node.body)
+        if isinstance(node, ast.Constant):
+            return float(node.value)
+        if isinstance(node, ast.Name):
+            return values[node.id]
+        if isinstance(node, ast.UnaryOp):
+            v = go(node.operand)
+            return -v if isinstance(node.op, ast.USub) else v
+        if isinstance(node, ast.BinOp):
+            return _CALC_OPS[type(node.op)](go(node.left), go(node.right))
+        if isinstance(node, ast.Call):
+            return float(_CALC_FNS[node.func.id](*[go(a) for a in node.args]))
+        raise ValueError("not arithmetic")
+    try:
+        answer = go(ast.parse(expr.strip(), mode="eval"))
+    except (KeyError, ZeroDivisionError, ValueError, TypeError, SyntaxError, OverflowError):
+        return None
+    return answer if answer == answer and abs(answer) != float("inf") else None
+
+
 def _addressed(r: Reading, s: Sensor | None, setting) -> Sensor | None:
     """A picture reading with a `url`: the address its value makes.
 
@@ -766,7 +907,12 @@ def _addressed(r: Reading, s: Sensor | None, setting) -> Sensor | None:
         return None
 
     def look(n):
-        return urllib.parse.quote(found, safe="") if n == "value" else setting(n)
+        # {value} is one piece of an address, so it is escaped. {raw} is the
+        # value as it came, for an answer that gives a whole address or a
+        # path of its own; where it may lead is checked before fetching.
+        if n == "value":
+            return urllib.parse.quote(found, safe="")
+        return found if n == "raw" else setting(n)
     try:
         url = str(render(r.url, look))
     except TemplateError:
@@ -793,6 +939,8 @@ def extract(spec: Spec, readings: list[Reading], answers: dict[str, Any],
             return values[name]
         raise KeyError(name)
     for r in readings:
+        if r.calc is not None:
+            continue
         if r.path and "{" in r.path and not r.each:
             try:
                 r = r.model_copy(update={"path": render(r.path, setting)})
@@ -835,6 +983,26 @@ def extract(spec: Spec, readings: list[Reading], answers: dict[str, Any],
         if s is not None and s.id not in seen:
             seen.add(s.id)
             out.append(s)
+    # Sums last, in the order written, so one may build on another.
+    have = {s.id.rsplit("/", 1)[-1]: s.value for s in out}
+    # `now`, in seconds, so a sum can say how long until a moment: a time
+    # reading's number is its moment in seconds.
+    have.setdefault("now", time.time())
+    for r in readings:
+        if r.calc is None:
+            continue
+        answer = work_out(r.calc, have)
+        if answer is None:
+            continue
+        answer = answer * r.scale + r.offset
+        if r.round is not None:
+            answer = round(answer, r.round)
+        have[r.id] = answer
+        sid = f"/{spec.source}/{r.id}"
+        if sid not in seen:
+            seen.add(sid)
+            out.append(Sensor(id=sid, name=r.name or r.id, kind=r.category or "Reading",
+                              value=float(answer), unit=r.unit))
     return out
 
 

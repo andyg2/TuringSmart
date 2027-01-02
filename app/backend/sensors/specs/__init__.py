@@ -283,6 +283,12 @@ def check(spec: Spec) -> list[str]:
         readings = m.readings or spec.readings
         first = next(iter({**spec.requests, **(m.requests or {})}), None)
         for r in readings:
+            if r.calc is not None:
+                found = extract(spec, readings, answers)
+                if not any(s.id.rsplit("/", 1)[-1] == r.id for s in found):
+                    out.append(f"reading {r.id} cannot be worked out from the "
+                               f"recorded answers")
+                continue
             src = r.from_ or first
             if spec.protocol == "http" and src not in answers:
                 out.append(f"reading {r.id} reads {src}, which has no recorded answer")

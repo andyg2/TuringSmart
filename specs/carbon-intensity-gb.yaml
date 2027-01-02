@@ -45,6 +45,18 @@ readings:
   - {id: today_level, from: stats, path: "data[0].intensity.index", kind: word, name: Level today so far, sample: moderate}
   - {id: "region{item.regionid}_forecast", name: "{item.shortname} forecast", from: regional, each: "data[0].regions", path: intensity.forecast, unit: " g/kWh", moves: true}
   - {id: "region{item.regionid}_level", name: "{item.shortname} level", from: regional, each: "data[0].regions", path: intensity.index, kind: word}
+  - {id: from_at, from: now, path: "data[0].from", kind: word, time: iso, show: "%H:%M", name: Half hour starting (local time), sample: "11:00"}
+  - {id: to_at, from: now, path: "data[0].to", kind: word, time: iso, show: "%H:%M", name: Half hour ending (local time), sample: "11:30"}
+  - {id: low_carbon, calc: "wind + solar + nuclear + hydro", name: "Low carbon (wind, solar, nuclear and hydro)", round: 1, unit: "%", sample: 57.1, moves: true}
+  - {id: renewable, calc: "wind + solar + hydro", name: "Renewable (wind, solar and hydro)", round: 1, unit: "%", sample: 44.0, moves: true}
+  - {id: fossil, calc: "gas + coal", name: Fossil fuel (gas and coal), round: 1, unit: "%", sample: 24.9, moves: true}
+  - {id: forecast_miss, calc: "actual - forecast", name: Measured against the forecast, unit: " g/kWh", sample: -3}
+  - {id: low_half_hours, from: ahead, path: "data[?intensity.index=low].#", name: Half hours rated low in the day ahead, sample: 6}
+  - {id: very_low_half_hours, from: ahead, path: "data[?intensity.index=very low].#", name: Half hours rated very low in the day ahead, sample: 0}
+  - {id: high_half_hours, from: ahead, path: "data[?intensity.index=high].#", name: Half hours rated high in the day ahead, sample: 0}
+  - {id: next_low_at, from: ahead, path: "data[?intensity.index=low][0].from", kind: word, time: iso, show: "%H:%M", name: First half hour rated low starts, sample: "14:00"}
+  - {id: next_low_in, from: ahead, path: "data[?intensity.index=low][0].from", kind: word, time: iso, show: relative, name: First half hour rated low, sample: in 3 h}
+  - {id: regions_low, from: regional, path: "data[0].regions[?intensity.index=very low].#", name: Regions rated very low, sample: 1}
 recorded:
   now: {"data": [{"from": "2027-01-02T11:00Z", "to": "2027-01-02T11:30Z", "intensity": {"forecast": 142, "actual": 139, "index": "moderate"}}]}
   mix: {"data": {"from": "2027-01-02T10:30Z", "to": "2027-01-02T11:00Z", "generationmix": [{"fuel": "biomass", "perc": 7.8}, {"fuel": "coal", "perc": 0}, {"fuel": "imports", "perc": 10.2}, {"fuel": "gas", "perc": 24.9}, {"fuel": "nuclear", "perc": 13.1}, {"fuel": "other", "perc": 0}, {"fuel": "hydro", "perc": 1.2}, {"fuel": "solar", "perc": 4.6}, {"fuel": "wind", "perc": 38.2}]}}

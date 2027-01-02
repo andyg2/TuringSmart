@@ -34,6 +34,8 @@ readings:
   - {id: holiday, from: basic, match: "en_hol=(\\d)", kind: word, name: Holiday mode, map: {"1": "on", "0": "off"}, sample: "off"}
   - {id: model, from: model, match: "model=(\\w+)", kind: word, name: Model code, sample: 0ABB}
   - {id: runtime_today, from: week, match: "today_runtime=(\\d+)", name: Running today, unit: " min", sample: 412, moves: true}
+  - {id: above_target, calc: "room - target", name: Room against the temperature set, round: 1, unit: " C", sample: 1.5, moves: true}
+  - {id: above_outside, calc: "room - outside", name: Room against outside, round: 1, unit: " C", sample: 13.5, moves: true}
 recorded:
   sensors: "ret=OK,htemp=22.5,hhum=48,otemp=9.0,err=0,cmpfreq=24"
   control: "ret=OK,pow=1,mode=4,adv=,stemp=21.0,shum=50,dt1=25.0,dt2=M,dt3=23.0,dt4=21.0,dt5=27.0,dt7=25.0,dh1=AUTO,dh2=50,dh3=0,dh4=50,dh5=0,dh7=AUTO,dhh=50,b_mode=4,b_stemp=21.0,b_shum=50,alert=255,f_rate=A,f_dir=0,b_f_rate=A,b_f_dir=0,dfr1=5,dfr2=5,dfr3=A,dfr4=A,dfr5=5,dfr6=5,dfr7=5,dfrh=5,dfd1=0,dfd2=0,dfd3=0,dfd4=0,dfd5=0,dfd6=0,dfd7=0,dfdh=0"

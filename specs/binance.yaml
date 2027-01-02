@@ -32,6 +32,9 @@ readings:
   - {id: quote_volume_millions, path: quoteVolume, name: Traded in 24 hours (value in millions), scale: 0.000001, round: 1, sample: 1188.3}
   - {id: trades, path: count, name: Trades in 24 hours, sample: 4826649}
   - {id: average_5m, from: average, path: price, name: Average over 5 minutes, round: 2, sample: 64861.37, moves: true}
+  - {id: spread, calc: "ask - bid", name: Gap between bid and ask, round: 2, sample: 0.01}
+  - {id: range_percent, calc: "(price - low) / (high - low) * 100", name: Where the price sits between the low and high, round: 1, unit: "%", sample: 63.0, moves: true}
+  - {id: as_of, path: closeTime, kind: word, time: unix_ms, show: relative, name: Figures as of, sample: now}
 recorded:
   ticker: {"symbol": "BTCUSDT", "priceChange": "1191.02000000", "priceChangePercent": "1.870", "weightedAvgPrice": "64512.40113822", "prevClosePrice": "63687.11000000", "lastPrice": "64878.12000000", "lastQty": "0.08191000", "bidPrice": "64878.12000000", "bidQty": "0.07844000", "askPrice": "64878.13000000", "askQty": "11.72900000", "openPrice": "63687.10000000", "highPrice": "65920.50000000", "lowPrice": "63104.75000000", "volume": "18420.11800000", "quoteVolume": "1188320711.31682180", "openTime": 1798808374949, "closeTime": 1798894774949, "firstId": 7101630234, "lastId": 7106456882, "count": 4826649}
   average: {"mins": 5, "price": "64861.37214530", "closeTime": 1798894774102}

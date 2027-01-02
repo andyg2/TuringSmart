@@ -55,6 +55,14 @@ readings:
   - {id: devices, from: devices, path: "#", name: Devices with this one, sample: 3}
   - {id: device1, from: devices, path: "[0].name", kind: word, name: First device, sample: nas}
   - {id: device2, from: devices, path: "[1].name", kind: word, name: Second device, sample: laptop}
+  - {id: folders_paused, from: folders, path: "[?paused=true].#", name: Folders paused, sample: 0}
+  - {id: devices_paused, from: devices, path: "[?paused=true].#", name: Devices paused, sample: 0}
+  - {id: started_ago, from: status, path: startTime, kind: word, time: iso, show: relative, name: Started (how long ago), sample: "2 d ago"}
+  - {id: last_error_ago, from: errors, path: "errors[-1].when", kind: word, time: iso, show: relative, name: Newest error (how long ago), sample: "3 h ago"}
+  - {id: devices_connected, from: connections, path: "connections[?connected=true].#", name: Other devices connected, sample: 1}
+  - {id: devices_disconnected, from: connections, path: "connections[?connected=false].#", name: Other devices not connected, sample: 1}
+  - {id: first_connected_address, from: connections, path: "connections[?connected=true][0].address", kind: word, name: Address of the first connected device, sample: "192.168.1.30:22000"}
+  - {id: first_connected_since, from: connections, path: "connections[?connected=true][0].startedAt", kind: word, time: iso, show: relative, name: First connected device has been connected since, sample: "2 d ago"}
 recorded:
   completion: {"completion": 100, "globalBytes": 21474836480, "globalItems": 48211, "needBytes": 0, "needDeletes": 0, "needItems": 0, "remoteState": "valid", "sequence": 4127}
   status: {"alloc": 84123456, "connectionServiceStatus": {"tcp://0.0.0.0:22000": {"error": null, "lanAddresses": ["tcp://0.0.0.0:22000"], "wanAddresses": ["tcp://0.0.0.0:22000"]}}, "cpuPercent": 0, "discoveryEnabled": true, "discoveryErrors": {}, "discoveryMethods": 5, "discoveryStatus": {}, "goroutines": 62, "guiAddressOverridden": false, "guiAddressUsed": "127.0.0.1:8384", "lastDialStatus": {}, "myID": "ABCDEFG-HIJKLMN-OPQRSTU-VWXYZ23-4567ABC-DEFGHIJ-KLMNOPQ-RSTUVWX", "pathSeparator": "/", "startTime": "2026-12-31T06:23:14Z", "sys": 131072000, "tilde": "/home/sync", "uptime": 188280, "urVersionMax": 3}

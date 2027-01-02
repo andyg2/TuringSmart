@@ -44,6 +44,9 @@ readings:
   - {id: brand, from: sync, path: "SyncStatus.@brand", kind: word, name: Brand, sample: Bluesound}
   - {id: mac_address, from: sync, path: "SyncStatus.@mac", kind: word, name: MAC address, sample: "90:56:82:00:00:01"}
   - {id: grouped_with, from: sync, path: "SyncStatus.slave[].#", name: Players following this one, sample: 1}
+  - {id: artwork, path: status.image, kind: picture, url: "http://{host}:11000{raw}", name: Artwork, sample: album.png}
+  - {id: progress, calc: "position / length * 100", name: How far through the track, round: 0, unit: "%", sample: 25, moves: true}
+  - {id: left_min, calc: "length_min - position_min", name: Time left, round: 1, unit: " min", sample: 7.0, moves: true}
 recorded:
   status: '<status etag="4e266c9fbfba6d13d1a4d6ff4bd2e1e6"><album>Kind of Blue</album><artist>Miles Davis</artist><canMovePlayback>true</canMovePlayback><canSeek>1</canSeek><cursor>0</cursor><db>-36.1</db><fn>Qobuz:142986206</fn><groupName>Downstairs</groupName><groupVolume>30</groupVolume><image>/Artwork?service=Qobuz&amp;songid=Qobuz%3A142986206</image><indexing>0</indexing><mid>22</mid><mode>1</mode><mute>0</mute><name>So What</name><pid>13</pid><prid>0</prid><quality>cd</quality><repeat>2</repeat><service>Qobuz</service><serviceIcon>/Sources/images/QobuzIcon.png</serviceIcon><serviceName>Qobuz</serviceName><shuffle>0</shuffle><sid>5</sid><sleep>30</sleep><song>0</song><state>play</state><streamFormat>FLAC 44.1/16</streamFormat><syncStat>22</syncStat><title1>So What</title1><title2>Miles Davis</title2><title3>Kind of Blue</title3><totlen>562</totlen><volume>32</volume><secs>141</secs></status>'
   sync: '<SyncStatus icon="/images/players/N130_nt.png" db="-36.1" volume="32" modelName="NODE" name="Living room" model="N130" brand="Bluesound" etag="23" schemaVersion="34" syncStat="23" id="192.168.1.100:11000" mac="90:56:82:00:00:01" group="Downstairs"><slave id="192.168.1.102" port="11000"/></SyncStatus>'

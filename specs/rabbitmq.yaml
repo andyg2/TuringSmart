@@ -52,6 +52,12 @@ readings:
   - {id: "queue_{item.name}", name: "{item.name} messages", each: ".", from: queues, path: messages, moves: true}
   - {id: "queue_{item.name}_consumers", name: "{item.name} consumers", each: ".", from: queues, path: consumers}
   - {id: "queue_{item.name}_state", name: "{item.name} state", each: ".", from: queues, path: state, kind: word}
+  - {id: nodes_running, from: nodes, path: "[?running=true].#", name: Nodes running, sample: 1}
+  - {id: memory_percent, calc: "memory_used / memory_limit * 100", round: 1, unit: "%", name: Share of the memory limit in use, sample: 4.5, moves: true}
+  - {id: queues_with_messages, from: queues, path: "[?messages!=0].#", name: Queues holding messages, sample: 2}
+  - {id: first_queue_with_messages, from: queues, path: "[?messages!=0][0].name", kind: word, name: First queue holding messages, sample: "orders"}
+  - {id: queues_without_consumers, from: queues, path: "[?consumers=0].#", name: Queues nothing is reading, sample: 0}
+  - {id: queues_not_running, from: queues, path: "[?state!=running].#", name: Queues not running, sample: 0}
 recorded:
   overview: {"management_version": "4.0.5", "rabbitmq_version": "4.0.5", "erlang_version": "26.2.5", "product_name": "RabbitMQ", "product_version": "4.0.5", "cluster_name": "rabbit@broker01", "node": "rabbit@broker01", "message_stats": {"publish": 1824310, "publish_details": {"rate": 18.4}, "deliver_get": 1824262, "deliver_get_details": {"rate": 18.0}, "ack": 1824256, "ack_details": {"rate": 17.8}, "redeliver": 12, "redeliver_details": {"rate": 0.0}}, "queue_totals": {"messages": 48, "messages_details": {"rate": 0.4}, "messages_ready": 42, "messages_ready_details": {"rate": 0.4}, "messages_unacknowledged": 6, "messages_unacknowledged_details": {"rate": 0.0}}, "object_totals": {"queues": 14, "exchanges": 21, "connections": 9, "channels": 12, "consumers": 11}}
   nodes: [{"name": "rabbit@broker01", "type": "disc", "running": true, "mem_used": 148000000, "mem_limit": 3277000000, "mem_alarm": false, "disk_free": 41800000000, "disk_free_limit": 50000000, "disk_free_alarm": false, "fd_used": 52, "fd_total": 1048576, "sockets_used": 9, "sockets_total": 943629, "proc_used": 451, "proc_total": 1048576, "run_queue": 1, "uptime": 1080000000, "processors": 4}]

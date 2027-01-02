@@ -55,34 +55,101 @@ MAX_RULES = 20
 MAX_PAGES = 20
 
 
-class Condition(Base):
-    """A test on one reading: above a number, below one, or equal to a word.
+COMPARISONS = ("above", "below", "equal", "not_equal", "at_least", "at_most")
+MAX_TESTS = 8
+
+
+class Test(Base):
+    """One test on one reading: above a number, below one, equal to a word,
+    or compared with another reading.
 
     Every part given must hold, so `above: 60, below: 80` is a band. `bind`
     names the reading; left out, it is the layer's own, which is the usual
-    case: turn this bar red when its own value is high.
+    case: turn this bar red when its own value is high. `compare` and `than`
+    set it against a second reading: `compare: above, than: /weather2/temperature_2m`.
     """
-
     bind: Optional[BindPath] = None
     above: Optional[float] = None
     below: Optional[float] = None
     equals: Optional[str] = Field(default=None, max_length=200,
                                   description="matches the reading's text, ignoring case")
+    not_equals: Optional[str] = Field(
+        default=None, max_length=200,
+        description="holds while the reading's text is anything else; an empty "
+                    "word here means the reading says something")
+    compare: Optional[Literal["above", "below", "equal", "not_equal",
+                              "at_least", "at_most"]] = Field(
+        default=None, description="how the reading must stand against the one in `than`")
+    than: Optional[BindPath] = Field(default=None, description="the reading to compare with")
 
-    def holds(self, snap, own: str | None) -> bool:
+    def passes(self, snap, own: str | None) -> bool:
         path = self.bind or own
         if not path:
             return False
         reading = snap.reading(path)
         if self.equals is not None:
-            shown = reading.text if reading.text is not None else f"{reading.value:g}"
-            if shown.strip().lower() != self.equals.strip().lower():
+            if _shown(reading) != self.equals.strip().lower():
+                return False
+        if self.not_equals is not None:
+            if _shown(reading) == self.not_equals.strip().lower():
                 return False
         if self.above is not None and not reading.value > self.above:
             return False
         if self.below is not None and not reading.value < self.below:
             return False
-        return self.above is not None or self.below is not None or self.equals is not None
+        against = self.compare is not None and bool(self.than)
+        if against and not _stands(reading, self.compare, snap.reading(self.than)):
+            return False
+        return (self.above is not None or self.below is not None
+                or self.equals is not None or self.not_equals is not None or against)
+
+    def own_paths(self) -> list[str]:
+        return [p for p in (self.bind, self.than if self.compare else None) if p]
+
+
+class Also(Test):
+    """A further test, joined to what came before it by and, or by or."""
+    join: Literal["and", "or"] = "and"
+
+
+class Condition(Test):
+    """A test, and any number more joined to it.
+
+    The tests are taken in the order written, each joined to the answer so
+    far: `a, and b, or c` holds when a and b both do, or when c does.
+    """
+    also: list[Also] = Field(default_factory=list, max_length=MAX_TESTS)
+
+    def holds(self, snap, own: str | None) -> bool:
+        answer = self.passes(snap, own)
+        for test in self.also:
+            if test.join == "and":
+                answer = answer and test.passes(snap, own)
+            else:
+                answer = answer or test.passes(snap, own)
+        return answer
+
+    def paths(self) -> list[str]:
+        """Every reading this watches, so a preview and a built app read them."""
+        return self.own_paths() + [p for t in self.also for p in t.own_paths()]
+
+
+def _shown(reading) -> str:
+    text = reading.text if reading.text is not None else f"{reading.value:g}"
+    return text.strip().lower()
+
+
+def _stands(reading, how: str, other) -> bool:
+    """Whether one reading stands to another as asked. Words are compared as
+    words when either is one; sizes are always compared as numbers."""
+    if how in ("equal", "not_equal"):
+        if reading.text is not None or other.text is not None:
+            same = _shown(reading) == _shown(other)
+        else:
+            same = reading.value == other.value
+        return same if how == "equal" else not same
+    a, b = reading.value, other.value
+    return {"above": a > b, "below": a < b, "at_least": a >= b, "at_most": a <= b}[how]
 
 
 class StyleRule(Condition):

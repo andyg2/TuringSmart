@@ -1,0 +1,1415 @@
+meta:
+  name: Outdoors
+  category: Weather
+  description: >
+    For someone about to head outside, on three pages that take turns.
+    Weather: the temperature, a wind ring that fills round to where the wind
+    is coming from, gusts, UV and air quality gauges that change colour as
+    they climb, and first light to last light. Sea: wave height, period and
+    swell, the water temperature, and today's four tides from a NOAA station
+    beside a column that fills with the water level. Earth and sky: the most
+    recent earthquake and how far away it was, and the aurora outlook from the
+    planetary K index. A banner appears under the title only while something
+    needs attention: high UV, strong gusts, bad air, a big earthquake, or a
+    good chance of aurora.
+
+    Add Weather, Air quality, Sea, Earthquakes, Sunrise and sunset, NOAA tide
+    gauge and Aurora sources in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#0d2233"}
+      - {at: 1.0, color: "#071018"}
+
+layers:
+
+  # --- on every page: title, clock and which page this is
+
+  - id: "title"
+    type: "text"
+    at: {x: 14, y: 11}
+    size: 14
+    text: "OUTDOORS"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#eef6fb"
+
+  - id: "clock"
+    type: "text"
+    at: {x: 306, y: 10, anchor: "top-right"}
+    size: 14
+    bind: "date.hour"
+    format: "{value:.5}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#6fc3ee"
+
+  - id: "tab1"
+    type: "rect"
+    at: {x: 14, y: 34}
+    size: {w: 96, h: 3}
+    radius: 1.5
+    fill: "#1c394d"
+
+  - id: "tab1-on"
+    type: "rect"
+    page: 1
+    at: {x: 14, y: 34}
+    size: {w: 96, h: 3}
+    radius: 1.5
+    fill: "#6fc3ee"
+
+  - id: "tab2"
+    type: "rect"
+    at: {x: 112, y: 34}
+    size: {w: 96, h: 3}
+    radius: 1.5
+    fill: "#1c394d"
+
+  - id: "tab2-on"
+    type: "rect"
+    page: 2
+    at: {x: 112, y: 34}
+    size: {w: 96, h: 3}
+    radius: 1.5
+    fill: "#6fc3ee"
+
+  - id: "tab3"
+    type: "rect"
+    at: {x: 210, y: 34}
+    size: {w: 96, h: 3}
+    radius: 1.5
+    fill: "#1c394d"
+
+  - id: "tab3-on"
+    type: "rect"
+    page: 3
+    at: {x: 210, y: 34}
+    size: {w: 96, h: 3}
+    radius: 1.5
+    fill: "#6fc3ee"
+
+  # --- the warning slot: quiet unless something is high; the last one that holds is on top
+
+  - id: "calm"
+    type: "text"
+    at: {x: 14, y: 56, anchor: "left"}
+    size: 11
+    text: "Nothing to warn about"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#5f7688"
+
+  - id: "warn-aurora"
+    type: "rect"
+    at: {x: 14, y: 44}
+    size: {w: 292, h: 24}
+    radius: 6
+    fill: "#0f5132"
+    show_when: {bind: "/aurora1/kp", above: 5}
+
+  - id: "warn-aurora-text"
+    type: "text"
+    at: {x: 24, y: 56, anchor: "left"}
+    size: 11
+    bind: "/aurora1/kp"
+    format: "AURORA LIKELY TONIGHT  Kp {value:.0f}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#d8ffe8"
+    show_when: {bind: "/aurora1/kp", above: 5}
+
+  - id: "warn-air"
+    type: "rect"
+    at: {x: 14, y: 44}
+    size: {w: 292, h: 24}
+    radius: 6
+    fill: "#7a4a08"
+    show_when: {bind: "/air1/european_aqi", above: 80}
+
+  - id: "warn-air-text"
+    type: "text"
+    at: {x: 24, y: 56, anchor: "left"}
+    size: 11
+    bind: "/air1/european_aqi"
+    format: "POOR AIR  index {value:.0f}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#fff1d6"
+    show_when: {bind: "/air1/european_aqi", above: 80}
+
+  - id: "warn-uv"
+    type: "rect"
+    at: {x: 14, y: 44}
+    size: {w: 292, h: 24}
+    radius: 6
+    fill: "#8a5a00"
+    show_when: {bind: "/air1/uv_index", above: 5}
+
+  - id: "warn-uv-text"
+    type: "text"
+    at: {x: 24, y: 56, anchor: "left"}
+    size: 11
+    bind: "/air1/uv_index"
+    format: "HIGH UV  index {value:.0f}, cover up"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#fff1d6"
+    show_when: {bind: "/air1/uv_index", above: 5}
+
+  - id: "warn-gust"
+    type: "rect"
+    at: {x: 14, y: 44}
+    size: {w: 292, h: 24}
+    radius: 6
+    fill: "#8a1c2c"
+    show_when: {bind: "/weather1/wind_gusts_10m", above: 50}
+
+  - id: "warn-gust-text"
+    type: "text"
+    at: {x: 24, y: 56, anchor: "left"}
+    size: 11
+    bind: "/weather1/wind_gusts_10m"
+    format: "STRONG GUSTS  {value:.0f} km/h"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#ffe3e7"
+    show_when: {bind: "/weather1/wind_gusts_10m", above: 50}
+
+  - id: "warn-quake"
+    type: "rect"
+    at: {x: 14, y: 44}
+    size: {w: 292, h: 24}
+    radius: 6
+    fill: "#8a1c2c"
+    show_when: {bind: "/quakes1/latest_magnitude", above: 5.5}
+
+  - id: "warn-quake-text"
+    type: "text"
+    at: {x: 24, y: 56, anchor: "left"}
+    size: 11
+    bind: "/quakes1/latest_place"
+    format: "EARTHQUAKE  {value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#ffe3e7"
+    show_when: {bind: "/quakes1/latest_magnitude", above: 5.5}
+
+  # --- page 1, weather: now
+
+  - id: "temp"
+    type: "text"
+    page: 1
+    at: {x: 14, y: 72}
+    size: 56
+    bind: "/weather1/temperature_2m"
+    format: "{value:.0f}°"
+    font: "roboto/Roboto-Thin.ttf"
+    fill: "#eef6fb"
+
+  - id: "cond"
+    type: "text"
+    page: 1
+    at: {x: 306, y: 82, anchor: "top-right"}
+    size: 17
+    bind: "/weather1/conditions"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "feels"
+    type: "text"
+    page: 1
+    at: {x: 306, y: 106, anchor: "top-right"}
+    size: 11
+    bind: "/weather1/apparent_temperature"
+    format: "feels like {value:.0f}°"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "hi"
+    type: "text"
+    page: 1
+    at: {x: 306, y: 122, anchor: "top-right"}
+    size: 11
+    bind: "/weather1/today_max"
+    format: "high {value:.0f}°"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "lo"
+    type: "text"
+    page: 1
+    at: {x: 250, y: 122, anchor: "top-right"}
+    size: 11
+    bind: "/weather1/today_min"
+    format: "low {value:.0f}°"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  # --- page 1: wind; the ring fills clockwise from north to where it blows from
+
+  - id: "wind-card"
+    type: "rect"
+    page: 1
+    at: {x: 14, y: 146}
+    size: {w: 292, h: 104}
+    radius: 10
+    fill: "#10283a"
+
+  - id: "wind-ring"
+    type: "radial"
+    page: 1
+    at: {x: 68, y: 198}
+    radius: 32
+    thickness: 5
+    start: -90
+    sweep: 360
+    bind: "/weather1/wind_direction_10m"
+    min: 0
+    max: 360
+    track: "#091822"
+    fill: "#6fc3ee"
+
+  - id: "wind-n"
+    type: "text"
+    page: 1
+    at: {x: 68, y: 154, anchor: "center"}
+    size: 8
+    text: "N"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "wind-e"
+    type: "text"
+    page: 1
+    at: {x: 112, y: 198, anchor: "center"}
+    size: 8
+    text: "E"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "wind-s"
+    type: "text"
+    page: 1
+    at: {x: 68, y: 242, anchor: "center"}
+    size: 8
+    text: "S"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "wind-w"
+    type: "text"
+    page: 1
+    at: {x: 24, y: 198, anchor: "center"}
+    size: 8
+    text: "W"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "wind-from"
+    type: "text"
+    page: 1
+    at: {x: 68, y: 198, anchor: "center"}
+    size: 18
+    bind: "/weather1/wind_from"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "wind-l"
+    type: "text"
+    page: 1
+    at: {x: 134, y: 156}
+    size: 9
+    text: "WIND"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "wind-speed"
+    type: "text"
+    page: 1
+    at: {x: 134, y: 168}
+    size: 28
+    bind: "/weather1/wind_speed_10m"
+    format: "{value:.0f}"
+    font: "roboto/Roboto-Light.ttf"
+    fill: "#eef6fb"
+
+  - id: "wind-unit"
+    type: "text"
+    page: 1
+    at: {x: 176, y: 182}
+    size: 10
+    text: "km/h"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "wind-deg"
+    type: "text"
+    page: 1
+    at: {x: 294, y: 156, anchor: "top-right"}
+    size: 9
+    bind: "/weather1/wind_direction_10m"
+    format: "from {value:.0f}°"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "gust-l"
+    type: "text"
+    page: 1
+    at: {x: 134, y: 210}
+    size: 9
+    text: "GUSTS"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "gust-v"
+    type: "text"
+    page: 1
+    at: {x: 294, y: 208, anchor: "top-right"}
+    size: 11
+    bind: "/weather1/wind_gusts_10m"
+    format: "{value:.0f} km/h"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+    rules:
+      - {above: 50, fill: "#ff6b7d"}
+
+  - id: "gust-bar"
+    type: "bar"
+    page: 1
+    at: {x: 134, y: 226}
+    size: {w: 160, h: 6}
+    radius: 3
+    bind: "/weather1/wind_gusts_10m"
+    min: 0
+    max: 90
+    track: "#091822"
+    fill: "#6fc3ee"
+    rules:
+      - {above: 50, fill: "#ff6b7d"}
+      - {above: 35, fill: "#f5b942"}
+
+  # --- page 1: UV and air, each changing colour as it climbs
+
+  - id: "uv-card"
+    type: "rect"
+    page: 1
+    at: {x: 14, y: 258}
+    size: {w: 142, h: 112}
+    radius: 10
+    fill: "#10283a"
+
+  - id: "uv-l"
+    type: "text"
+    page: 1
+    at: {x: 26, y: 266}
+    size: 9
+    text: "UV INDEX"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "uv-gauge"
+    type: "radial"
+    page: 1
+    at: {x: 85, y: 320}
+    radius: 32
+    thickness: 7
+    start: 150
+    sweep: 240
+    segments: 11
+    gap: 4
+    text: {font: "roboto/Roboto-Medium.ttf", size: 22, fill: "#eef6fb", format: "{value:.0f}", offset: [0, -2]}
+    bind: "/air1/uv_index"
+    min: 0
+    max: 11
+    track: "#091822"
+    fill: "#4ade80"
+    rules:
+      - {above: 7.5, fill: "#ff6b7d"}
+      - {above: 5, fill: "#fb923c"}
+      - {above: 2.5, fill: "#f5b942"}
+
+  - id: "uv-low"
+    type: "text"
+    page: 1
+    at: {x: 85, y: 354, anchor: "center"}
+    size: 10
+    text: "low"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#4ade80"
+    show_when: {bind: "/air1/uv_index", below: 2.5}
+
+  - id: "uv-mod"
+    type: "text"
+    page: 1
+    at: {x: 85, y: 354, anchor: "center"}
+    size: 10
+    text: "moderate"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#f5b942"
+    show_when: {bind: "/air1/uv_index", above: 2.5, below: 5}
+
+  - id: "uv-high"
+    type: "text"
+    page: 1
+    at: {x: 85, y: 354, anchor: "center"}
+    size: 10
+    text: "high"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#fb923c"
+    show_when: {bind: "/air1/uv_index", above: 5, below: 7.5}
+
+  - id: "uv-vhigh"
+    type: "text"
+    page: 1
+    at: {x: 85, y: 354, anchor: "center"}
+    size: 10
+    text: "very high"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#ff6b7d"
+    show_when: {bind: "/air1/uv_index", above: 7.5}
+
+  - id: "aq-card"
+    type: "rect"
+    page: 1
+    at: {x: 164, y: 258}
+    size: {w: 142, h: 112}
+    radius: 10
+    fill: "#10283a"
+
+  - id: "aq-l"
+    type: "text"
+    page: 1
+    at: {x: 176, y: 266}
+    size: 9
+    text: "AIR QUALITY"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "aq-gauge"
+    type: "radial"
+    page: 1
+    at: {x: 235, y: 320}
+    radius: 32
+    thickness: 7
+    start: 150
+    sweep: 240
+    cap: "round"
+    text: {font: "roboto/Roboto-Medium.ttf", size: 22, fill: "#eef6fb", format: "{value:.0f}", offset: [0, -2]}
+    bind: "/air1/european_aqi"
+    min: 0
+    max: 100
+    track: "#091822"
+    fill: "#4ade80"
+    rules:
+      - {above: 80, fill: "#ff6b7d"}
+      - {above: 40, fill: "#f5b942"}
+
+  - id: "aq-word"
+    type: "text"
+    page: 1
+    at: {x: 235, y: 354, anchor: "center"}
+    size: 10
+    bind: "/air1/quality"
+    format: "{value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#4ade80"
+    rules:
+      - {bind: "/air1/european_aqi", above: 80, fill: "#ff6b7d"}
+      - {bind: "/air1/european_aqi", above: 40, fill: "#f5b942"}
+
+  # --- page 1: the light
+
+  - id: "sun-card"
+    type: "rect"
+    page: 1
+    at: {x: 14, y: 378}
+    size: {w: 292, h: 90}
+    radius: 10
+    fill: "#10283a"
+
+  - id: "first-l"
+    type: "text"
+    page: 1
+    at: {x: 26, y: 388}
+    size: 8
+    text: "FIRST LIGHT"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "first-v"
+    type: "text"
+    page: 1
+    at: {x: 26, y: 401}
+    size: 17
+    bind: "/sun1/first_light"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#8fa6b8"
+
+  - id: "rise-l"
+    type: "text"
+    page: 1
+    at: {x: 98, y: 388}
+    size: 8
+    text: "SUNRISE"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "rise-v"
+    type: "text"
+    page: 1
+    at: {x: 98, y: 401}
+    size: 17
+    bind: "/sun1/sunrise"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "set-l"
+    type: "text"
+    page: 1
+    at: {x: 170, y: 388}
+    size: 8
+    text: "SUNSET"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "set-v"
+    type: "text"
+    page: 1
+    at: {x: 170, y: 401}
+    size: 17
+    bind: "/sun1/sunset"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "last-l"
+    type: "text"
+    page: 1
+    at: {x: 242, y: 388}
+    size: 8
+    text: "LAST LIGHT"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "last-v"
+    type: "text"
+    page: 1
+    at: {x: 242, y: 401}
+    size: 17
+    bind: "/sun1/last_light"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#8fa6b8"
+
+  - id: "day-l"
+    type: "text"
+    page: 1
+    at: {x: 26, y: 434}
+    size: 8
+    text: "DAYLIGHT"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "day-bar"
+    type: "bar"
+    page: 1
+    at: {x: 84, y: 436}
+    size: {w: 156, h: 5}
+    radius: 2.5
+    bind: "/sun1/day_hours"
+    min: 0
+    max: 24
+    track: "#091822"
+    fill: "#f5b942"
+
+  - id: "day-v"
+    type: "text"
+    page: 1
+    at: {x: 294, y: 431, anchor: "top-right"}
+    size: 11
+    bind: "/sun1/day_hours"
+    format: "{value:.1f} h"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#f5b942"
+
+  - id: "noon"
+    type: "text"
+    page: 1
+    at: {x: 26, y: 449}
+    size: 9
+    bind: "/sun1/solar_noon"
+    format: "sun highest at {value}"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  # --- page 2, sea: the waves
+
+  - id: "sea-card"
+    type: "rect"
+    page: 2
+    at: {x: 14, y: 76}
+    size: {w: 292, h: 144}
+    radius: 10
+    fill: "#10283a"
+
+  - id: "sea-l"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 84}
+    size: 9
+    text: "WAVES"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "wave"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 96}
+    size: 44
+    bind: "/sea1/wave_height"
+    format: "{value:.1f}"
+    font: "roboto/Roboto-Thin.ttf"
+    fill: "#eef6fb"
+
+  - id: "wave-unit"
+    type: "text"
+    page: 2
+    at: {x: 96, y: 122}
+    size: 14
+    text: "m"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "wave-dir"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 84, anchor: "top-right"}
+    size: 9
+    bind: "/sea1/wave_direction_text"
+    format: "from {value}"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "period-l"
+    type: "text"
+    page: 2
+    at: {x: 134, y: 104}
+    size: 8
+    text: "EVERY"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "period-v"
+    type: "text"
+    page: 2
+    at: {x: 134, y: 116}
+    size: 16
+    bind: "/sea1/wave_period"
+    format: "{value:.0f} s"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "swell-l"
+    type: "text"
+    page: 2
+    at: {x: 190, y: 104}
+    size: 8
+    text: "SWELL"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "swell-v"
+    type: "text"
+    page: 2
+    at: {x: 190, y: 116}
+    size: 16
+    bind: "/sea1/swell_wave_height"
+    format: "{value:.1f} m"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "water-l"
+    type: "text"
+    page: 2
+    at: {x: 250, y: 104}
+    size: 8
+    text: "WATER"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "water-v"
+    type: "text"
+    page: 2
+    at: {x: 250, y: 116}
+    size: 16
+    bind: "/sea1/sea_surface_temperature"
+    format: "{value:.0f}°"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "wave-line"
+    type: "linegraph"
+    page: 2
+    at: {x: 22, y: 156}
+    size: {w: 276, h: 56}
+    bind: "/sea1/wave_height"
+    min: 0
+    max: 4
+    history: 80
+    autoscale: true
+    stroke: {width: 2, fill: "#6fc3ee", cap: "round", join: "round"}
+    under: {type: "linear", angle: 90, stops: [{at: 0, color: "#6fc3ee55"}, {at: 1, color: "#6fc3ee00"}]}
+
+  # --- page 2: the tide station, the level now, and today's four tides
+
+  - id: "tide-card"
+    type: "rect"
+    page: 2
+    at: {x: 14, y: 228}
+    size: {w: 292, h: 240}
+    radius: 10
+    fill: "#10283a"
+
+  - id: "tide-l"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 236}
+    size: 9
+    text: "TIDES"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "tide-station"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 236, anchor: "top-right"}
+    size: 9
+    bind: "/tide1/station"
+    format: "{value}"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "tide-col"
+    type: "bar"
+    page: 2
+    at: {x: 26, y: 256}
+    size: {w: 40, h: 172}
+    radius: 8
+    direction: "up"
+    bind: "/tide1/level"
+    min: 0
+    max: 2
+    track: "#091822"
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0, color: "#6fd4f4"}
+        - {at: 1, color: "#1672b8"}
+
+  - id: "tide-now-l"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 436}
+    size: 8
+    text: "NOW"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "tide-now"
+    type: "text"
+    page: 2
+    at: {x: 26, y: 447}
+    size: 13
+    bind: "/tide1/level"
+    format: "{value:.2f} m"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "tide1-row"
+    type: "rect"
+    page: 2
+    at: {x: 80, y: 256}
+    size: {w: 214, h: 36}
+    radius: 6
+    fill: "#0b1e2c"
+
+  - id: "tide1-type"
+    type: "text"
+    page: 2
+    at: {x: 90, y: 274, anchor: "left"}
+    size: 12
+    bind: "/tide1/tide1_type"
+    format: "{value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#6fc3ee"
+    rules:
+      - {equals: "Low", fill: "#8fa6b8"}
+
+  - id: "tide1-time"
+    type: "text"
+    page: 2
+    at: {x: 132, y: 274, anchor: "left"}
+    size: 13
+    bind: "/tide1/tide1_at"
+    format: "{value}"
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "tide1-height"
+    type: "text"
+    page: 2
+    at: {x: 286, y: 274, anchor: "right"}
+    size: 12
+    bind: "/tide1/tide1_height"
+    format: "{value:.2f} m"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "tide2-row"
+    type: "rect"
+    page: 2
+    at: {x: 80, y: 299}
+    size: {w: 214, h: 36}
+    radius: 6
+    fill: "#0b1e2c"
+
+  - id: "tide2-type"
+    type: "text"
+    page: 2
+    at: {x: 90, y: 317, anchor: "left"}
+    size: 12
+    bind: "/tide1/tide2_type"
+    format: "{value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#6fc3ee"
+    rules:
+      - {equals: "Low", fill: "#8fa6b8"}
+
+  - id: "tide2-time"
+    type: "text"
+    page: 2
+    at: {x: 132, y: 317, anchor: "left"}
+    size: 13
+    bind: "/tide1/tide2_at"
+    format: "{value}"
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "tide2-height"
+    type: "text"
+    page: 2
+    at: {x: 286, y: 317, anchor: "right"}
+    size: 12
+    bind: "/tide1/tide2_height"
+    format: "{value:.2f} m"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "tide3-row"
+    type: "rect"
+    page: 2
+    at: {x: 80, y: 342}
+    size: {w: 214, h: 36}
+    radius: 6
+    fill: "#0b1e2c"
+
+  - id: "tide3-type"
+    type: "text"
+    page: 2
+    at: {x: 90, y: 360, anchor: "left"}
+    size: 12
+    bind: "/tide1/tide3_type"
+    format: "{value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#6fc3ee"
+    rules:
+      - {equals: "Low", fill: "#8fa6b8"}
+
+  - id: "tide3-time"
+    type: "text"
+    page: 2
+    at: {x: 132, y: 360, anchor: "left"}
+    size: 13
+    bind: "/tide1/tide3_at"
+    format: "{value}"
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "tide3-height"
+    type: "text"
+    page: 2
+    at: {x: 286, y: 360, anchor: "right"}
+    size: 12
+    bind: "/tide1/tide3_height"
+    format: "{value:.2f} m"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "tide4-row"
+    type: "rect"
+    page: 2
+    at: {x: 80, y: 385}
+    size: {w: 214, h: 36}
+    radius: 6
+    fill: "#0b1e2c"
+
+  - id: "tide4-type"
+    type: "text"
+    page: 2
+    at: {x: 90, y: 403, anchor: "left"}
+    size: 12
+    bind: "/tide1/tide4_type"
+    format: "{value}"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#6fc3ee"
+    rules:
+      - {equals: "Low", fill: "#8fa6b8"}
+
+  - id: "tide4-time"
+    type: "text"
+    page: 2
+    at: {x: 132, y: 403, anchor: "left"}
+    size: 13
+    bind: "/tide1/tide4_at"
+    format: "{value}"
+    font: "roboto-mono/RobotoMono-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "tide4-height"
+    type: "text"
+    page: 2
+    at: {x: 286, y: 403, anchor: "right"}
+    size: 12
+    bind: "/tide1/tide4_height"
+    format: "{value:.2f} m"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "tide-water"
+    type: "text"
+    page: 2
+    at: {x: 294, y: 447, anchor: "top-right"}
+    size: 10
+    bind: "/tide1/water_temperature"
+    format: "water at the station {value:.1f}°"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  # --- page 3, earth: the most recent earthquake
+
+  - id: "quake-card"
+    type: "rect"
+    page: 3
+    at: {x: 14, y: 76}
+    size: {w: 292, h: 166}
+    radius: 10
+    fill: "#10283a"
+
+  - id: "quake-l"
+    type: "text"
+    page: 3
+    at: {x: 26, y: 84}
+    size: 9
+    text: "LATEST EARTHQUAKE"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "quake-at"
+    type: "text"
+    page: 3
+    at: {x: 294, y: 84, anchor: "top-right"}
+    size: 9
+    bind: "/quakes1/latest_time"
+    format: "at {value}"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "quake-badge"
+    type: "rect"
+    page: 3
+    at: {x: 26, y: 102}
+    size: {w: 84, h: 56}
+    radius: 8
+    fill: "#123d2a"
+    rules:
+      - {bind: "/quakes1/latest_magnitude", above: 5.5, fill: "#6b1a24"}
+      - {bind: "/quakes1/latest_magnitude", above: 4, fill: "#5c4310"}
+
+  - id: "quake-mag"
+    type: "text"
+    page: 3
+    at: {x: 68, y: 130, anchor: "center"}
+    size: 26
+    bind: "/quakes1/latest_magnitude"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "quake-place"
+    type: "text"
+    page: 3
+    at: {x: 122, y: 102}
+    size: 14
+    bind: "/quakes1/latest_place"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    width: 172
+    max_lines: 3
+    line_height: 1.25
+    fill: "#eef6fb"
+
+  - id: "quake-rule"
+    type: "rect"
+    page: 3
+    at: {x: 26, y: 170}
+    size: {w: 268, h: 1}
+    fill: "#1c394d"
+
+  - id: "q-dist-l"
+    type: "text"
+    page: 3
+    at: {x: 26, y: 182}
+    size: 8
+    text: "AWAY"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "q-dist-v"
+    type: "text"
+    page: 3
+    at: {x: 26, y: 195}
+    size: 16
+    bind: "/quakes1/latest_distance_km"
+    format: "{value:.0f} km"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "q-age-l"
+    type: "text"
+    page: 3
+    at: {x: 100, y: 182}
+    size: 8
+    text: "AGO"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "q-age-v"
+    type: "text"
+    page: 3
+    at: {x: 100, y: 195}
+    size: 16
+    bind: "/quakes1/latest_age_minutes"
+    format: "{value:.0f} min"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "q-count-l"
+    type: "text"
+    page: 3
+    at: {x: 180, y: 182}
+    size: 8
+    text: "LAST 24 H"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "q-count-v"
+    type: "text"
+    page: 3
+    at: {x: 180, y: 195}
+    size: 16
+    bind: "/quakes1/count_24h"
+    format: "{value:.0f}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "q-big-l"
+    type: "text"
+    page: 3
+    at: {x: 244, y: 182}
+    size: 8
+    text: "LARGEST"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "q-big-v"
+    type: "text"
+    page: 3
+    at: {x: 244, y: 195}
+    size: 16
+    bind: "/quakes1/largest_24h"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "quake-big-place"
+    type: "text"
+    page: 3
+    at: {x: 26, y: 222}
+    size: 9
+    bind: "/quakes1/largest_place"
+    format: "largest: {value}"
+    font: "roboto/Roboto-Regular.ttf"
+    width: 268
+    max_lines: 1
+    fill: "#8fa6b8"
+
+  # --- page 3, sky: the aurora outlook
+
+  - id: "aurora-card"
+    type: "rect"
+    page: 3
+    at: {x: 14, y: 250}
+    size: {w: 292, h: 218}
+    radius: 10
+    fill: "#10283a"
+
+  - id: "aurora-l"
+    type: "text"
+    page: 3
+    at: {x: 26, y: 258}
+    size: 9
+    text: "AURORA"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "aurora-when"
+    type: "text"
+    page: 3
+    at: {x: 294, y: 258, anchor: "top-right"}
+    size: 9
+    bind: "/aurora1/kp_measured"
+    format: "measured {value}"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "kp-gauge"
+    type: "radial"
+    page: 3
+    at: {x: 82, y: 334}
+    radius: 46
+    thickness: 9
+    start: 135
+    sweep: 270
+    segments: 9
+    gap: 5
+    text: {font: "roboto/Roboto-Light.ttf", size: 30, fill: "#eef6fb", format: "{value:.1f}", offset: [0, -4]}
+    bind: "/aurora1/kp"
+    min: 0
+    max: 9
+    track: "#091822"
+    fill: "#3f7fa8"
+    rules:
+      - {above: 7, fill: "#ff6bd6"}
+      - {above: 5, fill: "#4ade80"}
+      - {above: 3.5, fill: "#5eead4"}
+
+  - id: "kp-unit"
+    type: "text"
+    page: 3
+    at: {x: 82, y: 350, anchor: "top"}
+    size: 10
+    text: "Kp"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "kp-quiet"
+    type: "text"
+    page: 3
+    at: {x: 82, y: 396, anchor: "center"}
+    size: 11
+    text: "quiet sky"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#8fa6b8"
+    show_when: {bind: "/aurora1/kp", below: 3.5}
+
+  - id: "kp-maybe"
+    type: "text"
+    page: 3
+    at: {x: 82, y: 396, anchor: "center"}
+    size: 11
+    text: "possible far north"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5eead4"
+    show_when: {bind: "/aurora1/kp", above: 3.5, below: 5}
+
+  - id: "kp-likely"
+    type: "text"
+    page: 3
+    at: {x: 82, y: 396, anchor: "center"}
+    size: 11
+    text: "aurora likely"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#4ade80"
+    show_when: {bind: "/aurora1/kp", above: 5}
+
+  - id: "au-storm-l"
+    type: "text"
+    page: 3
+    at: {x: 156, y: 282}
+    size: 8
+    text: "STORM TODAY"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "au-storm-v"
+    type: "text"
+    page: 3
+    at: {x: 294, y: 279, anchor: "top-right"}
+    size: 13
+    bind: "/aurora1/storm_text_today"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "au-storm-rule"
+    type: "rect"
+    page: 3
+    at: {x: 156, y: 300}
+    size: {w: 138, h: 1}
+    fill: "#1c394d"
+
+  - id: "au-tom-l"
+    type: "text"
+    page: 3
+    at: {x: 156, y: 312}
+    size: 8
+    text: "TOMORROW"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "au-tom-v"
+    type: "text"
+    page: 3
+    at: {x: 294, y: 309, anchor: "top-right"}
+    size: 13
+    bind: "/aurora1/storm_text_tomorrow"
+    format: "{value}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "au-tom-rule"
+    type: "rect"
+    page: 3
+    at: {x: 156, y: 330}
+    size: {w: 138, h: 1}
+    fill: "#1c394d"
+
+  - id: "au-wind-l"
+    type: "text"
+    page: 3
+    at: {x: 156, y: 342}
+    size: 8
+    text: "SOLAR WIND"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "au-wind-v"
+    type: "text"
+    page: 3
+    at: {x: 294, y: 339, anchor: "top-right"}
+    size: 13
+    bind: "/aurora1/wind_speed"
+    format: "{value:.0f} km/s"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "au-wind-rule"
+    type: "rect"
+    page: 3
+    at: {x: 156, y: 360}
+    size: {w: 138, h: 1}
+    fill: "#1c394d"
+
+  - id: "au-bz-l"
+    type: "text"
+    page: 3
+    at: {x: 156, y: 372}
+    size: 8
+    text: "FIELD BZ"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "au-bz-v"
+    type: "text"
+    page: 3
+    at: {x: 294, y: 369, anchor: "top-right"}
+    size: 13
+    bind: "/aurora1/field_bz"
+    format: "{value:.0f} nT"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+    rules:
+      - {below: -5, fill: "#4ade80"}
+
+  - id: "au-bz-rule"
+    type: "rect"
+    page: 3
+    at: {x: 156, y: 390}
+    size: {w: 138, h: 1}
+    fill: "#1c394d"
+
+  - id: "kp-next-l"
+    type: "text"
+    page: 3
+    at: {x: 26, y: 420}
+    size: 8
+    text: "EXPECTED"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "kp-next"
+    type: "text"
+    page: 3
+    at: {x: 26, y: 432}
+    size: 16
+    bind: "/aurora1/kp_predicted"
+    format: "Kp {value:.1f}"
+    font: "roboto/Roboto-Medium.ttf"
+    fill: "#eef6fb"
+
+  - id: "kp-next-at"
+    type: "text"
+    page: 3
+    at: {x: 26, y: 453}
+    size: 9
+    bind: "/aurora1/kp_predicted_at"
+    format: "by {value}"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+  - id: "north-l"
+    type: "text"
+    page: 3
+    at: {x: 156, y: 420}
+    size: 8
+    text: "POWER OVER THE NORTH"
+    font: "roboto/Roboto-Bold.ttf"
+    fill: "#5f7688"
+
+  - id: "north-bar"
+    type: "bar"
+    page: 3
+    at: {x: 156, y: 438}
+    size: {w: 138, h: 6}
+    radius: 3
+    bind: "/aurora1/power_north"
+    min: 0
+    max: 100
+    track: "#091822"
+    fill: "#4ade80"
+
+  - id: "north-v"
+    type: "text"
+    page: 3
+    at: {x: 294, y: 449, anchor: "top-right"}
+    size: 10
+    bind: "/aurora1/power_north"
+    format: "{value:.0f} GW"
+    font: "roboto/Roboto-Regular.ttf"
+    fill: "#8fa6b8"
+
+pages:
+  seconds: 12

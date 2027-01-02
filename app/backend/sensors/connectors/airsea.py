@@ -35,6 +35,17 @@ AIR = {
     "ozone": ("Ozone", UG, "Gas"),
     "uv_index": ("UV index", "", "UV"),
     "dust": ("Dust", UG, "Particles"),
+    "sulphur_dioxide": ("Sulphur dioxide", UG, "Gas"),
+    "uv_index_clear_sky": ("UV index under a clear sky", "", "UV"),
+    "aerosol_optical_depth": ("Haze", "", "Particles"),
+    # Europe only: elsewhere the service answers null and these are left out.
+    "ammonia": ("Ammonia", UG, "Gas"),
+    "alder_pollen": ("Alder pollen", " grains/m3", "Pollen"),
+    "birch_pollen": ("Birch pollen", " grains/m3", "Pollen"),
+    "grass_pollen": ("Grass pollen", " grains/m3", "Pollen"),
+    "mugwort_pollen": ("Mugwort pollen", " grains/m3", "Pollen"),
+    "olive_pollen": ("Olive pollen", " grains/m3", "Pollen"),
+    "ragweed_pollen": ("Ragweed pollen", " grains/m3", "Pollen"),
 }
 
 SEA = {
@@ -46,6 +57,12 @@ SEA = {
     "swell_wave_period": ("Swell period", " s", "Waves"),
     "sea_surface_temperature": ("Sea temperature", " C", "temperature"),
     "ocean_current_velocity": ("Current speed", " km/h", "Current"),
+    "ocean_current_direction": ("Current direction", " deg", "Direction"),
+    "swell_wave_direction": ("Swell direction", " deg", "Direction"),
+    "wind_wave_direction": ("Wind wave direction", " deg", "Direction"),
+    "wind_wave_period": ("Wind wave period", " s", "Waves"),
+    "wave_peak_period": ("Peak wave period", " s", "Waves"),
+    "sea_level_height_msl": ("Sea level against the mean", " m", "Tide"),
 }
 
 # The European index's own bands, upper bound inclusive. It is the index
@@ -61,6 +78,18 @@ def coords(raw: str) -> tuple[float, float] | None:
     """The weather connector's coordinate reading, so all three accept the same
     pasted shapes and reject the same nonsense."""
     return OpenMeteoConnector(base=raw)._coords()
+
+
+def uv_word(uv: float) -> str:
+    """The World Health Organisation's bands for the UV index."""
+    for top, word in ((3, "low"), (6, "moderate"), (8, "high"), (11, "very high")):
+        if uv < top:
+            return word
+    return "extreme"
+
+
+def pollen_word(grains: float) -> str:
+    return "low" if grains < 10 else "moderate" if grains < 50 else "high"
 
 
 def aqi_word(aqi: float) -> str:
@@ -142,6 +171,17 @@ class AirQualityConnector:
         if not sensors:
             return Probe(detail="No air quality data for that point. Check the "
                                 "latitude and longitude are the right way round.")
+        uv = next((s.value for s in sensors if s.id == "/air/uv_index"), None)
+        if uv is not None:
+            sensors.append(Sensor(id="/air/uv_risk", name="UV risk", kind="description",
+                                  value=uv, where="open-meteo air", text=uv_word(uv)))
+        pollen = [s for s in sensors if s.kind == "Pollen"]
+        if pollen:
+            worst = max(pollen, key=lambda s: s.value)
+            sensors.append(Sensor(id="/air/pollen", name="Pollen", kind="description",
+                                  value=worst.value, where="open-meteo air",
+                                  text="none" if worst.value < 1 else
+                                  f"{pollen_word(worst.value)}, {worst.name.split()[0].lower()}"))
         aqi = next((s.value for s in sensors if s.id == "/air/european_aqi"), None)
         if aqi is not None:
             sensors.append(Sensor(id="/air/quality", name="Air quality", kind="description",
@@ -175,6 +215,13 @@ class MarineConnector:
             return Probe(detail="No sea data at that point. Choose a point on the "
                                 "coast or offshore: right-click the sea on a map "
                                 "to read its coordinates.")
+        for key, name in (("swell_wave_direction", "Swell from"),
+                          ("ocean_current_direction", "Current towards")):
+            found = next((s.value for s in sensors if s.id == f"/sea/{key}"), None)
+            if found is not None:
+                sensors.append(Sensor(id=f"/sea/{key}_text", name=name, kind="description",
+                                      value=found, where="open-meteo marine",
+                                      text=compass(found)))
         direction = next((s.value for s in sensors if s.id == "/sea/wave_direction"), None)
         if direction is not None:
             # Where the waves come from, as the service gives it, which is the

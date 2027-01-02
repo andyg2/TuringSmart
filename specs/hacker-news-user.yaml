@@ -28,6 +28,8 @@ readings:
   - {id: newest_comments, from: newest, path: descendants, name: Comments on the newest post, sample: 41}
   - {id: newest_replies, from: newest, path: "kids.#", name: Direct replies to the newest post, sample: 2}
   - {id: newest_at, from: newest, path: time, name: Newest post made (Unix time), sample: 1798880000}
+  - {id: joined_on, path: created, time: unix, show: "%d %b %Y", kind: word, name: Day the account joined, sample: 13 May 2014}
+  - {id: newest_ago, from: newest, path: time, time: unix, show: relative, kind: word, name: How long ago the newest post was made, sample: 3 h ago}
 recorded:
   user: {"about": "Builds small things for small screens.", "created": 1400000000, "id": "sam", "karma": 4812, "submitted": [39667625, 37278578, 37278345]}
   newest: {"by": "sam", "descendants": 41, "id": 39667625, "kids": [39667811, 39668020], "score": 128, "text": "I wrote this over the holidays.", "time": 1798880000, "title": "A status screen that reads anything", "type": "story", "url": "https://example.org/status-screen"}

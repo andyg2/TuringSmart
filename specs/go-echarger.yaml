@@ -49,5 +49,8 @@ readings:
   - {id: rating_kw, path: var, name: Rated power, unit: " kW", sample: 11}
   - {id: serial, path: sse, kind: word, name: Serial number, sample: "000000"}
   - {id: restarts, path: rbc, name: Restarts, sample: 14}
+  - {id: limit_percent, calc: "session_kwh / limit_kwh * 100", name: Way to the energy limit, round: 0, unit: "%", sample: 62}
+  - {id: limit_left_kwh, calc: "max(limit_kwh - session_kwh, 0)", name: Energy left before the limit, round: 2, unit: " kWh", sample: 7.6}
+  - {id: power_percent, calc: "power / rating_kw * 100", name: Charging power as a share of the charger's rating, round: 0, unit: "%", sample: 66, moves: true}
 recorded:
   status: {"car": 2, "nrg": [231, 230, 232, 0, 10.6, 10.5, 10.6, 2440, 2420, 2450, 0, 7310, 99, 99, 99, 0], "eto": 3182000, "wh": 12400, "amp": 16, "alw": true, "acu": 16, "ama": 32, "err": 0, "frc": 0, "lmo": 3, "modelStatus": 12, "tma": [31.5, 38.25], "fwv": "57.1", "rssi": -61, "fna": "Garage", "sse": "000000", "typ": "go-eCharger_V4", "var": 11, "pnp": 3, "cbl": 32, "fhz": 49.98, "tpa": 7290, "dwo": 20000, "cdi": {"type": 1, "value": 6120000}, "rbc": 14, "ust": 0}

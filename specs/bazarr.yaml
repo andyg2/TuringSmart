@@ -63,6 +63,8 @@ readings:
   - {id: last_movie_score, from: history_movies, path: "data[0].score", kind: word, name: Newest film subtitle (score), sample: 91.67%}
   - {id: last_movie_when, from: history_movies, path: "data[0].timestamp", kind: word, name: Newest film subtitle (when), sample: 2 days ago}
   - {id: movie_events, from: history_movies, path: total, name: Film subtitle events in all, sample: 612}
+  - {id: missing, calc: "episodes + movies", name: Subtitles missing in all, sample: 17}
+  - {id: started, from: status, path: data.start_time, kind: word, time: unix, show: relative, name: Started, sample: 1 d ago}
 recorded:
   badges: {"episodes": 14, "movies": 3, "providers": 1, "status": 1, "sonarr_signalr": "LIVE", "radarr_signalr": "LIVE", "announcements": 0}
   status: {"data": {"bazarr_version": "1.5.1", "package_version": "v1.5.1-ls288 by linuxserver.io", "sonarr_version": "4.0.11.2680", "radarr_version": "5.16.3.9541", "operating_system": "Linux-6.8.0-51-generic-x86_64-with", "python_version": "3.12.8", "database_engine": "SQLite 3.47.1", "database_migration": "4274a5dfc4ad", "bazarr_directory": "/app/bazarr/bin", "bazarr_config_directory": "/config", "start_time": 1798800000.0, "timezone": "Europe/London", "cpu_cores": 4}}

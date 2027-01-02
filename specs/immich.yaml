@@ -48,6 +48,10 @@ readings:
   - {id: albums_private, from: albums, path: notShared, name: Albums not shared, sample: 36}
   - {id: account, from: me, path: name, kind: word, name: Whose key this is, sample: Sam}
   - {id: my_gb, from: me, path: quotaUsageInBytes, name: My space used, scale: 0.000000001, round: 1, unit: " GB", sample: 180}
+  - {id: total, calc: "photos + videos", name: Photos and videos, sample: 50350}
+  - {id: version_checked_ago, from: newer, path: checkedAt, time: iso, show: relative, kind: word, name: How long ago it looked for a newer version, sample: 6 h ago}
+  - {id: my_quota_gb, from: me, path: quotaSizeInBytes, name: My space allowed, scale: 0.000000001, round: 1, unit: " GB", sample: 500}
+  - {id: my_quota_percent, calc: "my_gb / my_quota_gb * 100", name: Share of my allowance used, round: 1, unit: "%", sample: 36}
 recorded:
   stats: {"photos": 48210, "videos": 2140, "usage": 286400000000, "usagePhotos": 171200000000, "usageVideos": 115200000000, "usageByUser": [{"userId": "8f0b7c1e-0000-4000-8000-000000000001", "userName": "Sam", "photos": 30000, "videos": 1200, "usage": 180000000000, "usagePhotos": 108000000000, "usageVideos": 72000000000, "quotaSizeInBytes": 500000000000}, {"userId": "8f0b7c1e-0000-4000-8000-000000000002", "userName": "Alex", "photos": 18210, "videos": 940, "usage": 106400000000, "usagePhotos": 63200000000, "usageVideos": 43200000000, "quotaSizeInBytes": null}, {"userId": "8f0b7c1e-0000-4000-8000-000000000003", "userName": "Kit", "photos": 0, "videos": 0, "usage": 0, "usagePhotos": 0, "usageVideos": 0, "quotaSizeInBytes": null}]}
   storage: {"diskSize": "1.8 TiB", "diskUse": "1.1 TiB", "diskAvailable": "709.6 GiB", "diskSizeRaw": 2000000000000, "diskUseRaw": 1238000000000, "diskAvailableRaw": 762000000000, "diskUsagePercentage": 61.9}

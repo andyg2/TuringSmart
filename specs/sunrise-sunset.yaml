@@ -4,7 +4,7 @@ name: Sunrise and sunset
 prefix: sun
 category: Weather / Sky
 aliases: [daylight, twilight, day length, dawn, dusk, solar noon]
-hint: Today's sunrise, sunset, solar noon, day length and the three kinds of dawn and dusk for one place, and tomorrow's sunrise and sunset, from sunrise-sunset.org. Times are in UTC unless you name a time zone such as Europe/London. No account and no key. The coordinates are sent to that service.
+hint: Today's sunrise, sunset, solar noon, day length and the three kinds of dawn and dusk for one place, and tomorrow's sunrise and sunset, from sunrise-sunset.org. Times are in UTC unless you name a time zone such as Europe/London. No account and no key. The coordinates are sent to that service. The readings marked as this computer's time are worked out here, whatever zone you name.
 settings:
   - {key: lat, label: Latitude, placeholder: "51.5", required: true}
   - {key: lng, label: Longitude, placeholder: "-0.13", required: true}
@@ -33,6 +33,17 @@ readings:
   - {id: last_light_tomorrow, from: tomorrow, path: results.civil_twilight_end, kind: word, match: "T(\\d\\d:\\d\\d)", name: Last light tomorrow, sample: "16:43"}
   - {id: day_hours_tomorrow, from: tomorrow, path: results.day_length, name: Day length tomorrow, scale: 0.000277778, round: 1, unit: " h", sample: 8.0}
   - {id: day_minutes_tomorrow, from: tomorrow, path: results.day_length, name: Day length tomorrow in minutes, scale: 0.0166667, round: 0, unit: " min", sample: 479}
+  - {id: sunrise_local, path: results.sunrise, kind: word, time: iso, show: "%H:%M", name: "Sunrise (this computer's time)", sample: "08:05"}
+  - {id: sunset_local, path: results.sunset, kind: word, time: iso, show: "%H:%M", name: "Sunset (this computer's time)", sample: "16:03"}
+  - {id: solar_noon_local, path: results.solar_noon, kind: word, time: iso, show: "%H:%M", name: "Solar noon (this computer's time)", sample: "12:04"}
+  - {id: first_light_local, path: results.civil_twilight_begin, kind: word, time: iso, show: "%H:%M", name: "First light (this computer's time)", sample: "07:26"}
+  - {id: last_light_local, path: results.civil_twilight_end, kind: word, time: iso, show: "%H:%M", name: "Last light (this computer's time)", sample: "16:42"}
+  - {id: sunrise_in, path: results.sunrise, kind: word, time: iso, show: relative, name: Sunrise (how long from now), sample: "3 h ago"}
+  - {id: sunset_in, path: results.sunset, kind: word, time: iso, show: relative, name: Sunset (how long from now), sample: in 5 h}
+  - {id: sunrise_tomorrow_local, from: tomorrow, path: results.sunrise, kind: word, time: iso, show: "%H:%M", name: "Sunrise tomorrow (this computer's time)", sample: "08:05"}
+  - {id: sunset_tomorrow_local, from: tomorrow, path: results.sunset, kind: word, time: iso, show: "%H:%M", name: "Sunset tomorrow (this computer's time)", sample: "16:04"}
+  - {id: sunrise_tomorrow_in, from: tomorrow, path: results.sunrise, kind: word, time: iso, show: relative, name: Sunrise tomorrow (how long from now), sample: in 21 h}
+  - {id: day_change, calc: "day_minutes_tomorrow - day_minutes", name: Daylight gained tomorrow, round: 0, unit: " min", sample: 2}
 recorded:
   today: {"results": {"sunrise": "2027-01-02T08:05:49+00:00", "sunset": "2027-01-02T16:03:03+00:00", "solar_noon": "2027-01-02T12:04:26+00:00", "day_length": 28634, "civil_twilight_begin": "2027-01-02T07:26:08+00:00", "civil_twilight_end": "2027-01-02T16:42:45+00:00", "nautical_twilight_begin": "2027-01-02T06:43:16+00:00", "nautical_twilight_end": "2027-01-02T17:25:36+00:00", "astronomical_twilight_begin": "2027-01-02T06:02:41+00:00", "astronomical_twilight_end": "2027-01-02T18:06:11+00:00"}, "status": "OK", "tzid": "UTC"}
   tomorrow: {"results": {"sunrise": "2027-01-03T08:05:38+00:00", "sunset": "2027-01-03T16:04:09+00:00", "solar_noon": "2027-01-03T12:04:54+00:00", "day_length": 28711, "civil_twilight_begin": "2027-01-03T07:26:01+00:00", "civil_twilight_end": "2027-01-03T16:43:46+00:00", "nautical_twilight_begin": "2027-01-03T06:43:14+00:00", "nautical_twilight_end": "2027-01-03T17:26:34+00:00", "astronomical_twilight_begin": "2027-01-03T06:02:40+00:00", "astronomical_twilight_end": "2027-01-03T18:07:08+00:00"}, "status": "OK", "tzid": "UTC"}

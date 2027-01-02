@@ -68,6 +68,13 @@ readings:
   - {id: storage_model, from: storage, path: Body.Data.0.Controller.Details.Model, kind: word, name: Battery model, sample: BYD Battery-Box Premium HV}
   - {id: inverter_name, from: info, path: Body.Data.1.CustomName, kind: word, name: Inverter name, sample: Roof}
   - {id: peak_power, from: info, path: Body.Data.1.PVPower, name: Panels fitted, scale: 0.001, round: 2, unit: " kWp", sample: 6.4}
+  - {id: to_grid, calc: "max(0 - grid, 0)", name: Going to the grid, round: 0, unit: " W", sample: 2360, moves: true}
+  - {id: from_grid, calc: "max(grid, 0)", name: Coming from the grid, round: 0, unit: " W", sample: 0, moves: true}
+  - {id: battery_charging, calc: "max(0 - battery, 0)", name: Going into the battery, round: 0, unit: " W", sample: 250}
+  - {id: battery_discharging, calc: "max(battery, 0)", name: Coming out of the battery, round: 0, unit: " W", sample: 0}
+  - {id: solar_percent, calc: "solar / peak_power / 10", name: Solar power as a share of the panels fitted, round: 0, unit: "%", sample: 54, moves: true}
+  - {id: storage_health, calc: "storage_capacity / storage_designed * 100", name: Battery capacity left of what it had when new, round: 1, unit: "%", sample: 98.1}
+  - {id: measured_at, path: Head.Timestamp, time: iso, show: "%H:%M:%S", kind: word, name: Figures measured at, sample: "12:14:05"}
 recorded:
   flow: {"Body": {"Data": {"Inverters": {"1": {"Battery_Mode": "normal", "DT": 1, "E_Day": 14600.0, "E_Total": 18450000.0, "E_Year": 4212000.0, "P": 3610, "SOC": 64.0}}, "Site": {"BackupMode": false, "BatteryStandby": false, "E_Day": 14600.0, "E_Total": 18450000.0, "E_Year": 4212000.0, "Meter_Location": "grid", "Mode": "bidirectional", "P_Akku": -250.0, "P_Grid": -2360.5, "P_Load": -1120.2, "P_PV": 3480.7, "rel_Autonomy": 100.0, "rel_SelfConsumption": 32.2}, "Version": "12"}}, "Head": {"RequestArguments": {}, "Status": {"Code": 0, "Reason": "", "UserMessage": ""}, "Timestamp": "2027-01-02T12:14:05+00:00"}}
   inverter: {"Body": {"Data": {"DAY_ENERGY": {"Unit": "Wh", "Value": 14600.0}, "DeviceStatus": {"ErrorCode": 0, "InverterState": "Running", "StatusCode": 7}, "FAC": {"Unit": "Hz", "Value": 49.98}, "IAC": {"Unit": "A", "Value": 15.62}, "IDC": {"Unit": "A", "Value": 4.61}, "IDC_2": {"Unit": "A", "Value": 4.02}, "PAC": {"Unit": "W", "Value": 3610.0}, "TOTAL_ENERGY": {"Unit": "Wh", "Value": 18450000.0}, "UAC": {"Unit": "V", "Value": 231.4}, "UDC": {"Unit": "V", "Value": 412.6}, "UDC_2": {"Unit": "V", "Value": 398.2}, "YEAR_ENERGY": {"Unit": "Wh", "Value": 4212000.0}}}, "Head": {"RequestArguments": {"DataCollection": "CommonInverterData", "DeviceId": "1", "Scope": "Device"}, "Status": {"Code": 0, "Reason": "", "UserMessage": ""}, "Timestamp": "2027-01-02T12:14:05+00:00"}}

@@ -76,6 +76,18 @@ readings:
   - {id: weather_method, from: options, path: uwt, kind: word, name: How the watering level is set, map: {"0": Manual, "1": Zimmerman, "2": Rain delay from weather, "3": Evapotranspiration, "4": Monthly}, sample: Zimmerman}
   - {id: station_delay, from: options, path: sdt, name: Delay between stations, unit: " s", sample: 0}
   - {id: logging, from: options, path: lg, kind: word, name: Logging, map: {"1": "on", "0": "off"}, sample: "on"}
+  - {id: stations_running, calc: "station1_running + station2_running + station3_running + station4_running + station5_running + station6_running + station7_running + station8_running", name: Stations running, sample: 1}
+  - {id: last_run_minutes_ago, calc: "(device_time - last_run_ended) / 60", round: 0, unit: " min", name: Minutes since the last run ended, sample: 290}
+  - {id: weather_check_minutes_ago, calc: "(device_time - last_weather_check) / 60", round: 0, unit: " min", name: Minutes since the weather was checked, sample: 40}
+  - {id: uptime_days, calc: "(device_time - started_at) / 86400", round: 1, unit: " days", name: Days since it started, sample: 6.8}
+  - {id: rain_delay_hours_left, calc: "max(rain_delay_until - device_time, 0) / 3600", round: 1, unit: " h", name: Hours of rain delay left, sample: 0}
+  - {id: daylight_hours, calc: "(sunset_minute - sunrise_minute) / 60", round: 1, unit: " h", name: Hours of daylight, sample: 7.9}
+  - {id: device_clock, from: state, path: devt, kind: word, time: unix, local: true, show: "%H:%M", name: Device clock, sample: "10:40"}
+  - {id: last_run_ended_at, from: state, path: "lrun[3]", kind: word, time: unix, local: true, show: "%H:%M", name: Last run ended at, sample: "05:50"}
+  - {id: last_run_ended_ago, from: state, path: "lrun[3]", kind: word, time: unix, local: true, show: relative, name: Last run ended (how long ago), sample: 5 h ago}
+  - {id: last_weather_check_ago, from: state, path: lswc, kind: word, time: unix, local: true, show: relative, name: Weather last checked (how long ago), sample: 40 min ago}
+  - {id: started_ago, from: state, path: lupt, kind: word, time: unix, local: true, show: relative, name: Powered up (how long ago), sample: 7 d ago}
+  - {id: started_on, from: state, path: lupt, kind: word, time: unix, local: true, show: "%d %b %H:%M", name: Powered up on, sample: "26 Dec 16:00"}
 recorded:
   state: {"devt": 1798886400, "nbrd": 1, "en": 1, "sn1": 0, "sn2": 0, "rs": 0, "rd": 0, "rdst": 0, "sunrise": 486, "sunset": 962, "eip": 1408237060, "lwc": 1798884000, "lswc": 1798884000, "lupt": 1798300800, "lrbtc": 99, "lrun": [2, 1, 600, 1798869000], "pq": 0, "pt": 0, "nq": 1, "RSSI": -58, "mac": "AA:BB:CC:DD:EE:FF", "loc": "51.5,-0.12", "jsp": "https://ui.opensprinkler.com/js", "wsp": "weather.opensprinkler.com", "wto": {}, "ifkey": "", "wtdata": {"wp": "Manual"}, "wterr": 0, "curr": 212, "flcrt": 42, "flwrt": 30, "sbits": [2, 0], "ps": [[0, 0, 0, 0], [1, 420, 1798886100, 1], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]}
   options: {"fwv": 220, "tz": 48, "ntp": 1, "dhcp": 1, "hp0": 80, "hp1": 0, "hwv": 32, "ext": 0, "sdt": 0, "mas": 0, "mton": 0, "mtof": 0, "wl": 85, "den": 1, "ipas": 0, "devid": 0, "uwt": 1, "lg": 1, "mas2": 0, "fwm": 3, "dexp": 0, "mexp": 24, "hwt": 172}

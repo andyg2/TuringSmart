@@ -35,6 +35,11 @@ readings:
   - {id: releases, from: project, path: "releases.#", name: Releases in all, sample: 163}
   - {id: withdrawn, from: project, path: info.yanked, kind: word, name: Newest version withdrawn, map: {"true": "yes", "false": "no"}, sample: "no"}
   - {id: known_flaws, from: project, path: "vulnerabilities.#", name: Known security flaws in the newest version, sample: 0}
+  - {id: released_ago, from: project, path: "urls[0].upload_time_iso_8601", kind: word, time: iso, show: relative, name: Latest version came out, sample: 233 d ago}
+  - {id: released_on, from: project, path: "urls[0].upload_time_iso_8601", kind: word, time: iso, show: "%d %b %Y", name: Latest version came out on, sample: 14 May 2026}
+  - {id: week_daily_average, calc: "last_week / 7", round: 0, name: Average a day over the last week, sample: 1771}
+  - {id: day_change, calc: "latest_day_downloads - day_before_downloads", name: Change on the day before, sample: 56}
+  - {id: week_change_percent, calc: "(latest_day_downloads - week_before_downloads) / week_before_downloads * 100", round: 1, unit: "%", name: Change on the same day a week before, sample: 7.8}
 recorded:
   recent: {"data": {"last_day": 1820, "last_month": 51200, "last_week": 12400}, "package": "requests", "type": "recent_downloads"}
   daily: {"data": [{"category": "without_mirrors", "date": "2026-12-25", "downloads": 1688}, {"category": "without_mirrors", "date": "2026-12-26", "downloads": 1540}, {"category": "without_mirrors", "date": "2026-12-27", "downloads": 1611}, {"category": "without_mirrors", "date": "2026-12-28", "downloads": 1987}, {"category": "without_mirrors", "date": "2026-12-29", "downloads": 2011}, {"category": "without_mirrors", "date": "2026-12-30", "downloads": 1902}, {"category": "without_mirrors", "date": "2026-12-31", "downloads": 1764}, {"category": "without_mirrors", "date": "2027-01-01", "downloads": 1820}], "package": "requests", "type": "overall_downloads"}

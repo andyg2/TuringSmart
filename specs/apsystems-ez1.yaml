@@ -36,6 +36,10 @@ readings:
   - {id: alarm_panel_1, from: alarm, path: data.isce1, kind: word, name: Panel 1 input, map: {"0": Normal, "1": Short circuit}, sample: Normal}
   - {id: alarm_panel_2, from: alarm, path: data.isce2, kind: word, name: Panel 2 input, map: {"0": Normal, "1": Short circuit}, sample: Normal}
   - {id: alarm_output, from: alarm, path: data.oe, kind: word, name: Output, map: {"0": Normal, "1": Fault}, sample: Normal}
+  - {id: power, calc: "power_1 + power_2", name: Power from both panels, unit: " W", sample: 375, moves: true}
+  - {id: energy_today, calc: "energy_today_1 + energy_today_2", name: Both panels today, round: 2, unit: " kWh", sample: 1.89}
+  - {id: energy_total, calc: "energy_total_1 + energy_total_2", name: Both panels in total, round: 1, unit: " kWh", sample: 843.1}
+  - {id: limit_percent, calc: "(power_1 + power_2) / limit * 100", name: Share of the output limit in use, round: 1, unit: "%", sample: 62.5, moves: true}
 recorded:
   output: {"data": {"p1": 184, "e1": 0.92, "te1": 412.3, "p2": 191, "e2": 0.97, "te2": 430.8}, "message": "SUCCESS", "deviceId": "E07000000001"}
   info: {"data": {"deviceId": "E07000000001", "devVer": "EZ1 1.7.0", "ssid": "Home", "ipAddr": "192.168.1.90", "minPower": "30", "maxPower": "800"}, "message": "SUCCESS", "deviceId": "E07000000001"}

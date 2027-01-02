@@ -62,6 +62,13 @@ readings:
   - {id: pull, from: pulls, path: "[0].title", kind: word, name: Newest open pull request, sample: Show the branch name in the page title}
   - {id: pull_number, from: pulls, path: "[0].number", name: Newest open pull request's number, sample: 15912}
   - {id: pull_by, from: pulls, path: "[0].user.login", kind: word, name: Newest open pull request by, sample: meilin}
+  - {id: updated_ago, from: repo, path: updated_at, time: iso, show: relative, kind: word, name: How long ago it last changed, sample: 5 h ago}
+  - {id: created_on, from: repo, path: created_at, time: iso, show: "%d %b %Y", kind: word, name: Day it was created, sample: 06 Nov 2022}
+  - {id: release_ago, from: release, path: published_at, time: iso, show: relative, kind: word, name: How long ago the latest release came out, sample: 10 d ago}
+  - {id: release_on, from: release, path: published_at, time: iso, show: "%d %b %Y", kind: word, name: Day of the latest release, sample: 23 Dec 2026}
+  - {id: commit_ago, from: commits, path: "[0].commit.author.date", time: iso, show: relative, kind: word, name: How long ago the newest commit was made, sample: 17 h ago}
+  - {id: issue_ago, from: issues, path: "[0].created_at", time: iso, show: relative, kind: word, name: How long ago the newest open issue was opened, sample: 6 h ago}
+  - {id: pull_ago, from: pulls, path: "[0].created_at", time: iso, show: relative, kind: word, name: How long ago the newest open pull request was opened, sample: 5 h ago}
 recorded:
   repo: {"id": 73144, "owner": {"id": 70422, "login": "forgejo", "full_name": "Forgejo", "avatar_url": "https://codeberg.org/avatars/dae8ab126a96f6fbd6942cf0a1b2c3d4"}, "name": "forgejo", "full_name": "forgejo/forgejo", "description": "Beyond coding. We forge.", "empty": false, "private": false, "fork": false, "mirror": false, "size": 330793, "language": "Go", "website": "https://forgejo.org", "stars_count": 2840, "forks_count": 312, "watchers_count": 96, "open_issues_count": 41, "open_pr_counter": 7, "release_counter": 133, "default_branch": "forgejo", "archived": false, "created_at": "2022-11-06T07:24:57+01:00", "updated_at": "2027-01-02T08:09:20+01:00", "avatar_url": "https://codeberg.org/repo-avatars/73144-c883a242dec5299fbc06bbe3ee71d8c6", "topics": ["forge", "forgejo", "git", "self-hosted"]}
   release: {"id": 14756438, "tag_name": "v17.0.5", "name": "v17.0.5", "body": "Bug fixes and a security update.", "draft": false, "prerelease": false, "created_at": "2026-12-23T22:22:30+01:00", "published_at": "2026-12-23T22:22:30+01:00", "author": {"id": 70541, "login": "release-team", "full_name": "Forgejo Release Team"}}

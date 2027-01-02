@@ -1,0 +1,107 @@
+meta:
+  name: Developer desk
+  category: Developer
+  description: >
+    Nine tiles for everything a developer glances at, on a landscape panel.
+    A GitHub repository's stars and whether its build passes, the GitLab
+    pipeline and newest commit, the Jenkins job that is failing, a week of npm
+    and PyPI downloads, Docker Hub pulls, a vendor's status page, Hacker News
+    karma and the newest Gitea release, over a headline ticker from a news
+    feed. Rules colour the tiles: green while a build passes or a service is
+    operational, amber for a minor incident, red when a build or a job fails.
+
+    Connect in Settings: GitHub repository, GitLab project, Jenkins, npm
+    downloads, PyPI downloads, Docker Hub, a status page, Hacker News user,
+    Gitea repository and a news feed. Delete the tiles you have no use for.
+
+canvas:
+  size: 3.5"
+  orientation: landscape
+  background: "#0d1117"
+
+layers:
+  # --- header
+  - {id: title, type: text, at: {x: 10, y: 8}, text: DEVELOPER DESK, font: roboto/Roboto-Bold.ttf, size: 11, fill: '#e6edf3'}
+  - {id: date, type: text, at: {x: 398, y: 9, anchor: top-right}, bind: date.day, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+  - {id: clock, type: text, at: {x: 470, y: 7, anchor: top-right}, bind: date.hour, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#9da7b3'}
+
+  # --- GitHub: green while the build passes, red when it fails
+  - {id: gh-bg, type: rect, at: {x: 8, y: 30}, size: {w: 148, h: 82}, radius: 8, fill: '#161b22', rules: [{bind: /github1/ci, equals: passing, fill: '#10291a'}, {bind: /github1/ci, equals: failing, fill: '#3a1416'}]}
+  - {id: gh-l, type: text, at: {x: 18, y: 38}, text: GITHUB, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#6e7681'}
+  - {id: gh-ci, type: text, at: {x: 146, y: 38, anchor: top-right}, bind: /github1/ci, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#d29922', rules: [{equals: passing, fill: '#3fb950'}, {equals: failing, fill: '#f85149'}]}
+  - {id: gh-stars, type: text, at: {x: 18, y: 52}, bind: /github1/stars, format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 20, fill: '#e6edf3'}
+  - {id: gh-stars-l, type: text, at: {x: 146, y: 62, anchor: top-right}, text: stars, font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+  - {id: gh-repo, type: text, at: {x: 18, y: 80}, bind: /github1/repo, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9da7b3', width: 128, max_lines: 1}
+  - {id: gh-prs, type: text, at: {x: 18, y: 94}, bind: /github1/open_prs, format: '{value:.0f} pull requests', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+  - {id: gh-issues, type: text, at: {x: 146, y: 94, anchor: top-right}, bind: /github1/open_issues, format: '{value:.0f} issues', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+
+  # --- GitLab: the newest pipeline and the commit it ran for
+  - {id: gl-bg, type: rect, at: {x: 166, y: 30}, size: {w: 148, h: 82}, radius: 8, fill: '#161b22', rules: [{bind: /gitlab1/pipeline, equals: Passed, fill: '#10291a'}, {bind: /gitlab1/pipeline, equals: Failed, fill: '#3a1416'}]}
+  - {id: gl-l, type: text, at: {x: 176, y: 38}, text: GITLAB PIPELINE, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#6e7681'}
+  - {id: gl-ref, type: text, at: {x: 304, y: 38, anchor: top-right}, bind: /gitlab1/pipeline_ref, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8, fill: '#6e7681'}
+  - {id: gl-pipeline, type: text, at: {x: 176, y: 52}, bind: /gitlab1/pipeline, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 20, fill: '#58a6ff', rules: [{equals: Passed, fill: '#3fb950'}, {equals: Failed, fill: '#f85149'}]}
+  - {id: gl-commit, type: text, at: {x: 176, y: 80}, bind: /gitlab1/commit, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9da7b3', width: 128, max_lines: 1}
+  - {id: gl-by, type: text, at: {x: 176, y: 94}, bind: /gitlab1/commit_by, format: 'by {value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+  - {id: gl-id, type: text, at: {x: 304, y: 94, anchor: top-right}, bind: /gitlab1/commit_id, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 8, fill: '#6e7681'}
+
+  # --- Jenkins: red while any job is failing, and it says which
+  - {id: jk-bg, type: rect, at: {x: 324, y: 30}, size: {w: 148, h: 82}, radius: 8, fill: '#3a1416', rules: [{bind: /jenkins1/first_failing, equals: '', fill: '#10291a'}]}
+  - {id: jk-l, type: text, at: {x: 334, y: 38}, text: JENKINS, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#6e7681'}
+  - {id: jk-busy, type: text, at: {x: 462, y: 38, anchor: top-right}, bind: /jenkins1/queue, format: '{value:.0f} queued', font: roboto/Roboto-Regular.ttf, size: 8, fill: '#6e7681'}
+  - {id: jk-failing, type: text, at: {x: 334, y: 54}, bind: /jenkins1/first_failing, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 15, fill: '#ffb3ae', width: 128, max_lines: 1, rules: [{equals: '', hide: true}]}
+  - {id: jk-failing-l, type: text, at: {x: 334, y: 74}, text: is failing, font: roboto/Roboto-Regular.ttf, size: 9, fill: '#f85149', rules: [{bind: /jenkins1/first_failing, equals: '', hide: true}]}
+  - {id: jk-ok, type: text, at: {x: 334, y: 54}, text: All passing, font: roboto/Roboto-Bold.ttf, size: 15, fill: '#3fb950', show_when: {bind: /jenkins1/first_failing, equals: ''}}
+  - {id: jk-building, type: text, at: {x: 334, y: 94}, bind: /jenkins1/first_building, format: 'building {value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9da7b3', width: 128, max_lines: 1}
+
+  # --- npm, PyPI and Docker Hub: how much the work is used
+  - {id: npm-bg, type: rect, at: {x: 8, y: 118}, size: {w: 148, h: 82}, radius: 8, fill: '#161b22'}
+  - {id: npm-l, type: text, at: {x: 18, y: 126}, text: NPM, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#f0655f'}
+  - {id: npm-pkg, type: text, at: {x: 146, y: 126, anchor: top-right}, bind: /npm1/package, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#9da7b3'}
+  - {id: npm-week, type: text, at: {x: 18, y: 140}, bind: /npm1/last_week, format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 20, fill: '#e6edf3'}
+  - {id: npm-week-l, type: text, at: {x: 18, y: 168}, text: downloads this week, font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+  - {id: npm-month, type: text, at: {x: 18, y: 182}, bind: /npm1/last_month, format: '{value:,.0f} this month', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9da7b3'}
+  - {id: py-bg, type: rect, at: {x: 166, y: 118}, size: {w: 148, h: 82}, radius: 8, fill: '#161b22'}
+  - {id: py-l, type: text, at: {x: 176, y: 126}, text: PYPI, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#ffd343'}
+  - {id: py-pkg, type: text, at: {x: 304, y: 126, anchor: top-right}, bind: /pypi1/package, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#9da7b3'}
+  - {id: py-week, type: text, at: {x: 176, y: 140}, bind: /pypi1/last_week, format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 20, fill: '#e6edf3'}
+  - {id: py-week-l, type: text, at: {x: 176, y: 168}, text: downloads this week, font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+  - {id: py-month, type: text, at: {x: 176, y: 182}, bind: /pypi1/last_month, format: '{value:,.0f} this month', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9da7b3'}
+  - {id: py-ver, type: text, at: {x: 304, y: 182, anchor: top-right}, bind: /pypi1/version, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 8, fill: '#6e7681'}
+  - {id: npm-ver, type: text, at: {x: 146, y: 182, anchor: top-right}, bind: /npm1/version, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 8, fill: '#6e7681'}
+  - {id: dh-bg, type: rect, at: {x: 324, y: 118}, size: {w: 148, h: 82}, radius: 8, fill: '#161b22'}
+  - {id: dh-l, type: text, at: {x: 334, y: 126}, text: DOCKER HUB, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#58a6ff'}
+  - {id: dh-name, type: text, at: {x: 462, y: 126, anchor: top-right}, bind: /dockerhub1/name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#9da7b3'}
+  - {id: dh-pulls, type: text, at: {x: 334, y: 140}, bind: /dockerhub1/pulls_m, format: '{value:.1f}M', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 20, fill: '#e6edf3'}
+  - {id: dh-pulls-l, type: text, at: {x: 334, y: 168}, text: pulls in all, font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+  - {id: dh-pushed, type: text, at: {x: 334, y: 182}, bind: /dockerhub1/latest_pushed_at, format: 'pushed {value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9da7b3'}
+  - {id: dh-stars, type: text, at: {x: 462, y: 182, anchor: top-right}, bind: /dockerhub1/stars, format: '{value:,.0f} stars', font: roboto/Roboto-Regular.ttf, size: 8, fill: '#6e7681'}
+
+  # --- a vendor's status page: green, amber or red with how bad it is
+  - {id: st-bg, type: rect, at: {x: 8, y: 206}, size: {w: 148, h: 82}, radius: 8, fill: '#3a1416', rules: [{bind: /status1/level, equals: none, fill: '#10291a'}, {bind: /status1/level, equals: minor, fill: '#2e2410'}]}
+  - {id: st-l, type: text, at: {x: 18, y: 214}, text: STATUS, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#6e7681'}
+  - {id: st-service, type: text, at: {x: 146, y: 214, anchor: top-right}, bind: /status1/service, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#9da7b3'}
+  - {id: st-dot, type: rect, at: {x: 18, y: 233}, size: {w: 8, h: 8}, radius: 4, fill: '#f85149', rules: [{bind: /status1/level, equals: none, fill: '#3fb950'}, {bind: /status1/level, equals: minor, fill: '#d29922'}]}
+  - {id: st-state, type: text, at: {x: 32, y: 229}, bind: /status1/state, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 12, fill: '#e6edf3', width: 116, max_lines: 2, line_height: 1.15}
+  - {id: st-incident, type: text, at: {x: 18, y: 270}, bind: /status1/incident, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9da7b3', width: 128, max_lines: 1}
+
+  # --- Hacker News and the newest Gitea release
+  - {id: hn-bg, type: rect, at: {x: 166, y: 206}, size: {w: 148, h: 82}, radius: 8, fill: '#161b22'}
+  - {id: hn-l, type: text, at: {x: 176, y: 214}, text: HACKER NEWS, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#ff6600'}
+  - {id: hn-name, type: text, at: {x: 304, y: 214, anchor: top-right}, bind: /hn1/name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#9da7b3'}
+  - {id: hn-karma, type: text, at: {x: 176, y: 228}, bind: /hn1/karma, format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 20, fill: '#e6edf3'}
+  - {id: hn-karma-l, type: text, at: {x: 304, y: 238, anchor: top-right}, text: karma, font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+  - {id: hn-title, type: text, at: {x: 176, y: 256}, bind: /hn1/newest_title, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9da7b3', width: 128, max_lines: 1}
+  - {id: hn-score, type: text, at: {x: 176, y: 270}, bind: /hn1/newest_score, format: '{value:.0f} points', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+  - {id: hn-comments, type: text, at: {x: 304, y: 270, anchor: top-right}, bind: /hn1/newest_comments, format: '{value:.0f} comments', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681'}
+  - {id: gt-bg, type: rect, at: {x: 324, y: 206}, size: {w: 148, h: 82}, radius: 8, fill: '#161b22'}
+  - {id: gt-l, type: text, at: {x: 334, y: 214}, text: GITEA RELEASE, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#7bc96f'}
+  - {id: gt-stars, type: text, at: {x: 462, y: 214, anchor: top-right}, bind: /gitea1/stars, format: '{value:,.0f} stars', font: roboto/Roboto-Regular.ttf, size: 8, fill: '#6e7681'}
+  - {id: gt-release, type: text, at: {x: 334, y: 228}, bind: /gitea1/release, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 20, fill: '#e6edf3'}
+  - {id: gt-repo, type: text, at: {x: 334, y: 256}, bind: /gitea1/full_name, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9da7b3', width: 128, max_lines: 1}
+  - {id: gt-commit, type: text, at: {x: 334, y: 270}, bind: /gitea1/commit, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#6e7681', width: 128, max_lines: 1}
+
+  # --- headlines, scrolling along the bottom
+  - {id: news-bg, type: rect, at: {x: 0, y: 294}, size: {w: 480, h: 26}, fill: '#161b22'}
+  - {id: news-tag, type: rect, at: {x: 8, y: 299}, size: {w: 40, h: 16}, radius: 4, fill: '#58a6ff33'}
+  - {id: news-tag-l, type: text, at: {x: 28, y: 303, anchor: top}, text: NEWS, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#58a6ff'}
+  - {id: news, type: text, at: {x: 56, y: 300}, bind: /rss1/headlines, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: '#e6edf3', width: 416, scroll: 40}

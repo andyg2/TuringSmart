@@ -39,6 +39,11 @@ readings:
   - {id: co2_saved, from: benefits, path: envBenefits.gasEmissionSaved.co2, name: Carbon dioxide saved, round: 0, unit: " kg", sample: 9734}
   - {id: trees, from: benefits, path: envBenefits.treesPlanted, name: Equal to trees planted, round: 0, sample: 291}
   - {id: light_bulbs, from: benefits, path: envBenefits.lightBulbs, name: Equal to light bulbs for a day, round: 0, sample: 75182}
+  - {id: exporting, from: flow, path: "siteCurrentPowerFlow.connections[?to=Grid].#", kind: word, map: {"0": "no", "1": "yes"}, name: Sending to the grid, sample: "yes"}
+  - {id: importing, from: flow, path: "siteCurrentPowerFlow.connections[?from=GRID].#", kind: word, map: {"0": "no", "1": "yes"}, name: Taking from the grid, sample: "no"}
+  - {id: solar_share, calc: "min(solar_power, house_power) / house_power * 100", name: "Share of the house's use the sun covers", round: 0, unit: "%", sample: 100}
+  - {id: updated_ago, path: overview.lastUpdateTime, kind: word, time: iso, local: true, show: relative, name: Last reported (how long ago), sample: 9 min ago}
+  - {id: updated_at, path: overview.lastUpdateTime, kind: word, time: iso, local: true, show: "%H:%M", name: Last reported at, sample: "11:00"}
 recorded:
   overview: {"overview": {"lastUpdateTime": "2027-01-02 11:00:00", "lifeTimeData": {"energy": 24810000, "revenue": 5831.42}, "lastYearData": {"energy": 4630000}, "lastMonthData": {"energy": 212000}, "lastDayData": {"energy": 18600}, "currentPower": {"power": 3420}, "measuredBy": "INVERTER"}}
   flow: {"siteCurrentPowerFlow": {"updateRefreshRate": 3, "unit": "kW", "connections": [{"from": "PV", "to": "Load"}, {"from": "PV", "to": "Storage"}, {"from": "LOAD", "to": "Grid"}], "GRID": {"status": "Active", "currentPower": 1.44}, "LOAD": {"status": "Active", "currentPower": 1.18}, "PV": {"status": "Active", "currentPower": 3.42}, "STORAGE": {"status": "Charging", "currentPower": 0.8, "chargeLevel": 74, "critical": false}}}

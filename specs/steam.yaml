@@ -10,6 +10,7 @@ settings:
   - {key: api_key, label: Web API key, secret: true, required: true}
 auth: {type: key, send: {query: key}}
 poll: {every: 60, at_least: 10}
+picture_hosts: ["*.steamstatic.com"]
 requests:
   player: {url: "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/", query: {steamids: "{steam_id}"}}
   badges: {url: "https://api.steampowered.com/IPlayerService/GetBadges/v1/", query: {steamid: "{steam_id}"}, optional: true}
@@ -45,6 +46,11 @@ readings:
   - {id: game_bans, from: bans, path: "players[0].NumberOfGameBans", name: Game bans, sample: 0}
   - {id: community_banned, from: bans, path: "players[0].CommunityBanned", kind: word, name: Community banned, map: {"true": "yes", "false": "no"}, sample: "no"}
   - {id: trade_ban, from: bans, path: "players[0].EconomyBan", kind: word, name: Trade ban, sample: none}
+  - {id: avatar, path: "response.players[0].avatarfull", kind: picture, url: "{raw}", name: Profile picture, sample: person1.png}
+  - {id: game_picture, path: "response.players[0].gameid", kind: picture, url: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{value}/header.jpg", name: Picture of the game being played, sample: backdrop.jpg}
+  - {id: recent1_picture, from: recent, path: "response.games[0].appid", kind: picture, url: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{value}/header.jpg", name: Picture of the most played lately, sample: backdrop.jpg}
+  - {id: last_seen, path: "response.players[0].lastlogoff", kind: word, time: unix, show: relative, name: Last signed off (how long ago), sample: "3 h ago"}
+  - {id: member_since, path: "response.players[0].timecreated", kind: word, time: unix, show: "%b %Y", name: Member since, sample: Sep 2003}
 recorded:
   player: {"response": {"players": [{"steamid": "76561197960287930", "communityvisibilitystate": 3, "profilestate": 1, "personaname": "Gabe", "profileurl": "https://steamcommunity.com/id/gabelogannewell/", "avatar": "https://avatars.steamstatic.com/c5d56249ee5d28a07db4ac9f7f60af961fab5426.jpg", "avatarmedium": "https://avatars.steamstatic.com/c5d56249ee5d28a07db4ac9f7f60af961fab5426_medium.jpg", "avatarfull": "https://avatars.steamstatic.com/c5d56249ee5d28a07db4ac9f7f60af961fab5426_full.jpg", "avatarhash": "c5d56249ee5d28a07db4ac9f7f60af961fab5426", "lastlogoff": 1798880000, "personastate": 1, "realname": "Gabe Newell", "primaryclanid": "103582791429521408", "timecreated": 1063407589, "personastateflags": 0, "gameextrainfo": "Half-Life 2", "gameid": "220", "loccountrycode": "US", "locstatecode": "WA"}]}}
   badges: {"response": {"badges": [{"badgeid": 13, "level": 418, "completion_time": 1700000000, "xp": 618, "scarcity": 1204100}, {"badgeid": 1, "level": 21, "completion_time": 1694559589, "xp": 1050, "scarcity": 2100440}], "player_xp": 11840, "player_level": 42, "player_xp_needed_to_level_up": 260, "player_xp_needed_current_level": 11600}}

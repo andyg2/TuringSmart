@@ -19,5 +19,7 @@ readings:
   - {id: writing, match: "Writing:\\s*(\\d+)", name: Connections being answered, sample: 3, moves: true}
   - {id: accepted, match: "\\n\\s*(\\d+)\\s+\\d+\\s+\\d+", name: Connections accepted, sample: 9021}
   - {id: handled, match: "\\n\\s*\\d+\\s+(\\d+)\\s+\\d+", name: Connections handled, sample: 9021}
+  - {id: requests_per_connection, calc: "requests / handled", round: 1, name: Requests per connection, sample: 20.4}
+  - {id: dropped, calc: "accepted - handled", name: Connections dropped, sample: 0}
 recorded:
   status: "Active connections: 12 \nserver accepts handled requests\n 9021 9021 184220 \nReading: 0 Writing: 3 Waiting: 9 \n"

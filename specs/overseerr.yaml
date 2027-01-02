@@ -10,6 +10,7 @@ settings:
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 60, at_least: 10}
+picture_hosts: [image.tmdb.org]
 requests:
   count: {url: "http://{host}/api/v1/request/count"}
   status: {url: "http://{host}/api/v1/status", optional: true}
@@ -71,6 +72,13 @@ readings:
   - {id: tv_network, from: latest_tv, path: "networks[0].name", kind: word, name: Its network, sample: Apple TV+}
   - {id: tv_state, from: latest_tv, path: status, kind: word, name: Whether it is still being made, sample: Returning Series}
   - {id: tv_status, from: latest_tv, path: mediaInfo.status, kind: word, name: The series is, map: {"1": Unknown, "2": Pending, "3": Being fetched, "4": Partly available, "5": Available}, sample: Pending}
+  - {id: movie_poster, from: latest_movie, path: posterPath, kind: picture, url: "https://image.tmdb.org/t/p/w342{raw}", name: Poster of the latest film requested, sample: poster.jpg}
+  - {id: movie_backdrop, from: latest_movie, path: backdropPath, kind: picture, url: "https://image.tmdb.org/t/p/w780{raw}", name: Backdrop of the latest film requested, sample: backdrop.jpg}
+  - {id: tv_poster, from: latest_tv, path: posterPath, kind: picture, url: "https://image.tmdb.org/t/p/w342{raw}", name: Poster of the latest series requested, sample: poster.jpg}
+  - {id: tv_backdrop, from: latest_tv, path: backdropPath, kind: picture, url: "https://image.tmdb.org/t/p/w780{raw}", name: Backdrop of the latest series requested, sample: backdrop.jpg}
+  - {id: latest_ago, from: latest, path: "results[0].createdAt", kind: word, time: iso, show: relative, name: Latest request was made, sample: 2 h ago}
+  - {id: waiting_ago, from: waiting, path: "results[0].createdAt", kind: word, time: iso, show: relative, name: Oldest waiting request was made, sample: 15 h ago}
+  - {id: available_percent, calc: "available / total * 100", round: 0, unit: "%", name: Share of requests now available, sample: 91}
 recorded:
   count: {"total": 201, "movie": 120, "tv": 81, "pending": 2, "approved": 14, "declined": 3, "processing": 3, "available": 182}
   status: {"version": "1.33.2", "commitTag": "v1.33.2", "updateAvailable": false, "commitsBehind": 0, "restartRequired": false}

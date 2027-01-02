@@ -16,28 +16,28 @@ requests:
   info: {url: "http://{host}/System/Info"}
   ping: {url: "http://{host}/System/Ping", parse: text}
   activity: {url: "http://{host}/System/ActivityLog/Entries", query: {limit: "1"}}
-  item: {url: "http://{host}/Items", query: {ids: "{sessions.0.NowPlayingItem.Id}", fields: "People"}, optional: true}
+  item: {url: "http://{host}/Items", query: {ids: "{sessions.[?NowPlayingItem.Name!=][0].NowPlayingItem.Id}", fields: "People"}, optional: true}
 probe: info
 readings:
   - {id: active, from: sessions, path: "#", name: Active sessions, sample: 2}
-  - {id: playing, from: sessions, path: "[0].NowPlayingItem.Name", kind: word, name: Now playing, sample: The Matrix}
-  - {id: series, from: sessions, path: "[0].NowPlayingItem.SeriesName", kind: word, name: Series of what is playing, sample: ""}
-  - {id: year, from: sessions, path: "[0].NowPlayingItem.ProductionYear", name: Year of what is playing, sample: 1999}
-  - {id: user, from: sessions, path: "[0].UserName", kind: word, name: Who is watching, sample: sam}
-  - {id: client, from: sessions, path: "[0].Client", kind: word, name: Watching with, sample: Android TV}
-  - {id: device, from: sessions, path: "[0].DeviceName", kind: word, name: Watching on, sample: Living room}
-  - {id: state, from: sessions, path: "[0].PlayState.IsPaused", kind: word, name: Playing or paused, map: {"true": Paused, "false": Playing}, sample: Playing}
-  - {id: method, from: sessions, path: "[0].PlayState.PlayMethod", kind: word, name: How it is being sent, sample: DirectPlay}
-  - {id: position_min, from: sessions, path: "[0].PlayState.PositionTicks", name: Minutes in, scale: 0.0000000016666667, round: 0, unit: " min", sample: 47, moves: true}
-  - {id: length_min, from: sessions, path: "[0].NowPlayingItem.RunTimeTicks", name: Length, scale: 0.0000000016666667, round: 0, unit: " min", sample: 136}
-  - {id: synopsis, from: sessions, path: "[0].NowPlayingItem.Overview", kind: word, name: Synopsis, sample: "A hacker learns that the world he lives in is a simulation, and joins the few who are fighting to wake everyone else up."}
-  - {id: tagline, from: sessions, path: "[0].NowPlayingItem.Taglines[0]", kind: word, name: Tagline, sample: Free your mind.}
-  - {id: genre, from: sessions, path: "[0].NowPlayingItem.Genres[0]", kind: word, name: Genre, sample: Science Fiction}
-  - {id: rating, from: sessions, path: "[0].NowPlayingItem.CommunityRating", name: Rating out of ten, round: 1, sample: 8.2}
-  - {id: certificate, from: sessions, path: "[0].NowPlayingItem.OfficialRating", kind: word, name: Certificate, sample: R}
-  - {id: poster, from: sessions, path: "[0].NowPlayingItem.Id", kind: picture, url: "http://{host}/Items/{value}/Images/Primary?maxHeight=480", name: Poster, sample: poster.jpg}
-  - {id: backdrop, from: sessions, path: "[0].NowPlayingItem.Id", kind: picture, url: "http://{host}/Items/{value}/Images/Backdrop?maxWidth=640", name: Backdrop, sample: backdrop.jpg}
-  - {id: series_poster, from: sessions, path: "[0].NowPlayingItem.SeriesId", kind: picture, url: "http://{host}/Items/{value}/Images/Primary?maxHeight=480", name: Poster of the series, sample: poster.jpg}
+  - {id: playing, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Name", kind: word, name: Now playing, sample: The Matrix}
+  - {id: series, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.SeriesName", kind: word, name: Series of what is playing, sample: ""}
+  - {id: year, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.ProductionYear", name: Year of what is playing, sample: 1999}
+  - {id: user, from: sessions, path: "[?NowPlayingItem.Name!=][0].UserName", kind: word, name: Who is watching, sample: sam}
+  - {id: client, from: sessions, path: "[?NowPlayingItem.Name!=][0].Client", kind: word, name: Watching with, sample: Android TV}
+  - {id: device, from: sessions, path: "[?NowPlayingItem.Name!=][0].DeviceName", kind: word, name: Watching on, sample: Living room}
+  - {id: state, from: sessions, path: "[?NowPlayingItem.Name!=][0].PlayState.IsPaused", kind: word, name: Playing or paused, map: {"true": Paused, "false": Playing}, sample: Playing}
+  - {id: method, from: sessions, path: "[?NowPlayingItem.Name!=][0].PlayState.PlayMethod", kind: word, name: How it is being sent, sample: DirectPlay}
+  - {id: position_min, from: sessions, path: "[?NowPlayingItem.Name!=][0].PlayState.PositionTicks", name: Minutes in, scale: 0.0000000016666667, round: 0, unit: " min", sample: 47, moves: true}
+  - {id: length_min, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.RunTimeTicks", name: Length, scale: 0.0000000016666667, round: 0, unit: " min", sample: 136}
+  - {id: synopsis, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Overview", kind: word, name: Synopsis, sample: "A hacker learns that the world he lives in is a simulation, and joins the few who are fighting to wake everyone else up."}
+  - {id: tagline, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Taglines[0]", kind: word, name: Tagline, sample: Free your mind.}
+  - {id: genre, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Genres[0]", kind: word, name: Genre, sample: Science Fiction}
+  - {id: rating, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.CommunityRating", name: Rating out of ten, round: 1, sample: 8.2}
+  - {id: certificate, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.OfficialRating", kind: word, name: Certificate, sample: R}
+  - {id: poster, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Id", kind: picture, url: "http://{host}/Items/{value}/Images/Primary?maxHeight=480", name: Poster, sample: poster.jpg}
+  - {id: backdrop, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.Id", kind: picture, url: "http://{host}/Items/{value}/Images/Backdrop?maxWidth=640", name: Backdrop, sample: backdrop.jpg}
+  - {id: series_poster, from: sessions, path: "[?NowPlayingItem.Name!=][0].NowPlayingItem.SeriesId", kind: picture, url: "http://{host}/Items/{value}/Images/Primary?maxHeight=480", name: Poster of the series, sample: poster.jpg}
   - {id: cast1_name, from: item, path: "Items[0].People[0].Name", kind: word, name: Cast 1, sample: Ana Reyes}
   - {id: cast1_role, from: item, path: "Items[0].People[0].Role", kind: word, name: Cast 1 plays, sample: The President}
   - {id: cast1_picture, from: item, path: "Items[0].People[0].Id", kind: picture, url: "http://{host}/Items/{value}/Images/Primary?maxHeight=300", name: Cast 1 picture, sample: person1.png}
@@ -64,8 +64,16 @@ readings:
   - {id: last_event_at, from: activity, path: "Items[0].Date", kind: word, name: When it was logged, sample: "2027-01-02T19:42:10Z"}
   - {id: last_event_level, from: activity, path: "Items[0].Severity", kind: word, name: How serious it was, sample: Information}
   - {id: events, from: activity, path: TotalRecordCount, name: Log entries in all, sample: 1842}
+  - {id: watched_percent, calc: "position_min / length_min * 100", name: Way through what is playing, round: 0, unit: "%", sample: 35, moves: true}
+  - {id: left_min, calc: "max(length_min - position_min, 0)", name: Minutes left, round: 0, unit: " min", sample: 89}
+  - {id: watching, from: sessions, path: "[?NowPlayingItem.MediaType=Video].#", name: Sessions playing video, sample: 1}
+  - {id: listening, from: sessions, path: "[?NowPlayingItem.MediaType=Audio].#", name: Sessions playing music, sample: 0}
+  - {id: paused, from: sessions, path: "[?PlayState.IsPaused=true].#", name: Sessions paused, sample: 0}
+  - {id: last_event_ago, from: activity, path: "Items[0].Date", time: iso, show: relative, kind: word, name: How long ago it was logged, sample: 3 min ago}
+  - {id: sessions_playing, from: sessions, path: "[?NowPlayingItem.Name!=].#", name: Sessions with something playing, sample: 1}
+  - {id: sessions_idle, from: sessions, path: "[?NowPlayingItem.Name=].#", name: Sessions with nothing playing, sample: 1}
 recorded:
-  sessions: [{"UserName": "sam", "Client": "Android TV", "DeviceName": "Living room", "PlayState": {"PositionTicks": 28200000000, "IsPaused": false, "PlayMethod": "DirectPlay"}, "NowPlayingItem": {"Id": "a1b2c3", "SeriesId": "d4e5f6", "Overview": "A hacker learns that the world he lives in is a simulation, and joins the few who are fighting to wake everyone else up.", "Taglines": ["Free your mind."], "Genres": ["Science Fiction", "Action"], "CommunityRating": 8.2, "OfficialRating": "R", "Name": "The Matrix", "Type": "Movie", "ProductionYear": 1999, "RunTimeTicks": 81600000000, "SeriesName": ""}}, {"UserName": "alex", "Client": "Web"}]
+  sessions: [{"UserName": "alex", "Client": "Jellyfin Web", "DeviceName": "Firefox", "PlayState": {"IsPaused": false}}, {"UserName": "sam", "Client": "Android TV", "DeviceName": "Living room", "PlayState": {"PositionTicks": 28200000000, "IsPaused": false, "PlayMethod": "DirectPlay"}, "NowPlayingItem": {"Id": "a1b2c3", "SeriesId": "d4e5f6", "Overview": "A hacker learns that the world he lives in is a simulation, and joins the few who are fighting to wake everyone else up.", "Taglines": ["Free your mind."], "Genres": ["Science Fiction", "Action"], "CommunityRating": 8.2, "OfficialRating": "R", "Name": "The Matrix", "Type": "Movie", "MediaType": "Video", "ProductionYear": 1999, "RunTimeTicks": 81600000000, "SeriesName": ""}}]
   counts: {"MovieCount": 412, "SeriesCount": 61, "EpisodeCount": 5230, "SongCount": 9120, "AlbumCount": 704}
   info: {"ServerName": "media", "Version": "10.9.11", "OperatingSystem": "Linux", "HasPendingRestart": false, "HasUpdateAvailable": false}
   ping: "\"Jellyfin Server\""

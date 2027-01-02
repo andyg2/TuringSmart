@@ -58,6 +58,13 @@ readings:
   - {id: update, from: remote_version, path: update_available, kind: word, name: Update waiting, map: {"true": "yes", "false": "no"}, sample: "no"}
   - {id: saved_views, from: saved_views, path: count, name: Saved views, sample: 5}
   - {id: mail_accounts, from: mail_accounts, path: count, name: Mail accounts watched, sample: 1}
+  - {id: newest_added_ago, from: newest, path: "results[0].added", kind: word, time: iso, show: relative, name: Newest document was added, sample: 3 h ago}
+  - {id: index_updated_ago, from: status, path: tasks.index_last_modified, kind: word, time: iso, show: relative, name: Search index last updated, sample: 3 h ago}
+  - {id: classifier_trained_ago, from: status, path: tasks.classifier_last_trained, kind: word, time: iso, show: relative, name: Classifier last trained, sample: 3 h ago}
+  - {id: sanity_checked_ago, from: status, path: tasks.sanity_check_last_run, kind: word, time: iso, show: relative, name: Sanity check last run, sample: 6 d ago}
+  - {id: storage_used_gb, calc: "storage_total_gb - storage_free_gb", round: 1, unit: " GB", name: Storage used, sample: 504.3}
+  - {id: storage_used_percent, calc: "(storage_total_gb - storage_free_gb) / storage_total_gb * 100", round: 0, unit: "%", name: Share of storage used, sample: 55}
+  - {id: pdf_percent, calc: "pdfs / documents * 100", round: 0, unit: "%", name: Share of documents that are PDFs, sample: 93}
 recorded:
   stats: {"documents_total": 1842, "documents_inbox": 7, "inbox_tag": 1, "inbox_tags": [1], "document_file_type_counts": [{"mime_type": "application/pdf", "mime_type_count": 1710}, {"mime_type": "image/jpeg", "mime_type_count": 104}, {"mime_type": "image/png", "mime_type_count": 28}], "character_count": 6120400, "tag_count": 41, "correspondent_count": 86, "document_type_count": 12, "storage_path_count": 4, "current_asn": 318}
   newest: {"count": 1842, "next": "http://192.168.1.20:8000/api/documents/?ordering=-added&page=2&page_size=1&truncate_content=true", "previous": null, "all": [1901, 1900, 1899], "results": [{"id": 1901, "correspondent": 14, "document_type": 3, "storage_path": null, "title": "Electricity bill December", "content": "Statement of account for the period", "tags": [1, 9], "created": "2026-12-28", "created_date": "2026-12-28", "modified": "2027-01-02T08:15:43.902Z", "added": "2027-01-02T08:15:42.118Z", "deleted_at": null, "archive_serial_number": 318, "original_file_name": "scan_0412.pdf", "archived_file_name": "2026-12-28 Electricity bill December.pdf", "owner": 3, "user_can_change": true, "is_shared_by_requester": false, "notes": [], "custom_fields": [], "page_count": 2, "mime_type": "application/pdf"}]}

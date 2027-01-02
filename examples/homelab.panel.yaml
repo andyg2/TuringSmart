@@ -1,0 +1,179 @@
+meta:
+  name: Homelab
+  category: Computers
+  description: >
+    A home server rack on one screen, in three pages that take turns every
+    eight seconds. Hypervisor and storage: the Proxmox node's load, memory and
+    guests above the TrueNAS pool and its newest alert. Network: what Pi-hole
+    is blocking, the internet line's speed as two rolling graphs, the router
+    and the Tailscale network. Services: how many monitors are up and down,
+    the failing check by name, the containers, and the UPS charge and runtime.
+
+    The header stays on every page, and its dot turns red by rule the moment a
+    monitor is down, the pool is unhealthy, a container is unhealthy or the UPS
+    is on battery. Connect the sources you have in Settings: Proxmox VE,
+    TrueNAS, Pi-hole, FRITZ!Box internet, MikroTik, Tailscale, UptimeRobot,
+    Healthchecks, Portainer and a UPS. Delete the cards you have no source for.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0e14"
+
+pages:
+  seconds: 8
+
+layers:
+  # --- header, on every page: the dot goes red when anything is down
+  - {id: hdr, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 40}, fill: '#101622'}
+  - {id: status-dot, type: rect, at: {x: 14, y: 14}, size: {w: 12, h: 12}, radius: 6, fill: '#3ddc97', rules: [{bind: /uptimerobot1/down, above: 0, fill: '#ff5d5d'}, {bind: /truenas1/pool_healthy, equals: 'no', fill: '#ff5d5d'}, {bind: /portainer1/unhealthy, above: 0, fill: '#ff5d5d'}, {bind: /ups1/status, equals: on battery, fill: '#ff5d5d'}, {bind: /proxmox1/quorate, equals: 'no', fill: '#ff5d5d'}, {bind: /truenas1/alerts, above: 0, fill: '#f5a524'}]}
+  - {id: title, type: text, at: {x: 36, y: 11}, text: HOMELAB, font: roboto/Roboto-Bold.ttf, size: 15, fill: '#e8edf6'}
+  - {id: down-count, type: text, at: {x: 118, y: 15}, bind: /uptimerobot1/down, format: '{value:.0f} down', font: roboto/Roboto-Bold.ttf, size: 10, fill: '#ff5d5d', rules: [{below: 1, hide: true}]}
+  - {id: clock, type: text, at: {x: 306, y: 7, anchor: top-right}, bind: date.hour, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#e8edf6'}
+  - {id: date, type: text, at: {x: 306, y: 25, anchor: top-right}, bind: date.day, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#64738f'}
+  - {id: dot1, type: rect, at: {x: 146, y: 464}, size: {w: 6, h: 6}, radius: 3, fill: '#2a3448'}
+  - {id: dot2, type: rect, at: {x: 158, y: 464}, size: {w: 6, h: 6}, radius: 3, fill: '#2a3448'}
+  - {id: dot3, type: rect, at: {x: 170, y: 464}, size: {w: 6, h: 6}, radius: 3, fill: '#2a3448'}
+
+  # --- page 1: Hypervisor and storage
+  - {id: p1-name, type: text, at: {x: 14, y: 47}, text: HYPERVISOR AND STORAGE, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#64738f', page: 1}
+  - {id: p1-dot, type: rect, at: {x: 146, y: 464}, size: {w: 6, h: 6}, radius: 3, fill: '#4cc2ff', page: 1}
+  - {id: pve-card, type: rect, at: {x: 10, y: 62}, size: {w: 300, h: 184}, radius: 10, fill: '#121926', page: 1}
+  - {id: pve-l, type: text, at: {x: 22, y: 72}, text: PROXMOX, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#ff9d45', page: 1}
+  - {id: pve-cluster, type: text, at: {x: 298, y: 72, anchor: top-right}, bind: /proxmox1/cluster, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 1}
+  - {id: pve-cpu, type: radial, at: {x: 60, y: 124}, radius: 30, thickness: 7, start: 135, sweep: 270, cap: round, bind: /proxmox1/cpu, max: 100, fill: '#ff9d45', track: '#222c3e', text: {size: 14, fill: '#e8edf6', format: '{value:.0f}%', offset: [0, -2]}, page: 1, rules: [{above: 85, fill: '#ff5d5d'}]}
+  - {id: pve-cpu-l, type: text, at: {x: 60, y: 156, anchor: top}, text: CPU, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#64738f', page: 1}
+  - {id: pve-mem, type: radial, at: {x: 144, y: 124}, radius: 30, thickness: 7, start: 135, sweep: 270, cap: round, bind: /proxmox1/memory_used, max: 67.3, fill: '#4cc2ff', track: '#222c3e', text: {size: 14, fill: '#e8edf6', format: '{value:.0f}', offset: [0, -2]}, page: 1}
+  - {id: pve-mem-l, type: text, at: {x: 144, y: 156, anchor: top}, text: MEM GB, font: roboto/Roboto-Bold.ttf, size: 8, fill: '#64738f', page: 1}
+  - {id: pve-guests-l, type: text, at: {x: 204, y: 92}, text: GUESTS, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 1}
+  - {id: pve-guests, type: text, at: {x: 204, y: 101}, bind: /proxmox1/guests, format: '{value:.0f}', font: roboto/Roboto-Bold.ttf, size: 32, fill: '#e8edf6', page: 1}
+  - {id: pve-ct, type: text, at: {x: 204, y: 140}, bind: /proxmox1/containers, format: '{value:.0f} containers', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 1}
+  - {id: pve-up, type: text, at: {x: 204, y: 154}, bind: /proxmox1/uptime_days, format: 'up {value:.0f} days', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 1}
+  - {id: pve-load1-l, type: text, at: {x: 22, y: 176}, text: LOAD 1M, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 1}
+  - {id: pve-load1, type: text, at: {x: 22, y: 186}, bind: /proxmox1/load, format: '{value:.2f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#e8edf6', page: 1}
+  - {id: pve-load5-l, type: text, at: {x: 92, y: 176}, text: 5M, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 1}
+  - {id: pve-load5, type: text, at: {x: 92, y: 186}, bind: /proxmox1/load5, format: '{value:.2f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#9aa7bd', page: 1}
+  - {id: pve-load15-l, type: text, at: {x: 150, y: 176}, text: 15M, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 1}
+  - {id: pve-load15, type: text, at: {x: 150, y: 186}, bind: /proxmox1/load15, format: '{value:.2f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#9aa7bd', page: 1}
+  - {id: pve-upd-l, type: text, at: {x: 204, y: 176}, text: UPDATES, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 1}
+  - {id: pve-upd, type: text, at: {x: 204, y: 186}, bind: /proxmox1/updates, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#f5a524', page: 1, rules: [{below: 1, fill: '#9aa7bd'}]}
+  - {id: pve-disk-l, type: text, at: {x: 22, y: 218}, text: ROOT, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 1}
+  - {id: pve-disk, type: bar, at: {x: 54, y: 219}, size: {w: 170, h: 6}, radius: 3.0, bind: /proxmox1/disk_used, min: 0, max: 93.9, fill: '#ff9d45', track: '#222c3e', page: 1}
+  - {id: pve-disk-v, type: text, at: {x: 298, y: 216, anchor: top-right}, bind: /proxmox1/disk_free, format: '{value:.0f} GB free', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 1}
+  - {id: nas-card, type: rect, at: {x: 10, y: 254}, size: {w: 300, h: 198}, radius: 10, fill: '#121926', page: 1}
+  - {id: nas-l, type: text, at: {x: 22, y: 264}, text: TRUENAS, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#2dd4bf', page: 1}
+  - {id: nas-host, type: text, at: {x: 298, y: 264, anchor: top-right}, bind: /truenas1/version, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 1}
+  - {id: nas-pool, type: text, at: {x: 22, y: 282}, bind: /truenas1/pool_name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 20, fill: '#e8edf6', page: 1}
+  - {id: nas-pill, type: rect, at: {x: 228, y: 284}, size: {w: 70, h: 20}, radius: 10, fill: '#43191c', page: 1, rules: [{bind: /truenas1/pool_status, equals: ONLINE, fill: '#143527'}]}
+  - {id: nas-status, type: text, at: {x: 263, y: 289, anchor: top}, bind: /truenas1/pool_status, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: '#ff5d5d', page: 1, rules: [{equals: ONLINE, fill: '#3ddc97'}]}
+  - {id: nas-used, type: bar, at: {x: 22, y: 314}, size: {w: 276, h: 10}, radius: 5.0, bind: /truenas1/pool_used, min: 0, max: 14.5, fill: '#2dd4bf', track: '#222c3e', page: 1, rules: [{above: 13.05, fill: '#ff5d5d'}, {above: 11.6, fill: '#f5a524'}]}
+  - {id: nas-used-v, type: text, at: {x: 22, y: 330}, bind: /truenas1/pool_used, format: '{value:.1f}{unit} used', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#e8edf6', page: 1}
+  - {id: nas-free-v, type: text, at: {x: 298, y: 330, anchor: top-right}, bind: /truenas1/pool_free, format: '{value:.1f}{unit} free', font: roboto/Roboto-Regular.ttf, size: 10, fill: '#9aa7bd', page: 1}
+  - {id: nas-disks-l, type: text, at: {x: 22, y: 352}, text: DISKS, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 1}
+  - {id: nas-disks, type: text, at: {x: 22, y: 362}, bind: /truenas1/disks, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#e8edf6', page: 1}
+  - {id: nas-frag-l, type: text, at: {x: 92, y: 352}, text: FRAGMENTED, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 1}
+  - {id: nas-frag, type: text, at: {x: 92, y: 362}, bind: /truenas1/pool_fragmentation, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#e8edf6', page: 1}
+  - {id: nas-scrub-l, type: text, at: {x: 180, y: 352}, text: LAST SCRUB, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 1}
+  - {id: nas-scrub, type: text, at: {x: 180, y: 362}, bind: /truenas1/scrub_state, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#e8edf6', page: 1}
+  - {id: nas-alert-bg, type: rect, at: {x: 20, y: 388}, size: {w: 280, h: 54}, radius: 8, fill: '#2a2211', page: 1, show_when: {bind: /truenas1/alerts, above: 0}}
+  - {id: nas-alert-level, type: text, at: {x: 30, y: 395}, bind: /truenas1/alert_level, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: '#f5a524', page: 1, show_when: {bind: /truenas1/alerts, above: 0}, rules: [{equals: CRITICAL, fill: '#ff5d5d'}]}
+  - {id: nas-alert-n, type: text, at: {x: 290, y: 395, anchor: top-right}, bind: /truenas1/alerts, format: '{value:.0f} alert', font: roboto/Roboto-Regular.ttf, size: 8, fill: '#b59a5b', page: 1, show_when: {bind: /truenas1/alerts, above: 0}}
+  - {id: nas-alert, type: text, at: {x: 30, y: 409}, bind: /truenas1/alert, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: '#f3e3bd', page: 1, show_when: {bind: /truenas1/alerts, above: 0}, width: 260, max_lines: 2, line_height: 1.2}
+  - {id: nas-ok-bg, type: rect, at: {x: 20, y: 388}, size: {w: 280, h: 54}, radius: 8, fill: '#102a20', page: 1, show_when: {bind: /truenas1/alerts, below: 1}}
+  - {id: nas-ok, type: text, at: {x: 160, y: 408, anchor: top}, text: No alerts, font: roboto/Roboto-Bold.ttf, size: 12, fill: '#3ddc97', page: 1, show_when: {bind: /truenas1/alerts, below: 1}}
+
+  # --- page 2: Network
+  - {id: p2-name, type: text, at: {x: 14, y: 47}, text: NETWORK, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#64738f', page: 2}
+  - {id: p2-dot, type: rect, at: {x: 158, y: 464}, size: {w: 6, h: 6}, radius: 3, fill: '#4cc2ff', page: 2}
+  - {id: dns-card, type: rect, at: {x: 10, y: 62}, size: {w: 300, h: 118}, radius: 10, fill: '#121926', page: 2}
+  - {id: dns-l, type: text, at: {x: 22, y: 72}, text: PI-HOLE, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#f0607a', page: 2}
+  - {id: dns-state, type: text, at: {x: 298, y: 72, anchor: top-right}, bind: /pihole1/blocking, format: 'blocking {value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: '#3ddc97', page: 2, rules: [{equals: 'off', fill: '#ff5d5d'}]}
+  - {id: dns-pct, type: radial, at: {x: 58, y: 128}, radius: 30, thickness: 7, start: 135, sweep: 270, cap: round, bind: /pihole1/blocked_percent, max: 50, fill: '#f0607a', track: '#222c3e', text: {size: 14, fill: '#e8edf6', format: '{value:.0f}%', offset: [0, -2]}, page: 2}
+  - {id: dns-pct-l, type: text, at: {x: 58, y: 160, anchor: top}, text: BLOCKED, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: dns-q-l, type: text, at: {x: 108, y: 92}, text: QUERIES TODAY, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: dns-q, type: text, at: {x: 108, y: 102}, bind: /pihole1/queries_today, format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 17, fill: '#e8edf6', page: 2}
+  - {id: dns-b-l, type: text, at: {x: 214, y: 92}, text: BLOCKED, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: dns-b, type: text, at: {x: 214, y: 102}, bind: /pihole1/blocked_today, format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 17, fill: '#f0607a', page: 2}
+  - {id: dns-c-l, type: text, at: {x: 108, y: 136}, text: CLIENTS, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: dns-c, type: text, at: {x: 108, y: 146}, bind: /pihole1/clients, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#e8edf6', page: 2}
+  - {id: dns-top-l, type: text, at: {x: 160, y: 136}, text: MOST BLOCKED, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: dns-top, type: text, at: {x: 160, y: 147}, bind: /pihole1/top_blocked, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: '#9aa7bd', page: 2, width: 138, max_lines: 1}
+  - {id: wan-card, type: rect, at: {x: 10, y: 188}, size: {w: 300, h: 150}, radius: 10, fill: '#121926', page: 2}
+  - {id: wan-l, type: text, at: {x: 22, y: 198}, text: INTERNET, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#4cc2ff', page: 2}
+  - {id: wan-state, type: text, at: {x: 298, y: 198, anchor: top-right}, bind: /fritznet1/connection, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: '#ff5d5d', page: 2, rules: [{equals: Connected, fill: '#3ddc97'}]}
+  - {id: wan-down-l, type: text, at: {x: 22, y: 216}, text: DOWN, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: wan-down, type: text, at: {x: 22, y: 226}, bind: /fritznet1/download, format: '{value:.1f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 18, fill: '#4cc2ff', page: 2}
+  - {id: wan-down-u, type: text, at: {x: 156, y: 234, anchor: top-right}, text: Mbit/s, font: roboto/Roboto-Regular.ttf, size: 8, fill: '#64738f', page: 2}
+  - {id: wan-down-g, type: linegraph, at: {x: 22, y: 252}, size: {w: 134, h: 38}, bind: /fritznet1/download, max: 100, history: 60, autoscale: true, stroke: {width: 1.5, fill: '#4cc2ff', cap: round, join: round}, under: '#4cc2ff26', page: 2}
+  - {id: wan-up-l, type: text, at: {x: 164, y: 216}, text: UP, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: wan-up, type: text, at: {x: 164, y: 226}, bind: /fritznet1/upload, format: '{value:.1f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 18, fill: '#b48cff', page: 2}
+  - {id: wan-up-u, type: text, at: {x: 298, y: 234, anchor: top-right}, text: Mbit/s, font: roboto/Roboto-Regular.ttf, size: 8, fill: '#64738f', page: 2}
+  - {id: wan-up-g, type: linegraph, at: {x: 164, y: 252}, size: {w: 134, h: 38}, bind: /fritznet1/upload, max: 100, history: 60, autoscale: true, stroke: {width: 1.5, fill: '#b48cff', cap: round, join: round}, under: '#b48cff26', page: 2}
+  - {id: wan-rule, type: rect, at: {x: 22, y: 298}, size: {w: 276, h: 1}, fill: '#222c3e', page: 2}
+  - {id: rt-name, type: text, at: {x: 22, y: 306}, bind: /mikrotik1/name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 10, fill: '#e8edf6', page: 2}
+  - {id: rt-board, type: text, at: {x: 22, y: 320}, bind: /mikrotik1/board, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8, fill: '#64738f', page: 2}
+  - {id: rt-cpu-l, type: text, at: {x: 146, y: 305}, text: CPU, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: rt-cpu, type: text, at: {x: 146, y: 315}, bind: /mikrotik1/cpu, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#e8edf6', page: 2, rules: [{above: 85, fill: '#ff5d5d'}]}
+  - {id: rt-temp-l, type: text, at: {x: 196, y: 305}, text: TEMP, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: rt-temp, type: text, at: {x: 196, y: 315}, bind: /mikrotik1/cpu_temperature, format: '{value:.0f} C', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#e8edf6', page: 2, rules: [{above: 75, fill: '#ff5d5d'}]}
+  - {id: rt-wifi-l, type: text, at: {x: 256, y: 305}, text: WI-FI, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: rt-wifi, type: text, at: {x: 256, y: 315}, bind: /mikrotik1/wifi_clients, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: '#e8edf6', page: 2}
+  - {id: ts-card, type: rect, at: {x: 10, y: 346}, size: {w: 300, h: 106}, radius: 10, fill: '#121926', page: 2}
+  - {id: ts-l, type: text, at: {x: 22, y: 356}, text: TAILSCALE, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#b48cff', page: 2}
+  - {id: ts-dns, type: text, at: {x: 298, y: 356, anchor: top-right}, bind: /tailscale1/magic_dns, format: 'MagicDNS {value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 2}
+  - {id: ts-devices, type: text, at: {x: 22, y: 374}, bind: /tailscale1/devices, format: '{value:.0f}', font: roboto/Roboto-Bold.ttf, size: 32, fill: '#e8edf6', page: 2}
+  - {id: ts-devices-l, type: text, at: {x: 22, y: 414}, text: DEVICES, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: ts-users, type: text, at: {x: 82, y: 414}, bind: /tailscale1/users, format: '{value:.0f} USERS', font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: ts-d1-dot, type: rect, at: {x: 140, y: 381}, size: {w: 8, h: 8}, radius: 4, fill: '#4a556b', page: 2, rules: [{bind: /tailscale1/device1_connected, equals: 'yes', fill: '#3ddc97'}]}
+  - {id: ts-d1, type: text, at: {x: 156, y: 377}, bind: /tailscale1/device1, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 12, fill: '#e8edf6', page: 2}
+  - {id: ts-d1-ip, type: text, at: {x: 298, y: 379, anchor: top-right}, bind: /tailscale1/device1_ip, format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: '#9aa7bd', page: 2}
+  - {id: ts-rule, type: rect, at: {x: 140, y: 400}, size: {w: 158, h: 1}, fill: '#222c3e', page: 2}
+  - {id: ts-new-l, type: text, at: {x: 140, y: 408}, text: NEWEST, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 2}
+  - {id: ts-new, type: text, at: {x: 140, y: 419}, bind: /tailscale1/newest, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 12, fill: '#e8edf6', page: 2}
+  - {id: ts-new-os, type: text, at: {x: 298, y: 421, anchor: top-right}, bind: /tailscale1/newest_os, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 2}
+
+  # --- page 3: Services
+  - {id: p3-name, type: text, at: {x: 14, y: 47}, text: SERVICES, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#64738f', page: 3}
+  - {id: p3-dot, type: rect, at: {x: 170, y: 464}, size: {w: 6, h: 6}, radius: 3, fill: '#4cc2ff', page: 3}
+  - {id: mon-card, type: rect, at: {x: 10, y: 62}, size: {w: 300, h: 128}, radius: 10, fill: '#121926', page: 3}
+  - {id: mon-l, type: text, at: {x: 22, y: 72}, text: MONITORS, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#3ddc97', page: 3}
+  - {id: mon-total, type: text, at: {x: 298, y: 72, anchor: top-right}, bind: /uptimerobot1/total, format: '{value:.0f} watched', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 3}
+  - {id: mon-up-bg, type: rect, at: {x: 22, y: 90}, size: {w: 86, h: 46}, radius: 8, fill: '#18212f', page: 3}
+  - {id: mon-up-l, type: text, at: {x: 32, y: 96}, text: UP, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: mon-up, type: text, at: {x: 32, y: 106}, bind: /uptimerobot1/up, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 22, fill: '#3ddc97', page: 3}
+  - {id: mon-down-bg, type: rect, at: {x: 117, y: 90}, size: {w: 86, h: 46}, radius: 8, fill: '#5a1d22', page: 3, rules: [{bind: /uptimerobot1/down, below: 1, fill: '#18212f'}]}
+  - {id: mon-down-l, type: text, at: {x: 127, y: 96}, text: DOWN, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: mon-down, type: text, at: {x: 127, y: 106}, bind: /uptimerobot1/down, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 22, fill: '#e8edf6', page: 3}
+  - {id: mon-checks-bg, type: rect, at: {x: 212, y: 90}, size: {w: 86, h: 46}, radius: 8, fill: '#18212f', page: 3}
+  - {id: mon-checks-l, type: text, at: {x: 222, y: 96}, text: CRON CHECKS, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: mon-checks, type: text, at: {x: 222, y: 106}, bind: /healthchecks1/checks, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 22, fill: '#e8edf6', page: 3}
+  - {id: hc-dot, type: rect, at: {x: 22, y: 150}, size: {w: 8, h: 8}, radius: 4, fill: '#ff5d5d', page: 3, rules: [{bind: /healthchecks1/down_name, equals: '', hide: true}]}
+  - {id: hc-down, type: text, at: {x: 38, y: 145}, bind: /healthchecks1/down_name, format: '{value} is failing', font: roboto/Roboto-Bold.ttf, size: 11, fill: '#ffb4b4', page: 3, rules: [{equals: '', hide: true}]}
+  - {id: hc-about, type: text, at: {x: 38, y: 162}, bind: /healthchecks1/down_about, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 3, width: 260, max_lines: 1, rules: [{bind: /healthchecks1/down_name, equals: '', hide: true}]}
+  - {id: hc-ok, type: text, at: {x: 22, y: 150}, text: Every scheduled job checked in, font: roboto/Roboto-Regular.ttf, size: 10, fill: '#3ddc97', page: 3, show_when: {bind: /healthchecks1/down_name, equals: ''}}
+  - {id: ct-card, type: rect, at: {x: 10, y: 198}, size: {w: 300, h: 100}, radius: 10, fill: '#121926', page: 3}
+  - {id: ct-l, type: text, at: {x: 22, y: 208}, text: CONTAINERS, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#4cc2ff', page: 3}
+  - {id: ct-host, type: text, at: {x: 298, y: 208, anchor: top-right}, bind: /portainer1/host_name, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 3}
+  - {id: ct-running, type: text, at: {x: 22, y: 224}, bind: /portainer1/running, format: '{value:.0f}', font: roboto/Roboto-Bold.ttf, size: 30, fill: '#e8edf6', page: 3}
+  - {id: ct-running-l, type: text, at: {x: 22, y: 262}, text: RUNNING, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: ct-bar, type: bar, at: {x: 22, y: 280}, size: {w: 276, h: 6}, radius: 3.0, bind: /portainer1/running, min: 0, max: 16, fill: '#4cc2ff', track: '#222c3e', page: 3}
+  - {id: ct-stopped-l, type: text, at: {x: 96, y: 232}, text: STOPPED, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: ct-stopped, type: text, at: {x: 96, y: 242}, bind: /portainer1/stopped, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#9aa7bd', page: 3}
+  - {id: ct-unhealthy-l, type: text, at: {x: 152, y: 232}, text: UNHEALTHY, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: ct-unhealthy, type: text, at: {x: 152, y: 242}, bind: /portainer1/unhealthy, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#ff5d5d', page: 3, rules: [{below: 1, fill: '#9aa7bd'}]}
+  - {id: ct-images-l, type: text, at: {x: 218, y: 232}, text: IMAGES, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: ct-images, type: text, at: {x: 218, y: 242}, bind: /portainer1/images, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#9aa7bd', page: 3}
+  - {id: ct-stacks-l, type: text, at: {x: 268, y: 232}, text: STACKS, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: ct-stacks, type: text, at: {x: 268, y: 242}, bind: /portainer1/stacks, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: '#9aa7bd', page: 3}
+  - {id: ups-card, type: rect, at: {x: 10, y: 306}, size: {w: 300, h: 146}, radius: 10, fill: '#121926', page: 3}
+  - {id: ups-l, type: text, at: {x: 22, y: 316}, text: UPS, font: roboto/Roboto-Bold.ttf, size: 9, fill: '#f5a524', page: 3}
+  - {id: ups-model, type: text, at: {x: 298, y: 316, anchor: top-right}, bind: /ups1/model, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: '#9aa7bd', page: 3}
+  - {id: ups-charge, type: radial, at: {x: 76, y: 388}, radius: 44, thickness: 10, start: 135, sweep: 270, cap: round, bind: /ups1/battery_charge, max: 100, fill: '#3ddc97', track: '#222c3e', text: {size: 22, fill: '#e8edf6', format: '{value:.0f}%', offset: [0, -3]}, page: 3, rules: [{below: 20, fill: '#ff5d5d'}, {below: 50, fill: '#f5a524'}]}
+  - {id: ups-charge-l, type: text, at: {x: 76, y: 426, anchor: top}, text: CHARGE, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: ups-status, type: text, at: {x: 144, y: 340}, bind: /ups1/status, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 15, fill: '#3ddc97', page: 3, rules: [{equals: on battery, fill: '#ff5d5d'}]}
+  - {id: ups-rt-l, type: text, at: {x: 144, y: 368}, text: RUNTIME, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: ups-rt, type: text, at: {x: 144, y: 378}, bind: /ups1/runtime_minutes, format: '{value:.0f} min', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 18, fill: '#e8edf6', page: 3, rules: [{below: 10, fill: '#ff5d5d'}]}
+  - {id: ups-load-l, type: text, at: {x: 144, y: 410}, text: LOAD, font: roboto/Roboto-Bold.ttf, size: 7, fill: '#64738f', page: 3}
+  - {id: ups-load-v, type: text, at: {x: 298, y: 407, anchor: top-right}, bind: /ups1/load, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 10, fill: '#9aa7bd', page: 3}
+  - {id: ups-load, type: bar, at: {x: 144, y: 424}, size: {w: 154, h: 6}, radius: 3.0, bind: /ups1/load, min: 0, max: 100, fill: '#f5a524', track: '#222c3e', page: 3, rules: [{above: 80, fill: '#ff5d5d'}]}
+  - {id: ups-volt, type: text, at: {x: 144, y: 436}, bind: /ups1/input_voltage, format: 'mains {value:.0f} V', font: roboto/Roboto-Regular.ttf, size: 8, fill: '#64738f', page: 3}

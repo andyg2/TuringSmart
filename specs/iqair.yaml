@@ -34,5 +34,8 @@ readings:
   - {id: country, path: data.country, kind: word, name: Country, sample: United Kingdom}
   - {id: station_latitude, path: "data.location.coordinates[1]", name: Station latitude, round: 3, unit: "°", sample: 51.509}
   - {id: station_longitude, path: "data.location.coordinates[0]", name: Station longitude, round: 3, unit: "°", sample: -0.126}
+  - {id: measured_ago, path: data.current.pollution.ts, time: iso, show: relative, kind: word, name: How long ago the air was measured, sample: 14 min ago}
+  - {id: measured_time, path: data.current.pollution.ts, time: iso, show: "%H:%M", kind: word, name: Time the air was measured, sample: "12:00"}
+  - {id: weather_ago, path: data.current.weather.ts, time: iso, show: relative, kind: word, name: How long ago the weather was measured, sample: 14 min ago}
 recorded:
   nearest: {"status": "success", "data": {"city": "London", "state": "England", "country": "United Kingdom", "location": {"type": "Point", "coordinates": [-0.125532, 51.508972]}, "current": {"pollution": {"ts": "2027-01-02T12:00:00.000Z", "aqius": 38, "mainus": "p2", "aqicn": 13, "maincn": "p2"}, "weather": {"ts": "2027-01-02T12:00:00.000Z", "tp": 7, "pr": 1012, "hu": 78, "ws": 5.1, "wd": 240, "ic": "04d"}}}}
