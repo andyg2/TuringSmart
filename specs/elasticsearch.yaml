@@ -14,6 +14,14 @@ auth:
   methods:
     - {id: open, label: No sign-in, type: none}
     - {id: password, label: Username and password, type: basic, settings: [username, password]}
+    - id: secure
+      label: Username and password over https (how version 8 and later install)
+      type: basic
+      settings: [username, password]
+      requests:
+        health: {url: "https://{host}/_cluster/health", verify: false}
+        stats: {url: "https://{host}/_cluster/stats", verify: false, optional: true}
+        root: {url: "https://{host}/", verify: false, optional: true}
 poll: {every: 30, at_least: 5}
 requests:
   health: {url: "http://{host}/_cluster/health"}
@@ -26,6 +34,7 @@ readings:
   - {id: shards, path: active_shards, name: Active shards, sample: 142}
   - {id: primary_shards, path: active_primary_shards, name: Active primary shards, sample: 71}
   - {id: unassigned, path: unassigned_shards, name: Unassigned shards, sample: 0}
+  - {id: unassigned_primary, path: unassigned_primary_shards, name: Unassigned primary shards, sample: 0}
   - {id: relocating, path: relocating_shards, name: Shards moving, sample: 0}
   - {id: initializing, path: initializing_shards, name: Shards starting, sample: 0}
   - {id: delayed, path: delayed_unassigned_shards, name: Shards waiting for a node to return, sample: 0}
@@ -37,6 +46,8 @@ readings:
   - {id: documents_m, from: stats, path: indices.docs.count, name: Documents, scale: 0.000001, round: 2, unit: " M", sample: 18.42, moves: true}
   - {id: documents, from: stats, path: indices.docs.count, name: Documents (exact), sample: 18423310, moves: true}
   - {id: deleted_documents, from: stats, path: indices.docs.deleted, name: Deleted documents not yet cleared, sample: 5120}
+  - {id: store_mb, from: stats, path: indices.store.size_in_bytes, name: Size on disk (MB), scale: 0.000001, round: 1, unit: " MB", sample: 42900}
+  - {id: segments, from: stats, path: indices.segments.count, name: Segments, sample: 310}
   - {id: store_gb, from: stats, path: indices.store.size_in_bytes, name: Size on disk, scale: 0.000000001, round: 1, unit: " GB", sample: 42.9}
   - {id: disk_total_gb, from: stats, path: nodes.fs.total_in_bytes, name: Disk in all, scale: 0.000000001, round: 0, unit: " GB", sample: 600}
   - {id: disk_free_gb, from: stats, path: nodes.fs.available_in_bytes, name: Disk free, scale: 0.000000001, round: 0, unit: " GB", sample: 512}
@@ -55,6 +66,6 @@ readings:
   - {id: disk_used_percent, calc: "(disk_total_gb - disk_free_gb) / disk_total_gb * 100", name: Disk used (share), round: 1, unit: "%", sample: 14.7}
   - {id: heap_percent, calc: "heap_used_gb / heap_max_gb * 100", name: Heap in use (share), round: 1, unit: "%", sample: 48.3, moves: true}
 recorded:
-  health: {"cluster_name": "logs", "status": "green", "timed_out": false, "number_of_nodes": 3, "number_of_data_nodes": 3, "active_primary_shards": 71, "active_shards": 142, "relocating_shards": 0, "initializing_shards": 0, "unassigned_shards": 0, "delayed_unassigned_shards": 0, "number_of_pending_tasks": 0, "number_of_in_flight_fetch": 0, "task_max_waiting_in_queue_millis": 0, "active_shards_percent_as_number": 100.0}
-  stats: {"cluster_name": "logs", "cluster_uuid": "Xq3kT0mNRbW1xkq0t8o2Tg", "timestamp": 1798894815000, "status": "green", "indices": {"count": 48, "shards": {"total": 142, "primaries": 71, "replication": 1.0}, "docs": {"count": 18423310, "deleted": 5120}, "store": {"size_in_bytes": 42949672960, "reserved_in_bytes": 0}}, "nodes": {"count": {"total": 3, "data": 3, "master": 3, "ingest": 3}, "versions": ["8.15.1"], "os": {"available_processors": 12, "allocated_processors": 12, "mem": {"total_in_bytes": 50465865728, "free_in_bytes": 19177029632, "used_in_bytes": 31288836096, "free_percent": 38, "used_percent": 62}}, "process": {"cpu": {"percent": 7}, "open_file_descriptors": {"min": 512, "max": 580, "avg": 541}}, "jvm": {"max_uptime_in_millis": 2021760000, "mem": {"heap_used_in_bytes": 5798205850, "heap_max_in_bytes": 12000000000}, "threads": 212}, "fs": {"total_in_bytes": 600000000000, "free_in_bytes": 530000000000, "available_in_bytes": 512000000000}}}
-  root: {"name": "es-node-1", "cluster_name": "logs", "cluster_uuid": "Xq3kT0mNRbW1xkq0t8o2Tg", "version": {"number": "8.15.1", "build_flavor": "default", "build_type": "docker", "lucene_version": "9.11.1", "minimum_wire_compatibility_version": "7.17.0"}, "tagline": "You Know, for Search"}
+  health: {"cluster_name": "docker-cluster", "status": "yellow", "timed_out": false, "number_of_nodes": 1, "number_of_data_nodes": 1, "active_primary_shards": 4, "active_shards": 4, "relocating_shards": 0, "initializing_shards": 0, "unassigned_shards": 1, "unassigned_primary_shards": 0, "delayed_unassigned_shards": 0, "number_of_pending_tasks": 0, "number_of_in_flight_fetch": 0, "task_max_waiting_in_queue_millis": 0, "active_shards_percent_as_number": 80.0}
+  stats: {"_nodes": {"total": 1, "successful": 1, "failed": 0}, "cluster_name": "docker-cluster", "cluster_uuid": "aaaaaaaaaaaaaaaaaaaaaa", "timestamp": 1798899776480, "status": "yellow", "indices": {"count": 4, "shards": {"total": 4, "primaries": 4, "replication": 0.0, "index": {"shards": {"min": 1, "max": 1, "avg": 1.0}, "primaries": {"min": 1, "max": 1, "avg": 1.0}, "replication": {"min": 0.0, "max": 0.0, "avg": 0.0}}}, "docs": {"count": 36, "deleted": 0, "total_size_in_bytes": 73289}, "store": {"size_in_bytes": 74197, "total_data_set_size_in_bytes": 74197, "reserved_in_bytes": 0}, "fielddata": {"memory_size_in_bytes": 0, "evictions": 0, "global_ordinals": {"build_time_in_millis": 0}}, "query_cache": {"memory_size_in_bytes": 0, "total_count": 0, "hit_count": 0, "miss_count": 0, "cache_size": 0, "cache_count": 0, "evictions": 0}, "segments": {"count": 6, "memory_in_bytes": 0, "terms_memory_in_bytes": 0, "stored_fields_memory_in_bytes": 0, "term_vectors_memory_in_bytes": 0, "norms_memory_in_bytes": 0, "points_memory_in_bytes": 0, "doc_values_memory_in_bytes": 0, "index_writer_memory_in_bytes": 0, "version_map_memory_in_bytes": 0, "fixed_bit_set_memory_in_bytes": 16, "max_unsafe_auto_id_timestamp": -1}}, "nodes": {"count": {"total": 1, "coordinating_only": 0, "data": 1, "data_cold": 1, "data_content": 1, "data_frozen": 1, "data_hot": 1, "data_warm": 1, "index": 0, "ingest": 1, "master": 1, "ml": 1, "remote_cluster_client": 1, "search": 0, "transform": 1, "voting_only": 0}, "versions": ["9.2.3"], "os": {"available_processors": 4, "allocated_processors": 4, "mem": {"total_in_bytes": 1572864000, "adjusted_total_in_bytes": 1572864000, "free_in_bytes": 537862144, "used_in_bytes": 1035001856, "free_percent": 34, "used_percent": 66}}, "process": {"cpu": {"percent": 17}, "open_file_descriptors": {"min": 600, "max": 600, "avg": 600}}, "jvm": {"max_uptime_in_millis": 45945, "mem": {"heap_used_in_bytes": 192267304, "heap_max_in_bytes": 536870912}, "threads": 75}, "fs": {"total_in_bytes": 1081101176832, "free_in_bytes": 896322703360, "available_in_bytes": 841330348032}}}
+  root: {"name": "es-node-1", "cluster_name": "docker-cluster", "cluster_uuid": "aaaaaaaaaaaaaaaaaaaaaa", "version": {"number": "9.2.3", "build_flavor": "default", "build_type": "docker", "build_hash": "d8972a71dbbd64ff17f2f4dba9ca2c3fe09fb100", "build_date": "2025-12-16T10:09:08.849001802Z", "build_snapshot": false, "lucene_version": "10.3.2", "minimum_wire_compatibility_version": "8.19.0", "minimum_index_compatibility_version": "8.0.0"}, "tagline": "You Know, for Search"}

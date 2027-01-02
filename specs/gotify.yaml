@@ -37,7 +37,8 @@ readings:
   - {id: "{item.name}_last_used", name: "{item.name} last sent", from: apps, each: ".", path: lastUsed, kind: word}
   - {id: "{item.name}_about", name: "{item.name} description", from: apps, each: ".", path: description, kind: word}
   - {id: "{item.name}_priority", name: "{item.name} usual priority", from: apps, each: ".", path: defaultPriority}
-  - {id: "{item.name}_picture", name: "{item.name} picture", from: apps, each: ".", path: image, match: "^image/(.+)$", kind: picture, url: "http://{host}/image/{value}"}
+  - {id: "{item.name}_picture", name: "{item.name} picture", from: apps, each: ".", path: image, kind: picture, url: "http://{host}/{raw}"}
+  - {id: high_priority, path: "messages[?priority>=8].#", name: Messages waiting that are urgent, sample: 1}
   - {id: clients, from: clients, path: "#", name: Clients, sample: 3}
   - {id: version, from: version, path: version, kind: word, name: Server version, sample: 2.6.1}
   - {id: built, from: version, path: buildDate, kind: word, name: Server built, sample: "2026-09-14T10:11:12Z"}
@@ -49,8 +50,8 @@ readings:
   - {id: sent3_ago, path: "messages[2].date", time: iso, show: relative, kind: word, name: How long ago the third newest came, sample: 18 h ago}
   - {id: "{item.name}_last_used_ago", name: "{item.name} how long ago it last sent", from: apps, each: ".", path: lastUsed, time: iso, show: relative, kind: word}
 recorded:
-  latest: {"messages": [{"id": 412, "appid": 2, "title": "Backup finished", "message": "Nightly backup took 14 minutes", "priority": 5, "date": "2027-01-02T03:14:00Z"}, {"id": 411, "appid": 1, "title": "Disk space", "message": "The media disk is 91% full", "priority": 8, "date": "2027-01-01T22:40:11Z"}, {"id": 410, "appid": 1, "title": "Door", "message": "The back door was opened", "priority": 2, "date": "2027-01-01T18:02:45Z"}], "paging": {"size": 3, "limit": 100, "since": 0}}
-  apps: [{"id": 1, "token": "", "name": "House", "description": "Sensors and doors", "internal": false, "image": "image/house.png", "defaultPriority": 4, "lastUsed": "2027-01-01T22:40:11Z"}, {"id": 2, "token": "", "name": "Backup", "description": "Nightly backup job", "internal": false, "image": "image/backup.png", "defaultPriority": 5, "lastUsed": "2027-01-02T03:14:00Z"}]
-  clients: [{"id": 1, "token": "", "name": "Phone", "lastUsed": "2027-01-02T08:00:00Z"}, {"id": 2, "token": "", "name": "Browser", "lastUsed": "2027-01-02T09:12:30Z"}, {"id": 3, "token": "", "name": "Status screen", "lastUsed": "2027-01-02T12:00:00Z"}]
-  version: {"version": "2.6.1", "commit": "ae9e3a2", "buildDate": "2026-09-14T10:11:12Z"}
+  latest: {"paging": {"size": 3, "since": 0, "limit": 100}, "messages": [{"id": 412, "appid": 2, "message": "Nightly backup took 14 minutes", "title": "Backup finished", "priority": 5, "date": "2027-01-02T03:14:00.498159215Z"}, {"id": 411, "appid": 1, "message": "The media disk is 91% full", "title": "Disk space", "priority": 8, "date": "2027-01-01T22:40:11.401845516Z"}, {"id": 410, "appid": 1, "message": "The back door was opened", "title": "Door", "priority": 2, "date": "2027-01-01T18:02:45.120045516Z"}]}
+  apps: [{"id": 1, "name": "House", "description": "Sensors and doors", "internal": false, "image": "image/house.png", "defaultPriority": 4, "createdAt": "2026-11-02T10:00:00.141308119Z", "lastUsed": "2027-01-01T22:40:11.393781816Z", "sortKey": "a0"}, {"id": 2, "name": "Backup", "description": "Nightly backup job", "internal": false, "image": "static/defaultapp.png", "defaultPriority": 5, "createdAt": "2026-11-02T10:05:00.277847818Z", "lastUsed": "2027-01-02T03:14:00.484754715Z", "sortKey": "a1"}]
+  clients: [{"id": 1, "name": "Phone", "createdAt": "2026-11-02T10:00:00.723404724Z", "lastUsed": "2027-01-02T08:00:00.554880015Z", "expiresAfterInactivitySeconds": 0}, {"id": 2, "name": "Browser", "createdAt": "2026-11-02T10:01:00.723404724Z", "lastUsed": "2027-01-02T09:12:30.554880015Z", "expiresAfterInactivitySeconds": 0}, {"id": 3, "name": "Status screen", "createdAt": "2026-11-03T10:00:00.723404724Z", "lastUsed": "2027-01-02T12:00:00.554880015Z", "expiresAfterInactivitySeconds": 0}]
+  version: {"version": "3.2.0", "commit": "f9b1bc6572545ab1aaec99c5d928d7708711233b", "buildDate": "2026-12-04-20:41:00"}
   health: {"health": "green", "database": "green"}

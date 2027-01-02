@@ -241,7 +241,9 @@ def _items(cur: Any) -> list | None:
     by name or number, which is how many devices list their parts."""
     if isinstance(cur, list):
         return cur
-    if isinstance(cur, dict) and cur and all(isinstance(v, dict) for v in cur.values()):
+    # An object with nothing in it is none of them, not a missing answer: no
+    # alarm raised has to count as 0, or the reading vanishes when all is well.
+    if isinstance(cur, dict) and all(isinstance(v, dict) for v in cur.values()):
         return list(cur.values())
     return None
 

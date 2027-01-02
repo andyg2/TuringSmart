@@ -887,7 +887,8 @@ def test_a_path_can_keep_every_item_that_matches_and_count_them():
     # The older form still names the first match.
     assert pick(data, "checks[status=down].name") == "b"
     assert pick(data, "checks[ok=false].name") == "b"
-    assert pick({"checks": {}}, "checks[?status=down].#") is None
+    # Nothing listed is none that match, as Netdata's empty alarms showed.
+    assert pick({"checks": {}}, "checks[?status=down].#") == 0
 
 
 def test_a_count_of_matches_is_a_reading():
@@ -1325,3 +1326,10 @@ def test_place_sources_saved_by_an_older_version_are_carried_over(tmp_path, monk
     assert near["values"] == {"latitude": "35.68", "longitude": "139.69", "radius": "1500"}
     assert world["method"] == "world" and world["values"]["latitude"] == ""
     assert settings._moved(air) == air
+
+
+def test_a_filter_over_an_empty_object_counts_none():
+    from app.backend.sensors.specs.engine import pick
+    assert pick({"alarms": {}}, "alarms[?status=CRITICAL].#") == 0
+    assert pick({"alarms": {}}, "alarms[?status=CRITICAL][0].name") is None
+    assert pick({}, "alarms[?status=CRITICAL].#") is None

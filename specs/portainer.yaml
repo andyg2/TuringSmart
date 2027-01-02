@@ -53,6 +53,8 @@ readings:
   - {id: version, from: portainer, path: Version, kind: word, name: Portainer version, sample: 2.21.4}
   - {id: update, from: update, path: UpdateAvailable, kind: word, name: Update waiting, map: {"true": "yes", "false": "no"}, sample: "no"}
   - {id: version_latest, from: update, path: LatestVersion, kind: word, name: Newest Portainer version, sample: 2.21.4}
+  - {id: edition, from: update, path: ServerEdition, kind: word, name: Portainer edition, map: {CE: Community, EE: Business}, sample: Community}
+  - {id: support, from: update, path: VersionSupport, kind: word, name: Release line, sample: LTS}
   - {id: containers_running, from: containers, path: "[?State=running].#", name: Containers running (counted now), sample: 2}
   - {id: containers_not_running, from: containers, path: "[?State!=running].#", name: Containers not running, sample: 1}
   - {id: containers_exited, from: containers, path: "[?State=exited].#", name: Containers that have exited, sample: 1}
@@ -70,5 +72,5 @@ recorded:
   containers: [{"Id": "8dfafdbc3a40", "Names": ["/web"], "Image": "nginx:1.27", "State": "running", "Status": "Up 3 days (healthy)", "Created": 1798588800}, {"Id": "9cd87474be90", "Names": ["/db"], "Image": "postgres:17", "State": "running", "Status": "Up 3 days", "Created": 1798588800}, {"Id": "3176a2479c92", "Names": ["/backup"], "Image": "restic/restic:0.17", "State": "exited", "Status": "Exited (0) 5 hours ago", "Created": 1798588800}]
   stacks: [{"Id": 1, "Name": "web", "Type": 2, "EndpointId": 1, "Status": 1}, {"Id": 2, "Name": "media", "Type": 2, "EndpointId": 1, "Status": 1}, {"Id": 3, "Name": "monitoring", "Type": 2, "EndpointId": 1, "Status": 1}, {"Id": 4, "Name": "backup", "Type": 2, "EndpointId": 1, "Status": 2}]
   environments: [{"Id": 1, "Name": "local", "Type": 1, "Status": 1}, {"Id": 2, "Name": "nas", "Type": 2, "Status": 1}]
-  portainer: {"Version": "2.21.4", "InstanceID": "299ab403-70a8-4c05-92f7-bf7a994d50df"}
-  update: {"UpdateAvailable": false, "LatestVersion": "2.21.4", "ServerVersion": "2.21.4", "DatabaseVersion": "2.21.4", "Build": {"BuildNumber": "183", "GoVersion": "1.22.5"}}
+  portainer: {"Version": "2.45.6", "InstanceID": "00000000-0000-0000-0000-000000000000"}
+  update: {"UpdateAvailable": false, "LatestVersion": "2.45.6", "ServerVersion": "2.45.6", "VersionSupport": "LTS", "ServerEdition": "CE", "DatabaseVersion": "2.45.6", "Build": {"BuildNumber": "45", "ImageTag": "2.45.6-linux-amd64", "GoVersion": "go1.26.12", "GitCommit": "ea1ee8a"}, "Dependencies": {"DockerVersion": "v28.5.2+incompatible", "HelmVersion": "v4.1.4", "KubectlVersion": "v1.35.1", "ComposeVersion": "v2.40.3"}}
