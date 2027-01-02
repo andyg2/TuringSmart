@@ -61,6 +61,14 @@ readings:
   - {id: channel, from: update, path: channel, kind: word, name: Update channel, sample: stable}
   - {id: latest_version, from: update, path: latest-version, kind: word, name: Newest version it has seen, sample: 7.17}
   - {id: update_status, from: update, path: status, kind: word, name: Update check says, sample: New version is available}
+  - {id: used_mb, calc: "total_mb - free_mb", name: Memory in use, round: 0, unit: " MB", sample: 890}
+  - {id: memory_percent, calc: "(total_mb - free_mb) / total_mb * 100", name: Memory used, round: 0, unit: "%", sample: 83, moves: true}
+  - {id: disk_percent, calc: "(total_disk_mb - free_disk_mb) / total_disk_mb * 100", name: Storage used, round: 0, unit: "%", sample: 29}
+  - {id: interfaces_up, from: interfaces, path: "[?running=true].#", name: Interfaces with a link, sample: 3}
+  - {id: interfaces_down, from: interfaces, path: "[?running=false].#", name: Interfaces without a link, sample: 1}
+  - {id: first_down, from: interfaces, path: "[?running=false][0].name", kind: word, name: First interface without a link, sample: ether2}
+  - {id: leases_bound, from: leases, path: "[?status=bound].#", name: Devices holding a lease, sample: 2}
+  - {id: leases_waiting, from: leases, path: "[?status=waiting].#", name: Leases waiting for their device, sample: 1}
 recorded:
   resource: {"architecture-name": "arm64", "board-name": "hAP ax3", "build-time": "2026-11-26 12:09:40", "cpu": "ARM64", "cpu-count": "4", "cpu-frequency": "864", "cpu-load": "12", "free-hdd-space": "91226112", "free-memory": "184000000", "platform": "MikroTik", "total-hdd-space": "128450560", "total-memory": "1073741824", "uptime": "3w2d4h11m", "version": "7.16.2 (stable)", "write-sect-since-reboot": "6112", "write-sect-total": "204511"}
   identity: {"name": "attic-router"}

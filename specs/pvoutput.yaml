@@ -43,6 +43,10 @@ readings:
   - {id: inverter_brand, from: system, match: "^(?:[^,]*,){8}([^,]+)", kind: word, name: Inverter make, sample: Fronius}
   - {id: orientation, from: system, match: "^(?:[^,]*,){9}([^,]+)", kind: word, name: Panels face, sample: S}
   - {id: tilt, from: system, match: "^(?:[^,]*,){10}([\\d.]+)", name: Panel tilt, unit: "°", sample: 30}
+  - {id: surplus, calc: "power - using", unit: " W", name: Power left over after what is being used, sample: 2100, moves: true}
+  - {id: covered_percent, calc: "min(power / using * 100, 100)", round: 0, unit: "%", name: Share of the power in use that the panels cover, sample: 100}
+  - {id: net_today, calc: "today - used_today", round: 1, unit: " kWh", name: Made less used today, sample: 5.5}
+  - {id: self_consumed_percent, calc: "(total - exported) / total * 100", round: 0, unit: "%", name: Share of everything made that was used at home, sample: 55}
 recorded:
   status: "20270102,11:00,12400,2840,6900,740,0.516,21.5,238.4"
   statistic: "24680000,11020000,18200,2000,31400,3.358,1356,20230417,20270101,5.709,20260621"

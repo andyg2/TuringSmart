@@ -69,6 +69,14 @@ readings:
   - {id: dhcp, from: dhcp, path: enabled, kind: word, name: DHCP server, map: {"true": "on", "false": "off"}, sample: "off"}
   - {id: dhcp_leases, from: dhcp, path: "leases.#", name: DHCP leases, sample: 2}
   - {id: dhcp_static_leases, from: dhcp, path: "static_leases.#", name: DHCP fixed addresses, sample: 1}
+  - {id: blocked_percent, calc: "blocked / queries * 100", name: Share of queries blocked, round: 1, unit: "%", sample: 12.0}
+  - {id: blocked_latest_percent, calc: "blocked_latest / queries_latest * 100", name: Share blocked in the latest period, round: 1, unit: "%", sample: 11.7, moves: true}
+  - {id: blocked_all, calc: "blocked + blocked_safebrowsing + blocked_parental", name: Blocked in all, sample: 4225}
+  - {id: filter_lists_on, from: filtering, path: "filters[?enabled=true].#", name: Blocklists switched on, sample: 2}
+  - {id: filter_off_name, from: filtering, path: "filters[?enabled=false][0].name", kind: word, name: First blocklist switched off, sample: Peter Lowe's Blocklist}
+  - {id: filter1_updated_at, from: filtering, path: "filters[0].last_updated", kind: word, time: iso, show: relative, name: Blocklist 1 updated (how long ago), sample: 7 h ago}
+  - {id: last_query_ago, from: querylog, path: "data[0].time", kind: word, time: iso, show: relative, name: Newest query (how long ago), sample: now}
+  - {id: started, from: status, path: start_time, kind: word, time: unix_ms, show: relative, name: Started, sample: 1 d ago}
 recorded:
   stats: {"time_units": "hours", "num_dns_queries": 35120, "num_blocked_filtering": 4210, "num_replaced_safebrowsing": 12, "num_replaced_safesearch": 148, "num_replaced_parental": 3, "avg_processing_time": 0.0124, "top_queried_domains": [{"example.org": 2210}, {"api.example.com": 1804}, {"time.example.net": 960}], "top_clients": [{"192.168.1.23": 14210}, {"192.168.1.40": 9120}, {"192.168.1.12": 4400}], "top_blocked_domains": [{"ads.example.net": 1320}, {"tracker.example.com": 811}], "top_upstreams_responses": [{"https://dns10.quad9.net:443/dns-query": 21400}], "top_upstreams_avg_time": [{"https://dns10.quad9.net:443/dns-query": 0.0312}], "dns_queries": [1390, 1512, 1460], "blocked_filtering": [160, 182, 171], "replaced_safebrowsing": [0, 1, 0], "replaced_parental": [0, 0, 0]}
   status: {"dns_addresses": ["192.168.1.2"], "dns_port": 53, "http_port": 3000, "protection_enabled": true, "protection_disabled_duration": 0, "dhcp_available": true, "running": true, "version": "v0.107.52", "language": "en", "start_time": 1798800000000}

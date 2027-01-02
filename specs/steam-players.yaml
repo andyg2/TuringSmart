@@ -9,6 +9,7 @@ hint: How many people are playing a game on Steam right now, with the game's nam
 settings:
   - {key: appid, label: App number, default: "730", required: true}
 poll: {every: 300, at_least: 60}
+picture_hosts: ["*.steamstatic.com"]
 requests:
   players: {url: "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/", query: {appid: "{appid}"}}
   news: {url: "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/", query: {appid: "{appid}", count: "2", maxlength: "300"}, optional: true}
@@ -38,6 +39,10 @@ readings:
   - {id: recommendations, from: store, path: "{appid}.data.recommendations.total", name: Recommendations, sample: 5404845}
   - {id: achievements, from: store, path: "{appid}.data.achievements.total", name: Achievements, sample: 1}
   - {id: age, from: store, path: "{appid}.data.required_age", name: Age rating, sample: 0}
+  - {id: picture, from: store, path: "{appid}.data.header_image", kind: picture, url: "{raw}", name: Picture of the game, sample: backdrop.jpg}
+  - {id: news_ago, from: news, path: "appnews.newsitems[0].date", kind: word, time: unix, show: relative, name: Newest news came out (how long ago), sample: "2 d ago"}
+  - {id: news_date, from: news, path: "appnews.newsitems[0].date", kind: word, time: unix, show: "%d %b %Y", name: Newest news came out on, sample: "16 Dec 2026"}
+  - {id: news_before_ago, from: news, path: "appnews.newsitems[1].date", kind: word, time: unix, show: relative, name: The news before came out (how long ago), sample: "7 d ago"}
 recorded:
   players: {"response": {"player_count": 842610, "result": 1}}
   news: {"appnews": {"appid": 730, "newsitems": [{"gid": "1852363463726828", "title": "Counter-Strike 2 Update", "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1852363463726828", "is_external_url": true, "author": "Vitaliy", "contents": "Fixed a pixel gap on ammo crates, adjusted clipping on the stairs and made several stability improvements...", "feedlabel": "Community Announcements", "date": 1797462593, "feedname": "steam_community_announcements", "feed_type": 1, "appid": 730, "tags": ["patchnotes"]}, {"gid": "1852363463701204", "title": "Release Notes for 12/18/2026", "url": "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1852363463701204", "is_external_url": true, "author": "Vitaliy", "contents": "Various map fixes.", "feedlabel": "Community Announcements", "date": 1797030000, "feedname": "steam_community_announcements", "feed_type": 1, "appid": 730}], "count": 1789}}

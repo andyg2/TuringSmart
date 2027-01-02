@@ -69,8 +69,15 @@ readings:
   - {id: last_event_at, from: activity, path: "Items[0].Date", kind: word, name: When it was logged, sample: "2027-01-02T19:42:10.0000000Z"}
   - {id: last_event_level, from: activity, path: "Items[0].Severity", kind: word, name: How serious it was, sample: Info}
   - {id: events, from: activity, path: TotalRecordCount, name: Log entries in all, sample: 1842}
+  - {id: watching, from: sessions, path: "[?NowPlayingItem.MediaType=Video].#", name: Sessions playing video, sample: 1}
+  - {id: listening, from: sessions, path: "[?NowPlayingItem.MediaType=Audio].#", name: Sessions playing music, sample: 0}
+  - {id: transcoding, from: sessions, path: "[?PlayState.PlayMethod=Transcode].#", name: Sessions being transcoded, sample: 0}
+  - {id: paused, from: sessions, path: "[?PlayState.IsPaused=true].#", name: Sessions paused, sample: 0}
+  - {id: progress, calc: "position_min / length_min * 100", name: How far through, round: 0, unit: "%", sample: 41, moves: true}
+  - {id: left_min, calc: "length_min - position_min", name: Time left, round: 0, unit: " min", sample: 69, moves: true}
+  - {id: last_event_ago, from: activity, path: "Items[0].Date", kind: word, time: iso, show: relative, name: Newest log entry (how long ago), sample: 3 min ago}
 recorded:
-  sessions: [{"UserName": "sam", "Client": "Emby Theater", "DeviceName": "Living room", "PlayState": {"PositionTicks": 28200000000, "IsPaused": false, "PlayMethod": "DirectPlay"}, "NowPlayingItem": {"Id": "4821", "SeriesId": "3310", "Overview": "A linguist is brought in to find a way of talking to the visitors whose ships have appeared around the world, before fear of them turns into war.", "Taglines": ["Why are they here?"], "Genres": ["Science Fiction", "Drama"], "CommunityRating": 7.6, "OfficialRating": "PG-13", "Name": "Arrival", "Type": "Movie", "ProductionYear": 2016, "RunTimeTicks": 69600000000, "SeriesName": ""}}, {"UserName": "alex", "Client": "Web"}]
+  sessions: [{"UserName": "sam", "Client": "Emby Theater", "DeviceName": "Living room", "PlayState": {"PositionTicks": 28200000000, "IsPaused": false, "PlayMethod": "DirectPlay"}, "NowPlayingItem": {"Id": "4821", "SeriesId": "3310", "Overview": "A linguist is brought in to find a way of talking to the visitors whose ships have appeared around the world, before fear of them turns into war.", "Taglines": ["Why are they here?"], "Genres": ["Science Fiction", "Drama"], "CommunityRating": 7.6, "OfficialRating": "PG-13", "Name": "Arrival", "Type": "Movie", "MediaType": "Video", "ProductionYear": 2016, "RunTimeTicks": 69600000000, "SeriesName": ""}}, {"UserName": "alex", "Client": "Web"}]
   counts: {"MovieCount": 388, "SeriesCount": 52, "EpisodeCount": 4410, "GameCount": 0, "ArtistCount": 214, "ProgramCount": 0, "GameSystemCount": 0, "TrailerCount": 0, "SongCount": 8340, "AlbumCount": 652, "MusicVideoCount": 0, "BoxSetCount": 18, "BookCount": 0, "ItemCount": 14120}
   info: {"ServerName": "media", "Version": "4.8.10.0", "OperatingSystem": "Linux", "HasPendingRestart": false, "HasUpdateAvailable": false}
   ping: "Emby Server"

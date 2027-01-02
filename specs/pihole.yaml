@@ -76,6 +76,10 @@ readings:
   - {id: ftl_version, from: version, path: version.ftl.local.version, kind: word, name: FTL version, sample: v6.1}
   - {id: web_version, from: version, path: version.web.local.version, kind: word, name: Web interface version, sample: v6.1}
   - {id: messages, from: messages, path: count, name: Warnings waiting, sample: 0}
+  - {id: blocklist_updated_ago, from: summary, path: gravity.last_update, kind: word, time: unix, show: relative, name: Blocklist last updated, sample: 1 d ago}
+  - {id: cached_percent, calc: "cached / queries_today * 100", round: 1, unit: "%", name: Share of queries answered from the cache, sample: 41.1}
+  - {id: forwarded_percent, calc: "forwarded / queries_today * 100", round: 1, unit: "%", name: Share of queries sent upstream, sample: 44.7}
+  - {id: upstream_servers, from: upstreams, path: "upstreams[?port!=-1].#", name: Upstream servers in use, sample: 1}
 recorded:
   summary: {"queries": {"total": 48213, "blocked": 6840, "percent_blocked": 14.18, "unique_domains": 4021, "forwarded": 21540, "cached": 19833, "frequency": 0.558, "types": {"A": 31210, "AAAA": 9864, "ANY": 0, "SRV": 12, "SOA": 3, "PTR": 1140, "TXT": 96, "NAPTR": 0, "MX": 0, "DS": 410, "RRSIG": 0, "DNSKEY": 120, "NS": 6, "SVCB": 230, "HTTPS": 5122, "OTHER": 0}, "status": {"UNKNOWN": 0, "GRAVITY": 6702, "FORWARDED": 21540, "CACHE": 19833, "REGEX": 0, "DENYLIST": 138, "EXTERNAL_BLOCKED_IP": 0, "EXTERNAL_BLOCKED_NULL": 0, "EXTERNAL_BLOCKED_NXRA": 0, "GRAVITY_CNAME": 0, "REGEX_CNAME": 0, "DENYLIST_CNAME": 0, "RETRIED": 0, "RETRIED_DNSSEC": 0, "IN_PROGRESS": 0, "DBBUSY": 0, "SPECIAL_DOMAIN": 0, "CACHE_STALE": 0}, "replies": {"UNKNOWN": 0, "NODATA": 5210, "NXDOMAIN": 1204, "CNAME": 9120, "IP": 31899, "DOMAIN": 780}}, "clients": {"active": 9, "total": 14}, "gravity": {"domains_being_blocked": 146512, "last_update": 1798761600}, "took": 0.00003}
   blocking: {"blocking": "enabled", "timer": 0, "took": 0.00002}

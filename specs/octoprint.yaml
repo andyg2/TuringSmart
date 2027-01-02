@@ -57,6 +57,10 @@ readings:
   - {id: version_text, from: version, path: text, kind: word, name: OctoPrint version in words, sample: OctoPrint 1.10.3}
   - {id: api_version, from: version, path: api, kind: word, name: API version, sample: "0.1"}
   - {id: webcam, from: version, path: api, kind: picture, url: "http://{host}/webcam/?action=snapshot&v={value}", name: Webcam picture, sample: overlook.jpg}
+  - {id: time_total, calc: "time_printed + time_left", unit: " min", name: Whole print from start to finish, sample: 127}
+  - {id: time_percent, calc: "time_printed / (time_printed + time_left) * 100", round: 0, unit: "%", name: Progress by time, sample: 42, moves: true}
+  - {id: filament_used_m, calc: "filament_m * progress / 100", round: 2, unit: " m", name: Filament used so far (estimate), sample: 1.6}
+  - {id: file_uploaded_ago, from: job, path: job.file.date, kind: word, time: unix, show: relative, name: File uploaded, sample: 2 h ago}
 recorded:
   job: {"job": {"file": {"name": "benchy.gcode", "display": "benchy.gcode", "path": "models/benchy.gcode", "origin": "local", "size": 1860000, "date": 1798880000}, "estimatedPrintTime": 7600, "averagePrintTime": 7820, "lastPrintTime": 7860, "filament": {"tool0": {"length": 3820, "volume": 9.2}}, "user": "sam"}, "progress": {"completion": 42.37, "filepos": 786432, "printTime": 3200, "printTimeLeft": 4440, "printTimeLeftOrigin": "estimate"}, "state": "Printing", "error": ""}
   printer: {"temperature": {"tool0": {"actual": 210.3, "target": 210.0, "offset": 0}, "tool1": {"actual": 24.8, "target": 0.0, "offset": 0}, "bed": {"actual": 60.1, "target": 60.0, "offset": 0}, "chamber": {"actual": 38.2, "target": 40.0, "offset": 0}}, "state": {"text": "Printing", "flags": {"operational": true, "paused": false, "printing": true, "pausing": false, "cancelling": false, "sdReady": true, "error": false, "ready": false, "closedOrError": false}}}

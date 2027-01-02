@@ -29,6 +29,7 @@ readings:
   - {id: fixed_ip, from: info, path: static, kind: word, name: Fixed IP address, map: {"true": "yes", "false": "no"}, sample: "no"}
   - {id: temperature_raw, from: heat, path: measured, name: Temperature as measured inside, round: 1, unit: " C", sample: 43.6}
   - {id: temperature_correction, from: heat, path: compensation, name: Allowance for its own heat, round: 1, unit: " C", sample: 19.0}
+  - {id: average_since_start, calc: "energy_wh / running_hours", name: Average power since it started, round: 1, unit: " W", sample: 72.3}
 recorded:
   report: {"power": 72.41, "Ws": 71.9, "relay": true, "temperature": 24.6, "boot_id": "8B4F3A21", "energy_since_boot": 6273000.0, "time_since_boot": 86760}
   info: {"version": "3.82.60", "mac": "64002D0118F4", "type": 106, "ssid": "home", "ip": "192.168.1.150", "mask": "255.255.255.0", "gw": "192.168.1.1", "dns": "192.168.1.1", "static": false, "connected": true}

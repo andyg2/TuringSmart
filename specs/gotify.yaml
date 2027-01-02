@@ -43,6 +43,11 @@ readings:
   - {id: built, from: version, path: buildDate, kind: word, name: Server built, sample: "2026-09-14T10:11:12Z"}
   - {id: health, from: health, path: health, kind: word, name: Server health, map: {green: Healthy, orange: Degraded, red: Failing}, sample: Healthy}
   - {id: database, from: health, path: database, kind: word, name: Database health, map: {green: Healthy, orange: Degraded, red: Failing}, sample: Healthy}
+  - {id: sent_ago, path: "messages[0].date", time: iso, show: relative, kind: word, name: How long ago the newest message came, sample: 9 h ago}
+  - {id: sent_time, path: "messages[0].date", time: iso, show: "%H:%M", kind: word, name: Time the newest message came, sample: "03:14"}
+  - {id: sent2_ago, path: "messages[1].date", time: iso, show: relative, kind: word, name: How long ago the second newest came, sample: 14 h ago}
+  - {id: sent3_ago, path: "messages[2].date", time: iso, show: relative, kind: word, name: How long ago the third newest came, sample: 18 h ago}
+  - {id: "{item.name}_last_used_ago", name: "{item.name} how long ago it last sent", from: apps, each: ".", path: lastUsed, time: iso, show: relative, kind: word}
 recorded:
   latest: {"messages": [{"id": 412, "appid": 2, "title": "Backup finished", "message": "Nightly backup took 14 minutes", "priority": 5, "date": "2027-01-02T03:14:00Z"}, {"id": 411, "appid": 1, "title": "Disk space", "message": "The media disk is 91% full", "priority": 8, "date": "2027-01-01T22:40:11Z"}, {"id": 410, "appid": 1, "title": "Door", "message": "The back door was opened", "priority": 2, "date": "2027-01-01T18:02:45Z"}], "paging": {"size": 3, "limit": 100, "since": 0}}
   apps: [{"id": 1, "token": "", "name": "House", "description": "Sensors and doors", "internal": false, "image": "image/house.png", "defaultPriority": 4, "lastUsed": "2027-01-01T22:40:11Z"}, {"id": 2, "token": "", "name": "Backup", "description": "Nightly backup job", "internal": false, "image": "image/backup.png", "defaultPriority": 5, "lastUsed": "2027-01-02T03:14:00Z"}]

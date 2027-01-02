@@ -65,6 +65,16 @@ readings:
   - {id: started, from: status, path: startTime, kind: word, name: Running since, sample: "2026-12-28T06:02:11Z"}
   - {id: system, from: status, path: osName, kind: word, name: Runs on, sample: debian}
   - {id: docker, from: status, path: isDocker, kind: word, name: In Docker, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: downloading_percent, calc: "(downloading_mb - downloading_left_mb) / downloading_mb * 100", name: Way through the download, round: 0, unit: "%", sample: 66, moves: true}
+  - {id: downloading_done_at, from: queue, path: "records[0].estimatedCompletionTime", time: iso, show: "%H:%M", kind: word, name: Download should finish at, sample: "10:55"}
+  - {id: missing_released_on, from: missing, path: "records[0].releaseDate", time: iso, show: "%d %b %Y", kind: word, name: Day a missing album came out, sample: 22 Nov 1976}
+  - {id: due_in, from: calendar, path: "[0].releaseDate", time: iso, show: relative, kind: word, name: How long until the next album is out, sample: in 13 h}
+  - {id: due_on, from: calendar, path: "[0].releaseDate", time: iso, show: "%a %d %b", kind: word, name: Day the next album is out, sample: Sun 03 Jan}
+  - {id: last_event_ago, from: history, path: "records[0].date", time: iso, show: relative, kind: word, name: How long ago it did it, sample: 14 min ago}
+  - {id: health_errors, from: health, path: "[?type=error].#", name: Health errors, sample: 0}
+  - {id: health_warnings, from: health, path: "[?type=warning].#", name: Health warnings that are not errors, sample: 1}
+  - {id: disk_used_percent, calc: "(disk_total_gb - disk_free_gb) / disk_total_gb * 100", name: First disk used, round: 0, unit: "%", sample: 79}
+  - {id: started_ago, from: status, path: startTime, time: iso, show: relative, kind: word, name: How long it has been running, sample: 5 d ago}
 recorded:
   queue: {"page": 1, "pageSize": 1, "sortKey": "timeleft", "sortDirection": "ascending", "totalRecords": 2, "records": [{"artistId": 12, "albumId": 301, "artist": {"artistName": "Joni Mitchell", "id": 12}, "album": {"title": "Blue", "id": 301}, "size": 284000000, "title": "Joni Mitchell - Blue (1971) [FLAC]", "sizeleft": 96000000, "timeleft": "00:12:30", "estimatedCompletionTime": "2027-01-02T10:55:00Z", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "protocol": "torrent", "downloadClient": "qBittorrent", "id": 1712}]}
   missing: {"page": 1, "pageSize": 1, "sortKey": "releaseDate", "sortDirection": "descending", "totalRecords": 9, "records": [{"title": "Hejira", "artistId": 12, "releaseDate": "1976-11-22T00:00:00Z", "albumType": "Album", "monitored": true, "artist": {"artistName": "Joni Mitchell", "id": 12}, "id": 305}]}

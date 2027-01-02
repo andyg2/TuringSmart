@@ -10,6 +10,7 @@ settings:
   - {key: api_key, label: API key, secret: true, required: true}
 auth: {type: key, send: {header: X-Api-Key}}
 poll: {every: 60, at_least: 10}
+picture_hosts: ["*.gr-assets.com", "*.media-amazon.com", "*.ssl-images-amazon.com"]
 requests:
   queue: {url: "http://{host}/api/v1/queue", query: {pageSize: "1", includeBook: "true", includeAuthor: "true"}}
   missing: {url: "http://{host}/api/v1/wanted/missing", query: {pageSize: "1", includeAuthor: "true"}}
@@ -78,14 +79,26 @@ readings:
   - {id: system, from: status, path: osName, kind: word, name: System it runs on, sample: debian}
   - {id: docker, from: status, path: isDocker, kind: word, name: Runs in Docker, map: {"true": "yes", "false": "no"}, sample: "yes"}
   - {id: started_at, from: status, path: startTime, kind: word, name: Started at, sample: "2026-12-28T06:00:12Z"}
+  - {id: downloading_percent, calc: "(downloading_size - downloading_left) / downloading_size * 100", round: 0, unit: "%", name: First download done, sample: 100, moves: true}
+  - {id: downloading_done_in, from: queue, path: "records[0].estimatedCompletionTime", kind: word, time: iso, show: relative, name: First download will be done, sample: in 13 min}
+  - {id: downloading_done_clock, from: queue, path: "records[0].estimatedCompletionTime", kind: word, time: iso, show: "%H:%M", name: First download will be done at, sample: "20:14"}
+  - {id: last_event_ago, from: history, path: "records[0].date", kind: word, time: iso, show: relative, name: Last event was, sample: 2 h ago}
+  - {id: started_ago, from: status, path: startTime, kind: word, time: iso, show: relative, name: Readarr was started, sample: 5 d ago}
+  - {id: disk_used_percent, calc: "(disk_total - disk_free) / disk_total * 100", round: 0, unit: "%", name: Share of the first disk in use, sample: 80}
+  - {id: health_errors, from: health, path: "[?type=error].#", name: Health errors, sample: 0}
+  - {id: health_warnings, from: health, path: "[?type=warning].#", name: Health warnings, sample: 1}
+  - {id: due_first_in, from: calendar, path: "[0].releaseDate", kind: word, time: iso, show: relative, name: First book due comes out, sample: in 6 h}
+  - {id: downloading_cover, from: queue, path: "records[0].book.images[coverType=cover].url", kind: picture, url: "{raw}", name: Cover of the first download, sample: poster.jpg}
+  - {id: missing_first_cover, from: missing, path: "records[0].images[coverType=cover].remoteUrl", kind: picture, url: "{raw}", name: Cover of the first missing book, sample: poster.jpg}
+  - {id: due_first_cover, from: calendar, path: "[0].images[coverType=cover].remoteUrl", kind: picture, url: "{raw}", name: Cover of the first book due, sample: poster.jpg}
 recorded:
-  queue: {"page": 1, "pageSize": 1, "totalRecords": 2, "records": [{"id": 311, "authorId": 14, "bookId": 208, "title": "Susanna Clarke - Piranesi (2020) [EPUB]", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "errorMessage": "", "size": 10000000, "sizeleft": 0, "timeleft": "00:12:40", "estimatedCompletionTime": "2027-01-02T20:14:40Z", "protocol": "torrent", "downloadClient": "qBittorrent", "indexer": "Example Indexer", "quality": {"quality": {"id": 3, "name": "EPUB"}}, "author": {"id": 14, "authorName": "Susanna Clarke"}, "book": {"id": 208, "title": "Piranesi", "pageCount": 272, "overview": "A man lives alone in a house of endless halls and tides, and begins to doubt what he has been told about it.", "releaseDate": "2020-09-15T00:00:00Z"}}]}
-  missing: {"page": 1, "pageSize": 1, "totalRecords": 9, "records": [{"id": 77, "title": "The Dispossessed", "releaseDate": "1974-05-01T00:00:00Z", "pageCount": 387, "monitored": true, "author": {"id": 9, "authorName": "Ursula K. Le Guin"}}]}
+  queue: {"page": 1, "pageSize": 1, "totalRecords": 2, "records": [{"id": 311, "authorId": 14, "bookId": 208, "title": "Susanna Clarke - Piranesi (2020) [EPUB]", "status": "downloading", "trackedDownloadStatus": "ok", "trackedDownloadState": "downloading", "errorMessage": "", "size": 10000000, "sizeleft": 0, "timeleft": "00:12:40", "estimatedCompletionTime": "2027-01-02T20:14:40Z", "protocol": "torrent", "downloadClient": "qBittorrent", "indexer": "Example Indexer", "quality": {"quality": {"id": 3, "name": "EPUB"}}, "author": {"id": 14, "authorName": "Susanna Clarke"}, "book": {"id": 208, "title": "Piranesi", "pageCount": 272, "overview": "A man lives alone in a house of endless halls and tides, and begins to doubt what he has been told about it.", "releaseDate": "2020-09-15T00:00:00Z", "images": [{"url": "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1609095173l/50202953.jpg", "coverType": "cover", "extension": ".jpg"}]}}]}
+  missing: {"page": 1, "pageSize": 1, "totalRecords": 9, "records": [{"id": 77, "title": "The Dispossessed", "releaseDate": "1974-05-01T00:00:00Z", "pageCount": 387, "monitored": true, "images": [{"url": "/MediaCover/Books/77/cover.jpg?lastWrite=639029000000000000", "coverType": "cover", "extension": ".jpg", "remoteUrl": "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1609095173l/13651.jpg"}], "author": {"id": 9, "authorName": "Ursula K. Le Guin"}}]}
   status: {"appName": "Readarr", "instanceName": "Readarr", "version": "2.5.3.4341", "branch": "develop", "osName": "debian", "isDocker": true, "startTime": "2026-12-28T06:00:12Z", "runtimeVersion": "8.0.11", "databaseType": "sqLite", "authentication": "forms"}
   cutoff: {"page": 1, "pageSize": 1, "totalRecords": 3, "records": []}
   queue_status: {"totalCount": 2, "count": 2, "unknownCount": 0, "errors": false, "warnings": false, "unknownErrors": false, "unknownWarnings": false}
   history: {"page": 1, "pageSize": 1, "sortKey": "date", "sortDirection": "descending", "totalRecords": 964, "records": [{"id": 964, "bookId": 61, "authorId": 9, "sourceTitle": "Ursula K. Le Guin - The Lathe of Heaven (1971) [EPUB]", "eventType": "bookFileImported", "date": "2027-01-02T18:05:11Z", "quality": {"quality": {"id": 3, "name": "EPUB"}}}]}
-  calendar: [{"id": 215, "title": "The Glass Hotel Revisited", "releaseDate": "2027-01-03T00:00:00Z", "pageCount": 320, "monitored": true, "author": {"id": 31, "authorName": "Emily St. John Mandel"}}]
+  calendar: [{"id": 215, "title": "The Glass Hotel Revisited", "releaseDate": "2027-01-03T00:00:00Z", "pageCount": 320, "monitored": true, "images": [{"url": "/MediaCover/Books/215/cover.jpg?lastWrite=639029000000000000", "coverType": "cover", "extension": ".jpg", "remoteUrl": "https://i.gr-assets.com/images/S/compressed.photo.goodreads.com/books/1609095173l/215.jpg"}], "author": {"id": 31, "authorName": "Emily St. John Mandel"}}]
   disk: [{"path": "/data", "label": "", "freeSpace": 812400000000, "totalSpace": 4000000000000}]
   folders: [{"id": 1, "path": "/data/books", "accessible": true, "freeSpace": 812400000000}]
   health: [{"source": "IndexerStatusCheck", "type": "warning", "message": "Indexers unavailable due to failures - Example Indexer", "wikiUrl": "https://wiki.servarr.com/"}]

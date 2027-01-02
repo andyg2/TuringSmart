@@ -9,6 +9,7 @@ hint: The price of one coin, how it has moved in an hour, a day, a week and a mo
 settings:
   - {key: coin, label: Coin, default: bitcoin, required: true}
   - {key: currency, label: Currency, default: usd, required: true}
+picture_hosts: [coin-images.coingecko.com, assets.coingecko.com]
 poll: {every: 300, at_least: 60}
 requests:
   price:
@@ -41,6 +42,12 @@ readings:
   - {id: max_supply_m, from: market, path: "[0].max_supply", name: Most coins there can be, scale: 0.000001, round: 2, unit: " M", sample: 21.0}
   - {id: diluted_value_bn, from: market, path: "[0].fully_diluted_valuation", name: Value if every coin existed, scale: 0.000000001, round: 1, unit: " bn", sample: 1348.4}
   - {id: updated, from: market, path: "[0].last_updated", kind: word, name: Last updated, sample: "2027-01-02T12:58:57.000Z"}
+  - {id: picture, from: market, path: "[0].image", kind: picture, url: "{raw}", name: Picture of the coin, sample: album.png}
+  - {id: all_time_high_on, from: market, path: "[0].ath_date", kind: word, time: iso, show: "%d %b %Y", name: Day it was highest, sample: "06 Oct 2025"}
+  - {id: all_time_low_on, from: market, path: "[0].atl_date", kind: word, time: iso, show: "%d %b %Y", name: Day it was lowest, sample: "05 Jul 2013"}
+  - {id: updated_at, from: market, path: "[0].last_updated", kind: word, time: iso, show: relative, name: Last updated (how long ago), sample: 1 min ago}
+  - {id: range_percent, calc: "(price - low_24h) / (high_24h - low_24h) * 100", name: Where the price sits between the low and high, round: 1, unit: "%", sample: 68.8, moves: true}
+  - {id: supply_percent, calc: "supply_m / max_supply_m * 100", name: Share of all coins in circulation, round: 1, unit: "%", sample: 93.8}
 recorded:
   price: {"bitcoin": {"usd": 64210, "usd_market_cap": 1264500000000, "usd_24h_vol": 31783345021.77, "usd_24h_change": 1.8412}}
   market: [{"id": "bitcoin", "symbol": "btc", "name": "Bitcoin", "image": "https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png?1696501400", "current_price": 64210, "market_cap": 1264500000000, "market_cap_rank": 1, "fully_diluted_valuation": 1348410000000, "total_volume": 31783345021, "high_24h": 64890, "low_24h": 62710, "price_change_24h": 1160.45459452, "price_change_percentage_24h": 1.8412, "market_cap_change_24h": 22480200908.28, "market_cap_change_percentage_24h": 1.80922, "circulating_supply": 19693390.0, "total_supply": 19693390.0, "max_supply": 21000000.0, "ath": 126080, "ath_change_percentage": -49.07211, "ath_date": "2025-10-06T10:57:42.000Z", "atl": 67.81, "atl_change_percentage": 94590.42989, "atl_date": "2013-07-05T16:00:00.000Z", "roi": null, "last_updated": "2027-01-02T12:58:57.000Z", "price_change_percentage_1h_in_currency": 0.2131, "price_change_percentage_24h_in_currency": 1.8412, "price_change_percentage_30d_in_currency": 8.9612, "price_change_percentage_7d_in_currency": -3.4167}]

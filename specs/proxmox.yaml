@@ -61,6 +61,18 @@ readings:
   - {id: "storage_{item.storage}_used", name: "{item.storage} full", each: data, from: storage, path: used_fraction, scale: 100, round: 1, unit: "%"}
   - {id: "storage_{item.storage}_free", name: "{item.storage} free", each: data, from: storage, path: avail, scale: 0.000000001, round: 1, unit: " GB"}
   - {id: "storage_{item.storage}_total", name: "{item.storage} size", each: data, from: storage, path: total, scale: 0.000000001, round: 1, unit: " GB"}
+  - {id: guests_running, from: guests, path: "data[?status=running].#", name: Virtual machines running, sample: 5}
+  - {id: guests_not_running, from: guests, path: "data[?status!=running].#", name: Virtual machines not running, sample: 2}
+  - {id: first_guest_not_running, from: guests, path: "data[?status!=running][0].name", kind: word, name: First virtual machine not running, sample: "win11"}
+  - {id: containers_running, from: containers, path: "data[?status=running].#", name: Containers running, sample: 3}
+  - {id: containers_not_running, from: containers, path: "data[?status!=running].#", name: Containers not running, sample: 1}
+  - {id: first_container_not_running, from: containers, path: "data[?status!=running][0].name", kind: word, name: First container not running, sample: "test"}
+  - {id: running_total, calc: "guests_running + containers_running", name: Virtual machines and containers running, sample: 8}
+  - {id: nodes_online, from: nodes, path: "data[?status=online].#", name: Nodes online, sample: 1}
+  - {id: storages_active, from: storage, path: "data[?active=1].#", name: Storage in use, sample: 3}
+  - {id: memory_percent, calc: "memory_used / memory_total * 100", round: 0, unit: "%", name: Share of memory in use, sample: 61, moves: true}
+  - {id: disk_percent, calc: "disk_used / disk_total * 100", round: 0, unit: "%", name: Share of the system disk in use, sample: 20}
+  - {id: swap_percent, calc: "swap_used / swap_total * 100", round: 0, unit: "%", name: Share of swap in use, sample: 4}
 recorded:
   status: {"data": {"cpu": 0.124, "wait": 0.008, "loadavg": ["1.82", "1.64", "1.51"], "memory": {"used": 41200000000, "total": 67300000000, "free": 26100000000}, "swap": {"used": 300000000, "total": 8000000000, "free": 7700000000}, "rootfs": {"used": 18600000000, "total": 93900000000, "avail": 70500000000, "free": 75300000000}, "ksm": {"shared": 2400000000}, "cpuinfo": {"model": "Intel(R) Core(TM) i5-12500T", "cpus": 12, "cores": 6, "sockets": 1, "mhz": "2000.000", "user_hz": 100, "hvm": "1"}, "uptime": 2039000, "pveversion": "pve-manager/8.2.4/faa83925c9641325", "kversion": "Linux 6.8.8-2-pve #1 SMP PREEMPT_DYNAMIC PMX 6.8.8-2", "current-kernel": {"sysname": "Linux", "release": "6.8.8-2-pve", "version": "#1 SMP PREEMPT_DYNAMIC PMX 6.8.8-2", "machine": "x86_64"}}}
   guests: {"data": [{"vmid": 100, "name": "web", "status": "running", "cpu": 0.031, "cpus": 2, "mem": 1720000000, "maxmem": 4294967296, "uptime": 2038000}, {"vmid": 101, "name": "db", "status": "running", "cpu": 0.084, "cpus": 4, "mem": 6110000000, "maxmem": 8589934592, "uptime": 2038000}, {"vmid": 102, "name": "win11", "status": "stopped", "cpu": 0, "cpus": 4, "mem": 0, "maxmem": 8589934592, "uptime": 0}, {"vmid": 103, "name": "nas", "status": "running", "cpu": 0.012, "cpus": 2, "mem": 3020000000, "maxmem": 4294967296, "uptime": 2038000}, {"vmid": 104, "name": "hass", "status": "running", "cpu": 0.022, "cpus": 2, "mem": 2210000000, "maxmem": 4294967296, "uptime": 2038000}, {"vmid": 105, "name": "build", "status": "stopped", "cpu": 0, "cpus": 8, "mem": 0, "maxmem": 17179869184, "uptime": 0}, {"vmid": 106, "name": "lab", "status": "running", "cpu": 0.004, "cpus": 1, "mem": 610000000, "maxmem": 2147483648, "uptime": 86000}]}

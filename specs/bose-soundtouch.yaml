@@ -8,6 +8,7 @@ aliases: [soundtouch, bose speaker, now playing]
 hint: What is playing, where from and how far in, the volume, mute and bass, the six presets, and the speaker's name, model and software, from a Bose SoundTouch speaker on port 8090. No sign-in.
 settings:
   - {key: host, label: Address, placeholder: 192.168.1.101, required: true}
+picture_hosts: [i.scdn.co, "*.tunein.com"]
 poll: {every: 5, at_least: 1}
 requests:
   playing: {url: "http://{host}:8090/now_playing", parse: xml}
@@ -54,6 +55,10 @@ readings:
   - {id: preset_5, from: presets, path: "presets.preset[][@id=5].ContentItem.itemName", kind: word, name: Preset 5, sample: Morning mix}
   - {id: preset_6, from: presets, path: "presets.preset[][@id=6].ContentItem.itemName", kind: word, name: Preset 6, sample: FIP}
   - {id: preset_1_source, from: presets, path: "presets.preset[][@id=1].ContentItem.@source", kind: word, name: Preset 1 comes from, sample: TUNEIN}
+  - {id: art, from: playing, path: "nowPlaying.art.#text", kind: picture, url: "{raw}", name: Artwork, sample: album.png}
+  - {id: progress, calc: "position / length * 100", name: How far through the track, round: 0, unit: "%", sample: 13, moves: true}
+  - {id: left_min, calc: "length_min - position_min", name: Time left, round: 1, unit: " min", sample: 4.8, moves: true}
+  - {id: presets_set, from: presets, path: "presets.preset[].#", name: Presets in use, sample: 6}
 recorded:
   playing: '<?xml version="1.0" encoding="UTF-8" ?><nowPlaying deviceID="A0F6FD000000" source="SPOTIFY" sourceAccount="sam"><ContentItem source="SPOTIFY" type="uri" location="spotify:playlist:37i9dQZF1DX" sourceAccount="sam" isPresetable="true"><itemName>Trip hop classics</itemName></ContentItem><track>Teardrop</track><artist>Massive Attack</artist><album>Mezzanine</album><genre>Trip hop</genre><stationName>Trip hop classics</stationName><art artImageStatus="IMAGE_PRESENT">http://i.scdn.co/image/ab67616d0000b273example</art><time total="331">42</time><skipEnabled /><playStatus>PLAY_STATE</playStatus><shuffleSetting>SHUFFLE_OFF</shuffleSetting><repeatSetting>REPEAT_OFF</repeatSetting><streamType>TRACK_ONDEMAND</streamType><description>The sound of Bristol in the nineties.</description><stationLocation>Bristol</stationLocation></nowPlaying>'
   volume: '<?xml version="1.0" encoding="UTF-8" ?><volume deviceID="A0F6FD000000"><targetvolume>24</targetvolume><actualvolume>24</actualvolume><muteenabled>false</muteenabled></volume>'

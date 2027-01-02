@@ -26,5 +26,7 @@ readings:
   - {id: code, path: code, kind: word, name: Invite code, sample: abc123}
   - {id: expires, path: expires_at, kind: word, name: Invite expires, sample: "2027-02-01T00:00:00+00:00"}
   - {id: invited_by, path: inviter.username, kind: word, name: Invite made by, sample: sam}
+  - {id: expires_in, path: expires_at, kind: word, time: iso, show: relative, name: Invite expires (how long from now), sample: in 30 d}
+  - {id: online_percent, calc: "online / members * 100", name: Share of members online, round: 1, unit: "%", sample: 11.6, moves: true}
 recorded:
   invite: {"type": 0, "code": "abc123", "expires_at": "2027-02-01T00:00:00+00:00", "inviter": {"id": "80351110224678912", "username": "sam", "global_name": "Sam"}, "guild": {"id": "267624335836053506", "name": "Makers", "splash": "b7099fe221153a7faff76048dc2e63ef", "banner": "c4d384c9534d0d7db2410c5005dbdc64", "description": "A place for people who build things, from first solder joint to finished product.", "icon": "4e9268b1303488f42ad8bd967ebbdcfb", "features": ["COMMUNITY", "VANITY_URL"], "verification_level": 2, "vanity_url_code": "makers", "nsfw_level": 0, "nsfw": false, "premium_subscription_count": 32, "premium_tier": 3}, "guild_id": "267624335836053506", "channel": {"id": "267631170882240512", "type": 0, "name": "welcome"}, "profile": {"id": "267624335836053506", "name": "Makers", "member_count": 18420, "online_count": 2140, "tag": "make", "premium_subscription_count": 32, "premium_tier": 3}, "approximate_member_count": 18420, "approximate_presence_count": 2140}

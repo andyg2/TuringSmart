@@ -55,6 +55,14 @@ readings:
   - {id: issues_open, from: issue_counts, path: statistics.counts.opened, name: Issues open, sample: 64}
   - {id: issues_closed, from: issue_counts, path: statistics.counts.closed, name: Issues closed, sample: 285229}
   - {id: issues_all, from: issue_counts, path: statistics.counts.all, name: Issues ever, sample: 285293}
+  - {id: activity_ago, from: project, path: last_activity_at, time: iso, show: relative, kind: word, name: How long ago anything last happened, sample: 8 min ago}
+  - {id: created_on, from: project, path: created_at, time: iso, show: "%d %b %Y", kind: word, name: Day it was created, sample: 20 May 2015}
+  - {id: pipeline_ago, from: pipelines, path: "[0].updated_at", time: iso, show: relative, kind: word, name: How long ago the latest pipeline changed, sample: 12 min ago}
+  - {id: pipeline_started_at, from: pipelines, path: "[0].created_at", time: iso, show: "%H:%M", kind: word, name: Latest pipeline started at, sample: "12:14"}
+  - {id: commit_ago, from: commits, path: "[0].committed_date", time: iso, show: relative, kind: word, name: How long ago the newest commit was made, sample: 19 min ago}
+  - {id: release_ago, from: releases, path: "[0].released_at", time: iso, show: relative, kind: word, name: How long ago the latest release came out, sample: 16 d ago}
+  - {id: release_on, from: releases, path: "[0].released_at", time: iso, show: "%d %b %Y", kind: word, name: Day of the latest release, sample: 17 Dec 2026}
+  - {id: merge_ago, from: merges, path: "[0].created_at", time: iso, show: relative, kind: word, name: How long ago the newest open merge request was opened, sample: 27 min ago}
 recorded:
   project: {"id": 278964, "description": "The open-source DevSecOps platform.", "name": "GitLab", "name_with_namespace": "GitLab.org / GitLab", "path": "gitlab", "path_with_namespace": "gitlab-org/gitlab", "created_at": "2015-05-20T10:47:11.949Z", "default_branch": "master", "topics": ["ruby", "javascript", "vue.js"], "web_url": "https://gitlab.com/gitlab-org/gitlab", "forks_count": 890, "avatar_url": "https://gitlab.com/uploads/-/system/project/avatar/278964/project_avatar.png?v=1798894100", "star_count": 5120, "last_activity_at": "2027-01-02T12:06:07.760Z", "visibility": "public", "archived": false, "open_issues_count": 64, "statistics": {"commit_count": 512840, "storage_size": 4120000000, "repository_size": 2913000000, "wiki_size": 0, "lfs_objects_size": 0, "job_artifacts_size": 0}}
   pipelines: [{"id": 3273794164, "iid": 7398222, "project_id": 278964, "sha": "2d1acf1c07fdf302efe6f4a8dfa685d521ce7170", "ref": "master", "status": "success", "source": "push", "created_at": "2027-01-02T12:14:58.243Z", "updated_at": "2027-01-02T12:55:02.063Z", "web_url": "https://gitlab.com/gitlab-org/gitlab/-/pipelines/3273794164"}]

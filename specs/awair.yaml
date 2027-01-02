@@ -37,6 +37,7 @@ readings:
   - {id: display, from: config, path: display, kind: word, name: Display shows, sample: score}
   - {id: led_mode, from: config, path: led.mode, kind: word, name: LED mode, sample: auto}
   - {id: led_brightness, from: config, path: led.brightness, name: LED brightness, sample: 179}
+  - {id: measured, path: timestamp, kind: word, time: iso, show: relative, name: Measured (how long ago), sample: now}
 recorded:
   latest: {"timestamp": "2027-01-02T10:40:00.000Z", "score": 88, "dew_point": 10.1, "temp": 21.8, "humid": 47.2, "abs_humid": 9.0, "co2": 640, "co2_est": 489, "co2_est_baseline": 37021, "voc": 210, "voc_baseline": 37783, "voc_h2_raw": 26, "voc_ethanol_raw": 37, "pm25": 5, "pm10_est": 6}
   config: {"device_uuid": "awair-element_5366", "wifi_mac": "70:88:6B:00:00:01", "ssid": "Home", "ip": "192.168.1.140", "netmask": "255.255.255.0", "gateway": "none", "fw_version": "1.2.8", "timezone": "Europe/London", "display": "score", "led": {"mode": "auto", "brightness": 179}, "voc_feature_set": 34}

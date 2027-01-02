@@ -36,6 +36,8 @@ readings:
   - {id: maintainers, from: latest, path: "maintainers.#", name: Maintainers, sample: 5}
   - {id: files, from: latest, path: dist.fileCount, name: Files in the package, sample: 10}
   - {id: size_kb, from: latest, path: dist.unpackedSize, name: Size unpacked, scale: 0.001, round: 1, unit: " kB", sample: 76.6}
+  - {id: week_daily_average, calc: "last_week / 7", round: 0, name: Average a day over the last week, sample: 4549}
+  - {id: month_daily_average, calc: "last_month / 30", round: 0, name: Average a day over the last month, sample: 4547}
 recorded:
   day: {"downloads": 4210, "start": "2027-01-01", "end": "2027-01-01", "package": "express"}
   week: {"downloads": 31840, "start": "2026-12-26", "end": "2027-01-01", "package": "express"}

@@ -66,6 +66,13 @@ readings:
   - {id: active, from: active, path: "#", name: Active, sample: 5}
   - {id: errored, from: errored, path: "#", name: In error, sample: 0}
   - {id: version, from: version, match: "(\\S+)", kind: word, name: Version, sample: v5.0.3}
+  - {id: downloading_active, from: downloading, path: "[?state=downloading].#", name: Downloads receiving data, sample: 2}
+  - {id: downloading_stalled, from: downloading, path: "[?state=stalledDL].#", name: Downloads stalled, sample: 1}
+  - {id: first_stalled, from: downloading, path: "[?state=stalledDL][0].name", kind: word, name: First stalled download, sample: "Fedora-Workstation-Live-43.iso"}
+  - {id: seeding_active, from: seeding, path: "[?state=uploading].#", name: Seeds sending data, sample: 1}
+  - {id: first_left_gb, calc: "first_size * (100 - first_progress) / 100", round: 2, unit: " GB", name: Fastest download still to fetch, sample: 3.6}
+  - {id: first_added_ago, from: downloading, path: "[0].added_on", kind: word, time: unix, show: relative, name: Fastest download was added, sample: 11 h ago}
+  - {id: session_ratio, calc: "session_uploaded / session_downloaded", round: 2, name: Share ratio this session, sample: 0.19}
 recorded:
   transfer: {"connection_status": "connected", "dht_nodes": 384, "dl_info_data": 12350000000, "dl_info_speed": 4820000, "dl_rate_limit": 0, "up_info_data": 2350000000, "up_info_speed": 410000, "up_rate_limit": 1000000}
   downloading: [{"name": "ubuntu-26.04-desktop-amd64.iso", "progress": 0.42, "state": "downloading", "dlspeed": 3100000, "upspeed": 120000, "eta": 1140, "size": 6200000000, "num_seeds": 48, "num_leechs": 7, "category": "linux", "ratio": 0.04, "added_on": 1798848000}, {"name": "debian-13.2.0-amd64-netinst.iso", "progress": 0.1, "state": "downloading", "dlspeed": 1400000, "upspeed": 0, "eta": 410, "size": 660000000, "num_seeds": 112, "num_leechs": 3, "category": "linux", "ratio": 0, "added_on": 1798848100}, {"name": "Fedora-Workstation-Live-43.iso", "progress": 0.9, "state": "stalledDL", "dlspeed": 320000, "upspeed": 0, "eta": 700, "size": 2300000000, "num_seeds": 9, "num_leechs": 1, "category": "linux", "ratio": 0, "added_on": 1798848200}]

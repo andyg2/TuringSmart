@@ -27,6 +27,16 @@ readings:
   - {id: volume_24h_bn, from: market, path: data.quotes.USD.total_volume_24h, name: Traded in a day, scale: 0.000000001, round: 1, unit: " bn", sample: 69.3}
   - {id: bitcoin_share, from: market, path: data.bitcoin_percentage_of_market_cap, name: Bitcoin's share of the market, scale: 100, round: 1, unit: "%", sample: 52.4}
   - {id: coins, from: market, path: data.active_cryptocurrencies, name: Coins counted, sample: 196}
+  - {id: measured_on, path: "data[0].timestamp", kind: word, time: unix, show: "%d %b", name: Day the index is for, sample: "02 Jan"}
+  - {id: market_updated, from: market, path: data.last_updated, kind: word, time: unix, show: relative, name: Market figures updated, sample: 3 min ago}
+  - {id: change_day, calc: "value - yesterday", name: Change since yesterday, sample: 4}
+  - {id: change_week, calc: "value - week_ago", name: Change in a week, sample: 15}
+  - {id: change_month, calc: "value - month_ago", name: Change in a month, sample: 33}
+  - {id: extreme_fear_days, path: "data[?value_classification=Extreme Fear].#", name: Days of extreme fear in the last month, sample: 0}
+  - {id: fear_days, path: "data[?value_classification=Fear].#", name: Days of fear in the last month, sample: 23}
+  - {id: neutral_days, path: "data[?value_classification=Neutral].#", name: Neutral days in the last month, sample: 5}
+  - {id: greed_days, path: "data[?value_classification=Greed].#", name: Days of greed in the last month, sample: 3}
+  - {id: extreme_greed_days, path: "data[?value_classification=Extreme Greed].#", name: Days of extreme greed in the last month, sample: 0}
 recorded:
   index: {"name": "Fear and Greed Index", "data": [{"value": "62", "value_classification": "Greed", "timestamp": "1798848000", "time_until_update": "39583"},
     {"value": "58", "value_classification": "Greed", "timestamp": "1798761600"}, {"value": "55", "value_classification": "Greed", "timestamp": "1798675200"},

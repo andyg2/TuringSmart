@@ -33,5 +33,7 @@ readings:
   - {id: github_open_issues, path: package.github_open_issues, name: Open issues on GitHub, sample: 53}
   - {id: dependents, path: package.dependents, name: Packages that depend on it, sample: 8711}
   - {id: suggesters, path: package.suggesters, name: Packages that suggest it, sample: 727}
+  - {id: created_on, path: package.time, kind: word, time: iso, show: "%d %b %Y", name: First published on, sample: 27 Sep 2011}
+  - {id: monthly_daily_average, calc: "monthly / 30", round: 0, name: Average a day over the last month, sample: 194667}
 recorded:
   pkg: {"package": {"name": "monolog/monolog", "description": "Sends your logs to files, sockets, inboxes, databases and various web services", "time": "2011-09-27T00:35:19+00:00", "maintainers": [{"name": "Seldaek", "avatar_url": "https://www.gravatar.com/avatar/b69782e1d7f426ef78f61d159c466a53?d=identicon"}], "versions": {"dev-main": {"name": "monolog/monolog", "version": "dev-main"}, "3.14.0": {"name": "monolog/monolog", "version": "3.14.0"}, "3.13.0": {"name": "monolog/monolog", "version": "3.13.0"}}, "type": "library", "repository": "https://github.com/Seldaek/monolog", "github_stars": 21394, "github_watchers": 300, "github_forks": 1939, "github_open_issues": 53, "language": "PHP", "dependents": 8711, "suggesters": 727, "downloads": {"total": 612400000, "monthly": 5840000, "daily": 184220}, "favers": 21040}}

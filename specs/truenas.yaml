@@ -62,6 +62,17 @@ readings:
   - {id: "vm_{item.name}", name: "Virtual machine {item.name}", from: vms, each: ".", path: status.state, kind: word}
   - {id: update, from: update, path: status, kind: word, name: Update, map: {AVAILABLE: Waiting, UNAVAILABLE: Up to date, REBOOT_REQUIRED: Restart needed, HA_UNAVAILABLE: Not possible now}, sample: Waiting}
   - {id: update_version, from: update, path: version, kind: word, name: Version waiting, sample: TrueNAS-SCALE-24.10.2}
+  - {id: alerts_open, from: alerts, path: "[?dismissed=false].#", name: Alerts not dismissed, sample: 1}
+  - {id: alerts_critical, from: alerts, path: "[?level=CRITICAL].#", name: Critical alerts, sample: 0}
+  - {id: alert_ago, from: alerts, path: "[0].datetime.$date", kind: word, time: unix_ms, show: relative, name: First alert was raised (how long ago), sample: "3 h ago"}
+  - {id: pool_percent, calc: "pool_used / pool_size * 100", name: First pool in use, round: 1, unit: "%", sample: 82}
+  - {id: pools_unhealthy, from: pools, path: "[?healthy=false].#", name: Pools not healthy, sample: 0}
+  - {id: services_running, from: services, path: "[?state=RUNNING].#", name: Services running, sample: 2}
+  - {id: apps_running, from: apps, path: "[?state=RUNNING].#", name: Apps running, sample: 1}
+  - {id: apps_stopped, from: apps, path: "[?state!=RUNNING].#", name: Apps not running, sample: 1}
+  - {id: app_stopped, from: apps, path: "[?state!=RUNNING][0].name", kind: word, name: First app not running, sample: syncthing}
+  - {id: apps_upgradable, from: apps, path: "[?upgrade_available=true].#", name: Apps with an upgrade waiting, sample: 1}
+  - {id: vms_running, from: vms, path: "[?status.state=RUNNING].#", name: Virtual machines running, sample: 1}
 recorded:
   info: {"version": "TrueNAS-SCALE-24.10.1", "buildtime": {"$date": 1734000000000}, "hostname": "nas", "physmem": 33567993856, "model": "Intel(R) Xeon(R) E-2224G CPU @ 3.50GHz", "cores": 8, "physical_cores": 4, "loadavg": [0.64, 0.52, 0.48], "uptime": "41 days, 4:48:00", "uptime_seconds": 3559680, "system_serial": "A123456X", "system_product": "X11SCL-F", "system_manufacturer": "Supermicro", "timezone": "Europe/London", "ecc_memory": true}
   alerts: [{"uuid": "0c6b2b0e-3d3a-4c0e-9d7e-1a2b3c4d5e6f", "source": "", "klass": "ZpoolCapacityWarning", "level": "WARNING", "formatted": "Pool tank is 82% full", "text": "Pool %(volume)s is %(capacity)d%% full", "dismissed": false, "datetime": {"$date": 1798880400000}}]

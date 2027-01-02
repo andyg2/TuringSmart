@@ -52,6 +52,9 @@ readings:
   - {id: raised, from: alarms, path: "alarms.#", name: Alarms raised now, sample: 1}
   - {id: "alarm_{key}", name: "{item.name}", from: alarms, each: alarms, path: status, kind: word}
   - {id: "alarm_{key}_value", name: "{item.name} value", from: alarms, each: alarms, path: value_string, kind: word}
+  - {id: problems, calc: "critical + warning", name: Alarms that are warning or critical, sample: 1}
+  - {id: ram_percent, calc: "ram_used * 0.1048576 / ram_gb", name: Memory in use as a share, round: 1, unit: "%", sample: 32.7, moves: true}
+  - {id: "alarm_{key}_since", name: "{item.name} how long it has been so", from: alarms, each: alarms, path: last_status_change, time: unix, show: relative, kind: word}
 recorded:
   info: {"version": "v1.47.0", "uid": "a1b2", "mirrored_hosts": ["homeserver"], "alarms": {"normal": 214, "warning": 1, "critical": 0}, "os_name": "Debian GNU/Linux", "os_id": "debian", "os_version": "12 (bookworm)", "kernel_name": "Linux", "kernel_version": "6.1.0-28-amd64", "architecture": "x86_64", "virtualization": "none", "container": "none", "cores_total": "8", "total_disk_space": "2000398934016", "cpu_freq": "3400000000", "ram_total": "16688308224", "release_channel": "stable", "charts-count": 412, "metrics-count": 2210}
   alarms: {"hostname": "homeserver", "latest_alarm_log_unique_id": 1798894454, "status": true, "now": 1798894460, "alarms": {"disk_space._.disk_space_usage": {"id": 1798801123, "status": "WARNING", "name": "disk_space_usage", "chart": "disk_space._", "family": "/", "active": true, "units": "%", "info": "disk / space utilization", "value_string": "86.2%", "last_status_change": 1798890011, "value": 86.2}}}

@@ -52,6 +52,11 @@ readings:
   - {id: block_minutes, from: difficulty, path: timeAvg, name: Minutes between blocks lately, scale: 0.000016666667, round: 2, unit: " min", sample: 9.34}
   - {id: hashrate, from: mining, path: currentHashrate, name: Network hashrate, scale: 0.000000000000000001, round: 0, unit: " EH/s", sample: 974, moves: true}
   - {id: difficulty, from: mining, path: currentDifficulty, name: Difficulty, scale: 0.000000000001, round: 2, unit: " T", sample: 126.67}
+  - {id: block_ago, from: blocks, path: "[0].timestamp", time: unix, show: relative, kind: word, name: How long ago the latest block was mined, sample: 6 min ago}
+  - {id: block_at, from: blocks, path: "[0].timestamp", time: unix, show: "%H:%M", kind: word, name: Time the latest block was mined, sample: "12:54"}
+  - {id: retarget_on, from: difficulty, path: estimatedRetargetDate, time: unix_ms, show: "%a %d %b", kind: word, name: Day the difficulty should change, sample: Sat 09 Jan}
+  - {id: retarget_in, from: difficulty, path: estimatedRetargetDate, time: unix_ms, show: relative, kind: word, name: How long until the difficulty changes, sample: in 7 d}
+  - {id: sats_per_usd, calc: "100000000 / usd", name: Satoshis to the US dollar, round: 0, unit: " sats", sample: 1031, moves: true}
 recorded:
   fees: {"fastestFee": 12, "halfHourFee": 9, "hourFee": 6, "economyFee": 2, "minimumFee": 1}
   height: "928114"

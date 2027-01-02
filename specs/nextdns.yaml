@@ -67,6 +67,12 @@ readings:
   - {id: top_country, from: countries, path: "data[0].name", kind: word, name: Country most answers point to, sample: United States}
   - {id: top_country_code, from: countries, path: "data[0].code", kind: word, name: That country's code, sample: US}
   - {id: top_country_queries, from: countries, path: "data[0].queries", name: Queries answered from that country, sample: 28400}
+  - {id: blocked_percent, calc: "blocked / (allowed + blocked) * 100", round: 1, unit: "%", name: Share of queries blocked, sample: 11.3}
+  - {id: encrypted_percent, calc: "encrypted / (encrypted + unencrypted) * 100", round: 1, unit: "%", name: Share of queries encrypted, sample: 96.3}
+  - {id: dnssec_percent, calc: "dnssec_validated / (dnssec_validated + dnssec_unsigned) * 100", round: 1, unit: "%", name: Share of queries checked with DNSSEC, sample: 18.8}
+  - {id: ipv6_percent, calc: "ipv6 / (ipv4 + ipv6) * 100", round: 1, unit: "%", name: Share of queries over IPv6, sample: 42.9}
+  - {id: denylist_active, from: details, path: "data.denylist[?active=true].#", name: Denylist entries switched on, sample: 13}
+  - {id: allowlist_active, from: details, path: "data.allowlist[?active=true].#", name: Allowlist entries switched on, sample: 6}
 recorded:
   status: {"data": [{"status": "default", "queries": 48210}, {"status": "blocked", "queries": 6140}, {"status": "allowed", "queries": 210}, {"status": "error", "queries": 34}, {"status": "rewritten", "queries": 12}], "meta": {"pagination": {"cursor": null}}}
   details: {"data": {"id": "abc123", "name": "Home", "denylist": [{"id": "example.com", "active": true}, {"id": "example.org", "active": true}, {"id": "example.net", "active": false}, {"id": "a.example", "active": true}, {"id": "b.example", "active": true}, {"id": "c.example", "active": true}, {"id": "d.example", "active": true}, {"id": "e.example", "active": true}, {"id": "f.example", "active": true}, {"id": "g.example", "active": true}, {"id": "h.example", "active": true}, {"id": "i.example", "active": true}, {"id": "j.example", "active": true}, {"id": "k.example", "active": true}], "allowlist": [{"id": "l.example", "active": true}, {"id": "m.example", "active": true}, {"id": "n.example", "active": true}, {"id": "o.example", "active": true}, {"id": "p.example", "active": true}, {"id": "q.example", "active": true}], "rewrites": []}}

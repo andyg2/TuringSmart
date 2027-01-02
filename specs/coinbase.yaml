@@ -29,6 +29,8 @@ readings:
   - {id: currency_name, from: product, path: quote_name, kind: word, name: Name of the currency, sample: US Dollar}
   - {id: pair, from: product, path: display_name, kind: word, name: Pair, sample: BTC-USD}
   - {id: trading, from: product, path: status, kind: word, name: Trading, sample: online}
+  - {id: spread, calc: "buy - sell", name: Gap between buying and selling, round: 2, sample: 648.78}
+  - {id: range_percent, calc: "(price - low_24h) / (high_24h - low_24h) * 100", name: Where the price sits between the low and high, round: 1, unit: "%", sample: 76.8, moves: true}
 recorded:
   spot: {"data": {"amount": "64878.12", "base": "BTC", "currency": "USD"}}
   buy: {"data": {"amount": "65202.51", "base": "BTC", "currency": "USD"}}
