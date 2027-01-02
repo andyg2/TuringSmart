@@ -1,0 +1,55 @@
+spec: turingsmart-source/1
+id: powerfox
+name: powerfox poweropti
+category: Energy / Electricity meter
+brand: powerfox
+aliases: [powerfox, poweropti, power opti, smart meter, electricity meter, stromzaehler, stromzähler, optical reader]
+region: DE
+hint: What the house is taking from or sending to the grid right now, the meter's counters for both directions and both tariffs, and the last 24 hours' use with its cost, from a powerfox poweropti through powerfox's own service. Sign in with the e-mail address and password of your powerfox account, the same as in the powerfox app. The main poweropti on the account is read; to read another, give its ID, which the app shows under the device's details.
+settings:
+  - {key: username, label: E-mail address, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+  - {key: device, label: Device, default: main, hint: "main for the account's main poweropti, or a device ID from the app"}
+auth: {type: basic}
+poll: {every: 60, at_least: 10}
+requests:
+  current: {url: "https://backend.powerfox.energy/api/2.0/my/{device}/current", query: {unit: kwh}}
+  report: {url: "https://backend.powerfox.energy/api/2.0/my/{device}/report", optional: true}
+  devices: {url: "https://backend.powerfox.energy/api/2.0/my/all/devices", optional: true}
+probe: current
+readings:
+  - {id: power, path: Watt, name: Power now (negative is sending to the grid), unit: " W", round: 0, sample: 352, moves: true}
+  - {id: power_kw, path: Watt, name: Power now in kW, scale: 0.001, round: 2, unit: " kW", sample: 0.35, moves: true}
+  - {id: direction, path: Watt, name: Direction, round: 0, bands: [[-10, sending to the grid], [10, balanced], [null, taking from the grid]], sample: taking from the grid}
+  - {id: importing, calc: "max(power, 0)", name: Taking from the grid, unit: " W", round: 0, sample: 352}
+  - {id: exporting, calc: "max(0 - power, 0)", name: Sending to the grid, unit: " W", round: 0, sample: 0}
+  - {id: imported, path: A_Plus, name: Taken from the grid in total, round: 1, unit: " kWh", sample: 12174.3}
+  - {id: imported_ht, path: A_Plus_HT, name: Taken from the grid on the high tariff, round: 1, unit: " kWh", sample: 8221.9}
+  - {id: imported_nt, path: A_Plus_NT, name: Taken from the grid on the low tariff, round: 1, unit: " kWh", sample: 3952.4}
+  - {id: exported, path: A_Minus, name: Sent to the grid in total, round: 1, unit: " kWh", sample: 4867.6}
+  - {id: net, calc: "imported - exported", name: Taken less sent in total, round: 1, unit: " kWh", sample: 7306.7}
+  - {id: outdated, path: Outdated, kind: word, name: Reading is, map: {"true": out of date, "false": current}, sample: current}
+  - {id: read_at, path: Timestamp, kind: word, time: unix, show: "%H:%M:%S", name: Meter read at, sample: "14:05:12"}
+  - {id: read_ago, path: Timestamp, kind: word, time: unix, show: relative, name: Meter read (how long ago), sample: now}
+  # heat and water meters answer the same address with their own fields
+  - {id: heat_energy, path: KiloWattHour, name: Heat meter reading, round: 0, unit: " kWh", sample: 18420}
+  - {id: heat_volume, path: CubicMeter, name: Heat meter volume, round: 1, unit: " m3", sample: 412.6}
+  - {id: water_cold, path: CubicMeterCold, name: Cold water meter reading, round: 2, unit: " m3", sample: 318.42}
+  - {id: water_warm, path: CubicMeterWarm, name: Warm water meter reading, round: 2, unit: " m3", sample: 104.17}
+  # the last 24 hours
+  - {id: day_used, from: report, path: Consumption.Sum, name: Used in the last 24 hours, round: 2, unit: " kWh", sample: 9.84}
+  - {id: day_cost, from: report, path: Consumption.SumCurrency, name: Cost of the last 24 hours, round: 2, sample: 3.21}
+  - {id: day_peak_hour, from: report, path: Consumption.Max, name: Most used in one hour, round: 2, unit: " kWh", sample: 1.36}
+  - {id: last_hour_used, from: report, path: "Consumption.ReportValues[0].Delta", name: Used in the latest hour reported, round: 2, unit: " kWh", sample: 0.41}
+  - {id: day_sent, from: report, path: FeedIn.Sum, name: Sent to the grid in the last 24 hours, round: 2, unit: " kWh", sample: 4.12}
+  - {id: day_net, calc: "day_used - day_sent", name: Used less sent in the last 24 hours, round: 2, unit: " kWh", sample: 5.72}
+  - {id: report_from, from: report, path: Consumption.StartTime, kind: word, time: unix, show: "%a %H:%M", name: The 24 hours began, sample: Sat 14:00}
+  # the account
+  - {id: devices, from: devices, path: "#", name: Devices on the account, sample: 2}
+  - {id: device_name, from: devices, path: "[MainDevice=true].Name", kind: word, name: Main device, sample: Hausanschluss}
+  - {id: feeds_in, from: devices, path: "[MainDevice=true].Prosumer", kind: word, name: Main meter counts both ways, map: {"true": "yes", "false": "no"}, sample: "yes"}
+  - {id: device_kind, from: devices, path: "[MainDevice=true].Division", kind: word, name: Main device is a, map: {"-1": poweropti, "0": electricity meter, "1": cold water meter, "2": warm water meter, "3": heat meter, "4": gas meter, "5": water meter}, sample: electricity meter}
+recorded:
+  current: {"Outdated": false, "Watt": 352.0, "Timestamp": 1798956312, "A_Plus": 12174.3, "A_Plus_HT": 8221.9, "A_Plus_NT": 3952.4, "A_Minus": 4867.6, "KiloWattHour": 18420, "CubicMeter": 412.6, "CubicMeterCold": 318.42, "CubicMeterWarm": 104.17}
+  report: {"Consumption": {"StartTime": 1798869600, "StartTimeCurrency": 1798869600, "Sum": 9.84, "Max": 1.36, "MaxCurrency": 0.44, "MeterReadings": [], "ReportValues": [{"DeviceId": "9x9x1f12xx6x", "Timestamp": 1798952400, "Complete": true, "Delta": 0.41, "DeltaHT": 0.41, "DeltaNT": 0, "DeltaCurrency": 0.13, "ValuesType": 1}, {"DeviceId": "9x9x1f12xx6x", "Timestamp": 1798948800, "Complete": true, "Delta": 0.38, "DeltaHT": 0.38, "DeltaNT": 0, "DeltaCurrency": 0.12, "ValuesType": 1}], "SumCurrency": 3.21}, "FeedIn": {"StartTime": 1798869600, "StartTimeCurrency": 1798869600, "Sum": 4.12, "Max": 0.92, "MaxCurrency": 0, "MeterReadings": [], "ReportValues": [{"DeviceId": "9x9x1f12xx6x", "Timestamp": 1798952400, "Complete": true, "Delta": 0.22, "DeltaCurrency": 0, "ValuesType": 2}], "SumCurrency": 0}}
+  devices: [{"DeviceId": "9x9x1f12xx6x", "Name": "Hausanschluss", "AccountAssociatedSince": 1664702555, "MainDevice": true, "Prosumer": true, "Division": 0}, {"DeviceId": "9x9x1f12flow", "Name": "FLOW", "AccountAssociatedSince": 1664702555, "MainDevice": false, "Prosumer": false, "Division": 4}]

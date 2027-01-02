@@ -1,0 +1,85 @@
+spec: turingsmart-source/1
+id: janitza-gridvis
+name: Janitza GridVis
+category: Energy / Electricity meter
+brand: Janitza
+prefix: gridvis
+aliases: [janitza, gridvis, grid vis, umg, umg 96, umg 604, energy management, power quality, power analyser, measuring device, industrial meter]
+hint: Live active power in total and per phase, voltages, currents, apparent and reactive power, power factor and frequency of one measuring device, and the energy it counted today, yesterday, this week, this month and this year, from a Janitza GridVis energy management server through its REST interface. Give the address of the computer running the GridVis service (port 8080 unless it was changed), the project's name exactly as GridVis shows it, and the number of the device to read, which is listed at /rest/1/projects/YourProject/devices.json on that server. GridVis Standard or above is needed for the REST interface. No sign-in is asked for.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.30, required: true}
+  - {key: port, label: Port, type: number, default: "8080"}
+  - {key: project, label: Project name, required: true, placeholder: Factory}
+  - {key: device, label: Device number, type: number, required: true, default: "1"}
+poll: {every: 30, at_least: 5}
+requests:
+  power: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/onlinevalues/.json?value={device};PowerActive;SUM13,L1,L2,L3", parse: text}
+  voltage: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/onlinevalues/.json?value={device};U_Effective;L1N,L2N,L3N", parse: text, optional: true}
+  current: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/onlinevalues/.json?value={device};I_Effective;L1,L2,L3", parse: text, optional: true}
+  apparent: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/onlinevalues/.json?value={device};PowerApparent;SUM13", parse: text, optional: true}
+  reactive: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/onlinevalues/.json?value={device};PowerReactive;SUM13", parse: text, optional: true}
+  cosphi: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/onlinevalues/.json?value={device};CosPhi;SUM13", parse: text, optional: true}
+  frequency: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/onlinevalues/.json?value={device};Frequency;SUM13", parse: text, optional: true}
+  today: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/devices/{device}/hist/energy/ActiveEnergyConsumed/SUM13/.json", query: {start: NAMED_Today, end: NAMED_Today}, optional: true}
+  yesterday: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/devices/{device}/hist/energy/ActiveEnergyConsumed/SUM13/.json", query: {start: NAMED_Yesterday, end: NAMED_Yesterday}, optional: true}
+  this_week: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/devices/{device}/hist/energy/ActiveEnergyConsumed/SUM13/.json", query: {start: NAMED_ThisWeek, end: NAMED_ThisWeek}, optional: true}
+  this_month: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/devices/{device}/hist/energy/ActiveEnergyConsumed/SUM13/.json", query: {start: NAMED_ThisMonth, end: NAMED_ThisMonth}, optional: true}
+  last_month: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/devices/{device}/hist/energy/ActiveEnergyConsumed/SUM13/.json", query: {start: NAMED_LastMonth, end: NAMED_LastMonth}, optional: true}
+  this_year: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/devices/{device}/hist/energy/ActiveEnergyConsumed/SUM13/.json", query: {start: NAMED_ThisYear, end: NAMED_ThisYear}, optional: true}
+  last_year: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/devices/{device}/hist/energy/ActiveEnergyConsumed/SUM13/.json", query: {start: NAMED_LastYear, end: NAMED_LastYear}, optional: true}
+  supplied_today: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/devices/{device}/hist/energy/ActiveEnergySupplied/SUM13/.json", query: {start: NAMED_Today, end: NAMED_Today}, optional: true}
+  devices: {url: "http://{host}:{port}/rest/1/projects/{project|urlencode}/devices.json", optional: true}
+probe: power
+readings:
+  - {id: power, from: power, match: "PowerActive\\.SUM13\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Active power", round: 0, unit: " W", sample: 18420, moves: true}
+  - {id: power_kw, from: power, match: "PowerActive\\.SUM13\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Active power in kW", scale: 0.001, round: 2, unit: " kW", sample: 18.42, moves: true}
+  - {id: power_l1, from: power, match: "PowerActive\\.L1\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Active power phase 1", round: 0, unit: " W", sample: 6210, moves: true}
+  - {id: power_l2, from: power, match: "PowerActive\\.L2\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Active power phase 2", round: 0, unit: " W", sample: 6080, moves: true}
+  - {id: power_l3, from: power, match: "PowerActive\\.L3\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Active power phase 3", round: 0, unit: " W", sample: 6130, moves: true}
+  - {id: direction, calc: "power", name: Power is, bands: [[-1, being fed in], [null, being drawn]], sample: being drawn}
+  - {id: busiest_phase, calc: "max(power_l1, power_l2, power_l3)", round: 0, unit: " W", name: Power on the busiest phase, sample: 6210}
+  - {id: imbalance, calc: "(max(power_l1, power_l2, power_l3) - min(power_l1, power_l2, power_l3)) / (power / 3) * 100", round: 0, unit: "%", name: Imbalance between the phases, sample: 2}
+  - {id: voltage_l1, from: voltage, match: "U_Effective\\.L1N\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Voltage phase 1", round: 1, unit: " V", sample: 231.2}
+  - {id: voltage_l2, from: voltage, match: "U_Effective\\.L2N\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Voltage phase 2", round: 1, unit: " V", sample: 230.6}
+  - {id: voltage_l3, from: voltage, match: "U_Effective\\.L3N\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Voltage phase 3", round: 1, unit: " V", sample: 231.9}
+  - {id: voltage, calc: "(voltage_l1 + voltage_l2 + voltage_l3) / 3", round: 1, unit: " V", name: Average voltage, sample: 231.2}
+  - {id: current_l1, from: current, match: "I_Effective\\.L1\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Current phase 1", round: 1, unit: " A", sample: 27.4, moves: true}
+  - {id: current_l2, from: current, match: "I_Effective\\.L2\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Current phase 2", round: 1, unit: " A", sample: 26.9, moves: true}
+  - {id: current_l3, from: current, match: "I_Effective\\.L3\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Current phase 3", round: 1, unit: " A", sample: 27.1, moves: true}
+  - {id: current, calc: "current_l1 + current_l2 + current_l3", round: 1, unit: " A", name: Current on all phases, sample: 81.4}
+  - {id: apparent_power, from: apparent, match: "PowerApparent\\.SUM13\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Apparent power", round: 0, unit: " VA", sample: 18810}
+  - {id: apparent_kva, calc: "apparent_power / 1000", round: 2, unit: " kVA", name: Apparent power in kVA, sample: 18.81}
+  - {id: power_factor_worked_out, calc: "power / apparent_power", round: 3, name: Power factor worked out from active and apparent power, sample: 0.979}
+  - {id: reactive_power, from: reactive, match: "PowerReactive\\.SUM13\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Reactive power", round: 0, unit: " var", sample: 3810}
+  - {id: power_factor, from: cosphi, match: "CosPhi\\.SUM13\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Power factor (cos phi)", round: 3, sample: 0.979}
+  - {id: frequency, from: frequency, match: "Frequency\\.SUM13\"\\s*:\\s*(-?[0-9][0-9.eE+-]*)", name: "Grid frequency", round: 2, unit: " Hz", sample: 50.01}
+  - {id: today, from: today, path: energy, name: "Used today", scale: 0.001, round: 1, unit: " kWh", sample: 212.4}
+  - {id: yesterday, from: yesterday, path: energy, name: "Used yesterday", scale: 0.001, round: 1, unit: " kWh", sample: 398.6}
+  - {id: this_week, from: this_week, path: energy, name: "Used this week", scale: 0.001, round: 0, unit: " kWh", sample: 2104.0}
+  - {id: this_month, from: this_month, path: energy, name: "Used this month", scale: 0.001, round: 0, unit: " kWh", sample: 1012.0}
+  - {id: last_month, from: last_month, path: energy, name: "Used last month", scale: 0.001, round: 0, unit: " kWh", sample: 11840.0}
+  - {id: this_year, from: this_year, path: energy, name: "Used this year", scale: 1e-06, round: 2, unit: " MWh", sample: 1.01}
+  - {id: last_year, from: last_year, path: energy, name: "Used last year", scale: 1e-06, round: 1, unit: " MWh", sample: 142.6}
+  - {id: supplied_today, from: supplied_today, path: energy, name: "Fed in today", scale: 0.001, round: 1, unit: " kWh", sample: 0.0}
+  - {id: today_against_yesterday, calc: "today / yesterday * 100", round: 0, unit: "%", name: Use today as a share of yesterday, sample: 53}
+  - {id: net_today, calc: "today - supplied_today", round: 1, unit: " kWh", name: Used less fed in today, sample: 212.4}
+  - {id: device_name, from: devices, path: "device[id={device}].name", kind: word, name: Device, sample: Main incomer}
+  - {id: device_type, from: devices, path: "device[id={device}].typeDisplayName", kind: word, name: Device type, sample: UMG 96RM}
+  - {id: devices, from: devices, path: "device.#", name: Devices in the project, sample: 6}
+recorded:
+  power: "{\"value\": {\"1.PowerActive.SUM13\": 18420.0, \"1.PowerActive.L1\": 6210.0, \"1.PowerActive.L2\": 6080.0, \"1.PowerActive.L3\": 6130.0}, \"time\": {\"1.PowerActive.SUM13\": 1798984508000000000, \"1.PowerActive.L1\": 1798984508000000000, \"1.PowerActive.L2\": 1798984508000000000, \"1.PowerActive.L3\": 1798984508000000000}}"
+  voltage: "{\"value\": {\"1.U_Effective.L1N\": 231.2, \"1.U_Effective.L2N\": 230.6, \"1.U_Effective.L3N\": 231.9}, \"time\": {\"1.U_Effective.L1N\": 1798984508000000000, \"1.U_Effective.L2N\": 1798984508000000000, \"1.U_Effective.L3N\": 1798984508000000000}}"
+  current: "{\"value\": {\"1.I_Effective.L1\": 27.4, \"1.I_Effective.L2\": 26.9, \"1.I_Effective.L3\": 27.1}, \"time\": {\"1.I_Effective.L1\": 1798984508000000000, \"1.I_Effective.L2\": 1798984508000000000, \"1.I_Effective.L3\": 1798984508000000000}}"
+  apparent: "{\"value\": {\"1.PowerApparent.SUM13\": 18810.0}, \"time\": {\"1.PowerApparent.SUM13\": 1798984508000000000}}"
+  reactive: "{\"value\": {\"1.PowerReactive.SUM13\": 3810.0}, \"time\": {\"1.PowerReactive.SUM13\": 1798984508000000000}}"
+  cosphi: "{\"value\": {\"1.CosPhi.SUM13\": 0.979}, \"time\": {\"1.CosPhi.SUM13\": 1798984508000000000}}"
+  frequency: "{\"value\": {\"1.Frequency.SUM13\": 50.01}, \"time\": {\"1.Frequency.SUM13\": 1798984508000000000}}"
+  today: {"energy": 212400.0, "startTime": 1798934400000000000, "endTime": 1798984508000000000}
+  yesterday: {"energy": 398600.0, "startTime": 1798934400000000000, "endTime": 1798984508000000000}
+  this_week: {"energy": 2104000.0, "startTime": 1798934400000000000, "endTime": 1798984508000000000}
+  this_month: {"energy": 1012000.0, "startTime": 1798934400000000000, "endTime": 1798984508000000000}
+  last_month: {"energy": 11840000.0, "startTime": 1798934400000000000, "endTime": 1798984508000000000}
+  this_year: {"energy": 1012000.0, "startTime": 1798934400000000000, "endTime": 1798984508000000000}
+  last_year: {"energy": 142600000.0, "startTime": 1798934400000000000, "endTime": 1798984508000000000}
+  supplied_today: {"energy": 0.0, "startTime": 1798934400000000000, "endTime": 1798984508000000000}
+  devices: {"device": [{"id": 1, "name": "Main incomer", "type": "JanitzaUMG96RM", "description": "", "typeDisplayName": "UMG 96RM", "serialNr": "7001234", "connectionString": "TCP/IP 192.168.1.31"}, {"id": 2, "name": "Hall 1", "type": "JanitzaUMG96RM", "description": "", "typeDisplayName": "UMG 96RM", "serialNr": "7001235", "connectionString": "TCP/IP 192.168.1.32"}, {"id": 3, "name": "Hall 2", "type": "JanitzaUMG604", "description": "", "typeDisplayName": "UMG 604", "serialNr": "7001236", "connectionString": "TCP/IP 192.168.1.33"}, {"id": 4, "name": "Compressors", "type": "JanitzaUMG96RM", "description": "", "typeDisplayName": "UMG 96RM", "serialNr": "7001237", "connectionString": "TCP/IP 192.168.1.34"}, {"id": 5, "name": "Offices", "type": "JanitzaUMG96RM", "description": "", "typeDisplayName": "UMG 96RM", "serialNr": "7001238", "connectionString": "TCP/IP 192.168.1.35"}, {"id": 6, "name": "Solar", "type": "JanitzaUMG96RM", "description": "", "typeDisplayName": "UMG 96RM", "serialNr": "7001239", "connectionString": "TCP/IP 192.168.1.36"}]}

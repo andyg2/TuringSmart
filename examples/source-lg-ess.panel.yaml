@@ -1,0 +1,47 @@
+meta:
+  name: "LG ESS Home"
+  category: Energy
+  description: >
+    An LG ESS Home hybrid inverter: the battery's charge as a ring with whether it
+    is charging, the power from the panels, in the house and at the grid, and
+    today's energy made, used, sent and bought.
+
+    Add the LG ESS Home hybrid inverter source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {"type": "linear", "angle": 90, "stops": [{"at": 0.0, "color": "#2b0d16"}, {"at": 0.5, "color": "#170a0e"}, {"at": 1.0, "color": "#0d0708"}]}
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "text": "LG ESS Home", "font": "roboto/Roboto-Bold.ttf", "size": 17, "fill": "#ffeef2"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 196, "y": 12}, "size": {"w": 110, "h": 24}, "radius": 12, "fill": "#3d1522"}
+  - {"id": "state", "type": "text", "at": {"x": 251, "y": 24, "anchor": "center"}, "bind": "/lgess1/battery_direction", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 11, "fill": "#fb7185"}
+  - {"id": "soc-ring", "type": "radial", "bind": "/lgess1/battery_level", "min": 0, "max": 100, "at": {"x": 222, "y": 132}, "radius": 72, "thickness": 13, "start": 135, "sweep": 270, "cap": "round", "track": "#3a1c27", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#fb7185"}, {"at": 1, "color": "#fbbf24"}]}}
+  - {"id": "soc", "type": "text", "at": {"x": 222, "y": 124, "anchor": "center"}, "bind": "/lgess1/battery_level", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 54, "fill": "#ffeef2"}
+  - {"id": "soc-unit", "type": "text", "at": {"x": 222, "y": 164, "anchor": "center"}, "text": "% battery", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#b0808f"}
+  - {"id": "sun-label", "type": "text", "at": {"x": 18, "y": 58}, "text": "FROM THE PANELS", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b0808f"}
+  - {"id": "sun", "type": "text", "at": {"x": 18, "y": 72}, "bind": "/lgess1/solar_kw", "format": "{value:.2f} kW", "font": "roboto/Roboto-Light.ttf", "size": 26, "fill": "#facc15"}
+  - {"id": "house-label", "type": "text", "at": {"x": 18, "y": 112}, "text": "HOUSE", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b0808f"}
+  - {"id": "house", "type": "text", "at": {"x": 18, "y": 126}, "bind": "/lgess1/house_power", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 18, "fill": "#ffeef2"}
+  - {"id": "grid-label", "type": "text", "at": {"x": 18, "y": 156}, "text": "GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b0808f"}
+  - {"id": "grid", "type": "text", "at": {"x": 18, "y": 170}, "bind": "/lgess1/grid_flow", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 18, "fill": "#4ade80"}
+  - {"id": "grid-word", "type": "text", "at": {"x": 18, "y": 194}, "bind": "/lgess1/grid_word", "format": "{value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#b0808f"}
+  - {"id": "sun-graph", "type": "linegraph", "bind": "/lgess1/solar_power", "at": {"x": 16, "y": 218}, "size": {"w": 288, "h": 44}, "history": 80, "stroke": {"width": 2, "fill": "#facc15", "cap": "round", "join": "round"}, "under": "#facc1522", "autoscale": true}
+  - {"id": "made-card", "type": "rect", "at": {"x": 12, "y": 274}, "size": {"w": 144, "h": 76}, "radius": 12, "fill": "#24121a"}
+  - {"id": "made-label", "type": "text", "at": {"x": 24, "y": 284}, "text": "MADE TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b0808f"}
+  - {"id": "made", "type": "text", "at": {"x": 24, "y": 300}, "bind": "/lgess1/today_made", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#fde68a"}
+  - {"id": "made-sub", "type": "text", "at": {"x": 24, "y": 330}, "bind": "/lgess1/self_use_today", "format": "{value:.0f}% used at home", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#b0808f"}
+  - {"id": "used-card", "type": "rect", "at": {"x": 164, "y": 274}, "size": {"w": 144, "h": 76}, "radius": 12, "fill": "#24121a"}
+  - {"id": "used-label", "type": "text", "at": {"x": 176, "y": 284}, "text": "USED TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b0808f"}
+  - {"id": "used", "type": "text", "at": {"x": 176, "y": 300}, "bind": "/lgess1/today_used", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#ffeef2"}
+  - {"id": "used-sub", "type": "text", "at": {"x": 176, "y": 330}, "bind": "/lgess1/today_self_sufficiency", "format": "{value:.0f}% not bought", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#b0808f"}
+  - {"id": "sent-card", "type": "rect", "at": {"x": 12, "y": 358}, "size": {"w": 144, "h": 62}, "radius": 12, "fill": "#24121a"}
+  - {"id": "sent-label", "type": "text", "at": {"x": 24, "y": 368}, "text": "SENT TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b0808f"}
+  - {"id": "sent", "type": "text", "at": {"x": 24, "y": 384}, "bind": "/lgess1/today_fed_in", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 18, "width": 126, "max_lines": 1, "fill": "#4ade80"}
+  - {"id": "bought-card", "type": "rect", "at": {"x": 164, "y": 358}, "size": {"w": 144, "h": 62}, "radius": 12, "fill": "#24121a"}
+  - {"id": "bought-label", "type": "text", "at": {"x": 176, "y": 368}, "text": "BOUGHT TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b0808f"}
+  - {"id": "bought", "type": "text", "at": {"x": 176, "y": 384}, "bind": "/lgess1/today_bought", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 18, "width": 126, "max_lines": 1, "fill": "#7dd3fc"}
+  - {"id": "foot-a", "type": "text", "at": {"x": 20, "y": 432}, "bind": "/lgess1/inverter_state", "format": "inverter {value}", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#b0808f"}
+  - {"id": "foot-b", "type": "text", "at": {"x": 300, "y": 432, "anchor": "top-right"}, "bind": "/lgess1/winter_mode", "format": "winter mode {value}", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#b0808f"}
+  - {"id": "foot-c", "type": "text", "at": {"x": 20, "y": 451}, "bind": "/lgess1/backup_reserve", "format": "{value:.0f}% kept for a power cut", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#b0808f"}

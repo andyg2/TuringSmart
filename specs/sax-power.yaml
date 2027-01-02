@@ -1,0 +1,59 @@
+spec: turingsmart-source/1
+id: sax-power
+name: SAX Power home battery
+category: Energy / Battery
+brand: SAX Power
+prefix: sax
+region: Germany
+aliases: [sax power, sax, sax homespeicher, home plus, home battery, storage, speicher, batteriespeicher]
+hint: The battery's charge, whether it is filling or emptying and how fast, what the house takes from or sends to the grid, what the panels are making, the grid voltage and whether the battery reports a fault, from the SAX Power cloud that feeds the SAX app. Sign in with the email and password of your SAX Power app account. The first battery on the account is the one read. This is the app's own service, not a published API, so it may change without notice.
+settings:
+  - {key: email, label: Email, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth:
+  type: login
+  request:
+    method: POST
+    url: "https://webserver.sax-power.net/api/auth/token/"
+    headers: {Origin: "https://app.sax-power.net", Referer: "https://app.sax-power.net/"}
+    form: {email: "{email}", password: "{password}", stayLoggedIn: "false"}
+  token: access
+  expires: 1800
+poll: {every: 60, at_least: 30}
+requests:
+  live: {url: "https://webserver.sax-power.net/api/auth/data/", headers: {Origin: "https://app.sax-power.net", Referer: "https://app.sax-power.net/"}}
+probe: live
+readings:
+  - {id: battery, path: "data[0][?SOC>=0][0].SOC", name: Battery charge, round: 0, unit: "%", sample: 72}
+  - {id: battery_power, path: "data[0][?SOC>=0][0].battery_power", name: Out of the battery (negative is into it), round: 0, unit: " W", sample: -1240, moves: true}
+  - {id: charging, calc: "max(0 - battery_power, 0)", round: 0, unit: " W", name: Charging the battery, sample: 1240}
+  - {id: discharging, calc: "max(battery_power, 0)", round: 0, unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: battery_flow, calc: "battery_power", name: Battery is, bands: [[-20, charging], [20, resting], [null, discharging]], sample: charging}
+  - {id: grid_power, path: "data[0][?SOC>=0][0].grid_power", name: From the grid (negative is to the grid), round: 0, unit: " W", sample: -310, moves: true}
+  - {id: grid_import, calc: "max(grid_power, 0)", round: 0, unit: " W", name: Taking from the grid, sample: 0}
+  - {id: grid_export, calc: "max(0 - grid_power, 0)", round: 0, unit: " W", name: Sending to the grid, sample: 310}
+  - {id: grid_flow, calc: "grid_power", name: Grid is, bands: [[-20, taking your power], [20, idle], [null, supplying]], sample: taking your power}
+  - {id: solar, path: "data[0][?SOC>=0][0].PV_power", name: From the panels, round: 0, unit: " W", sample: 2870, moves: true}
+  - {id: solar_kw, path: "data[0][?SOC>=0][0].PV_power", name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 2.87, moves: true}
+  - {id: house, calc: "max(solar + battery_power + grid_power, 0)", round: 0, unit: " W", name: House is using, sample: 1320}
+  - {id: house_kw, calc: "max(solar + battery_power + grid_power, 0) / 1000", round: 2, unit: " kW", name: House is using in kW, sample: 1.32}
+  - {id: grid_voltage, path: "data[0][?SOC>=0][0].grid_voltage", name: Grid voltage, round: 1, unit: " V", sample: 231.6}
+  - {id: phase, path: "data[0][?SOC>=0][0].phase", name: Phase the battery is on, round: 0, sample: 1}
+  - {id: charge_target, path: "data[0][?SOC>=0][0].charge_energy", name: Charging power set, round: 0, unit: " W", sample: 3600}
+  - {id: discharge_target, path: "data[0][?SOC>=0][0].discharge_energy", name: Discharging power set, round: 0, unit: " W", sample: 3600}
+  - {id: connected, path: "data[0][?SOC>=0][0].data_connected", kind: word, map: {"0": offline, "1": online, "false": offline, "true": online}, name: Connection, sample: online}
+  - {id: switched, path: "data[0][?SOC>=0][0].data_on", kind: word, map: {"0": "off", "1": "on", "false": "off", "true": "on"}, name: Switched, sample: "on"}
+  - {id: standby, path: "data[0][?SOC>=0][0].data_standby", kind: word, map: {"0": "no", "1": "yes", "false": "no", "true": "yes"}, name: In standby, sample: "no"}
+  - {id: calibrating, path: "data[0][?SOC>=0][0].data_calibration", kind: word, map: {"0": "no", "1": "yes", "false": "no", "true": "yes"}, name: Calibrating, sample: "no"}
+  - {id: hardware_fault, path: "data[0][?SOC>=0][0].data_hw", kind: word, map: {"0": ok, "1": fault, "false": ok, "true": fault}, name: Hardware, sample: ok}
+  - {id: battery_fault, path: "data[0][?SOC>=0][0].data_bat", kind: word, map: {"0": ok, "1": fault, "false": ok, "true": fault}, name: Battery cells, sample: ok}
+  - {id: relay_fault, path: "data[0][?SOC>=0][0].data_relay", kind: word, map: {"0": ok, "1": fault, "false": ok, "true": fault}, name: Relay, sample: ok}
+  - {id: grid_protection, path: "data[0][?SOC>=0][0].data_na_schutz", kind: word, name: Grid protection, sample: ok}
+  - {id: status_code, path: "data[0][?SOC>=0][0].battery_status", name: Battery status code, round: 0, sample: 1}
+  - {id: cycles, path: "data[0][?SOC>=0][0].data_cycle", name: Charge cycles, round: 0, sample: 412}
+  - {id: serial, path: "data[0][?SOC>=0][0].sn", kind: word, name: Serial number, sample: SAX-0004217}
+  - {id: reported, path: "data[0][?SOC>=0][0].data_time", kind: word, name: Last reported (as the battery writes it), sample: "2027-01-03 13:55:08"}
+  - {id: message, path: "data[0][?SOC>=0][0].message1", kind: word, name: Message from the battery, sample: "-"}
+  - {id: batteries, path: "data[0].#", name: Batteries on the account, sample: 1}
+recorded:
+  live: {"data": [{"SAX-0004217": {"sn": "SAX-0004217", "data_time": "2027-01-03 13:55:08", "phase": 1, "last_online_from": 0, "data_cycle": 412, "SOC": 72, "grid_voltage": 231.6, "grid_power": -310, "battery_power": -1240, "PV_power": 2870, "charge_energy": 3600, "discharge_energy": 3600, "data_connected": 1, "data_on": 1, "data_standby": 0, "data_calibration": 0, "data_hw": 0, "data_bat": 0, "data_relay": 0, "data_na_schutz": "ok", "battery_status": 1, "message1": "-", "message2": null, "last_messages": null}}]}

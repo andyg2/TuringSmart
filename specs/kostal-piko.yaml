@@ -1,0 +1,88 @@
+spec: turingsmart-source/1
+id: kostal-piko
+name: Kostal Piko and Piko BA inverter
+category: Energy / Solar
+brand: Kostal
+prefix: piko
+aliases: [kostal, piko, piko ba, piko iq, piko 4.2, piko 5.5, piko 7.0, piko 8.5, piko 10, inverter, solar, pv, photovoltaic, battery, dxs]
+hint: Solar power, what the house is using, each string and each phase, today's and the lifetime yield with how much of it the house used itself, and on a Piko BA the battery's charge, read straight from a Kostal Piko inverter's own web page on your network. Give the inverter's address, the one you open its page at. It works on the Piko models whose page is the newer tiled one (Piko 3.0 to 20 with the 2014 or later firmware, Piko BA, Piko IQ); no password is needed to read. The Plenticore has a source of its own. House and battery readings need the Piko sensor or a Piko BA; without them they are missing or 0.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.61, required: true}
+poll: {every: 15, at_least: 5}
+requests:
+  live: {url: "http://{host}/api/dxs.json?dxsEntries=16780032&dxsEntries=33556230&dxsEntries=33556736&dxsEntries=67109120&dxsEntries=33555203&dxsEntries=33555201&dxsEntries=33555202&dxsEntries=33555459&dxsEntries=33555457&dxsEntries=33555458&dxsEntries=33555715&dxsEntries=33555713&dxsEntries=33555714&dxsEntries=83888128&dxsEntries=83887872&dxsEntries=33556226&dxsEntries=33556227&dxsEntries=33556229&dxsEntries=33556238&dxsEntries=67110144"}
+  phases: {url: "http://{host}/api/dxs.json?dxsEntries=67109377&dxsEntries=67109378&dxsEntries=67109379&dxsEntries=67109633&dxsEntries=67109634&dxsEntries=67109635&dxsEntries=67109889&dxsEntries=67109890&dxsEntries=67109891&dxsEntries=83887106&dxsEntries=83887362&dxsEntries=83887618", optional: true}
+  extra: {url: "http://{host}/api/dxs.json?dxsEntries=83886336&dxsEntries=83886592&dxsEntries=83886848&dxsEntries=67110400&dxsEntries=67110656", optional: true}
+  stats: {url: "http://{host}/api/dxs.json?dxsEntries=251658754&dxsEntries=251659010&dxsEntries=251659266&dxsEntries=251659278&dxsEntries=251659279&dxsEntries=251658753&dxsEntries=251659009&dxsEntries=251659265&dxsEntries=251659280&dxsEntries=251659281&dxsEntries=251658496&dxsEntries=33556228", optional: true}
+  info: {url: "http://{host}/api/dxs.json?dxsEntries=16780544&dxsEntries=16779267&dxsEntries=16777984", optional: true}
+probe: live
+readings:
+  - {id: solar_power, path: "dxsEntries[dxsId=33556736].value", name: "From the panels", round: 0, unit: " W", sample: 3420, moves: true}
+  - {id: output_power, path: "dxsEntries[dxsId=67109120].value", name: "Inverter output", round: 0, unit: " W", sample: 3310, moves: true}
+  - {id: solar_kw, path: "dxsEntries[dxsId=33556736].value", name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 3.42, moves: true}
+  - {id: state, path: "dxsEntries[dxsId=16780032].value", kind: word, name: Inverter state, map: {"0": "off", "1": idle, "2": starting up, "3": feeding in, "4": "feeding in, limited"}, sample: feeding in}
+  - {id: state_code, path: "dxsEntries[dxsId=16780032].value", name: Inverter state as a number, sample: 3}
+  - {id: string1_power, path: "dxsEntries[dxsId=33555203].value", name: "String 1 power", round: 0, unit: " W", sample: 1834}
+  - {id: string1_current, path: "dxsEntries[dxsId=33555201].value", name: "String 1 current", round: 2, unit: " A", sample: 5.12}
+  - {id: string1_voltage, path: "dxsEntries[dxsId=33555202].value", name: "String 1 voltage", round: 1, unit: " V", sample: 358.2}
+  - {id: string2_power, path: "dxsEntries[dxsId=33555459].value", name: "String 2 power", round: 0, unit: " W", sample: 1586}
+  - {id: string2_current, path: "dxsEntries[dxsId=33555457].value", name: "String 2 current", round: 2, unit: " A", sample: 4.64}
+  - {id: string2_voltage, path: "dxsEntries[dxsId=33555458].value", name: "String 2 voltage", round: 1, unit: " V", sample: 341.7}
+  - {id: string3_power, path: "dxsEntries[dxsId=33555715].value", name: "String 3 power (the battery on a Piko BA)", round: 0, unit: " W", sample: 412}
+  - {id: string3_current, path: "dxsEntries[dxsId=33555713].value", name: "String 3 current (the battery on a Piko BA)", round: 2, unit: " A", sample: 1.8}
+  - {id: string3_voltage, path: "dxsEntries[dxsId=33555714].value", name: "String 3 voltage (the battery on a Piko BA)", round: 1, unit: " V", sample: 229.1}
+  - {id: self_use_power, path: "dxsEntries[dxsId=83888128].value", name: "Solar power used in the house", round: 0, unit: " W", sample: 1870, moves: true}
+  - {id: house_power, path: "dxsEntries[dxsId=83887872].value", name: "House is using", round: 0, unit: " W", sample: 1870, moves: true}
+  - {id: battery_voltage, path: "dxsEntries[dxsId=33556226].value", name: "Battery voltage", round: 1, unit: " V", sample: 229.1}
+  - {id: battery_temperature, path: "dxsEntries[dxsId=33556227].value", name: "Battery temperature", round: 1, unit: "°C", sample: 24.5}
+  - {id: battery_level, path: "dxsEntries[dxsId=33556229].value", name: "Battery charge", round: 0, unit: "%", sample: 74}
+  - {id: battery_current, path: "dxsEntries[dxsId=33556238].value", name: "Battery current", round: 2, unit: " A", sample: 1.8}
+  - {id: grid_limit, path: "dxsEntries[dxsId=67110144].value", name: "Output limit", round: 0, unit: "%", sample: 100}
+  - {id: battery_direction, path: "dxsEntries[dxsId=33556230].value", kind: word, name: Battery is, map: {"0": charging, "1": discharging}, sample: charging}
+  - {id: battery_direction_code, path: "dxsEntries[dxsId=33556230].value", name: Battery direction as a number, sample: 0}
+  - {id: battery_power, calc: "battery_voltage * battery_current * (1 - 2 * battery_direction_code)", name: Into the battery (negative is out of it), round: 0, unit: " W", sample: 412}
+  - {id: battery_word, path: "dxsEntries[dxsId=33556229].value", name: Battery charge in a word, round: 0, bands: [[10, empty], [30, low], [80, "in use"], [null, full]], sample: in use}
+  - {id: grid_power, calc: "house_power - output_power", name: From the grid (negative is to the grid), round: 0, unit: " W", sample: -1440}
+  - {id: grid_import, calc: "max(house_power - output_power, 0)", name: Taking from the grid, round: 0, unit: " W", sample: 0}
+  - {id: grid_export, calc: "max(output_power - house_power, 0)", name: Sending to the grid, round: 0, unit: " W", sample: 1440}
+  - {id: solar_share, calc: "min(output_power, house_power) / house_power * 100", name: "Share of the house's use the inverter covers", round: 0, unit: "%", sample: 100}
+  - {id: efficiency, calc: "min(output_power / solar_power * 100, 100)", name: Inverter efficiency now, round: 1, unit: "%", sample: 96.8}
+  - {id: l1_current, from: phases, path: "dxsEntries[dxsId=67109377].value", name: "Output current phase 1", round: 2, unit: " A", sample: 4.71}
+  - {id: l1_voltage, from: phases, path: "dxsEntries[dxsId=67109378].value", name: "Grid voltage phase 1", round: 1, unit: " V", sample: 234.6}
+  - {id: l1_power, from: phases, path: "dxsEntries[dxsId=67109379].value", name: "Output power phase 1", round: 0, unit: " W", sample: 1104}
+  - {id: l2_current, from: phases, path: "dxsEntries[dxsId=67109633].value", name: "Output current phase 2", round: 2, unit: " A", sample: 4.69}
+  - {id: l2_voltage, from: phases, path: "dxsEntries[dxsId=67109634].value", name: "Grid voltage phase 2", round: 1, unit: " V", sample: 235.1}
+  - {id: l2_power, from: phases, path: "dxsEntries[dxsId=67109635].value", name: "Output power phase 2", round: 0, unit: " W", sample: 1102}
+  - {id: l3_current, from: phases, path: "dxsEntries[dxsId=67109889].value", name: "Output current phase 3", round: 2, unit: " A", sample: 4.7}
+  - {id: l3_voltage, from: phases, path: "dxsEntries[dxsId=67109890].value", name: "Grid voltage phase 3", round: 1, unit: " V", sample: 234.9}
+  - {id: l3_power, from: phases, path: "dxsEntries[dxsId=67109891].value", name: "Output power phase 3", round: 0, unit: " W", sample: 1104}
+  - {id: house_l1, from: phases, path: "dxsEntries[dxsId=83887106].value", name: "House use on phase 1", round: 0, unit: " W", sample: 640}
+  - {id: house_l2, from: phases, path: "dxsEntries[dxsId=83887362].value", name: "House use on phase 2", round: 0, unit: " W", sample: 710}
+  - {id: house_l3, from: phases, path: "dxsEntries[dxsId=83887618].value", name: "House use on phase 3", round: 0, unit: " W", sample: 520}
+  - {id: house_from_solar, from: extra, path: "dxsEntries[dxsId=83886336].value", name: "House use covered by the panels", round: 0, unit: " W", sample: 1870}
+  - {id: house_from_battery, from: extra, path: "dxsEntries[dxsId=83886592].value", name: "House use covered by the battery", round: 0, unit: " W", sample: 0}
+  - {id: house_from_grid, from: extra, path: "dxsEntries[dxsId=83886848].value", name: "House use covered by the grid", round: 0, unit: " W", sample: 0}
+  - {id: grid_frequency, from: extra, path: "dxsEntries[dxsId=67110400].value", name: "Grid frequency", round: 2, unit: " Hz", sample: 50.01}
+  - {id: cos_phi, from: extra, path: "dxsEntries[dxsId=67110656].value", name: "Power factor", round: 2, sample: 1.0}
+  - {id: today, from: stats, path: "dxsEntries[dxsId=251658754].value", name: "Made today", scale: 0.001, round: 2, unit: " kWh", sample: 18.64}
+  - {id: house_today, from: stats, path: "dxsEntries[dxsId=251659010].value", name: "House used today", scale: 0.001, round: 2, unit: " kWh", sample: 9.21}
+  - {id: self_use_today, from: stats, path: "dxsEntries[dxsId=251659266].value", name: "Solar energy used in the house today", scale: 0.001, round: 2, unit: " kWh", sample: 7.48}
+  - {id: self_use_rate_today, from: stats, path: "dxsEntries[dxsId=251659278].value", name: "Share of today's yield used in the house", round: 0, unit: "%", sample: 40}
+  - {id: autarky_today, from: stats, path: "dxsEntries[dxsId=251659279].value", name: "Share of today's use covered by the system", round: 0, unit: "%", sample: 81}
+  - {id: total, from: stats, path: "dxsEntries[dxsId=251658753].value", name: "Made in total", round: 0, unit: " kWh", sample: 24810}
+  - {id: house_total, from: stats, path: "dxsEntries[dxsId=251659009].value", name: "House used in total", round: 0, unit: " kWh", sample: 15621}
+  - {id: self_use_total, from: stats, path: "dxsEntries[dxsId=251659265].value", name: "Solar energy used in the house in total", round: 0, unit: " kWh", sample: 11204}
+  - {id: self_use_rate_total, from: stats, path: "dxsEntries[dxsId=251659280].value", name: "Share of the lifetime yield used in the house", round: 0, unit: "%", sample: 45}
+  - {id: autarky_total, from: stats, path: "dxsEntries[dxsId=251659281].value", name: "Share of the lifetime use covered by the system", round: 0, unit: "%", sample: 72}
+  - {id: operating_hours, from: stats, path: "dxsEntries[dxsId=251658496].value", name: "Hours in operation", round: 0, unit: " h", sample: 21480}
+  - {id: battery_cycles, from: stats, path: "dxsEntries[dxsId=33556228].value", name: "Battery charge cycles", round: 0, sample: 412}
+  - {id: total_mwh, from: stats, path: "dxsEntries[dxsId=251658753].value", name: Made in total in MWh, scale: 0.001, round: 2, unit: " MWh", sample: 24.81}
+  - {id: model, from: info, path: "dxsEntries[dxsId=16780544].value", kind: word, name: Inverter model, sample: PIKO 8.5 BA}
+  - {id: firmware, from: info, path: "dxsEntries[dxsId=16779267].value", kind: word, name: Firmware, sample: "06.41"}
+  - {id: inverter_name, from: info, path: "dxsEntries[dxsId=16777984].value", kind: word, name: Inverter name, sample: Dach}
+recorded:
+  live: {"dxsEntries": [{"dxsId": 16780032, "value": 3}, {"dxsId": 33556230, "value": 0}, {"dxsId": 33556736, "value": 3420}, {"dxsId": 67109120, "value": 3310}, {"dxsId": 33555203, "value": 1834}, {"dxsId": 33555201, "value": 5.12}, {"dxsId": 33555202, "value": 358.2}, {"dxsId": 33555459, "value": 1586}, {"dxsId": 33555457, "value": 4.64}, {"dxsId": 33555458, "value": 341.7}, {"dxsId": 33555715, "value": 412}, {"dxsId": 33555713, "value": 1.8}, {"dxsId": 33555714, "value": 229.1}, {"dxsId": 83888128, "value": 1870}, {"dxsId": 83887872, "value": 1870}, {"dxsId": 33556226, "value": 229.1}, {"dxsId": 33556227, "value": 24.5}, {"dxsId": 33556229, "value": 74}, {"dxsId": 33556238, "value": 1.8}, {"dxsId": 67110144, "value": 100}], "session": {"sessionId": 0, "roleId": 0}, "status": {"code": 0}}
+  phases: {"dxsEntries": [{"dxsId": 67109377, "value": 4.71}, {"dxsId": 67109378, "value": 234.6}, {"dxsId": 67109379, "value": 1104}, {"dxsId": 67109633, "value": 4.69}, {"dxsId": 67109634, "value": 235.1}, {"dxsId": 67109635, "value": 1102}, {"dxsId": 67109889, "value": 4.7}, {"dxsId": 67109890, "value": 234.9}, {"dxsId": 67109891, "value": 1104}, {"dxsId": 83887106, "value": 640}, {"dxsId": 83887362, "value": 710}, {"dxsId": 83887618, "value": 520}], "session": {"sessionId": 0, "roleId": 0}, "status": {"code": 0}}
+  extra: {"dxsEntries": [{"dxsId": 83886336, "value": 1870}, {"dxsId": 83886592, "value": 0}, {"dxsId": 83886848, "value": 0}, {"dxsId": 67110400, "value": 50.01}, {"dxsId": 67110656, "value": 1.0}], "session": {"sessionId": 0, "roleId": 0}, "status": {"code": 0}}
+  stats: {"dxsEntries": [{"dxsId": 251658754, "value": 18640}, {"dxsId": 251659010, "value": 9210}, {"dxsId": 251659266, "value": 7480}, {"dxsId": 251659278, "value": 40.1}, {"dxsId": 251659279, "value": 81.2}, {"dxsId": 251658753, "value": 24810.4}, {"dxsId": 251659009, "value": 15620.8}, {"dxsId": 251659265, "value": 11204.2}, {"dxsId": 251659280, "value": 45.2}, {"dxsId": 251659281, "value": 71.7}, {"dxsId": 251658496, "value": 21480}, {"dxsId": 33556228, "value": 412}], "session": {"sessionId": 0, "roleId": 0}, "status": {"code": 0}}
+  info: {"dxsEntries": [{"dxsId": 16780544, "value": "PIKO 8.5 BA"}, {"dxsId": 16779267, "value": "06.41"}, {"dxsId": 16777984, "value": "Dach"}], "session": {"sessionId": 0, "roleId": 0}, "status": {"code": 0}}

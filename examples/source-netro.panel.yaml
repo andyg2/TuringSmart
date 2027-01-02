@@ -1,0 +1,386 @@
+meta:
+  name: Netro sprinkler controller
+  category: Smart home
+  description: Is the Netro controller watering, which zone and until when, how many runs are planned,
+    and the soil moisture it has worked out for the first four zones. Add the "Netro sprinkler controller"
+    source in Settings.
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#0d1117'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: NETRO
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#58b4ff'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /netro1/name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#7d8b9c'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-3
+  type: text
+  at:
+    x: 16
+    y: 46
+  bind: /netro1/status
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 36
+  fill: '#f0f6fc'
+  width: 288
+  max_lines: 1
+- id: rect-4
+  type: rect
+  at:
+    x: 16
+    y: 100
+  size:
+    w: 288
+    h: 70
+  radius: 12
+  fill: '#161d27'
+- id: text-5
+  type: text
+  at:
+    x: 30
+    y: 112
+  text: ZONE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8b9c'
+- id: text-6
+  type: text
+  at:
+    x: 30
+    y: 126
+  bind: /netro1/running_zone
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#58b4ff'
+- id: text-7
+  type: text
+  at:
+    x: 110
+    y: 112
+  text: UNTIL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8b9c'
+- id: text-8
+  type: text
+  at:
+    x: 110
+    y: 126
+  bind: /netro1/running_ends
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#f0f6fc'
+- id: text-9
+  type: text
+  at:
+    x: 214
+    y: 112
+  text: STARTED BY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8b9c'
+- id: text-10
+  type: text
+  at:
+    x: 214
+    y: 132
+  bind: /netro1/running_source
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 18
+  fill: '#f0f6fc'
+  width: 80
+  max_lines: 1
+- id: text-11
+  type: text
+  at:
+    x: 16
+    y: 186
+  text: SOIL MOISTURE BY ZONE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8b9c'
+- id: text-12
+  type: text
+  at:
+    x: 16
+    y: 206
+  text: Zone 1
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#7d8b9c'
+- id: bar-13
+  type: bar
+  at:
+    x: 76
+    y: 210
+  size:
+    w: 180
+    h: 10
+  radius: 5.0
+  bind: /netro1/zone1_moisture
+  min: 0
+  max: 100
+  track: '#161d27'
+  fill: '#58b4ff'
+- id: text-14
+  type: text
+  at:
+    x: 304
+    y: 204
+    anchor: top-right
+  bind: /netro1/zone1_moisture
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f0f6fc'
+- id: text-15
+  type: text
+  at:
+    x: 16
+    y: 240
+  text: Zone 2
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#7d8b9c'
+- id: bar-16
+  type: bar
+  at:
+    x: 76
+    y: 244
+  size:
+    w: 180
+    h: 10
+  radius: 5.0
+  bind: /netro1/zone2_moisture
+  min: 0
+  max: 100
+  track: '#161d27'
+  fill: '#4fd1a5'
+- id: text-17
+  type: text
+  at:
+    x: 304
+    y: 238
+    anchor: top-right
+  bind: /netro1/zone2_moisture
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f0f6fc'
+- id: text-18
+  type: text
+  at:
+    x: 16
+    y: 274
+  text: Zone 3
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#7d8b9c'
+- id: bar-19
+  type: bar
+  at:
+    x: 76
+    y: 278
+  size:
+    w: 180
+    h: 10
+  radius: 5.0
+  bind: /netro1/zone3_moisture
+  min: 0
+  max: 100
+  track: '#161d27'
+  fill: '#e0b050'
+- id: text-20
+  type: text
+  at:
+    x: 304
+    y: 272
+    anchor: top-right
+  bind: /netro1/zone3_moisture
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f0f6fc'
+- id: text-21
+  type: text
+  at:
+    x: 16
+    y: 308
+  text: Zone 4
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#7d8b9c'
+- id: bar-22
+  type: bar
+  at:
+    x: 76
+    y: 312
+  size:
+    w: 180
+    h: 10
+  radius: 5.0
+  bind: /netro1/zone4_moisture
+  min: 0
+  max: 100
+  track: '#161d27'
+  fill: '#c58af9'
+- id: text-23
+  type: text
+  at:
+    x: 304
+    y: 306
+    anchor: top-right
+  bind: /netro1/zone4_moisture
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f0f6fc'
+- id: rect-24
+  type: rect
+  at:
+    x: 16
+    y: 348
+  size:
+    w: 288
+    h: 1
+  radius: 0
+  fill: '#161d27'
+- id: rect-25
+  type: rect
+  at:
+    x: 16
+    y: 360
+  size:
+    w: 90
+    h: 64
+  radius: 10
+  fill: '#161d27'
+- id: text-26
+  type: text
+  at:
+    x: 28
+    y: 370
+  text: PLANNED
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8b9c'
+- id: text-27
+  type: text
+  at:
+    x: 28
+    y: 386
+  bind: /netro1/runs_planned
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f0f6fc'
+  width: 70
+  max_lines: 1
+- id: rect-28
+  type: rect
+  at:
+    x: 115
+    y: 360
+  size:
+    w: 90
+    h: 64
+  radius: 10
+  fill: '#161d27'
+- id: text-29
+  type: text
+  at:
+    x: 127
+    y: 370
+  text: DONE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8b9c'
+- id: text-30
+  type: text
+  at:
+    x: 127
+    y: 386
+  bind: /netro1/runs_done
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f0f6fc'
+  width: 70
+  max_lines: 1
+- id: rect-31
+  type: rect
+  at:
+    x: 214
+    y: 360
+  size:
+    w: 90
+    h: 64
+  radius: 10
+  fill: '#161d27'
+- id: text-32
+  type: text
+  at:
+    x: 226
+    y: 370
+  text: IN USE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7d8b9c'
+- id: text-33
+  type: text
+  at:
+    x: 226
+    y: 386
+  bind: /netro1/zones_enabled
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f0f6fc'
+  width: 70
+  max_lines: 1
+- id: text-34
+  type: text
+  at:
+    x: 16
+    y: 442
+  text: Last heard from
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#7d8b9c'
+- id: text-35
+  type: text
+  at:
+    x: 304
+    y: 440
+    anchor: top-right
+  bind: /netro1/last_active
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f0f6fc'
+  width: 170
+  max_lines: 1
+  align: right

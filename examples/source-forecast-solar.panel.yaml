@@ -1,0 +1,51 @@
+meta:
+  name: Solar forecast (Forecast.Solar)
+  category: Energy
+  description: >
+    Is it worth waiting for the sun? What the roof should make today and
+    tomorrow, side by side as columns against a very good day, with whether
+    tomorrow looks sunnier or duller, and when the panels wake up and go quiet.
+
+    Add the Solar forecast (Forecast.Solar) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#ffb347"}
+      - {at: 0.55, color: "#ff8552"}
+      - {at: 1.0, color: "#7a3b69"}
+
+layers:
+  - {id: title, type: text, at: {x: 18, y: 18}, text: SUN ON THE ROOF, font: roboto/Roboto-Black.ttf, size: 14, fill: "#4a2210"}
+  - {id: place, type: text, at: {x: 18, y: 38}, bind: /solarforecast1/place, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, width: 284, max_lines: 1, fill: "#6b3418"}
+
+  # --- today
+  - {id: today-label, type: text, at: {x: 18, y: 68}, text: TODAY, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#6b3418"}
+  - {id: today, type: text, at: {x: 18, y: 80}, bind: /solarforecast1/today_kwh, format: '{value:.1f}', font: roboto/Roboto-Light.ttf, size: 78, fill: "#ffffff"}
+  - {id: today-unit, type: text, at: {x: 302, y: 136, anchor: top-right}, text: kWh, font: roboto/Roboto-Regular.ttf, size: 18, fill: "#fff1dc"}
+  - {id: today-hours, type: text, at: {x: 302, y: 92, anchor: top-right}, bind: /solarforecast1/today_hours, format: '{value:.1f} h at full power', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#6b3418"}
+
+  # --- the two days as columns
+  - {id: card, type: rect, at: {x: 12, y: 184}, size: {w: 296, h: 196}, radius: 16, fill: "#2b1530cc"}
+  - {id: col-today, type: bar, bind: /solarforecast1/today_of_best, min: 0, max: 100, direction: up, at: {x: 36, y: 204}, size: {w: 72, h: 116}, radius: 10, track: "#ffffff14", fill: "#ffd166"}
+  - {id: col-tomorrow, type: bar, bind: /solarforecast1/tomorrow_of_best, min: 0, max: 100, direction: up, at: {x: 124, y: 204}, size: {w: 72, h: 116}, radius: 10, track: "#ffffff14", fill: "#ff9f6e"}
+  - {id: col-today-v, type: text, at: {x: 72, y: 328, anchor: top}, bind: /solarforecast1/today_kwh, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 18, fill: "#ffd166"}
+  - {id: col-tomorrow-v, type: text, at: {x: 160, y: 328, anchor: top}, bind: /solarforecast1/tomorrow_kwh, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 18, fill: "#ff9f6e"}
+  - {id: col-today-n, type: text, at: {x: 72, y: 354, anchor: top}, text: today, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#c7a9c0"}
+  - {id: col-tomorrow-n, type: text, at: {x: 160, y: 354, anchor: top}, text: tomorrow, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#c7a9c0"}
+  - {id: change-label, type: text, at: {x: 292, y: 206, anchor: top-right}, text: TOMORROW, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#c7a9c0"}
+  - {id: change, type: text, at: {x: 292, y: 222, anchor: top-right}, bind: /solarforecast1/change_percent, format: '{value:+.0f}%', font: roboto/Roboto-Light.ttf, size: 30, fill: "#ffffff"}
+  - {id: outlook, type: text, at: {x: 212, y: 264}, bind: /solarforecast1/outlook, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 12, width: 80, max_lines: 3, line_height: 1.2, align: right, fill: "#ffd166"}
+
+  # --- when
+  - {id: up-label, type: text, at: {x: 18, y: 398}, text: PANELS WAKE, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#e9c4d8"}
+  - {id: up, type: text, at: {x: 18, y: 412}, bind: /solarforecast1/first_light, format: '{value}', font: roboto-mono/RobotoMono-Medium.ttf, size: 26, fill: "#ffffff"}
+  - {id: down-label, type: text, at: {x: 160, y: 398, anchor: top}, text: GO QUIET, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#e9c4d8"}
+  - {id: down, type: text, at: {x: 160, y: 412, anchor: top}, bind: /solarforecast1/last_light, format: '{value}', font: roboto-mono/RobotoMono-Medium.ttf, size: 26, fill: "#ffffff"}
+  - {id: two-label, type: text, at: {x: 302, y: 398, anchor: top-right}, text: BOTH DAYS, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#e9c4d8"}
+  - {id: two, type: text, at: {x: 302, y: 412, anchor: top-right}, bind: /solarforecast1/two_days_kwh, format: '{value:.0f}', font: roboto-mono/RobotoMono-Medium.ttf, size: 26, fill: "#ffffff"}
+  - {id: two-unit, type: text, at: {x: 302, y: 448, anchor: top-right}, text: kWh, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#e9c4d8"}

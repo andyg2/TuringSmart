@@ -1,0 +1,54 @@
+spec: turingsmart-source/1
+id: legrand-ecocompteur
+name: Legrand Ecocompteur
+category: Energy / Electricity meter
+brand: Legrand
+prefix: ecocompteur
+region: France
+aliases: [ecocompteur, eco compteur, eco-compteur, emdx3, "412000", 4 120 00, legrand, teleinfo, linky, sub-meter, circuit monitor, consommation]
+hint: How many watts each of the five measured circuits is drawing right now and their total, the names given to the circuits, the utility meter's index read over its teleinfo link (base, off-peak and peak), the subscribed current and the two pulse inputs for water or gas, from a Legrand Ecocompteur (EMDX3, reference 4 120 00) on your own network. Give the address shown on the unit's own web page or in your router's list; there is no sign-in. The IP version with the built-in web page is the one that answers; the modular 4 120 33 does not.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.90, required: true}
+poll: {every: 10, at_least: 2}
+requests:
+  inst: {url: "http://{host}/inst.json", parse: json}
+  data: {url: "http://{host}/data.json", parse: json, optional: true}
+probe: inst
+readings:
+  - {id: circuit1, from: inst, path: data1, name: Circuit 1 power, round: 0, unit: " W", sample: 357, moves: true}
+  - {id: circuit2, from: inst, path: data2, name: Circuit 2 power, round: 0, unit: " W", sample: 1240, moves: true}
+  - {id: circuit3, from: inst, path: data3, name: Circuit 3 power, round: 0, unit: " W", sample: 86, moves: true}
+  - {id: circuit4, from: inst, path: data4, name: Circuit 4 power, round: 0, unit: " W", sample: 612, moves: true}
+  - {id: circuit5, from: inst, path: data5, name: Circuit 5 power, round: 0, unit: " W", sample: 44, moves: true}
+  - {id: total, calc: "circuit1 + circuit2 + circuit3 + circuit4 + circuit5", round: 0, unit: " W", name: All five circuits, sample: 2339}
+  - {id: total_kw, calc: "(circuit1 + circuit2 + circuit3 + circuit4 + circuit5) / 1000", round: 2, unit: " kW", name: All five circuits in kW, sample: 2.34}
+  - {id: busiest, calc: "max(circuit1, circuit2, circuit3, circuit4, circuit5)", round: 0, unit: " W", name: Power on the busiest circuit, sample: 1240}
+  - {id: circuit1_share, calc: "circuit1 / total * 100", round: 0, unit: "%", name: Circuit 1 share of the total, sample: 15}
+  - {id: circuit2_share, calc: "circuit2 / total * 100", round: 0, unit: "%", name: Circuit 2 share of the total, sample: 53}
+  - {id: circuit3_share, calc: "circuit3 / total * 100", round: 0, unit: "%", name: Circuit 3 share of the total, sample: 4}
+  - {id: circuit4_share, calc: "circuit4 / total * 100", round: 0, unit: "%", name: Circuit 4 share of the total, sample: 26}
+  - {id: circuit5_share, calc: "circuit5 / total * 100", round: 0, unit: "%", name: Circuit 5 share of the total, sample: 2}
+  - {id: pulse1, from: inst, path: data6, name: Pulse input 1 flow, round: 1, sample: 0}
+  - {id: pulse1_volume, from: inst, path: data6m3, name: Pulse input 1 volume, round: 3, unit: " m3", sample: 0.412}
+  - {id: pulse2, from: inst, path: data7, name: Pulse input 2 flow, round: 1, sample: 0}
+  - {id: pulse2_volume, from: inst, path: data7m3, name: Pulse input 2 volume, round: 3, unit: " m3", sample: 0.086}
+  - {id: updated, from: inst, path: Date_Time, kind: word, time: unix, show: "%H:%M", name: Measured at, sample: "17:47"}
+  - {id: updated_ago, from: inst, path: Date_Time, kind: word, time: unix, show: relative, name: Measured, sample: 5 sec ago}
+  - {id: label1, from: data, path: label_entree1, kind: word, name: Circuit 1 name, sample: Heating}
+  - {id: label2, from: data, path: label_entree2, kind: word, name: Circuit 2 name, sample: Water heater}
+  - {id: label3, from: data, path: label_entree3, kind: word, name: Circuit 3 name, sample: Sockets}
+  - {id: label4, from: data, path: label_entree4, kind: word, name: Circuit 4 name, sample: Kitchen}
+  - {id: label5, from: data, path: label_entree5, kind: word, name: Circuit 5 name, sample: Lighting}
+  - {id: meter_index, from: data, path: conso_base, name: Utility meter index (base tariff), scale: 0.001, round: 0, unit: " kWh", sample: 18342}
+  - {id: meter_offpeak, from: data, path: conso_hc, name: Utility meter index off-peak, scale: 0.001, round: 0, unit: " kWh", sample: 6699}
+  - {id: meter_peak, from: data, path: conso_hp, name: Utility meter index peak, scale: 0.001, round: 0, unit: " kWh", sample: 11643}
+  - {id: meter_total, calc: "meter_offpeak + meter_peak", round: 0, unit: " kWh", name: Utility meter off-peak and peak together, sample: 18342}
+  - {id: offpeak_share, calc: "meter_offpeak / (meter_offpeak + meter_peak) * 100", round: 0, unit: "%", name: Share of energy used off-peak, sample: 37}
+  - {id: subscribed_current, from: data, path: isousc, name: Subscribed current, round: 0, unit: " A", sample: 45}
+  - {id: subscribed_kva, from: data, path: isousc, name: Subscribed power, scale: 0.2, round: 0, unit: " kVA", sample: 9}
+  - {id: subscribed_used, calc: "total / (subscribed_kva * 1000) * 100", round: 0, unit: "%", name: Share of the subscribed power the five circuits use, sample: 26}
+  - {id: tariff_option, from: data, path: option_tarifaire, kind: word, name: Tariff option (as the meter reports it), sample: "1"}
+  - {id: tariff_now, from: data, path: tarif_courant, kind: word, name: Tariff running now (as the meter reports it), sample: "2"}
+recorded:
+  inst: {"data1": 357.0, "data2": 1240.0, "data3": 86.0, "data4": 612.0, "data5": 44.0, "data6": 0.0, "data6m3": 0.412, "data7": 0.0, "data7m3": 0.086, "heure": 17, "minute": 47, "CIR1_Nrj": 0.0, "CIR1_Vol": 0.0, "CIR2_Nrj": 0.0, "CIR2_Vol": 0.0, "CIR3_Nrj": 0.0, "CIR3_Vol": 0.0, "CIR4_Nrj": 0.0, "CIR4_Vol": 0.0, "Date_Time": 1798998420}
+  data: {"option_tarifaire": 1, "tarif_courant": 2, "isousc": 45, "conso_base": 18342000, "conso_hc": 6699756, "conso_hp": 11643120, "conso_hc_b": 0, "conso_hp_b": 0, "conso_hc_w": 0, "conso_hp_w": 0, "conso_hc_r": 0, "conso_hp_r": 0, "type_imp_0": 1, "type_imp_1": 1, "type_imp_2": 1, "type_imp_3": 1, "type_imp_4": 1, "type_imp_5": 1, "label_entree1": "Heating", "label_entree2": "Water heater", "label_entree3": "Sockets", "label_entree4": "Kitchen", "label_entree5": "Lighting", "label_entree_imp0": "Water", "label_entree_imp1": "Gas", "entree_imp0_disabled": 0, "entree_imp1_disabled": 0}

@@ -1,0 +1,72 @@
+spec: turingsmart-source/1
+id: al-ko-robolinho
+name: AL-KO Robolinho robot mower
+category: Garden / Robot mower
+brand: AL-KO
+prefix: robolinho
+aliases: [al-ko, alko, robolinho, intouch, in touch, smart garden, robot mower, robotic lawnmower, lawn mower, mahroboter, solo by al-ko]
+hint: What an AL-KO Robolinho robot mower is doing - mowing, going home, idle or stopped with an error - its battery, when it next mows and how long is left of this window, rain and frost, blade life and its counts of mowing runs and charges, from AL-KO's own IoT service. Besides the email and password of your AL-KO inTouch account it needs a client ID and client secret, which AL-KO sends by email on request - ask at alko-garden.com under API access (alko-garden.at/iot-api-zugang-anfordern). The first Robolinho on the account is the one read.
+settings:
+  - {key: username, label: inTouch email, required: true}
+  - {key: password, label: inTouch password, secret: true, required: true}
+  - {key: client_id, label: Client ID, required: true, hint: "Sent by AL-KO when API access is granted"}
+  - {key: client_secret, label: Client secret, secret: true, required: true}
+auth:
+  type: oauth2
+  grant: password
+  token_url: "https://idp.al-ko.com/connect/token"
+  fields: {username: "{username}", password: "{password}", client_id: "{client_id}", client_secret: "{client_secret}", scope: alkoCustomerId alkoCulture offline_access introspection}
+  expires: 3000
+poll: {every: 120, at_least: 60}
+requests:
+  things: {url: "https://api.al-ko.com/v1/iot/things"}
+  state: {url: "https://api.al-ko.com/v1/iot/things/{things.[thingType=ALKO-ROBOLINHO].thingName}/state"}
+probe: state
+readings:
+  - {id: state, from: state, path: "state.reported.operationState || state.operationState || reported.operationState", kind: word, name: Doing, map: {IDLE: Idle, WORKING: Mowing, HOMING: Going home, ERROR: Error, LOCKED: Locked, UNKNOWN: Unknown}, sample: Mowing}
+  - {id: detail, from: state, path: "state.reported.operationSubState || state.operationSubState || reported.operationSubState", kind: word, name: Doing in detail (as the mower reports it), sample: MOWING}
+  - {id: situation, from: state, path: "state.reported.operationSituation || state.operationSituation || reported.operationSituation", kind: word, name: Situation (as the mower reports it), sample: OPERATION_PERMITTED}
+  - {id: battery, from: state, path: "state.reported.batteryLevel || state.batteryLevel || reported.batteryLevel", name: Battery, round: 0, unit: "%", sample: 84}
+  - {id: error, from: state, path: "state.reported.operationError.description || state.operationError.description || reported.operationError.description", kind: word, name: Error, sample: none}
+  - {id: error_code, from: state, path: "state.reported.operationError.code || state.operationError.code || reported.operationError.code", name: Error as a number (0 is none), round: 0, sample: 0}
+  - {id: error_type, from: state, path: "state.reported.operationError.type || state.operationError.type || reported.operationError.type", kind: word, name: Kind of error, sample: NONE}
+  - {id: issue_code, from: state, path: "state.reported.operationIssue.code || state.operationIssue.code || reported.operationIssue.code", name: Issue code (0 is none), round: 0, sample: 0}
+  - {id: connected, from: state, path: "state.reported.isConnected || state.isConnected || reported.isConnected", kind: word, map: {"true": online, "false": offline}, name: Connection, sample: online}
+  - {id: wifi_signal, from: state, path: "state.reported.rssi || state.rssi || reported.rssi", name: Wi-Fi signal, round: 0, unit: " dBm", sample: -61}
+  - {id: next_start, from: state, path: "state.reported.nextOperation || state.nextOperation || reported.nextOperation", kind: word, time: unix, show: "%a %H:%M", name: Next mowing starts, sample: "Mon 09:00"}
+  - {id: next_start_in, from: state, path: "state.reported.nextOperation || state.nextOperation || reported.nextOperation", kind: word, time: unix, show: relative, name: Next mowing is, sample: in 19 h}
+  - {id: remaining, from: state, path: "state.reported.remainingDuration || state.remainingDuration || reported.remainingDuration", name: Time left of this mowing window, round: 0, unit: " min", sample: 74}
+  - {id: charging_current, from: state, path: "state.reported.chargingCurrent || state.chargingCurrent || reported.chargingCurrent", name: Charging current, round: 0, unit: " mA", sample: 0}
+  - {id: blade_life, from: state, path: "state.reported.remainingBladeLifetime || state.remainingBladeLifetime || reported.remainingBladeLifetime", name: Blade life left, round: 0, unit: "%", sample: 62}
+  - {id: blade_service, from: state, path: "state.reported.bladesService || state.bladesService || reported.bladesService", name: Blade service interval set, round: 0, sample: 100}
+  - {id: blade_rpm, from: state, path: "state.reported.rpm.current || state.rpm.current || reported.rpm.current", name: Blade speed, round: 0, unit: " rpm", sample: 2900, moves: true}
+  - {id: time_total, from: state, path: "state.reported.operationTimeTotal || state.operationTimeTotal || reported.operationTimeTotal", name: Operating time counter, round: 0, sample: 41250}
+  - {id: time_mowing, from: state, path: "state.reported.operationTimeMowing || state.operationTimeMowing || reported.operationTimeMowing", name: Mowing time counter, round: 0, sample: 33480}
+  - {id: time_blade, from: state, path: "state.reported.operationTimeBlade || state.operationTimeBlade || reported.operationTimeBlade", name: Blade time counter, round: 0, sample: 31920}
+  - {id: mowing_share, calc: "time_mowing / time_total * 100", round: 0, unit: "%", name: Share of operating time spent mowing, sample: 81}
+  - {id: mowing_cycles, from: state, path: "state.reported.mowingCycles || state.mowingCycles || reported.mowingCycles", name: Mowing runs in total, round: 0, sample: 1284}
+  - {id: charging_cycles, from: state, path: "state.reported.chargingCycles || state.chargingCycles || reported.chargingCycles", name: Charging cycles in total, round: 0, sample: 1311}
+  - {id: rain_sensor, from: state, path: "state.reported.rainSensor || state.rainSensor || reported.rainSensor", kind: word, map: {"true": "on", "false": "off"}, name: Rain sensor, sample: "on"}
+  - {id: rain, from: state, path: "state.reported.situationFlags.rainDetected || state.situationFlags.rainDetected || reported.situationFlags.rainDetected", kind: word, map: {"true": raining, "false": dry}, name: Rain, sample: dry}
+  - {id: rain_delay, from: state, path: "state.reported.rainDelay || state.rainDelay || reported.rainDelay", name: Wait after rain, round: 0, unit: " min", sample: 120}
+  - {id: frost_sensor, from: state, path: "state.reported.frostSensor || state.frostSensor || reported.frostSensor", kind: word, map: {"true": "on", "false": "off"}, name: Frost sensor, sample: "on"}
+  - {id: frost, from: state, path: "state.reported.situationFlags.frostDetected || state.situationFlags.frostDetected || reported.situationFlags.frostDetected", kind: word, map: {"true": frost, "false": no frost}, name: Frost, sample: no frost}
+  - {id: frost_threshold, from: state, path: "state.reported.frostThreshold || state.frostThreshold || reported.frostThreshold", name: Frost threshold, round: 0, unit: "°C", sample: 5}
+  - {id: eco_mode, from: state, path: "state.reported.ecoMode || state.ecoMode || reported.ecoMode", kind: word, map: {"true": "on", "false": "off"}, name: Eco mode, sample: "off"}
+  - {id: edge_mowing, from: state, path: "state.reported.marginMowing || state.marginMowing || reported.marginMowing", kind: word, map: {"true": "on", "false": "off"}, name: Edge mowing, sample: "on"}
+  - {id: in_window, from: state, path: "state.reported.situationFlags.mowingWindow || state.situationFlags.mowingWindow || reported.situationFlags.mowingWindow", kind: word, map: {"true": "yes", "false": "no"}, name: Inside a mowing window, sample: "yes"}
+  - {id: on_charger, from: state, path: "state.reported.situationFlags.chargerContact || state.situationFlags.chargerContact || reported.situationFlags.chargerContact", kind: word, map: {"true": "yes", "false": "no"}, name: On the charging station, sample: "no"}
+  - {id: charging, from: state, path: "state.reported.situationFlags.chargerActive || state.situationFlags.chargerActive || reported.situationFlags.chargerActive", kind: word, map: {"true": "yes", "false": "no"}, name: Charging, sample: "no"}
+  - {id: battery_weak, from: state, path: "state.reported.situationFlags.batteryWeak || state.situationFlags.batteryWeak || reported.situationFlags.batteryWeak", kind: word, map: {"true": "yes", "false": "no"}, name: Battery weak, sample: "no"}
+  - {id: loop_signal, from: state, path: "state.reported.situationFlags.loopSignalValid || state.situationFlags.loopSignalValid || reported.situationFlags.loopSignalValid", kind: word, map: {"true": ok, "false": lost}, name: Boundary wire signal, sample: ok}
+  - {id: blade_service_due, from: state, path: "state.reported.situationFlags.bladeService || state.situationFlags.bladeService || reported.situationFlags.bladeService", kind: word, map: {"true": due, "false": not due}, name: Blade service, sample: not due}
+  - {id: day_cancelled, from: state, path: "state.reported.situationFlags.dayCancelled || state.situationFlags.dayCancelled || reported.situationFlags.dayCancelled", kind: word, map: {"true": "yes", "false": "no"}, name: Mowing cancelled for today, sample: "no"}
+  - {id: address, from: state, path: "state.reported.ipaddress || state.ipaddress || reported.ipaddress", kind: word, name: Address on the network, sample: 192.168.1.44}
+  - {id: model, from: things, path: "[thingType=ALKO-ROBOLINHO].thingAttributes.thingModel", kind: word, name: Model, sample: Robolinho 500 W}
+  - {id: serial, from: things, path: "[thingType=ALKO-ROBOLINHO].thingAttributes.serialNumber", kind: word, name: Serial number, sample: "10018842"}
+  - {id: firmware, from: things, path: "[thingType=ALKO-ROBOLINHO].thingAttributes.firmwareMain", kind: word, name: Firmware, sample: "4.3.1"}
+  - {id: devices, from: things, path: "#", name: AL-KO devices on the account, sample: 1}
+  - {id: mowers, from: things, path: "[?thingType=ALKO-ROBOLINHO].#", name: Robolinho mowers on the account, sample: 1}
+recorded:
+  things: [{"thingName": "AK-10018842", "thingType": "ALKO-ROBOLINHO", "thingAttributes": {"thingName": "AK-10018842", "thingType": "ALKO-ROBOLINHO", "thingModel": "Robolinho 500 W", "serialNumber": "10018842", "firmwareMain": "4.3.1", "firmwareWifi": "1.8.2", "hardwareVersionMain": "3", "productionDate": "2022-03-14"}, "accessInformation": {"accessMode": "OWNER"}}]
+  state: {"state": {"reported": {"isConnected": true, "rssi": -61, "batteryLevel": 84, "operationState": "WORKING", "operationSubState": "MOWING", "operationSituation": "OPERATION_PERMITTED", "operationError": {"code": 0, "type": "NONE", "description": "none"}, "operationIssue": {"code": 0, "class": 0, "data": 0, "flag": 0}, "nextOperation": 1799053200, "remainingDuration": 74, "rtc": "2027-01-03T13:55:08Z", "chargingCurrent": 0, "tiltSlope": 2, "entryPoints": [0, 0, 0], "rainSensor": true, "rainDelay": 120, "rainSensitivity": 5, "frostSensor": true, "frostDelay": 60, "frostThreshold": 5, "ecoMode": false, "boundaryOverlap": 10, "operationTimeTotal": 41250, "operationTimeMowing": 33480, "operationTimeWheelMotorLeft": 35100, "operationTimeWheelMotorRight": 35090, "operationTimeBlade": 31920, "mowingCycles": 1284, "chargingCycles": 1311, "remainingBladeLifetime": 62, "bladesService": 100, "marginMowing": true, "bladeSpeed": 2, "rpm": {"set": 2900, "current": 2900}, "ipaddress": "192.168.1.44", "situationFlags": {"operationPermitted": true, "batteryWeak": false, "batteryFailure": false, "mowingWindow": true, "loopSignalValid": true, "chargerContact": false, "chargerActive": false, "chargerFailure": false, "robotIsActive": true, "dayCancelled": false, "rainDetected": false, "rainAllowsMowing": true, "frostDetected": false, "frostAllowsMowing": true, "bladeService": false, "smarthomeActive": false}}}}

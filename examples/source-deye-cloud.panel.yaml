@@ -1,0 +1,48 @@
+meta:
+  name: Deye solar and battery
+  category: Energy
+  description: >
+    The whole plant on one screen: a ring for the battery with what it is
+    doing, then solar, home and grid as three tiles with a trace of the sun,
+    and how hard the panels are working against their size.
+
+    Add the Deye solar and battery (Deye Cloud) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b1220"
+
+layers:
+  - {id: title, type: text, at: {x: 18, y: 18}, bind: /deye1/plant, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 15, width: 180, max_lines: 1, fill: "#eaf0ff"}
+  - {id: status-pill, type: rect, at: {x: 226, y: 14}, size: {w: 78, h: 24}, radius: 12, fill: "#143d2b", rules: [{bind: /deye1/status, not_equals: online, fill: "#5a1f28"}]}
+  - {id: status, type: text, at: {x: 265, y: 26, anchor: center}, bind: /deye1/status, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 12, fill: "#7ee2a8"}
+
+  # --- the battery
+  - {id: soc-ring, type: radial, bind: /deye1/battery_soc, min: 0, max: 100, at: {x: 160, y: 142}, radius: 84, thickness: 14, start: 135, sweep: 270, track: "#ffffff10", fill: {type: sweep, stops: [{at: 0.0, color: "#ff6b6b"}, {at: 0.35, color: "#ffd166"}, {at: 0.75, color: "#4ade80"}, {at: 1.0, color: "#4ade80"}]}}
+  - {id: soc-label, type: text, at: {x: 160, y: 96, anchor: center}, text: BATTERY, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6d7a99"}
+  - {id: soc, type: text, at: {x: 160, y: 138, anchor: center}, bind: /deye1/battery_soc, format: '{value:.0f}%', font: roboto/Roboto-Light.ttf, size: 52, fill: "#eaf0ff"}
+  - {id: bat-state, type: text, at: {x: 160, y: 178, anchor: center}, bind: /deye1/battery_state, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#4ade80"}
+  - {id: bat-power, type: text, at: {x: 160, y: 200, anchor: center}, bind: /deye1/battery_power, format: '{value:.0f} W', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#6d7a99"}
+
+  # --- three tiles
+  - {id: sun-card, type: rect, at: {x: 12, y: 246}, size: {w: 92, h: 96}, radius: 14, fill: "#141d33"}
+  - {id: sun-label, type: text, at: {x: 58, y: 258, anchor: top}, text: SUN, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6d7a99"}
+  - {id: sun, type: text, at: {x: 58, y: 276, anchor: top}, bind: /deye1/pv_kw, format: '{value:.2f}', font: roboto/Roboto-Medium.ttf, size: 24, fill: "#ffd166"}
+  - {id: sun-unit, type: text, at: {x: 58, y: 312, anchor: top}, text: kW, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#6d7a99"}
+  - {id: home-card, type: rect, at: {x: 114, y: 246}, size: {w: 92, h: 96}, radius: 14, fill: "#141d33"}
+  - {id: home-label, type: text, at: {x: 160, y: 258, anchor: top}, text: HOME, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6d7a99"}
+  - {id: home, type: text, at: {x: 160, y: 276, anchor: top}, bind: /deye1/load_kw, format: '{value:.2f}', font: roboto/Roboto-Medium.ttf, size: 24, fill: "#eaf0ff"}
+  - {id: home-unit, type: text, at: {x: 160, y: 312, anchor: top}, text: kW, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#6d7a99"}
+  - {id: grid-card, type: rect, at: {x: 216, y: 246}, size: {w: 92, h: 96}, radius: 14, fill: "#141d33"}
+  - {id: grid-label, type: text, at: {x: 262, y: 258, anchor: top}, text: TO GRID, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6d7a99"}
+  - {id: grid, type: text, at: {x: 262, y: 276, anchor: top}, bind: /deye1/grid_power, format: '{value:.0f}', font: roboto/Roboto-Medium.ttf, size: 24, fill: "#7db7ff"}
+  - {id: grid-unit, type: text, at: {x: 262, y: 312, anchor: top}, text: W, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#6d7a99"}
+
+  # --- the sun's trace
+  - {id: trace-card, type: rect, at: {x: 12, y: 352}, size: {w: 296, h: 116}, radius: 14, fill: "#141d33"}
+  - {id: trace-label, type: text, at: {x: 28, y: 364}, text: PANELS AT, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6d7a99"}
+  - {id: of-cap, type: text, at: {x: 28, y: 378}, bind: /deye1/of_capacity, format: '{value:.0f}%', font: roboto/Roboto-Light.ttf, size: 28, fill: "#ffd166"}
+  - {id: cap, type: text, at: {x: 292, y: 364, anchor: top-right}, bind: /deye1/capacity, format: 'of {value:.1f} kWp', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#6d7a99"}
+  - {id: updated, type: text, at: {x: 292, y: 384, anchor: top-right}, bind: /deye1/updated, format: 'as of {value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#6d7a99"}
+  - {id: trace, type: linegraph, bind: /deye1/pv_power, autoscale: true, at: {x: 28, y: 416}, size: {w: 264, h: 40}, history: 90, stroke: {width: 2, fill: "#ffd166", cap: round, join: round}, under: "#ffd16618"}

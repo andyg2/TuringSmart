@@ -1,0 +1,88 @@
+spec: turingsmart-source/1
+id: worx-landroid
+name: Worx Landroid, Kress, Landxcape and Ferrex robot mowers
+category: Garden / Robot mower
+brand: Worx
+prefix: landroid
+aliases: [worx, landroid, kress, kress mission, landxcape, ferrex, aldi smartmower, positec, robot mower, robotic lawnmower, lawn mower, mahroboter, vision]
+hint: What a Worx Landroid robot mower last reported - mowing, home, going home or stopped with an error - its battery and whether it is charging, the rain delay and how long is left of it, hours on the blades, distance driven, time worked, Wi-Fi signal and whether it is locked, from the cloud behind the Landroid app. Kress, Landxcape and Ferrex mowers use the same service under their own names - choose yours. Sign in with the email and password of the mower's app account. The first mower on the account is the one read, and what is shown is the state the mower last sent to the cloud, which it does every few minutes while working. This is the app's own service, not a published API, and the maker blocks accounts that ask too often, so it is asked no more than every ten minutes.
+settings:
+  - {key: email, label: Email, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth:
+  choose: ask
+  methods:
+    - id: worx
+      label: Worx Landroid
+      type: login
+      request: {method: POST, url: "https://id.worx.com/oauth/token", json: {client_id: 150da4d2-bb44-433b-9429-3773adc70a2a, username: "{email}", password: "{password}", scope: "*", grant_type: password}}
+      token: access_token
+      expires: 3000
+      requests:
+        mowers: {url: "https://api.worxlandroid.com/api/v2/product-items", query: {status: "1", gps_status: "1"}}
+    - id: kress
+      label: Kress Mission
+      type: login
+      request: {method: POST, url: "https://id.kress.com/oauth/token", json: {client_id: 931d4bc4-3192-405a-be78-98e43486dc59, username: "{email}", password: "{password}", scope: "*", grant_type: password}}
+      token: access_token
+      expires: 3000
+      requests:
+        mowers: {url: "https://api.kress-robotik.com/api/v2/product-items", query: {status: "1", gps_status: "1"}}
+    - id: landxcape
+      label: Landxcape
+      type: login
+      request: {method: POST, url: "https://id.landxcape-services.com/oauth/token", json: {client_id: dec998a9-066f-433b-987a-f5fc54d3af7c, username: "{email}", password: "{password}", scope: "*", grant_type: password}}
+      token: access_token
+      expires: 3000
+      requests:
+        mowers: {url: "https://api.landxcape-services.com/api/v2/product-items", query: {status: "1", gps_status: "1"}}
+    - id: ferrex
+      label: Ferrex Smartmower (Aldi)
+      type: login
+      request: {method: POST, url: "https://id.watermelon.smartmower.cloud/oauth/token", json: {client_id: 10078D10-3840-474A-848A-5EED949AB0FC, username: "{email}", password: "{password}", scope: "*", grant_type: password}}
+      token: access_token
+      expires: 3000
+      requests:
+        mowers: {url: "https://api.watermelon.smartmower.cloud/api/v2/product-items", query: {status: "1", gps_status: "1"}}
+poll: {every: 600, at_least: 600}
+probe: mowers
+readings:
+  - {id: status, from: mowers, path: "[0].last_status.payload.dat.ls", kind: word, name: Doing, map: {0: "Idle", 1: "Home", 2: "Starting", 3: "Leaving home", 4: "Following the border", 5: "Searching for home", 6: "Searching for the border", 7: "Mowing", 8: "Lifted", 9: "Trapped", 10: "Blade blocked", 11: "Debug", 12: "Driving", 13: "Escaped the digital fence", 30: "Going home", 31: "Zone training", 32: "Cutting the border", 33: "Searching for the zone", 34: "Paused", 100: "Map training", 101: "Processing the map", 102: "Updating firmware", 103: "Moving to the zone", 104: "Going home", 105: "Ready for training", 106: "Downloading the map", 107: "Uploading the map", 108: "Map training paused", 109: "Map training", 110: "Crossing a border", 111: "Exploring the lawn", 112: "Moving to the recovery point", 113: "Waiting for position", 114: "Map training", 115: "Map training"}, sample: Mowing}
+  - {id: status_code, from: mowers, path: "[0].last_status.payload.dat.ls", name: Status as a number, round: 0, sample: 7}
+  - {id: error, from: mowers, path: "[0].last_status.payload.dat.le", kind: word, name: Error, map: {0: "none", 1: "Trapped", 2: "Lifted", 3: "Wire missing", 4: "Outside the boundary", 5: "Rain delay", 6: "Close the door to mow", 7: "Close the door to go home", 8: "Blade motor fault", 9: "Wheel motor fault", 10: "Trapped too long", 11: "Upside down", 12: "Battery low", 13: "Wire reversed", 14: "Charging error", 15: "Could not find home", 16: "Wi-Fi locked", 17: "Battery too hot", 18: "Dummy model", 19: "Battery cover open", 20: "Wire signal out of sync", 100: "Docking error", 101: "HBI error", 102: "Firmware update error", 103: "Map error", 104: "Slope too steep", 105: "Zone cannot be reached", 106: "Charging station cannot be reached", 107: "Calibration needed", 108: "Not enough sensor data", 109: "Training not allowed", 110: "Camera error", 111: "Lawn has to be explored", 112: "Mapping failed", 113: "RFID reader error", 114: "Headlight error", 115: "Charging station missing", 116: "Blade height adjustment blocked", 117: "Blade height not supported", 118: "Manual firmware update needed", 119: "Area limit exceeded", 120: "Undocking error"}, sample: none}
+  - {id: error_code, from: mowers, path: "[0].last_status.payload.dat.le", name: Error as a number (0 is none), round: 0, sample: 0}
+  - {id: battery, from: mowers, path: "[0].last_status.payload.dat.bt.p", name: Battery, round: 0, unit: "%", sample: 82}
+  - {id: charging, from: mowers, path: "[0].last_status.payload.dat.bt.c", kind: word, map: {0: "no", 1: "yes", 2: "yes"}, name: Charging, sample: "no"}
+  - {id: battery_temperature, from: mowers, path: "[0].last_status.payload.dat.bt.t", name: Battery temperature, round: 1, unit: "°C", sample: 24.6, moves: true}
+  - {id: battery_voltage, from: mowers, path: "[0].last_status.payload.dat.bt.v", name: Battery voltage, round: 2, unit: " V", sample: 19.84}
+  - {id: battery_cycles, from: mowers, path: "[0].last_status.payload.dat.bt.nr", name: Battery charge cycles, round: 0, sample: 318}
+  - {id: online, from: mowers, path: "[0].online", kind: word, map: {"true": online, "false": offline}, name: Connection, sample: online}
+  - {id: locked, from: mowers, path: "[0].last_status.payload.dat.lk", kind: word, map: {0: "no", 1: "yes"}, name: Locked, sample: "no"}
+  - {id: wifi_signal, from: mowers, path: "[0].last_status.payload.dat.rsi", name: Wi-Fi signal, round: 0, unit: " dBm", sample: -67}
+  - {id: rain_delay, from: mowers, path: "[0].last_status.payload.cfg.rd", name: Rain delay set, round: 0, unit: " min", sample: 120}
+  - {id: rain_delay_left, from: mowers, path: "[0].last_status.payload.dat.rain.cnt", name: Rain delay left, round: 0, unit: " min", sample: 0}
+  - {id: raining, from: mowers, path: "[0].last_status.payload.dat.rain.s", kind: word, map: {0: dry, 1: wet}, name: Rain sensor, sample: dry}
+  - {id: blade_hours, from: mowers, path: "[0].last_status.payload.dat.st.b", name: Hours on the blades in total, scale: 0.0166667, round: 0, unit: " h", sample: 412}
+  - {id: blade_minutes, from: mowers, path: "[0].blade_work_time", name: Minutes on the blades in total, round: 0, unit: " min", sample: 24720}
+  - {id: blade_minutes_at_reset, from: mowers, path: "[0].blade_work_time_reset", name: Minutes on the blades when last changed, round: 0, unit: " min", sample: 21600}
+  - {id: blade_hours_since_change, calc: "(blade_minutes - blade_minutes_at_reset) / 60", round: 0, unit: " h", name: Hours on these blades, sample: 52}
+  - {id: work_hours, from: mowers, path: "[0].last_status.payload.dat.st.wt", name: Hours worked in total, scale: 0.0166667, round: 0, unit: " h", sample: 468}
+  - {id: distance, from: mowers, path: "[0].last_status.payload.dat.st.d", name: Driven in total, scale: 0.001, round: 0, unit: " km", sample: 742}
+  - {id: charge_cycles_total, from: mowers, path: "[0].battery_charge_cycles", name: Charge cycles in total, round: 0, sample: 318}
+  - {id: pitch, from: mowers, path: "[0].last_status.payload.dat.dmp[0]", name: Tilt front to back, round: 1, unit: "°", sample: 1.2}
+  - {id: roll, from: mowers, path: "[0].last_status.payload.dat.dmp[1]", name: Tilt side to side, round: 1, unit: "°", sample: -0.8}
+  - {id: heading, from: mowers, path: "[0].last_status.payload.dat.dmp[2]", name: Heading, round: 0, unit: "°", sample: 214}
+  - {id: zone, from: mowers, path: "[0].last_status.payload.dat.lz", name: Zone being mowed, round: 0, sample: 0}
+  - {id: schedule, from: mowers, path: "[0].last_status.payload.cfg.sc.m", kind: word, map: {0: "off", 1: "on", 2: party mode}, name: Schedule, sample: "on"}
+  - {id: time_extension, from: mowers, path: "[0].last_status.payload.cfg.sc.p", name: Mowing time adjustment, round: 0, unit: "%", sample: 0}
+  - {id: torque, from: mowers, path: "[0].last_status.payload.cfg.tq", name: Wheel torque adjustment, round: 0, unit: "%", sample: 0}
+  - {id: firmware, from: mowers, path: "[0].last_status.payload.dat.fw", kind: word, name: Firmware, sample: "3.32"}
+  - {id: name, from: mowers, path: "[0].name", kind: word, name: Mower, sample: Landroid}
+  - {id: serial, from: mowers, path: "[0].serial_number", kind: word, name: Serial number, sample: "20213019880600012345"}
+  - {id: lawn_size, from: mowers, path: "[0].lawn_size", name: Lawn size, round: 0, unit: " m2", sample: 450}
+  - {id: reported, from: mowers, path: "[0].last_status.timestamp", kind: word, name: Last reported (cloud's clock), sample: "2027-01-03 13:55:08"}
+  - {id: reported_at, from: mowers, path: "[0].last_status.timestamp", kind: word, match: "(\\d\\d:\\d\\d):\\d\\d$", name: Last reported at (cloud's clock), sample: "13:55"}
+  - {id: mowers, from: mowers, path: "#", name: Mowers on the account, sample: 1}
+  - {id: mowers_online, from: mowers, path: "[?online=true].#", name: Mowers online, sample: 1}
+recorded:
+  mowers: [{"id": 123456, "uuid": "0e1b2c3d-1111-2222-3333-444455556666", "product_id": 64, "user_id": 654321, "serial_number": "20213019880600012345", "mac_address": "AABBCCDDEEFF", "name": "Landroid", "locked": false, "firmware_version": 3.32, "firmware_auto_upgrade": true, "push_notifications": true, "sim": null, "push_notifications_level": "warning", "test": false, "iot_registered": true, "mqtt_registered": true, "registered_at": "2021-04-12 00:00:00", "online": true, "protocol": 0, "app_settings": null, "accessories": null, "features": {"display_type": "lcd", "input_type": "keys", "lock": true, "mqtt": true, "multi_zone": true}, "pending_radio_link_validation": null, "purchased_at": "2021-04-10 00:00:00", "warranty_registered": true, "warranty_expires_at": "2024-04-10 00:00:00", "setup_location": {"latitude": 51.5, "longitude": -0.12}, "city": null, "time_zone": "Europe/London", "lawn_size": 450, "lawn_perimeter": 110, "auto_schedule_settings": null, "auto_schedule": false, "distance_covered": 742000, "mower_work_time": 28080, "blade_work_time": 24720, "blade_work_time_reset": 21600, "blade_work_time_reset_at": "2026-08-14 10:02:11", "battery_charge_cycles": 318, "battery_charge_cycles_reset": 0, "battery_charge_cycles_reset_at": null, "last_status": {"timestamp": "2027-01-03 13:55:08", "payload": {"cfg": {"id": 1, "lg": "en", "tm": "13:55:02", "dt": "03/01/2027", "sc": {"m": 1, "distm": 0, "ots": {"bc": 0, "wtm": 0}, "p": 0, "d": [["10:00", 180, 1], ["10:00", 180, 0], ["10:00", 180, 0], ["10:00", 180, 1], ["10:00", 180, 0], ["10:00", 180, 0], ["10:00", 180, 0]]}, "cmd": 0, "mz": [0, 0, 0, 0], "mzv": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "rd": 120, "sn": "20213019880600012345", "al": {"lvl": 0, "t": 60}, "tq": 0}, "dat": {"mac": "AABBCCDDEEFF", "fw": 3.32, "fwb": 0, "bt": {"t": 24.6, "v": 19.84, "p": 82, "nr": 318, "c": 0, "m": 0}, "dmp": [1.2, -0.8, 214.0], "st": {"b": 24720, "d": 742000, "wt": 28080, "bl": 0}, "ls": 7, "le": 0, "lz": 0, "rsi": -67, "lk": 0, "act": 1, "tr": 0, "conn": "wifi", "rain": {"s": 0, "cnt": 0}}}}}]

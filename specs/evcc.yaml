@@ -1,0 +1,88 @@
+spec: turingsmart-source/1
+id: evcc
+name: evcc solar charging
+category: Energy / EV charging
+brand: evcc
+aliases: [ev charging, wallbox, charger, electric car, solar charging, pv surplus, loadpoint, car battery]
+hint: Where the power is coming from and where it is going, as evcc sees it - solar, grid, home and house battery - with each of the first two charge points' car, charge level, range, charging power and mode, the price and carbon of the power in use, the solar forecast for today and tomorrow, and charging statistics. The address is the one you open evcc at, with port 7070. No password is needed to read it.
+settings:
+  - {key: host, label: Address, default: "localhost:7070", placeholder: "evcc.local:7070", required: true}
+poll: {every: 10, at_least: 2}
+requests:
+  state: {url: "http://{host}/api/state"}
+probe: state
+readings:
+  # the site
+  - {id: pv_power, path: pvPower, unit: W, round: 0, name: Solar power, sample: 3420, moves: true}
+  - {id: home_power, path: homePower, unit: W, round: 0, name: Home use, sample: 627, moves: true}
+  - {id: grid_power, path: grid.power, unit: W, round: 0, name: Grid power (minus is feeding in), sample: -1180, moves: true}
+  - {id: grid_flow, path: grid.power, round: 0, name: Grid direction, bands: [[-50, feeding in], [50, balanced], [null, buying]], sample: feeding in}
+  - {id: battery_power, path: battery.power, unit: W, round: 0, name: House battery power (minus is charging), sample: -840, moves: true}
+  - {id: battery_flow, path: battery.power, round: 0, name: House battery direction, bands: [[-50, charging], [50, idle], [null, discharging]], sample: charging}
+  - {id: battery_soc, path: battery.soc, unit: "%", round: 0, name: House battery charge, sample: 64, moves: true}
+  - {id: battery_capacity, path: battery.capacity, unit: kWh, round: 1, name: House battery size, sample: 25}
+  - {id: battery_mode, path: batteryMode, kind: word, name: House battery mode, map: {unknown: automatic, normal: normal, hold: holding, charge: charging from grid}, sample: normal}
+  - {id: charge_power_total, path: "loadpoints.sum(chargePower)", unit: W, round: 0, name: Charging power at all charge points, sample: 2250, moves: true}
+  - {id: charging_count, path: "loadpoints[?charging=true].#", name: Charge points charging, sample: 1}
+  - {id: connected_count, path: "loadpoints[?connected=true].#", name: Charge points with a car plugged in, sample: 2}
+  - {id: loadpoints, path: "loadpoints.#", name: Charge points, sample: 2}
+  - {id: self_use, calc: "pv_power - max(0 - grid_power, 0)", unit: W, round: 0, name: Solar power used on site, sample: 2240}
+  - {id: site, path: siteTitle, kind: word, name: Site name, sample: Home}
+  - {id: pv_energy, path: pvEnergy, unit: kWh, round: 1, name: Solar meter reading, sample: 8421.6}
+  - {id: grid_peak, path: gridPeak, scale: 0.001, unit: kW, round: 2, name: Highest grid demand measured, sample: 7.42}
+  - {id: consumers_power, path: "consumers.sum(power)", unit: W, round: 0, name: Power of the listed appliances, sample: 220}
+  # tariffs
+  - {id: price_grid, path: tariffGrid, round: 3, name: Grid price per kWh now, sample: 0.312}
+  - {id: price_feedin, path: tariffFeedIn, round: 3, name: Feed-in price per kWh, sample: 0.08}
+  - {id: price_home, path: tariffPriceHome, round: 3, name: Price per kWh of the power the home is using, sample: 0.104}
+  - {id: price_charging, path: tariffPriceLoadpoints, round: 3, name: Price per kWh of the power going into cars, sample: 0.104}
+  - {id: co2_grid, path: tariffCo2, unit: g/kWh, round: 0, name: Carbon in grid power now, sample: 370}
+  - {id: co2_home, path: tariffCo2Home, unit: g/kWh, round: 0, name: Carbon in the power the home is using, sample: 122}
+  - {id: currency, path: currency, kind: word, name: Currency, sample: EUR}
+  - {id: outdoor_temperature, path: tariffTemperature, unit: "°C", round: 1, name: Outdoor temperature from the forecast, sample: 5.2}
+  # solar forecast
+  - {id: forecast_today, path: "forecast.solarDetails.days[0].energy", scale: 0.001, unit: kWh, round: 1, name: Solar forecast for today, sample: 14.6}
+  - {id: forecast_tomorrow, path: "forecast.solarDetails.days[1].energy", scale: 0.001, unit: kWh, round: 1, name: Solar forecast for tomorrow, sample: 11.9}
+  - {id: forecast_day_after, path: "forecast.solarDetails.days[2].energy", scale: 0.001, unit: kWh, round: 1, name: Solar forecast for the day after, sample: 9.1}
+  # the first charge point
+  - {id: lp1_title, path: "loadpoints[0].title", kind: word, name: Charge point 1, sample: Carport}
+  - {id: lp1_vehicle, path: "loadpoints[0].vehicleTitle", kind: word, name: Car at charge point 1, sample: blue e-Golf}
+  - {id: lp1_soc, path: "loadpoints[0].vehicleSoc", unit: "%", round: 0, name: Car charge level at charge point 1, sample: 63, moves: true}
+  - {id: lp1_range, path: "loadpoints[0].vehicleRange", unit: km, round: 0, name: Car range at charge point 1, sample: 185}
+  - {id: lp1_limit, path: "loadpoints[0].effectiveLimitSoc", unit: "%", round: 0, name: Charge limit at charge point 1, sample: 80}
+  - {id: lp1_power, path: "loadpoints[0].chargePower", unit: W, round: 0, name: Charging power at charge point 1, sample: 2250, moves: true}
+  - {id: lp1_mode, path: "loadpoints[0].mode", kind: word, name: Mode at charge point 1, map: {"off": "off", now: fast, minpv: min + solar, pv: solar only, smart: smart}, sample: solar only}
+  - {id: lp1_charging, path: "loadpoints[0].charging", kind: word, name: Charge point 1 is charging, map: {"true": charging, "false": not charging}, sample: charging}
+  - {id: lp1_connected, path: "loadpoints[0].connected", kind: word, name: Car plugged in at charge point 1, map: {"true": plugged in, "false": no car}, sample: plugged in}
+  - {id: lp1_session_energy, path: "loadpoints[0].sessionEnergy", scale: 0.001, unit: kWh, round: 1, name: Energy charged this session at charge point 1, sample: 6.4}
+  - {id: lp1_session_solar, path: "loadpoints[0].sessionSolarPercentage", unit: "%", round: 0, name: Solar share of this session at charge point 1, sample: 82}
+  - {id: lp1_session_price, path: "loadpoints[0].sessionPrice", round: 2, name: Cost of this session at charge point 1, sample: 0.67}
+  - {id: lp1_remaining_min, path: "loadpoints[0].chargeRemainingDuration", scale: 0.0166667, unit: min, round: 0, name: Minutes of charging left at charge point 1, sample: 95}
+  - {id: lp1_remaining_energy, path: "loadpoints[0].chargeRemainingEnergy", scale: 0.001, unit: kWh, round: 1, name: Energy still to charge at charge point 1, sample: 7.5}
+  - {id: lp1_duration_min, path: "loadpoints[0].chargeDuration", scale: 0.0166667, unit: min, round: 0, name: Minutes charged this session at charge point 1, sample: 172}
+  - {id: lp1_current, path: "loadpoints[0].offeredCurrent", unit: A, round: 1, name: Current offered at charge point 1, sample: 9.8}
+  - {id: lp1_phases, path: "loadpoints[0].phasesActive", name: Phases in use at charge point 1, sample: 1}
+  - {id: lp1_plan, path: "loadpoints[0].effectivePlanTime", kind: word, time: iso, show: "%a %H:%M", name: Charge point 1 is to be ready by, sample: Mon 07:00}
+  - {id: lp1_today, path: "loadpoints[0].last24h.energy", scale: 0.001, unit: kWh, round: 1, name: Energy charged in 24 hours at charge point 1, sample: 16.6}
+  - {id: lp1_week, path: "loadpoints[0].last7d.energy", scale: 0.001, unit: kWh, round: 1, name: Energy charged in 7 days at charge point 1, sample: 66.6}
+  # the second charge point
+  - {id: lp2_title, path: "loadpoints[1].title", kind: word, name: Charge point 2, sample: Garage}
+  - {id: lp2_vehicle, path: "loadpoints[1].vehicleTitle", kind: word, name: Car at charge point 2, sample: white Model 3}
+  - {id: lp2_soc, path: "loadpoints[1].vehicleSoc", unit: "%", round: 0, name: Car charge level at charge point 2, sample: 62, moves: true}
+  - {id: lp2_range, path: "loadpoints[1].vehicleRange", unit: km, round: 0, name: Car range at charge point 2, sample: 291}
+  - {id: lp2_limit, path: "loadpoints[1].effectiveLimitSoc", unit: "%", round: 0, name: Charge limit at charge point 2, sample: 90}
+  - {id: lp2_power, path: "loadpoints[1].chargePower", unit: W, round: 0, name: Charging power at charge point 2, sample: 0}
+  - {id: lp2_mode, path: "loadpoints[1].mode", kind: word, name: Mode at charge point 2, map: {"off": "off", now: fast, minpv: min + solar, pv: solar only, smart: smart}, sample: "off"}
+  - {id: lp2_charging, path: "loadpoints[1].charging", kind: word, name: Charge point 2 is charging, map: {"true": charging, "false": not charging}, sample: not charging}
+  - {id: lp2_connected, path: "loadpoints[1].connected", kind: word, name: Car plugged in at charge point 2, map: {"true": plugged in, "false": no car}, sample: plugged in}
+  - {id: lp2_session_energy, path: "loadpoints[1].sessionEnergy", scale: 0.001, unit: kWh, round: 1, name: Energy charged this session at charge point 2, sample: 0}
+  # statistics
+  - {id: month_charged, path: "statistics.30d.chargedKWh", unit: kWh, round: 0, name: Charged in 30 days, sample: 465}
+  - {id: month_solar, path: "statistics.30d.solarPercentage", unit: "%", round: 0, name: Solar share of charging in 30 days, sample: 41}
+  - {id: month_price, path: "statistics.30d.avgPrice", round: 3, name: Average price per kWh charged in 30 days, sample: 0.169}
+  - {id: year_charged, path: "statistics.365d.chargedKWh", unit: kWh, round: 0, name: Charged in a year, sample: 6157}
+  - {id: year_solar, path: "statistics.365d.solarPercentage", unit: "%", round: 0, name: Solar share of charging in a year, sample: 58}
+  - {id: total_charged, path: "statistics.total.chargedKWh", unit: kWh, round: 0, name: Charged in all, sample: 6157}
+  - {id: version, path: version, kind: word, name: evcc version, sample: "0.322.0"}
+recorded:
+  state: {"pvPower": 3420.4, "homePower": 626.926, "grid": {"name": "db:10", "power": -1180.2}, "battery": {"power": -840.1, "capacity": 25, "soc": 64.2, "devices": [{"id": 4, "name": "db:4", "title": "Basement", "power": 1701.6442760758036, "capacity": 25, "soc": 20.042982493899178, "minSoc": 0, "maxSoc": 100, "controllable": true, "modes": ["normal", "holddischarge", "charge"]}], "price": 0.20720190540356836, "co2": 266.6920487570063, "pvShare": 0.0008616234529197658}, "batteryMode": "normal", "siteTitle": "Home", "pvEnergy": 8421.63, "gridPeak": 22749.791, "consumers": [{"id": 5, "name": "db:5", "title": "Fridge", "icon": "cooler", "power": 20}, {"id": 6, "name": "db:6", "title": "Dishwasher", "icon": "dishwasher", "power": 0}, {"id": 7, "name": "db:7", "title": "Washing machine", "icon": "laundry", "power": 0}, {"id": 8, "name": "db:8", "title": "Dryer", "icon": "dryer", "power": 0}, {"id": 9, "name": "db:9", "title": "E-bike", "icon": "bike", "power": 128.80631936490414}], "tariffGrid": 0.416, "tariffFeedIn": 0.08, "tariffPriceHome": 0.20720190540356836, "tariffPriceLoadpoints": 0.20720190540356836, "tariffCo2": 369.671, "tariffCo2Home": 266.6920487570063, "currency": "EUR", "tariffTemperature": 5.219, "statistics": {"30d": {"avgCo2": 366.873782641089, "avgPrice": 0.1689179000299916, "chargedKWh": 464.77905737263296, "solarPercentage": 12.081705733221636}, "365d": {"avgCo2": 160.0034961646002, "avgPrice": 0.12925541995548193, "chargedKWh": 6156.787970690982, "solarPercentage": 58.004984264782095}, "thisYear": {"avgCo2": 378.0025119652743, "avgPrice": 0.1803888888888889, "chargedKWh": 49.67999999999999, "solarPercentage": 0}, "total": {"avgCo2": 160.0034961646002, "avgPrice": 0.12925541995548193, "chargedKWh": 6156.787970690982, "solarPercentage": 58.004984264782095}}, "version": "0.322.0", "forecast": {"solarDetails": {"scale": 1.0339980385746979, "days": [{"ts": 1798844400, "energy": 14612.4, "complete": true}, {"ts": 1798930800, "energy": 7589.787668749999, "complete": true}, {"ts": 1799017200, "energy": 11925.034575000001, "complete": true}, {"ts": 1799103600, "energy": 9123.81214425, "complete": true}]}}, "loadpoints": [{"title": "Carport", "vehicleTitle": "blue e-Golf", "vehicleSoc": 63.3, "vehicleRange": 185, "effectiveLimitSoc": 80, "chargePower": 2250.0, "mode": "pv", "charging": true, "connected": true, "enabled": false, "sessionEnergy": 6412.0, "sessionSolarPercentage": 82.3, "sessionPrice": 0.667, "chargeRemainingDuration": 5700, "chargeRemainingEnergy": 18997.621, "chargeDuration": 10320, "offeredCurrent": 9.8, "phasesActive": 1, "effectivePlanTime": "2027-01-04T07:00:00+01:00", "last24h": {"energy": 16560, "pvEnergy": 0, "batteryEnergy": 0, "pricePerKWh": 0.18633333333333332, "price": 3.0856799999999995}, "last7d": {"energy": 66585, "pvEnergy": 3654, "batteryEnergy": 13251, "pricePerKWh": 0.1815146493690949, "price": 12.08615292824118}, "chargedEnergy": 0, "vehicleName": "db:16", "name": "db:19"}, {"title": "Garage", "vehicleTitle": "white Model 3", "vehicleSoc": 62, "vehicleRange": 291, "effectiveLimitSoc": 100, "chargePower": 0, "mode": "off", "charging": false, "connected": true, "enabled": false, "sessionEnergy": 0, "sessionSolarPercentage": 0, "sessionPrice": null, "chargeRemainingDuration": 0, "chargeRemainingEnergy": 35764.706, "chargeDuration": 0, "offeredCurrent": 0, "phasesActive": 3, "effectivePlanTime": null, "last24h": {"energy": 0, "pvEnergy": 0, "batteryEnergy": 0, "pricePerKWh": null, "price": null}, "last7d": {"energy": 74520, "pvEnergy": 0, "batteryEnergy": 0, "pricePerKWh": 0.17862962962962964, "price": 13.31148}, "chargedEnergy": 0, "vehicleName": "db:17", "name": "db:20"}]}

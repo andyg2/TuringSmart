@@ -1,0 +1,45 @@
+spec: turingsmart-source/1
+id: tasmota-smart-meter
+name: Electricity meter read head (Tasmota)
+category: Energy / Electricity meter
+brand: Tasmota
+prefix: smartmeter
+aliases: [smart meter, smartmeter, sml, d0, obis, optical read head, ir read head, infrared reader, lesekopf, hichi, bitshake, stromleser, volkszaehler, tasmota sml, electricity meter, moderne messeinrichtung, ehz, mt175, mt681, dws7410, e320]
+hint: The import and export counters and the power right now, read straight from your electricity meter by an infrared read head on its optical port. It works with the Wi-Fi read heads that run Tasmota with the smart meter interface, such as the Hichi and bitShake readers, and asks the read head itself, so no MQTT broker is needed. Give the read head's address and the meter name from its script, which is the word in front of every value on the read head's own web page (SML, MT175, MT681, Main and so on). The value names the usual Hichi, bitShake and Tasmota example scripts use are recognised (Total_in, Total_out, Power_curr, E_in, E_out, Power and their like); a script with names of its own needs them changed to those. Many meters only show the power after their PIN has been entered at the meter. Give a password only if one is set in Tasmota's web admin. A read head on a serial cable without Wi-Fi is not read by this source.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.55, required: true, hint: "The read head's address on your network"}
+  - {key: meter, label: Meter name in the script, default: SML, required: true, hint: "The word in front of each value on the read head's web page"}
+  - {key: password, label: Web admin password, secret: true}
+poll: {every: 10, at_least: 2}
+requests:
+  status: {url: "http://{host}/cm", query: {cmnd: "Status 0", user: admin, password: "{password}"}}
+readings:
+  - {id: power, path: "StatusSNS.{meter}.Power_curr || StatusSNS.{meter}.Power_cur || StatusSNS.{meter}.Power || StatusSNS.{meter}.Power_in || StatusSNS.{meter}.power || StatusSNS.{meter}.Watt", name: Power now (negative is to the grid), round: 0, unit: " W", sample: 412, moves: true}
+  - {id: power_kw, calc: "power / 1000", round: 2, unit: " kW", name: Power now in kW, sample: 0.41}
+  - {id: grid_import, calc: "max(power, 0)", unit: " W", name: Taking from the grid, sample: 412}
+  - {id: grid_export, calc: "max(0 - power, 0)", unit: " W", name: Sending to the grid, sample: 0}
+  - {id: direction, calc: "power", bands: [[-10, exporting], [10, balanced], [null, importing]], name: Direction, sample: importing}
+  - {id: import_total, path: "StatusSNS.{meter}.Total_in || StatusSNS.{meter}.E_in || StatusSNS.{meter}.total_in || StatusSNS.{meter}.Total || StatusSNS.{meter}.total_kwh || StatusSNS.{meter}.Verbrauch", name: Taken from the grid in total, round: 1, unit: " kWh", sample: 5034.4}
+  - {id: export_total, path: "StatusSNS.{meter}.Total_out || StatusSNS.{meter}.E_out || StatusSNS.{meter}.total_out || StatusSNS.{meter}.Einspeisung", name: Sent to the grid in total, round: 1, unit: " kWh", sample: 2210.7}
+  - {id: balance_total, calc: "import_total - export_total", round: 1, unit: " kWh", name: Taken less sent in total, sample: 2823.7}
+  - {id: import_tariff1, path: "StatusSNS.{meter}.Total_in_T1 || StatusSNS.{meter}.Tariff_1 || StatusSNS.{meter}.Total_T1 || StatusSNS.{meter}.E_in_T1", name: Taken on tariff 1, round: 1, unit: " kWh", sample: 3120.8}
+  - {id: import_tariff2, path: "StatusSNS.{meter}.Total_in_T2 || StatusSNS.{meter}.Tariff_2 || StatusSNS.{meter}.Total_T2 || StatusSNS.{meter}.E_in_T2", name: Taken on tariff 2, round: 1, unit: " kWh", sample: 1913.6}
+  - {id: power_l1, path: "StatusSNS.{meter}.Power_p1 || StatusSNS.{meter}.Power_L1 || StatusSNS.{meter}.Power_L1_curr || StatusSNS.{meter}.P_L1", name: Power on phase 1, round: 0, unit: " W", sample: 182}
+  - {id: power_l2, path: "StatusSNS.{meter}.Power_p2 || StatusSNS.{meter}.Power_L2 || StatusSNS.{meter}.Power_L2_curr || StatusSNS.{meter}.P_L2", name: Power on phase 2, round: 0, unit: " W", sample: 96}
+  - {id: power_l3, path: "StatusSNS.{meter}.Power_p3 || StatusSNS.{meter}.Power_L3 || StatusSNS.{meter}.Power_L3_curr || StatusSNS.{meter}.P_L3", name: Power on phase 3, round: 0, unit: " W", sample: 134}
+  - {id: voltage_l1, path: "StatusSNS.{meter}.Volt_p1 || StatusSNS.{meter}.Voltage_L1 || StatusSNS.{meter}.Volt_L1 || StatusSNS.{meter}.U_L1", name: Voltage on phase 1, round: 1, unit: " V", sample: 229.9, moves: true}
+  - {id: voltage_l2, path: "StatusSNS.{meter}.Volt_p2 || StatusSNS.{meter}.Voltage_L2 || StatusSNS.{meter}.Volt_L2 || StatusSNS.{meter}.U_L2", name: Voltage on phase 2, round: 1, unit: " V", sample: 230.4}
+  - {id: voltage_l3, path: "StatusSNS.{meter}.Volt_p3 || StatusSNS.{meter}.Voltage_L3 || StatusSNS.{meter}.Volt_L3 || StatusSNS.{meter}.U_L3", name: Voltage on phase 3, round: 1, unit: " V", sample: 228.7}
+  - {id: current_l1, path: "StatusSNS.{meter}.Amperage_p1 || StatusSNS.{meter}.Current_L1 || StatusSNS.{meter}.Amp_p1 || StatusSNS.{meter}.I_L1", name: Current on phase 1, round: 2, unit: " A", sample: 0.81}
+  - {id: current_l2, path: "StatusSNS.{meter}.Amperage_p2 || StatusSNS.{meter}.Current_L2 || StatusSNS.{meter}.Amp_p2 || StatusSNS.{meter}.I_L2", name: Current on phase 2, round: 2, unit: " A", sample: 0.44}
+  - {id: current_l3, path: "StatusSNS.{meter}.Amperage_p3 || StatusSNS.{meter}.Current_L3 || StatusSNS.{meter}.Amp_p3 || StatusSNS.{meter}.I_L3", name: Current on phase 3, round: 2, unit: " A", sample: 0.62}
+  - {id: frequency, path: "StatusSNS.{meter}.HZ || StatusSNS.{meter}.Frequency || StatusSNS.{meter}.frequency || StatusSNS.{meter}.Freq", name: Grid frequency, round: 2, unit: " Hz", sample: 49.98}
+  - {id: meter_number, path: "StatusSNS.{meter}.Meter_number || StatusSNS.{meter}.Meter_id || StatusSNS.{meter}.Meter_Number || StatusSNS.{meter}.meter_id || StatusSNS.{meter}.Server_ID", kind: word, name: Meter number, sample: 1EMH0000000001}
+  - {id: read_at, path: StatusSNS.Time, kind: word, time: iso, local: true, show: "%H:%M:%S", name: Read at, sample: "13:42:10"}
+  - {id: wifi_signal, path: StatusSTS.Wifi.RSSI, name: Read head Wi-Fi signal, unit: "%", sample: 76}
+  - {id: wifi_dbm, path: StatusSTS.Wifi.Signal, name: Read head Wi-Fi signal strength, unit: " dBm", sample: -62}
+  - {id: uptime_hours, path: StatusSTS.UptimeSec, name: Read head up for, scale: 0.000277778, round: 1, unit: " h", sample: 76.2}
+  - {id: name, path: Status.DeviceName, kind: word, name: Read head name, sample: Stromleser}
+  - {id: firmware, path: StatusFWR.Version, kind: word, match: "^([0-9.]+)", name: Read head firmware, sample: 14.4.1}
+recorded:
+  status: {"Status": {"Module": 0, "DeviceName": "Stromleser", "FriendlyName": ["Stromleser"], "Topic": "tasmota_4A2B1C"}, "StatusFWR": {"Version": "14.4.1(tasmota32)", "BuildDateTime": "2026-12-08T10:14:48"}, "StatusSNS": {"Time": "2027-01-02T13:42:10", "SML": {"Total_in": 5034.4, "Total_out": 2210.7, "Power_curr": 412, "Total_in_T1": 3120.8, "Total_in_T2": 1913.6, "Power_p1": 182, "Power_p2": 96, "Power_p3": 134, "Volt_p1": 229.9, "Volt_p2": 230.4, "Volt_p3": 228.7, "Amperage_p1": 0.81, "Amperage_p2": 0.44, "Amperage_p3": 0.62, "HZ": 49.98, "Meter_number": "1EMH0000000001"}}, "StatusSTS": {"Time": "2027-01-02T13:42:10", "Uptime": "3T04:12:09", "UptimeSec": 274329, "Heap": 26, "LoadAvg": 19, "MqttCount": 1, "Wifi": {"AP": 1, "SSId": "Home", "Channel": 6, "RSSI": 76, "Signal": -62, "LinkCount": 2, "Downtime": "0T00:00:07"}}}

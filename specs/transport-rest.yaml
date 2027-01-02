@@ -1,0 +1,65 @@
+spec: turingsmart-source/1
+id: transport-rest
+name: Public transport departures (Berlin and Brandenburg)
+prefix: transit
+category: Travel / Public transport
+brand: transport.rest
+aliases: [departures, bus, tram, train, u-bahn, s-bahn, bvg, vbb, hafas, departure board, abfahrt, abfahrten, haltestelle, nahverkehr, berlin]
+region: Germany
+hint: A departure board for one stop - the next four buses, trams and trains with their line, where they are going, the time, minutes to go, delay and platform, plus how many are running late or cancelled in the next hour. No account and no key. Type the stop's name as the journey planner knows it, such as "S+U Alexanderplatz" - the first stop the service finds for that name is used, and its full name is shown so you can check it. It is read from the free transport.rest service, which covers the VBB network of Berlin and Brandenburg (BVG is the same data for Berlin).
+settings:
+  - {key: stop, label: Stop name, placeholder: S+U Alexanderplatz, required: true}
+  - {key: network, label: Network, type: select, options: [vbb, bvg], default: vbb}
+  - {key: minutes, label: Look ahead (minutes), type: number, default: "60"}
+poll: {every: 60, at_least: 30}
+requests:
+  find: {url: "https://v6.{network}.transport.rest/locations", query: {query: "{stop}", results: "1", addresses: "false", poi: "false"}}
+  board: {url: "https://v6.{network}.transport.rest/stops/{find.0.id}/departures", query: {duration: "{minutes}", results: "12", remarks: "false"}}
+probe: board
+readings:
+  - {id: stop, from: find, path: "[0].name", kind: word, name: Stop, sample: S+U Alexanderplatz Bhf (Berlin)}
+  - {id: departures, from: board, path: "departures.#", name: Departures listed, sample: 12}
+  - {id: late, from: board, path: "departures[?delay>59].#", name: Departures running late, sample: 2}
+  - {id: cancelled, from: board, path: "departures[?cancelled=true].#", name: Departures cancelled, sample: 0}
+  - {id: worst_delay, from: board, path: "departures.max(delay)", scale: 0.0166667, round: 0, unit: min, name: Longest delay, sample: 4}
+  # the next one
+  - {id: line1, from: board, path: "departures[0].line.name", kind: word, name: Next departure's line, sample: U8}
+  - {id: to1, from: board, path: "departures[0].direction", kind: word, name: Next departure goes to, sample: S+U Wittenau}
+  - {id: time1, from: board, path: "departures[0].when || departures[0].plannedWhen", kind: word, time: iso, show: "%H:%M", name: Next departure leaves at, sample: "18:42"}
+  - {id: planned1, from: board, path: "departures[0].plannedWhen", kind: word, time: iso, show: "%H:%M", name: Next departure was planned for, sample: "18:40"}
+  - {id: minutes1, calc: "max((time1 - now) / 60, 0)", round: 0, unit: min, name: Minutes until the next departure, sample: 2, moves: true}
+  - {id: delay1, from: board, path: "departures[0].delay", scale: 0.0166667, round: 0, unit: min, name: Next departure's delay, sample: 2}
+  - {id: platform1, from: board, path: "departures[0].platform || departures[0].plannedPlatform", kind: word, name: Next departure's platform, sample: "2"}
+  - {id: kind1, from: board, path: "departures[0].line.product", kind: word, name: Next departure is a, map: {suburban: S-Bahn, subway: U-Bahn, tram: tram, bus: bus, ferry: ferry, express: long-distance train, regional: regional train}, sample: U-Bahn}
+  - {id: operator1, from: board, path: "departures[0].line.operator.name", kind: word, name: Next departure is run by, sample: Berliner Verkehrsbetriebe}
+  # the second
+  - {id: line2, from: board, path: "departures[1].line.name", kind: word, name: Second departure's line, sample: S5}
+  - {id: to2, from: board, path: "departures[1].direction", kind: word, name: Second departure goes to, sample: S Westkreuz}
+  - {id: time2, from: board, path: "departures[1].when || departures[1].plannedWhen", kind: word, time: iso, show: "%H:%M", name: Second departure leaves at, sample: "18:44"}
+  - {id: minutes2, calc: "max((time2 - now) / 60, 0)", round: 0, unit: min, name: Minutes until the second departure, sample: 4, moves: true}
+  - {id: delay2, from: board, path: "departures[1].delay", scale: 0.0166667, round: 0, unit: min, name: Second departure's delay, sample: 0}
+  - {id: platform2, from: board, path: "departures[1].platform || departures[1].plannedPlatform", kind: word, name: Second departure's platform, sample: "4"}
+  - {id: kind2, from: board, path: "departures[1].line.product", kind: word, name: Second departure is a, map: {suburban: S-Bahn, subway: U-Bahn, tram: tram, bus: bus, ferry: ferry, express: long-distance train, regional: regional train}, sample: S-Bahn}
+  # the third
+  - {id: line3, from: board, path: "departures[2].line.name", kind: word, name: Third departure's line, sample: RE1}
+  - {id: to3, from: board, path: "departures[2].direction", kind: word, name: Third departure goes to, sample: Frankfurt (Oder)}
+  - {id: time3, from: board, path: "departures[2].when || departures[2].plannedWhen", kind: word, time: iso, show: "%H:%M", name: Third departure leaves at, sample: "18:49"}
+  - {id: minutes3, calc: "max((time3 - now) / 60, 0)", round: 0, unit: min, name: Minutes until the third departure, sample: 9, moves: true}
+  - {id: delay3, from: board, path: "departures[2].delay", scale: 0.0166667, round: 0, unit: min, name: Third departure's delay, sample: 4}
+  - {id: platform3, from: board, path: "departures[2].platform || departures[2].plannedPlatform", kind: word, name: Third departure's platform, sample: "1"}
+  - {id: kind3, from: board, path: "departures[2].line.product", kind: word, name: Third departure is a, map: {suburban: S-Bahn, subway: U-Bahn, tram: tram, bus: bus, ferry: ferry, express: long-distance train, regional: regional train}, sample: regional train}
+  # the fourth
+  - {id: line4, from: board, path: "departures[3].line.name", kind: word, name: Fourth departure's line, sample: M48}
+  - {id: to4, from: board, path: "departures[3].direction", kind: word, name: Fourth departure goes to, sample: "Zehlendorf, Busseallee"}
+  - {id: time4, from: board, path: "departures[3].when || departures[3].plannedWhen", kind: word, time: iso, show: "%H:%M", name: Fourth departure leaves at, sample: "18:52"}
+  - {id: minutes4, calc: "max((time4 - now) / 60, 0)", round: 0, unit: min, name: Minutes until the fourth departure, sample: 12, moves: true}
+  - {id: delay4, from: board, path: "departures[3].delay", scale: 0.0166667, round: 0, unit: min, name: Fourth departure's delay, sample: 0}
+  - {id: platform4, from: board, path: "departures[3].platform || departures[3].plannedPlatform", kind: word, name: Fourth departure's platform, sample: Pos. 3}
+  # the fifth, for a longer board
+  - {id: line5, from: board, path: "departures[4].line.name", kind: word, name: Fifth departure's line, sample: U2}
+  - {id: to5, from: board, path: "departures[4].direction", kind: word, name: Fifth departure goes to, sample: S+U Pankow}
+  - {id: time5, from: board, path: "departures[4].when || departures[4].plannedWhen", kind: word, time: iso, show: "%H:%M", name: Fifth departure leaves at, sample: "18:54"}
+  - {id: minutes5, calc: "max((time5 - now) / 60, 0)", round: 0, unit: min, name: Minutes until the fifth departure, sample: 14, moves: true}
+recorded:
+  find: [{"type": "station", "id": "900100003", "name": "S+U Alexanderplatz Bhf (Berlin)", "location": {"type": "location", "id": "900100003", "latitude": 52.521508, "longitude": 13.411267}, "products": {"suburban": true, "subway": true, "tram": false, "bus": false, "ferry": false, "express": false, "regional": true}, "isMeta": true, "ids": {"ifopt": "de:11000:900100003"}, "stationDHID": "de:11000:900100003"}]
+  board: {"departures": [{"tripId": "1|73555|58|86|2012027", "stop": {"type": "stop", "id": "300306026", "name": "S+U Alexanderplatz Bhf/Gontardstr. (Berlin)"}, "when": "2027-01-02T19:27:00+01:00", "plannedWhen": "2027-01-02T19:25:00+01:00", "delay": 120, "platform": "Pos. 15", "plannedPlatform": "Pos. 15", "prognosisType": "prognosed", "direction": "S Hackescher Markt", "line": {"type": "line", "id": "de-vbb-11000000-tram-m6", "fahrtNr": "41050", "name": "M6", "public": true, "adminCode": "BVT---", "productName": "Tram", "mode": "train", "product": "tram", "operator": {"type": "operator", "id": "berliner-verkehrsbetriebe", "name": "Berliner Verkehrsbetriebe"}, "color": {"fg": "#fff", "bg": "#005695"}}}, {"tripId": "1|24558|3|86|2012027", "stop": {"type": "stop", "id": "300304002", "name": "S+U Alexanderplatz Bhf/Memhardstr. (Berlin)"}, "when": "2027-01-02T19:27:00+01:00", "plannedWhen": "2027-01-02T19:27:00+01:00", "delay": 0, "platform": "Pos. 1", "plannedPlatform": "Pos. 1", "prognosisType": null, "direction": "S+U Zoologischer Garten via Reichstag", "line": {"type": "line", "id": "de-vbb-11000000-bus-100", "fahrtNr": "66039", "name": "100", "public": true, "adminCode": "BVB---", "productName": "Bus", "mode": "bus", "product": "bus", "operator": {"type": "operator", "id": "berliner-verkehrsbetriebe", "name": "Berliner Verkehrsbetriebe"}}}, {"tripId": "1|72205|13|86|2012027", "stop": {"type": "stop", "id": "300304036", "name": "S+U Alexanderplatz Bhf/Memhardstr. (Berlin)"}, "when": "2027-01-02T19:27:00+01:00", "plannedWhen": "2027-01-02T19:27:00+01:00", "delay": 0, "platform": "Pos. 5", "plannedPlatform": "Pos. 5", "prognosisType": "prognosed", "direction": "Am Steinberg", "line": {"type": "line", "id": "de-vbb-11000000-tram-m2", "fahrtNr": "34733", "name": "M2", "public": true, "adminCode": "BVT---", "productName": "Tram", "mode": "train", "product": "tram", "operator": {"type": "operator", "id": "berliner-verkehrsbetriebe", "name": "Berliner Verkehrsbetriebe"}, "color": {"fg": "#fff", "bg": "#7AB929"}}}, {"tripId": "1|75602|8|86|2012027", "stop": {"type": "stop", "id": "300003176", "name": "S+U Alexanderplatz Bhf (Berlin)"}, "when": "2027-01-02T19:27:00+01:00", "plannedWhen": "2027-01-02T19:27:00+01:00", "delay": 0, "platform": "2 (U5)", "plannedPlatform": "2 (U5)", "prognosisType": "prognosed", "direction": "Hönow", "line": {"type": "line", "id": "de-vbb-11000000-u-bahn-u5", "fahrtNr": "14728", "name": "U5", "public": true, "adminCode": "BVU---", "productName": "U", "mode": "train", "product": "subway", "operator": {"type": "operator", "id": "berliner-verkehrsbetriebe", "name": "Berliner Verkehrsbetriebe"}, "color": {"fg": "#fff", "bg": "#805233"}}}, {"tripId": "1|72462|59|86|2012027", "stop": {"type": "stop", "id": "300304035", "name": "S+U Alexanderplatz Bhf/Memhardstr. (Berlin)"}, "when": "2027-01-02T19:28:00+01:00", "plannedWhen": "2027-01-02T19:27:00+01:00", "delay": 60, "platform": "Pos. 4", "plannedPlatform": "Pos. 4", "prognosisType": "prognosed", "direction": "S Hackescher Markt", "line": {"type": "line", "id": "de-vbb-11000000-tram-m4", "fahrtNr": "37687", "name": "M4", "public": true, "adminCode": "BVT---", "productName": "Tram", "mode": "train", "product": "tram", "operator": {"type": "operator", "id": "berliner-verkehrsbetriebe", "name": "Berliner Verkehrsbetriebe"}, "color": {"fg": "#fff", "bg": "#CA1214"}}}, {"tripId": "1|74558|1|86|2012027", "stop": {"type": "stop", "id": "300003072", "name": "S+U Alexanderplatz Bhf (Berlin)"}, "when": "2027-01-02T19:28:00+01:00", "plannedWhen": "2027-01-02T19:28:00+01:00", "delay": 0, "platform": "2 (U2)", "plannedPlatform": "2 (U2)", "prognosisType": "prognosed", "direction": "Pankow", "line": {"type": "line", "id": "de-vbb-11000000-u-bahn-u2", "fahrtNr": "10127", "name": "U2", "public": true, "adminCode": "BVU---", "productName": "U", "mode": "train", "product": "subway", "operator": {"type": "operator", "id": "berliner-verkehrsbetriebe", "name": "Berliner Verkehrsbetriebe"}, "color": {"fg": "#fff", "bg": "#e75313"}}}], "realtimeDataUpdatedAt": 1798914418}

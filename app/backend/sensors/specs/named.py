@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import socket
 import struct
+import time
 from typing import Any
 
 from .engine import NAMED_AUTH, NAMED_PROTOCOLS, SpecError, SpecSource
@@ -111,7 +112,12 @@ def modbus_tcp(src: SpecSource) -> dict[str, Any]:
     params.blocks: [{name, unit_id, function: holding|input, start, count}].
     Each block's answer is a list of 16-bit registers; a reading's path picks
     one with `[n]`, and `decode` params turn pairs into 32-bit values:
-    params.decode: {name: {block, at, type: u32|s32|f32|s16, order: big|little}}.
+    params.decode: {name: {block, at, type: u32|s32|f32|s16|u64|s64, order: big|little}}.
+
+    A block marked `optional: true` that the device refuses is left out and
+    the rest are still read: registers a newer firmware added must not cost an
+    older device everything. `params.pause` waits that many seconds after
+    connecting, for a dongle that is not ready at once.
     """
     host, port = _host_port(src, 502)
     blocks = src.spec.params.get("blocks") or []
@@ -120,6 +126,9 @@ def modbus_tcp(src: SpecSource) -> dict[str, Any]:
     look = src._lookup({})
     out: dict[str, Any] = {}
     with socket.create_connection((host, port), timeout=src.timeout) as sock:
+        pause = min(3.0, max(0.0, float(src.spec.params.get("pause") or 0)))
+        if pause:
+            time.sleep(pause)
         for tid, b in enumerate(blocks, start=1):
             fn = 4 if str(b.get("function", "holding")) == "input" else 3
             unit = int(render(str(b.get("unit_id", 1)), look) or 1)
@@ -131,6 +140,8 @@ def modbus_tcp(src: SpecSource) -> dict[str, Any]:
             head = _recv(sock, 7)
             _, _, length, _ = struct.unpack(">HHHB", head)
             body = _recv(sock, length - 1)
+            if body[0] & 0x80 and b.get("optional"):
+                continue
             if body[0] & 0x80:
                 raise SpecError(f"the device refused block {b.get('name')}: "
                                 f"exception {body[1]}")
@@ -144,6 +155,14 @@ def modbus_tcp(src: SpecSource) -> dict[str, Any]:
         typ = str(d.get("type", "u32"))
         if typ == "s16":
             out[name] = struct.unpack(">h", struct.pack(">H", regs[at]))[0]
+            continue
+        if typ in ("u64", "s64"):
+            if at + 3 >= len(regs):
+                continue
+            words = regs[at:at + 4]
+            if str(d.get("order", "big")) == "little":
+                words = words[::-1]
+            out[name] = struct.unpack(">Q" if typ == "u64" else ">q", struct.pack(">4H", *words))[0]
             continue
         if at + 1 >= len(regs):
             continue

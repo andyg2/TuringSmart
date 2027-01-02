@@ -1,0 +1,46 @@
+spec: turingsmart-source/1
+id: netro-whisperer
+name: Netro Whisperer soil sensor
+category: Garden / Soil sensors
+brand: Netro
+prefix: whisperer
+aliases: [netro, whisperer, soil sensor, soil moisture, plant sensor, garden sensor, sunlight]
+region: Worldwide
+hint: Soil moisture, soil temperature, sunlight and battery from a Netro Whisperer plant sensor, with how they have moved since the reading before and the highest and lowest of the last month, from Netro's public API. Needs only the sensor's serial number (Netro app, Settings, the sensor, Serial number), which works as its key - treat it like a password. The sensor reports about once an hour.
+settings:
+  - {key: serial, label: Sensor serial number, secret: true, required: true, hint: "Netro app, Settings, the sensor. Twelve letters and digits."}
+auth:
+  type: key
+  value: "{serial}"
+  send: {query: key}
+poll: {every: 600, at_least: 180}
+requests:
+  readings: {url: "https://api.netrohome.com/npa/v1/sensor_data.json"}
+  info: {url: "https://api.netrohome.com/npa/v1/info.json", optional: true}
+probe: readings
+readings:
+  - {id: moisture, from: readings, path: "data.sensor_data[0].moisture", unit: "%", name: Soil moisture, sample: 43, moves: true}
+  - {id: soil, from: readings, path: "data.sensor_data[0].moisture", bands: [[15, dry], [30, fairly dry], [60, moist], [null, wet]], name: Soil in a word, sample: moist}
+  - {id: temperature, from: readings, path: "data.sensor_data[0].celsius", round: 1, unit: " C", name: Soil temperature, sample: 13.7, moves: true}
+  - {id: temperature_f, from: readings, path: "data.sensor_data[0].fahrenheit", round: 1, unit: " F", name: Soil temperature in Fahrenheit, sample: 56.6, moves: true}
+  - {id: sunlight, from: readings, path: "data.sensor_data[0].sunlight", round: 2, unit: " klx", name: Sunlight, sample: 21.4, moves: true}
+  - {id: battery, from: readings, path: "data.sensor_data[0].battery_level", round: 0, unit: "%", name: Battery, sample: 78}
+  - {id: measured, from: readings, path: "data.sensor_data[0].time", kind: word, time: iso, show: relative, name: How long since it measured, sample: 24 min ago}
+  - {id: measured_time, from: readings, path: "data.sensor_data[0].time", kind: word, time: iso, show: "%H:%M", name: Time it measured, sample: "13:38"}
+  - {id: previous_moisture, from: readings, path: "data.sensor_data[1].moisture", unit: "%", name: Soil moisture the reading before, sample: 44}
+  - {id: moisture_change, calc: "moisture - previous_moisture", round: 0, unit: "%", name: Change in soil moisture since the reading before, sample: -1}
+  - {id: previous_temperature, from: readings, path: "data.sensor_data[1].celsius", round: 1, unit: " C", name: Soil temperature the reading before, sample: 14.4}
+  - {id: temperature_change, calc: "temperature - previous_temperature", round: 1, unit: " C", name: Change in soil temperature since the reading before, sample: -0.7}
+  - {id: moisture_high, from: readings, path: "data.sensor_data.max(moisture)", unit: "%", name: Highest soil moisture in the last month, sample: 71}
+  - {id: moisture_low, from: readings, path: "data.sensor_data.min(moisture)", unit: "%", name: Lowest soil moisture in the last month, sample: 22}
+  - {id: temperature_high, from: readings, path: "data.sensor_data.max(celsius)", round: 1, unit: " C", name: Highest soil temperature in the last month, sample: 19.2}
+  - {id: temperature_low, from: readings, path: "data.sensor_data.min(celsius)", round: 1, unit: " C", name: Lowest soil temperature in the last month, sample: 4.1}
+  - {id: sunlight_high, from: readings, path: "data.sensor_data.max(sunlight)", round: 1, unit: " klx", name: Brightest sunlight in the last month, sample: 64.8}
+  - {id: reports, from: readings, path: "data.sensor_data.#", name: Readings in the last month, sample: 712}
+  - {id: requests_left, from: readings, path: meta.token_remaining, name: Requests left today, sample: 1956}
+  - {id: name, from: info, path: data.sensor.name || data.device.name, kind: word, name: Sensor name, sample: Vegetable bed}
+  - {id: status, from: info, path: data.sensor.status || data.device.status, kind: word, map: {ONLINE: Online, STANDBY: Standing by, SETUP: Being set up, OFFLINE: Offline, SLEEPING: Sleeping, POWEROFF: Switched off}, name: Sensor state, sample: Online}
+  - {id: software, from: info, path: data.sensor.sw_version || data.device.sw_version, kind: word, name: Software version, sample: 3.1.3}
+recorded:
+  readings: {"status": "OK", "meta": {"time": "2027-01-02T14:02:13", "tid": "1798898533_DFwy", "version": "1.0", "token_limit": 2000, "token_remaining": 1956, "last_active": "2027-01-02T14:02:13", "token_reset": "2027-01-03T00:00:00"}, "data": {"sensor_data": [{"id": 89663743, "time": "2027-01-02T13:38:56", "local_date": "2027-01-02", "local_time": "13:38:56", "moisture": 43, "sunlight": 21.4, "celsius": 13.6875, "fahrenheit": 56.6375, "battery_level": 78}, {"id": 89661761, "time": "2027-01-02T12:39:14", "local_date": "2027-01-02", "local_time": "12:39:14", "moisture": 44, "sunlight": 18.02, "celsius": 14.375, "fahrenheit": 57.875, "battery_level": 78}, {"id": 89659890, "time": "2027-01-02T11:39:28", "local_date": "2027-01-02", "local_time": "11:39:28", "moisture": 44, "sunlight": 9.6, "celsius": 12.4375, "fahrenheit": 54.3875, "battery_level": 79}]}}
+  info: {"status": "OK", "meta": {"time": "2027-01-02T14:02:13", "version": "1.0", "token_limit": 2000, "token_remaining": 1955}, "data": {"sensor": {"name": "Vegetable bed", "serial": "000000000000", "status": "ONLINE", "version": "3.1", "sw_version": "3.1.3", "last_active": "2027-01-02T13:38:56", "battery_level": 0.78}}}

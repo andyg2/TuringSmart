@@ -1,0 +1,387 @@
+meta:
+  name: Traccar GPS tracker
+  category: Smart home
+  description: 'Where a tracked vehicle is: its street, speed and heading, how far it is from home, when
+    it was last heard from, and how many of the server''s trackers are online. Add the "Traccar GPS tracking"
+    source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#0c1018'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: TRACCAR
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#f5a524'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /traccar1/status
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#7f8aa3'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-3
+  type: text
+  at:
+    x: 16
+    y: 44
+  bind: /traccar1/name
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 34
+  fill: '#f4f6fb'
+  width: 200
+  max_lines: 1
+- id: text-4
+  type: text
+  at:
+    x: 304
+    y: 52
+    anchor: top-right
+  bind: /traccar1/last_update
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#7f8aa3'
+- id: text-5
+  type: text
+  at:
+    x: 16
+    y: 90
+  bind: /traccar1/address
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f5a524'
+  width: 288
+  max_lines: 1
+- id: rect-6
+  type: rect
+  at:
+    x: 16
+    y: 122
+  size:
+    w: 288
+    h: 112
+  radius: 12
+  fill: '#161c2a'
+- id: text-7
+  type: text
+  at:
+    x: 30
+    y: 134
+  text: SPEED
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f8aa3'
+- id: text-8
+  type: text
+  at:
+    x: 30
+    y: 146
+  bind: /traccar1/speed_kmh
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 60
+  fill: '#f4f6fb'
+- id: text-9
+  type: text
+  at:
+    x: 30
+    y: 212
+  text: km/h
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7f8aa3'
+- id: text-10
+  type: text
+  at:
+    x: 290
+    y: 134
+    anchor: top-right
+  text: HEADING
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f8aa3'
+- id: text-11
+  type: text
+  at:
+    x: 290
+    y: 148
+    anchor: top-right
+  bind: /traccar1/heading
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 40
+  fill: '#f5a524'
+- id: text-12
+  type: text
+  at:
+    x: 290
+    y: 198
+    anchor: top-right
+  bind: /traccar1/course
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#7f8aa3'
+- id: bar-13
+  type: bar
+  at:
+    x: 100
+    y: 218
+  size:
+    w: 110
+    h: 6
+  radius: 3.0
+  bind: /traccar1/speed_kmh
+  min: 0
+  max: 130
+  track: '#242c3f'
+  fill: '#f5a524'
+- id: rect-14
+  type: rect
+  at:
+    x: 16
+    y: 244
+  size:
+    w: 140
+    h: 70
+  radius: 10
+  fill: '#161c2a'
+- id: text-15
+  type: text
+  at:
+    x: 28
+    y: 254
+  text: FROM HOME
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f8aa3'
+- id: text-16
+  type: text
+  at:
+    x: 28
+    y: 270
+  bind: /traccar1/distance_km
+  format: '{value:.1f} km'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f4f6fb'
+  width: 120
+  max_lines: 1
+- id: rect-17
+  type: rect
+  at:
+    x: 164
+    y: 244
+  size:
+    w: 140
+    h: 70
+  radius: 10
+  fill: '#161c2a'
+- id: text-18
+  type: text
+  at:
+    x: 176
+    y: 254
+  text: ODOMETER
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f8aa3'
+- id: text-19
+  type: text
+  at:
+    x: 176
+    y: 270
+  bind: /traccar1/odometer_km
+  format: '{value:.0f} km'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#f4f6fb'
+  width: 120
+  max_lines: 1
+- id: rect-20
+  type: rect
+  at:
+    x: 16
+    y: 322
+  size:
+    w: 90
+    h: 64
+  radius: 10
+  fill: '#161c2a'
+- id: text-21
+  type: text
+  at:
+    x: 28
+    y: 332
+  text: IGNITION
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f8aa3'
+- id: text-22
+  type: text
+  at:
+    x: 28
+    y: 348
+  bind: /traccar1/ignition
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 20
+  fill: '#f4f6fb'
+  width: 70
+  max_lines: 1
+- id: rect-23
+  type: rect
+  at:
+    x: 115
+    y: 322
+  size:
+    w: 90
+    h: 64
+  radius: 10
+  fill: '#161c2a'
+- id: text-24
+  type: text
+  at:
+    x: 127
+    y: 332
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f8aa3'
+- id: text-25
+  type: text
+  at:
+    x: 127
+    y: 348
+  bind: /traccar1/battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 20
+  fill: '#f4f6fb'
+  width: 70
+  max_lines: 1
+- id: rect-26
+  type: rect
+  at:
+    x: 214
+    y: 322
+  size:
+    w: 90
+    h: 64
+  radius: 10
+  fill: '#161c2a'
+- id: text-27
+  type: text
+  at:
+    x: 226
+    y: 332
+  text: FUEL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7f8aa3'
+- id: text-28
+  type: text
+  at:
+    x: 226
+    y: 348
+  bind: /traccar1/fuel
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 20
+  fill: '#f4f6fb'
+  width: 70
+  max_lines: 1
+- id: rect-29
+  type: rect
+  at:
+    x: 16
+    y: 400
+  size:
+    w: 288
+    h: 1
+  radius: 0
+  fill: '#161c2a'
+- id: text-30
+  type: text
+  at:
+    x: 16
+    y: 414
+  text: Trackers online
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#7f8aa3'
+- id: text-31
+  type: text
+  at:
+    x: 304
+    y: 412
+    anchor: top-right
+  bind: /traccar1/devices_online
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f4f6fb'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-32
+  type: text
+  at:
+    x: 16
+    y: 438
+  text: First one offline
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#7f8aa3'
+- id: text-33
+  type: text
+  at:
+    x: 304
+    y: 436
+    anchor: top-right
+  bind: /traccar1/first_offline
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f4f6fb'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-34
+  type: text
+  at:
+    x: 16
+    y: 460
+  text: Fix at
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#7f8aa3'
+- id: text-35
+  type: text
+  at:
+    x: 304
+    y: 458
+    anchor: top-right
+  bind: /traccar1/fix_time
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f4f6fb'
+  width: 170
+  max_lines: 1
+  align: right

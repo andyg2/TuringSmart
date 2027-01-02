@@ -1,0 +1,313 @@
+meta:
+  name: Gardena smart garden
+  category: Smart home
+  description: 'The whole garden at a glance: how moist the soil is, what the robot mower is doing and
+    its battery, and whether a valve is watering. Add the "Gardena smart system" source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#0b1512'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: GARDENA
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#00b5ad'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /gardena1/garden
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#7a9a92'
+  width: 170
+  max_lines: 1
+  align: right
+- id: radial-3
+  type: radial
+  at:
+    x: 84
+    y: 124
+  radius: 58
+  thickness: 12
+  start: 135
+  sweep: 270
+  cap: round
+  bind: /gardena1/soil_moisture
+  min: 0
+  max: 100
+  track: '#13251f'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - at: 0.0
+      color: '#c98a3a'
+    - at: 1.0
+      color: '#00b5ad'
+- id: text-4
+  type: text
+  at:
+    x: 84
+    y: 116
+    anchor: center
+  bind: /gardena1/soil_moisture
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 34
+  fill: '#effaf7'
+- id: text-5
+  type: text
+  at:
+    x: 84
+    y: 146
+    anchor: top
+  text: SOIL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7a9a92'
+- id: text-6
+  type: text
+  at:
+    x: 164
+    y: 70
+  text: SOIL IS
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7a9a92'
+- id: text-7
+  type: text
+  at:
+    x: 164
+    y: 84
+  bind: /gardena1/soil
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#00b5ad'
+  width: 140
+  max_lines: 1
+- id: text-8
+  type: text
+  at:
+    x: 164
+    y: 126
+  bind: /gardena1/soil_temperature
+  format: soil {value:.0f}°
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#effaf7'
+- id: text-9
+  type: text
+  at:
+    x: 164
+    y: 146
+  bind: /gardena1/air_temperature
+  format: air {value:.0f}°
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#7a9a92'
+- id: text-10
+  type: text
+  at:
+    x: 164
+    y: 166
+  bind: /gardena1/light
+  format: '{value:.0f} lx'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#7a9a92'
+- id: rect-11
+  type: rect
+  at:
+    x: 16
+    y: 204
+  size:
+    w: 288
+    h: 112
+  radius: 12
+  fill: '#13251f'
+- id: text-12
+  type: text
+  at:
+    x: 30
+    y: 216
+  text: ROBOT MOWER
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7a9a92'
+- id: text-13
+  type: text
+  at:
+    x: 290
+    y: 214
+    anchor: top-right
+  bind: /gardena1/mower_name
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7a9a92'
+- id: text-14
+  type: text
+  at:
+    x: 30
+    y: 232
+  bind: /gardena1/mower_activity
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 28
+  fill: '#effaf7'
+  width: 260
+  max_lines: 1
+- id: text-15
+  type: text
+  at:
+    x: 30
+    y: 272
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7a9a92'
+- id: text-16
+  type: text
+  at:
+    x: 290
+    y: 268
+    anchor: top-right
+  bind: /gardena1/mower_battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#effaf7'
+- id: bar-17
+  type: bar
+  at:
+    x: 30
+    y: 292
+  size:
+    w: 260
+    h: 8
+  radius: 4.0
+  bind: /gardena1/mower_battery
+  min: 0
+  max: 100
+  track: '#1f3a31'
+  fill: '#00b5ad'
+- id: rect-18
+  type: rect
+  at:
+    x: 16
+    y: 326
+  size:
+    w: 288
+    h: 76
+  radius: 12
+  fill: '#13251f'
+- id: text-19
+  type: text
+  at:
+    x: 30
+    y: 338
+  text: WATERING
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7a9a92'
+- id: text-20
+  type: text
+  at:
+    x: 30
+    y: 354
+  bind: /gardena1/valve_name
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 20
+  fill: '#effaf7'
+  width: 170
+  max_lines: 1
+- id: text-21
+  type: text
+  at:
+    x: 30
+    y: 380
+  bind: /gardena1/valve
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7a9a92'
+  width: 180
+  max_lines: 1
+- id: text-22
+  type: text
+  at:
+    x: 290
+    y: 346
+    anchor: top-right
+  bind: /gardena1/valve_minutes_left
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 32
+  fill: '#00b5ad'
+- id: text-23
+  type: text
+  at:
+    x: 290
+    y: 382
+    anchor: top-right
+  text: min left
+  font: roboto/Roboto-Regular.ttf
+  size: 11
+  fill: '#7a9a92'
+- id: text-24
+  type: text
+  at:
+    x: 16
+    y: 418
+  text: Devices online
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#7a9a92'
+- id: text-25
+  type: text
+  at:
+    x: 304
+    y: 416
+    anchor: top-right
+  bind: /gardena1/devices_online
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#effaf7'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-26
+  type: text
+  at:
+    x: 16
+    y: 442
+  text: Lowest battery
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#7a9a92'
+- id: text-27
+  type: text
+  at:
+    x: 304
+    y: 440
+    anchor: top-right
+  bind: /gardena1/lowest_battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#effaf7'
+  width: 170
+  max_lines: 1
+  align: right

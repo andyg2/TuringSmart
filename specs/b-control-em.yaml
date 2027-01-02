@@ -1,0 +1,67 @@
+spec: turingsmart-source/1
+id: b-control-em
+name: B-control / TQ Energy Manager
+category: Energy / Electricity meter
+brand: B-control
+prefix: bcontrol
+aliases: [b-control, bcontrol, tq energy manager, tq-systems, em300, em300lr, em210, em100, em420, busch-jaeger energy manager, kostal smart energy meter, kiwigrid, smart meter, grid meter, electricity]
+hint: What the house is taking from or sending to the grid right now, in total and on each phase, the import and export counters, voltage, current, frequency and power factor, read from a B-control or TQ Energy Manager (EM100, EM210, EM300 and the meters other brands sell built on them) through its own JSON interface on your network. Give the meter's address and the password you use on its web page. The serial number it signs in with is read from the meter itself. An EM100 counts consumption only, so its export and per-phase readings are absent.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.40, required: true, hint: "The energy manager's address on your network"}
+  - {key: password, label: Password, secret: true, hint: "The password of the meter's web page. Leave empty if none was ever set"}
+auth:
+  type: login
+  challenge: {url: "http://{host}/start.php", parse: json}
+  request:
+    method: POST
+    url: "http://{host}/start.php"
+    form: {login: "{challenge.serial}", password: "{password}", save_login: "1"}
+  cookie: PHPSESSID
+  expires: 600
+poll: {every: 10, at_least: 2}
+requests:
+  data: {url: "http://{host}/mum-webservice/data.php", parse: text}
+probe: data
+readings:
+  - {id: power_import, match: '"1-0:1\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Taking from the grid, round: 0, unit: " W", sample: 412, moves: true}
+  - {id: power_export, match: '"1-0:2\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Sending to the grid, round: 0, unit: " W", sample: 0, moves: true}
+  - {id: energy_import, match: '"1-0:1\.8\.0\*255"\s*:\s*(-?[\d.]+)', name: Taken from the grid in total, scale: 0.001, round: 1, unit: " kWh", sample: 5034.4}
+  - {id: energy_export, match: '"1-0:2\.8\.0\*255"\s*:\s*(-?[\d.]+)', name: Sent to the grid in total, scale: 0.001, round: 1, unit: " kWh", sample: 2210.7}
+  - {id: grid_power, calc: "power_import - power_export", round: 0, unit: " W", name: From the grid (negative is to the grid), sample: 412}
+  - {id: grid_kw, calc: "(power_import - power_export) / 1000", round: 2, unit: " kW", name: From the grid in kW (negative is to the grid), sample: 0.41}
+  - {id: energy_import_mwh, calc: "energy_import / 1000", round: 2, unit: " MWh", name: Taken from the grid in total in MWh, sample: 5.03}
+  - {id: energy_export_mwh, calc: "energy_export / 1000", round: 2, unit: " MWh", name: Sent to the grid in total in MWh, sample: 2.21}
+  - {id: energy_balance, calc: "energy_import - energy_export", round: 1, unit: " kWh", name: Taken less sent in total, sample: 2823.7}
+  - {id: reactive_power, match: '"1-0:3\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Reactive power drawn, round: 0, unit: " var", sample: 38}
+  - {id: reactive_power_out, match: '"1-0:4\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Reactive power given, round: 0, unit: " var", sample: 0}
+  - {id: apparent_power, match: '"1-0:9\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Apparent power drawn, round: 0, unit: " VA", sample: 431}
+  - {id: apparent_power_out, match: '"1-0:10\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Apparent power given, round: 0, unit: " VA", sample: 0}
+  - {id: power_factor, match: '"1-0:13\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Power factor, round: 3, sample: 0.956}
+  - {id: frequency, match: '"1-0:14\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Grid frequency, round: 2, unit: " Hz", sample: 49.98}
+  - {id: power_import_l1, match: '"1-0:21\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Taking from the grid on phase 1, round: 0, unit: " W", sample: 182, moves: true}
+  - {id: power_export_l1, match: '"1-0:22\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Sending to the grid on phase 1, round: 0, unit: " W", sample: 0}
+  - {id: energy_import_l1, match: '"1-0:21\.8\.0\*255"\s*:\s*(-?[\d.]+)', name: Taken on phase 1 in total, scale: 0.001, round: 1, unit: " kWh", sample: 2120.3}
+  - {id: current_l1, match: '"1-0:31\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Current on phase 1, round: 2, unit: " A", sample: 0.81}
+  - {id: voltage_l1, match: '"1-0:32\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Voltage on phase 1, round: 1, unit: " V", sample: 229.9, moves: true}
+  - {id: power_factor_l1, match: '"1-0:33\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Power factor on phase 1, round: 3, sample: 0.977}
+  - {id: power_import_l2, match: '"1-0:41\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Taking from the grid on phase 2, round: 0, unit: " W", sample: 96, moves: true}
+  - {id: power_export_l2, match: '"1-0:42\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Sending to the grid on phase 2, round: 0, unit: " W", sample: 0}
+  - {id: energy_import_l2, match: '"1-0:41\.8\.0\*255"\s*:\s*(-?[\d.]+)', name: Taken on phase 2 in total, scale: 0.001, round: 1, unit: " kWh", sample: 1480.6}
+  - {id: current_l2, match: '"1-0:51\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Current on phase 2, round: 2, unit: " A", sample: 0.44}
+  - {id: voltage_l2, match: '"1-0:52\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Voltage on phase 2, round: 1, unit: " V", sample: 230.4}
+  - {id: power_factor_l2, match: '"1-0:53\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Power factor on phase 2, round: 3, sample: 0.947}
+  - {id: power_import_l3, match: '"1-0:61\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Taking from the grid on phase 3, round: 0, unit: " W", sample: 134, moves: true}
+  - {id: power_export_l3, match: '"1-0:62\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Sending to the grid on phase 3, round: 0, unit: " W", sample: 0}
+  - {id: energy_import_l3, match: '"1-0:61\.8\.0\*255"\s*:\s*(-?[\d.]+)', name: Taken on phase 3 in total, scale: 0.001, round: 1, unit: " kWh", sample: 1433.5}
+  - {id: current_l3, match: '"1-0:71\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Current on phase 3, round: 2, unit: " A", sample: 0.62}
+  - {id: voltage_l3, match: '"1-0:72\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Voltage on phase 3, round: 1, unit: " V", sample: 228.7}
+  - {id: power_factor_l3, match: '"1-0:73\.4\.0\*255"\s*:\s*(-?[\d.]+)', name: Power factor on phase 3, round: 3, sample: 0.945}
+  - {id: grid_power_l1, calc: "power_import_l1 - power_export_l1", round: 0, unit: " W", name: From the grid on phase 1 (negative is to the grid), sample: 182}
+  - {id: grid_power_l2, calc: "power_import_l2 - power_export_l2", round: 0, unit: " W", name: From the grid on phase 2 (negative is to the grid), sample: 96}
+  - {id: grid_power_l3, calc: "power_import_l3 - power_export_l3", round: 0, unit: " W", name: From the grid on phase 3 (negative is to the grid), sample: 134}
+  - {id: voltage, calc: "(voltage_l1 + voltage_l2 + voltage_l3) / 3", round: 1, unit: " V", name: Voltage averaged over the phases, sample: 229.7}
+  - {id: current, calc: "current_l1 + current_l2 + current_l3", round: 2, unit: " A", name: Current over all phases, sample: 1.87}
+  - {id: serial, match: '"serial"\s*:\s*"?(\w+)', kind: word, name: Serial number, sample: "70578086"}
+  - {id: status, match: '"status"\s*:\s*(\d+)', kind: word, map: {0: ok, 905: memory not readable, 951: busy, 953: memory read error, 954: memory write error, 956: data is stale}, name: Status, sample: ok}
+recorded:
+  data: '{"serial": "70578086", "1-0:1.4.0*255": 412.3, "1-0:2.4.0*255": 0, "1-0:1.8.0*255": 5034400.2, "1-0:2.8.0*255": 2210700, "1-0:3.4.0*255": 38.2, "1-0:4.4.0*255": 0, "1-0:9.4.0*255": 431.1, "1-0:10.4.0*255": 0, "1-0:13.4.0*255": 0.956, "1-0:14.4.0*255": 49.982, "1-0:21.4.0*255": 182.1, "1-0:22.4.0*255": 0, "1-0:21.8.0*255": 2120300, "1-0:31.4.0*255": 0.811, "1-0:32.4.0*255": 229.867, "1-0:33.4.0*255": 0.977, "1-0:41.4.0*255": 96.2, "1-0:42.4.0*255": 0, "1-0:41.8.0*255": 1480600, "1-0:51.4.0*255": 0.441, "1-0:52.4.0*255": 230.412, "1-0:53.4.0*255": 0.947, "1-0:61.4.0*255": 134, "1-0:62.4.0*255": 0, "1-0:61.8.0*255": 1433500, "1-0:71.4.0*255": 0.62, "1-0:72.4.0*255": 228.699, "1-0:73.4.0*255": 0.945, "status": 0}'

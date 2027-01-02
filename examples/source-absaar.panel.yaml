@@ -1,0 +1,48 @@
+meta:
+  name: "Absaar EMS balcony solar"
+  category: Energy
+  description: >
+    A small Absaar balcony solar system: what it is making right now with its trace,
+    today's yield, each of the two panels, the inverter's temperature, and the
+    month's and lifetime totals.
+
+    Add the Absaar EMS balcony solar source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {"type": "linear", "angle": 90, "stops": [{"at": 0.0, "color": "#0b2436"}, {"at": 0.5, "color": "#0a1823"}, {"at": 1.0, "color": "#070e14"}]}
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "text": "Balcony solar", "font": "roboto/Roboto-Bold.ttf", "size": 17, "fill": "#eaf6fd"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 196, "y": 12}, "size": {"w": 110, "h": 24}, "radius": 12, "fill": "#2d2a10"}
+  - {"id": "state", "type": "text", "at": {"x": 251, "y": 24, "anchor": "center"}, "bind": "/absaar1/online", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 11, "fill": "#fde047"}
+  - {"id": "power", "type": "text", "at": {"x": 18, "y": 48}, "bind": "/absaar1/power", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 68, "fill": "#fef9c3"}
+  - {"id": "power-unit", "type": "text", "at": {"x": 302, "y": 96, "anchor": "top-right"}, "text": "W now", "font": "roboto/Roboto-Medium.ttf", "size": 18, "fill": "#fde047"}
+  - {"id": "plant", "type": "text", "at": {"x": 302, "y": 60, "anchor": "top-right"}, "bind": "/absaar1/plant", "format": "{value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7aa3ba"}
+  - {"id": "power-graph", "type": "linegraph", "bind": "/absaar1/power", "at": {"x": 16, "y": 132}, "size": {"w": 288, "h": 64}, "history": 80, "stroke": {"width": 2, "fill": "#fde047", "cap": "round", "join": "round"}, "under": "#fde04722", "autoscale": true}
+  - {"id": "today-card", "type": "rect", "at": {"x": 12, "y": 208}, "size": {"w": 296, "h": 82}, "radius": 14, "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#ca8a04"}, {"at": 1, "color": "#fde047"}]}}
+  - {"id": "today-label", "type": "text", "at": {"x": 26, "y": 220}, "text": "TODAY", "font": "roboto/Roboto-Black.ttf", "size": 11, "fill": "#422006"}
+  - {"id": "today", "type": "text", "at": {"x": 26, "y": 234}, "bind": "/absaar1/today", "format": "{value:.2f}", "font": "roboto/Roboto-Bold.ttf", "size": 38, "fill": "#1c1003"}
+  - {"id": "today-unit", "type": "text", "at": {"x": 294, "y": 238, "anchor": "top-right"}, "text": "kWh", "font": "roboto/Roboto-Medium.ttf", "size": 18, "fill": "#422006"}
+  - {"id": "today-income", "type": "text", "at": {"x": 294, "y": 266, "anchor": "top-right"}, "bind": "/absaar1/income_today", "format": "earned {value:.2f}", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#422006"}
+  - {"id": "p1-card", "type": "rect", "at": {"x": 12, "y": 300}, "size": {"w": 144, "h": 76}, "radius": 12, "fill": "#0f2433"}
+  - {"id": "p1-label", "type": "text", "at": {"x": 24, "y": 310}, "text": "PANEL 1", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7aa3ba"}
+  - {"id": "p1", "type": "text", "at": {"x": 24, "y": 326}, "bind": "/absaar1/panel1_power", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#eaf6fd"}
+  - {"id": "p1-bar", "type": "bar", "bind": "/absaar1/panel1_power", "min": 0, "max": 450, "at": {"x": 24, "y": 362}, "size": {"w": 120, "h": 5}, "radius": 2, "track": "#17364b", "fill": "#fde047"}
+  - {"id": "p2-card", "type": "rect", "at": {"x": 164, "y": 300}, "size": {"w": 144, "h": 76}, "radius": 12, "fill": "#0f2433"}
+  - {"id": "p2-label", "type": "text", "at": {"x": 176, "y": 310}, "text": "PANEL 2", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7aa3ba"}
+  - {"id": "p2", "type": "text", "at": {"x": 176, "y": 326}, "bind": "/absaar1/panel2_power", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#eaf6fd"}
+  - {"id": "p2-bar", "type": "bar", "bind": "/absaar1/panel2_power", "min": 0, "max": 450, "at": {"x": 176, "y": 362}, "size": {"w": 120, "h": 5}, "radius": 2, "track": "#17364b", "fill": "#fde047"}
+  - {"id": "month-card", "type": "rect", "at": {"x": 12, "y": 384}, "size": {"w": 96, "h": 84}, "radius": 12, "fill": "#0f2433"}
+  - {"id": "month-label", "type": "text", "at": {"x": 24, "y": 394}, "text": "THIS MONTH", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7aa3ba"}
+  - {"id": "month", "type": "text", "at": {"x": 24, "y": 410}, "bind": "/absaar1/month", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 20, "width": 78, "max_lines": 1, "fill": "#eaf6fd"}
+  - {"id": "month-sub", "type": "text", "at": {"x": 24, "y": 442}, "bind": "/absaar1/income_month", "format": "kWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#7aa3ba"}
+  - {"id": "total-card", "type": "rect", "at": {"x": 112, "y": 384}, "size": {"w": 96, "h": 84}, "radius": 12, "fill": "#0f2433"}
+  - {"id": "total-label", "type": "text", "at": {"x": 124, "y": 394}, "text": "IN TOTAL", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7aa3ba"}
+  - {"id": "total", "type": "text", "at": {"x": 124, "y": 410}, "bind": "/absaar1/total", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 20, "width": 78, "max_lines": 1, "fill": "#eaf6fd"}
+  - {"id": "total-sub", "type": "text", "at": {"x": 124, "y": 442}, "bind": "/absaar1/income_total", "format": "kWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#7aa3ba"}
+  - {"id": "temp-card", "type": "rect", "at": {"x": 212, "y": 384}, "size": {"w": 96, "h": 84}, "radius": 12, "fill": "#0f2433"}
+  - {"id": "temp-label", "type": "text", "at": {"x": 224, "y": 394}, "text": "INVERTER", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7aa3ba"}
+  - {"id": "temp", "type": "text", "at": {"x": 224, "y": 410}, "bind": "/absaar1/temperature", "format": "{value:.0f}°", "font": "roboto/Roboto-Medium.ttf", "size": 20, "width": 78, "max_lines": 1, "fill": "#fca5a5"}
+  - {"id": "temp-sub", "type": "text", "at": {"x": 224, "y": 442}, "bind": "/absaar1/efficiency", "format": "{value:.0f}% eff.", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#7aa3ba"}

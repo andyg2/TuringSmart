@@ -1,0 +1,164 @@
+spec: turingsmart-source/1
+id: sigenergy
+name: Sigenergy SigenStor
+category: Energy / Battery
+brand: Sigenergy
+prefix: sigenergy
+aliases: [sigenergy, sigenstor, sigen, sigen energy controller, sigen hybrid, sigen pv, home battery, storage, inverter, hybrid, solar, pv, photovoltaic, modbus]
+hint: Battery charge and power, solar power, what goes to or from the grid, what the house uses, and the energy made, stored, imported and exported, read straight from a Sigenergy SigenStor or Sigen hybrid inverter over Modbus TCP on your own network. Modbus TCP has to be switched on first, which your installer does in the mySigen app under the system's settings, General settings, Modbus TCP server. Give the address of the inverter (the Sigen Energy Controller). The plant answers on unit 247 and the first inverter on unit 1, which are Sigenergy's defaults. The energy totals need firmware from mid 2025 or later, which the system fetches for itself.
+protocol: modbus-tcp
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.60, required: true, hint: "The inverter's address. Port 502 is assumed"}
+  - {key: unit, label: Plant unit number, type: number, default: "247", hint: "247 unless your installer changed it"}
+  - {key: inverter, label: Inverter unit number, type: number, default: "1", hint: "1 for the first or only inverter"}
+poll: {every: 15, at_least: 5}
+params:
+  port: 502
+  blocks:
+    - {name: plant, unit_id: "{unit}", function: input, start: 30000, count: 52}
+    - {name: ess, unit_id: "{unit}", function: input, start: 30052, count: 36}
+    - {name: stats, unit_id: "{unit}", function: input, start: 30088, count: 10}
+    - {name: totals, unit_id: "{unit}", function: input, start: 30244, count: 24}
+    - {name: inv, unit_id: "{inverter}", function: input, start: 30566, count: 40}
+    - {name: pcs, unit_id: "{inverter}", function: input, start: 31002, count: 36}
+  decode:
+    system_time: {block: plant, at: 0, type: u32}
+    grid_power: {block: plant, at: 5, type: s32}
+    max_power: {block: plant, at: 10, type: u32}
+    phase_a_power: {block: plant, at: 15, type: s32}
+    phase_b_power: {block: plant, at: 17, type: s32}
+    phase_c_power: {block: plant, at: 19, type: s32}
+    plant_power: {block: plant, at: 31, type: s32}
+    pv_power: {block: plant, at: 35, type: s32}
+    ess_power: {block: plant, at: 37, type: s32}
+    ess_max_charge: {block: plant, at: 47, type: u32}
+    ess_max_discharge: {block: plant, at: 49, type: u32}
+    grid_a_power: {block: ess, at: 0, type: s32}
+    grid_b_power: {block: ess, at: 2, type: s32}
+    grid_c_power: {block: ess, at: 4, type: s32}
+    ess_room: {block: ess, at: 12, type: u32}
+    ess_stored: {block: ess, at: 14, type: u32}
+    ess_capacity: {block: ess, at: 31, type: u32}
+    pv_total: {block: stats, at: 2, type: u32}
+    load_today: {block: stats, at: 4, type: u32}
+    load_total: {block: stats, at: 8, type: u32}
+    ess_charged_total: {block: totals, at: 2, type: u32}
+    ess_discharged_total: {block: totals, at: 6, type: u32}
+    imported_total: {block: totals, at: 18, type: u32}
+    exported_total: {block: totals, at: 22, type: u32}
+    ess_charged_today: {block: inv, at: 0, type: u32}
+    ess_discharged_today: {block: inv, at: 6, type: u32}
+    inverter_power: {block: inv, at: 21, type: s32}
+    cell_temperature: {block: inv, at: 37, type: s16}
+    pcs_temperature: {block: pcs, at: 1, type: s16}
+    voltage_a: {block: pcs, at: 9, type: u32}
+    voltage_b: {block: pcs, at: 11, type: u32}
+    voltage_c: {block: pcs, at: 13, type: u32}
+    current_a: {block: pcs, at: 15, type: s32}
+    pv1_voltage: {block: pcs, at: 25, type: s16}
+    pv1_current: {block: pcs, at: 26, type: s16}
+    pv2_voltage: {block: pcs, at: 27, type: s16}
+    pv2_current: {block: pcs, at: 28, type: s16}
+    inverter_pv_power: {block: pcs, at: 33, type: s32}
+readings:
+  - {id: battery_level, path: "plant[14]", name: Battery charge, scale: 0.1, round: 0, unit: "%", sample: 76}
+  - {id: battery_power, path: ess_power, name: Into the battery (negative is out of it), unit: " W", sample: 1850, moves: true}
+  - {id: battery_kw, path: ess_power, name: Into the battery in kW (negative is out of it), scale: 0.001, round: 2, unit: " kW", sample: 1.85, moves: true}
+  - {id: battery_charging, calc: "max(battery_power, 0)", unit: " W", name: Charging the battery, sample: 1850}
+  - {id: battery_discharging, calc: "max(0 - battery_power, 0)", unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: solar_power, path: pv_power, name: From the panels, unit: " W", sample: 4620, moves: true}
+  - {id: solar_kw, path: pv_power, name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 4.62, moves: true}
+  - {id: grid_power, path: grid_power, name: From the grid (negative is to the grid), unit: " W", sample: -1730, moves: true}
+  - {id: grid_kw, path: grid_power, name: From the grid in kW (negative is to the grid), scale: 0.001, round: 2, unit: " kW", sample: -1.73, moves: true}
+  - {id: grid_export, calc: "max(0 - grid_power, 0)", unit: " W", name: Sending to the grid, sample: 1730}
+  - {id: grid_import, calc: "max(grid_power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: house_power, calc: "max(solar_power + grid_power - battery_power, 0)", unit: " W", name: House is using, sample: 1040}
+  - {id: house_kw, calc: "max(solar_power + grid_power - battery_power, 0) / 1000", round: 2, unit: " kW", name: House is using in kW, sample: 1.04}
+  - {id: self_sufficiency, calc: "(house_power - grid_import) / house_power * 100", round: 0, unit: "%", name: "Share of the house's use not from the grid", sample: 100}
+  - {id: plant_power, path: plant_power, name: Plant output, unit: " W", sample: 2770, moves: true}
+  - {id: status, path: "plant[51]", kind: word, map: {0: standby, 1: running, 2: fault, 3: shut down}, name: Plant state, sample: running}
+  - {id: mode, path: "plant[3]", kind: word, map: {0: self-consumption, 1: AI mode, 2: time of use, 5: full feed-in, 6: virtual power plant, 7: remote control, 9: custom}, name: Operating mode, sample: self-consumption}
+  - {id: grid_state, path: "plant[9]", kind: word, map: {0: on grid, 1: off grid, 2: off grid by hand}, name: Grid, sample: on grid}
+  - {id: grid_sensor, path: "plant[4]", kind: word, map: {0: not connected, 1: connected}, name: Grid sensor, sample: connected}
+  - {id: system_time, path: system_time, kind: word, time: unix, show: "%H:%M", name: System clock, sample: "13:20"}
+  - {id: max_power, path: max_power, name: Most the plant can give, scale: 0.001, round: 1, unit: " kW", sample: 10.0}
+  - {id: battery_capacity, path: ess_capacity, name: Battery size, scale: 0.01, round: 1, unit: " kWh", sample: 16.1}
+  - {id: battery_stored, path: ess_stored, name: Energy that can be drawn from the battery, scale: 0.01, round: 1, unit: " kWh", sample: 11.8}
+  - {id: battery_room, path: ess_room, name: Energy the battery can still take, scale: 0.01, round: 1, unit: " kWh", sample: 3.7}
+  - {id: battery_health, path: "ess[35]", name: Battery health, scale: 0.1, round: 0, unit: "%", sample: 99}
+  - {id: battery_charge_limit, path: "ess[33]", name: Charge up to, scale: 0.1, round: 0, unit: "%", sample: 100}
+  - {id: battery_discharge_limit, path: "ess[34]", name: Discharge down to, scale: 0.1, round: 0, unit: "%", sample: 5}
+  - {id: battery_max_charge, path: ess_max_charge, name: Most the battery can charge with, scale: 0.001, round: 1, unit: " kW", sample: 8.0}
+  - {id: battery_max_discharge, path: ess_max_discharge, name: Most the battery can give, scale: 0.001, round: 1, unit: " kW", sample: 8.0}
+  - {id: battery_temperature, path: cell_temperature, name: Battery cell temperature, scale: 0.1, round: 1, unit: "°C", sample: 24.6}
+  - {id: cell_voltage, path: "inv[38]", name: Average cell voltage, scale: 0.001, round: 3, unit: " V", sample: 3.318}
+  - {id: battery_charged_today, path: ess_charged_today, name: Charged today, scale: 0.01, round: 2, unit: " kWh", sample: 8.42}
+  - {id: battery_discharged_today, path: ess_discharged_today, name: Discharged today, scale: 0.01, round: 2, unit: " kWh", sample: 5.16}
+  - {id: battery_charged_total, path: ess_charged_total, name: Charged in total, scale: 0.01, round: 0, unit: " kWh", sample: 3260}
+  - {id: battery_discharged_total, path: ess_discharged_total, name: Discharged in total, scale: 0.01, round: 0, unit: " kWh", sample: 3015}
+  - {id: solar_total, path: pv_total, name: Made in total, scale: 0.01, round: 0, unit: " kWh", sample: 12840}
+  - {id: solar_total_mwh, path: pv_total, name: Made in total in MWh, scale: 0.00001, round: 2, unit: " MWh", sample: 12.84}
+  - {id: used_today, path: load_today, name: Used by the house today, scale: 0.01, round: 2, unit: " kWh", sample: 9.74}
+  - {id: used_total, path: load_total, name: Used by the house in total, scale: 0.01, round: 0, unit: " kWh", sample: 9620}
+  - {id: imported_total, path: imported_total, name: Taken from the grid in total, scale: 0.01, round: 0, unit: " kWh", sample: 2410}
+  - {id: exported_total, path: exported_total, name: Sent to the grid in total, scale: 0.01, round: 0, unit: " kWh", sample: 5380}
+  - {id: grid_power_a, path: grid_a_power, name: From the grid on phase A, unit: " W", sample: -590}
+  - {id: grid_power_b, path: grid_b_power, name: From the grid on phase B, unit: " W", sample: -570}
+  - {id: grid_power_c, path: grid_c_power, name: From the grid on phase C, unit: " W", sample: -570}
+  - {id: inverter_state, path: "inv[12]", kind: word, map: {0: standby, 1: running, 2: fault, 3: shut down}, name: Inverter state, sample: running}
+  - {id: inverter_power, path: inverter_power, name: Inverter output, unit: " W", sample: 2770}
+  - {id: inverter_temperature, path: pcs_temperature, name: Inverter temperature, scale: 0.1, round: 1, unit: "°C", sample: 41.2, moves: true}
+  - {id: grid_frequency, path: "pcs[0]", name: Grid frequency, scale: 0.01, round: 2, unit: " Hz", sample: 50.01}
+  - {id: grid_voltage, path: voltage_a, name: Grid voltage phase A, scale: 0.01, round: 1, unit: " V", sample: 236.4, moves: true}
+  - {id: grid_voltage_b, path: voltage_b, name: Grid voltage phase B, scale: 0.01, round: 1, unit: " V", sample: 235.8}
+  - {id: grid_voltage_c, path: voltage_c, name: Grid voltage phase C, scale: 0.01, round: 1, unit: " V", sample: 237.0}
+  - {id: output_current, path: current_a, name: Inverter current phase A, scale: 0.01, round: 2, unit: " A", sample: 3.92}
+  - {id: power_factor, path: "pcs[21]", name: Power factor, scale: 0.001, round: 3, sample: 0.998}
+  - {id: battery_packs, path: "pcs[22]", name: Battery packs, sample: 2}
+  - {id: string1_voltage, path: pv1_voltage, name: String 1 voltage, scale: 0.1, round: 1, unit: " V", sample: 386.4}
+  - {id: string1_current, path: pv1_current, name: String 1 current, scale: 0.01, round: 2, unit: " A", sample: 6.12}
+  - {id: string1_power, calc: "string1_voltage * string1_current", round: 0, unit: " W", name: String 1 power, sample: 2365}
+  - {id: string2_voltage, path: pv2_voltage, name: String 2 voltage, scale: 0.1, round: 1, unit: " V", sample: 371.9}
+  - {id: string2_current, path: pv2_current, name: String 2 current, scale: 0.01, round: 2, unit: " A", sample: 6.06}
+  - {id: string2_power, calc: "string2_voltage * string2_current", round: 0, unit: " W", name: String 2 power, sample: 2254}
+recorded:
+  plant: [27448, 35072, 0, 0, 1, 65535, 63806, 0, 0, 0, 0, 10000, 0, 0, 760, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2770, 0, 0, 0, 4620, 0, 1850, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8000, 0, 8000, 1]
+  ess: [65535, 64946, 65535, 64966, 65535, 64966, 0, 0, 0, 0, 0, 0, 0, 370, 0, 1180, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1610, 1000, 50, 990]
+  stats: [0, 0, 19, 38816, 0, 974, 0, 0, 14, 44496]
+  totals: [0, 0, 4, 63856, 0, 0, 4, 39356, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 44392, 0, 0, 8, 13712]
+  inv: [0, 842, 0, 0, 0, 0, 0, 516, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2770, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 246, 3318, 0]
+  pcs: [5001, 412, 0, 0, 0, 0, 0, 0, 0, 0, 23640, 0, 23580, 0, 23700, 0, 392, 0, 0, 0, 0, 998, 2, 0, 0, 3864, 612, 3719, 606, 0, 0, 0, 0, 0, 0, 0]
+  ess_power: 1850
+  pv_power: 4620
+  grid_power: -1730
+  plant_power: 2770
+  system_time: 1798867200
+  max_power: 10000
+  ess_capacity: 1610
+  ess_stored: 1180
+  ess_room: 370
+  ess_max_charge: 8000
+  ess_max_discharge: 8000
+  cell_temperature: 246
+  ess_charged_today: 842
+  ess_discharged_today: 516
+  ess_charged_total: 326000
+  ess_discharged_total: 301500
+  pv_total: 1284000
+  load_today: 974
+  load_total: 962000
+  imported_total: 241000
+  exported_total: 538000
+  grid_a_power: -590
+  grid_b_power: -570
+  grid_c_power: -570
+  inverter_power: 2770
+  pcs_temperature: 412
+  voltage_a: 23640
+  voltage_b: 23580
+  voltage_c: 23700
+  current_a: 392
+  pv1_voltage: 3864
+  pv1_current: 612
+  pv2_voltage: 3719
+  pv2_current: 606

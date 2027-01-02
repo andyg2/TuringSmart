@@ -1,0 +1,91 @@
+spec: turingsmart-source/1
+id: goodwe-sems
+name: GoodWe SEMS Portal
+category: Energy / Solar
+brand: GoodWe
+prefix: sems
+aliases: [goodwe, good we, sems, sems portal, semsportal, pv master, inverter, solar, pv, photovoltaic, battery, storage, hybrid]
+hint: Solar power, what the house uses, what goes to or from the grid and the battery's charge on a GoodWe system, with today's, this month's and the lifetime yield, the earnings the portal works out and the first inverter's own figures, from GoodWe's SEMS Portal. Sign in with the e-mail address and password of your SEMS account. The plant ID is the long code at the end of the address when you open your plant at semsportal.com, after PowerStatusSnMin/. Choose the server your account is on - eu for Europe. GoodWe has moved some accounts to its newer SEMS+ service, which this source cannot read. It signs in afresh each time it asks, so it asks every five minutes, which is also how often the inverter reports.
+settings:
+  - {key: account, label: E-mail address, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+  - {key: station, label: Plant ID, placeholder: "a1b2c3d4-0000-0000-0000-000000000000", required: true, hint: "The code after PowerStatusSnMin/ in the portal's address"}
+  - {key: region, label: Server, type: select, options: [eu, us, au, www], default: eu}
+poll: {every: 300, at_least: 120}
+requests:
+  login:
+    method: POST
+    url: "https://{region}.semsportal.com/api/v2/Common/CrossLogin"
+    headers: {Token: '{{"version":"v2.1.0","client":"ios","language":"en"}}', User-Agent: "PVMaster/2.1.0 (iPhone; iOS 13.0; Scale/2.00)"}
+    json: {account: "{account}", pwd: "{password}"}
+  detail:
+    method: POST
+    url: "https://{region}.semsportal.com/api/v2/PowerStation/GetMonitorDetailByPowerstationId"
+    headers: {Token: '{{"version":"v2.1.0","client":"ios","language":"en","timestamp":{login.data.timestamp},"uid":"{login.data.uid}","token":"{login.data.token}"}}', User-Agent: "PVMaster/2.1.0 (iPhone; iOS 13.0; Scale/2.00)"}
+    json: {powerStationId: "{station}"}
+probe: detail
+readings:
+  # the plant as a whole
+  - {id: power, from: detail, path: data.kpi.pac, name: Power now, unit: " W", round: 0, sample: 3420, moves: true}
+  - {id: power_kw, from: detail, path: data.kpi.pac, name: Power now in kW, scale: 0.001, round: 2, unit: " kW", sample: 3.42, moves: true}
+  - {id: today, from: detail, path: data.kpi.power, name: Made today, round: 1, unit: " kWh", sample: 18.6}
+  - {id: month, from: detail, path: data.kpi.month_generation, name: Made this month, round: 0, unit: " kWh", sample: 212}
+  - {id: total, from: detail, path: data.kpi.total_power, name: Made in total, round: 0, unit: " kWh", sample: 24810}
+  - {id: total_mwh, from: detail, path: data.kpi.total_power, name: Made in total in MWh, scale: 0.001, round: 2, unit: " MWh", sample: 24.81}
+  - {id: income_today, from: detail, path: data.kpi.day_income, name: Earned today, round: 2, sample: 5.58}
+  - {id: income_total, from: detail, path: data.kpi.total_income, name: Earned in total, round: 0, sample: 7443}
+  - {id: currency, from: detail, path: data.kpi.currency, kind: word, name: Currency, sample: EUR}
+  - {id: yield_rate, from: detail, path: data.kpi.yield_rate, name: Earnings per kWh, round: 3, sample: 0.3}
+  - {id: capacity, from: detail, path: data.info.capacity, name: Size of the panels, round: 2, unit: " kWp", sample: 5.2}
+  - {id: power_of_size, calc: "power_kw / capacity * 100", name: Power now as a share of the panels' size, round: 0, unit: "%", sample: 66}
+  - {id: battery_size, from: detail, path: data.info.battery_capacity, name: Battery size, round: 1, unit: " kWh", sample: 10}
+  - {id: plant, from: detail, path: data.info.stationname, kind: word, name: Plant, sample: Home}
+  - {id: plant_kind, from: detail, path: data.info.powerstation_type, kind: word, name: Kind of plant, sample: Battery Storage}
+  - {id: plant_state, from: detail, path: data.info.status, kind: word, name: Plant state, map: {"-1": offline, "0": waiting, "1": generating, "2": fault}, sample: generating}
+  - {id: reported, from: detail, path: data.info.time, kind: word, match: "(\\d\\d:\\d\\d):\\d\\d$", name: Plant reported at (its own clock), sample: "14:05"}
+  # the power flow
+  - {id: solar_power, from: detail, path: data.powerflow.pv, match: "(-?[\\d.]+)", name: From the panels, unit: " W", round: 0, sample: 3420, moves: true}
+  - {id: house_power, from: detail, path: data.powerflow.load, match: "(-?[\\d.]+)", name: House is using, unit: " W", round: 0, sample: 1180, moves: true}
+  - {id: grid_flow, from: detail, path: data.powerflow.grid, match: "(-?[\\d.]+)", name: Grid power either way, unit: " W", round: 0, sample: 1440, moves: true}
+  - {id: grid_direction, from: detail, path: data.powerflow.gridStatus, kind: word, name: Grid, map: {"1": feeding in, "-1": buying, "0": idle}, sample: feeding in}
+  - {id: grid_code, from: detail, path: data.powerflow.gridStatus, name: Grid direction as a number, sample: 1}
+  - {id: grid_export, calc: "grid_flow * max(grid_code, 0)", name: Sending to the grid, unit: " W", round: 0, sample: 1440}
+  - {id: grid_import, calc: "grid_flow * max(0 - grid_code, 0)", name: Taking from the grid, unit: " W", round: 0, sample: 0}
+  - {id: battery_flow, from: detail, path: "data.powerflow.bettery || data.powerflow.battery", match: "(-?[\\d.]+)", name: Battery power either way, unit: " W", round: 0, sample: 800, moves: true}
+  - {id: battery_code, from: detail, path: "data.powerflow.betteryStatus || data.powerflow.batteryStatus", name: Battery direction as a number, sample: -1}
+  - {id: battery_level, from: detail, path: data.soc.power, name: Battery charge, unit: "%", round: 0, sample: 74}
+  - {id: battery_word, from: detail, path: data.soc.power, name: Battery is, round: 0, bands: [[10, empty], [30, low], [80, "in use"], [null, full]], sample: in use}
+  - {id: battery_stored, calc: "battery_size * battery_level / 100", name: Energy held in the battery, round: 1, unit: " kWh", sample: 7.4}
+  - {id: solar_share, calc: "min(solar_power, house_power) / house_power * 100", name: "Share of the house's use the sun covers", round: 0, unit: "%", sample: 100}
+  # the first inverter
+  - {id: inverters, from: detail, path: "data.inverter.#", name: Inverters, sample: 1}
+  - {id: inverter_name, from: detail, path: "data.inverter[0].name", kind: word, name: Inverter, sample: home}
+  - {id: inverter_model, from: detail, path: "data.inverter[0].type", kind: word, name: Inverter model, sample: GW5048-EM}
+  - {id: inverter_state, from: detail, path: "data.inverter[0].status", kind: word, name: Inverter state, map: {"-1": offline, "0": waiting, "1": generating, "2": fault}, sample: generating}
+  - {id: inverter_output, from: detail, path: "data.inverter[0].out_pac", name: Inverter output, unit: " W", round: 0, sample: 3310, moves: true}
+  - {id: inverter_today, from: detail, path: "data.inverter[0].eday", name: Inverter made today, round: 1, unit: " kWh", sample: 18.6}
+  - {id: inverter_month, from: detail, path: "data.inverter[0].emonth", name: Inverter made this month, round: 0, unit: " kWh", sample: 212}
+  - {id: inverter_total, from: detail, path: "data.inverter[0].etotal", name: Inverter made in total, round: 0, unit: " kWh", sample: 24810}
+  - {id: inverter_temperature, from: detail, path: "data.inverter[0].tempperature", name: Inverter temperature, round: 1, unit: "°C", sample: 41.3, moves: true}
+  - {id: string1_voltage, from: detail, path: "data.inverter[0].invert_full.vpv1", name: String 1 voltage, round: 1, unit: " V", sample: 358.2}
+  - {id: string1_current, from: detail, path: "data.inverter[0].invert_full.ipv1", name: String 1 current, round: 1, unit: " A", sample: 5.1}
+  - {id: string1_power, calc: "string1_voltage * string1_current", name: String 1 power, round: 0, unit: " W", sample: 1827}
+  - {id: string2_voltage, from: detail, path: "data.inverter[0].invert_full.vpv2", name: String 2 voltage, round: 1, unit: " V", sample: 341.7}
+  - {id: string2_current, from: detail, path: "data.inverter[0].invert_full.ipv2", name: String 2 current, round: 1, unit: " A", sample: 4.6}
+  - {id: string2_power, calc: "string2_voltage * string2_current", name: String 2 power, round: 0, unit: " W", sample: 1572}
+  - {id: grid_voltage, from: detail, path: "data.inverter[0].invert_full.vac1", name: Grid voltage, round: 1, unit: " V", sample: 236.4}
+  - {id: grid_current, from: detail, path: "data.inverter[0].invert_full.iac1", name: Inverter output current, round: 1, unit: " A", sample: 14}
+  - {id: grid_frequency, from: detail, path: "data.inverter[0].invert_full.fac1", name: Grid frequency, round: 2, unit: " Hz", sample: 50.01}
+  - {id: battery_voltage, from: detail, path: "data.inverter[0].invert_full.vbattery1", name: Battery voltage, round: 1, unit: " V", sample: 51.2}
+  - {id: battery_current, from: detail, path: "data.inverter[0].invert_full.ibattery1", name: Battery current, round: 1, unit: " A", sample: 15.6}
+  - {id: battery_health, from: detail, path: "data.inverter[0].invert_full.soh", name: Battery health, round: 0, unit: "%", sample: 100}
+  - {id: hours, from: detail, path: "data.inverter[0].invert_full.hour_total", name: Hours in operation, round: 0, unit: " h", sample: 21480}
+  - {id: bms_state, from: detail, path: "data.inverter[0].bms_status", kind: word, name: Battery management, sample: Normal}
+  - {id: fault, from: detail, path: "data.inverter[0].fault_message", kind: word, name: Fault, sample: none}
+  # what it has saved
+  - {id: co2_saved, from: detail, path: data.hjgx.co2, name: Carbon dioxide saved, round: 1, unit: " t", sample: 24.7}
+  - {id: trees, from: detail, path: data.hjgx.tree, name: Equal to trees planted, round: 0, sample: 1356}
+  - {id: coal_saved, from: detail, path: data.hjgx.coal, name: Coal saved, round: 1, unit: " t", sample: 10}
+recorded:
+  login: {"hasError": false, "code": 0, "msg": "Successful", "data": {"uid": "5c7f1a2e-0000-4000-8000-3d2b9a7c1e55", "timestamp": 1798956312000, "token": "b6d1f0c2a9e84f37a1c5d2e6f7a8b9c0", "client": "ios", "version": "v2.1.0", "language": "en"}, "components": {"para": null, "langVer": 179, "timeSpan": 0, "api": "https://eu.semsportal.com/api/", "msgSocketAdr": "https://eu-xxzx.semsportal.com"}, "api": "https://eu.semsportal.com/api/"}
+  detail: {"hasError": false, "code": 0, "msg": "success", "data": {"info": {"powerstation_id": "a1b2c3d4-0000-0000-0000-000000000000", "time": "01/03/2027 14:05:12", "date_format": "MM/dd/yyyy", "stationname": "Home", "address": "", "battery_capacity": 10.0, "capacity": 5.2, "powerstation_type": "Battery Storage", "status": 1, "is_stored": true, "is_powerflow": true}, "kpi": {"month_generation": 212.3, "pac": 3420.0, "power": 18.6, "total_power": 24810.0, "day_income": 5.58, "total_income": 7443.0, "yield_rate": 0.3, "currency": "EUR"}, "powerflow": {"pv": "3420(W)", "pvStatus": -1, "bettery": "800(W)", "betteryStatus": -1, "betteryStatusStr": null, "load": "1180(W)", "loadStatus": 1, "grid": "1440(W)", "soc": 74, "socText": "74%", "hasEquipment": true, "gridStatus": 1, "isHomKit": false}, "soc": {"power": 74, "status": -1}, "hjgx": {"co2": 24.7, "tree": 1355.8, "coal": 10.0}, "inverter": [{"sn": "95048EMU000W0000", "is_stored": true, "name": "home", "in_pac": 3420.0, "out_pac": 3310.0, "eday": 18.6, "emonth": 212.3, "etotal": 24810.0, "status": 1, "type": "GW5048-EM", "capacity": 5.0, "tempperature": 41.3, "bms_status": "Normal", "fault_message": "none", "battery_power": 800.0, "invert_full": {"sn": "95048EMU000W0000", "pac": 3310.0, "tempperature": 41.3, "eday": 18.6, "etotal": 24810.0, "vpv1": 358.2, "vpv2": 341.7, "ipv1": 5.1, "ipv2": 4.6, "vac1": 236.4, "iac1": 14.0, "fac1": 50.01, "vbattery1": 51.2, "ibattery1": 15.6, "soc": 74, "soh": 100, "hour_total": 21480}}]}}

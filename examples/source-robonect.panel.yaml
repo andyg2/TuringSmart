@@ -1,0 +1,342 @@
+meta:
+  name: Robonect robot mower
+  category: Smart home
+  description: What the robot mower is doing and for how long, its battery, when the timer next sends
+    it out, how worn the blades are and the latest error. Add the "Robonect robot mower module" source
+    in Settings.
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#10150c'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: ROBONECT
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#a6d94a'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /robonect1/name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#8a977a'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-3
+  type: text
+  at:
+    x: 16
+    y: 48
+  bind: /robonect1/status
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 38
+  fill: '#f4f9e8'
+  width: 288
+  max_lines: 1
+- id: text-4
+  type: text
+  at:
+    x: 16
+    y: 98
+  bind: /robonect1/status_minutes
+  format: for {value:.0f} min
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#8a977a'
+- id: text-5
+  type: text
+  at:
+    x: 304
+    y: 98
+    anchor: top-right
+  bind: /robonect1/mode
+  format: '{value} mode'
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#8a977a'
+- id: rect-6
+  type: rect
+  at:
+    x: 16
+    y: 128
+  size:
+    w: 288
+    h: 86
+  radius: 12
+  fill: '#1c2415'
+- id: text-7
+  type: text
+  at:
+    x: 30
+    y: 140
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8a977a'
+- id: text-8
+  type: text
+  at:
+    x: 30
+    y: 154
+  bind: /robonect1/battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 36
+  fill: '#a6d94a'
+- id: text-9
+  type: text
+  at:
+    x: 290
+    y: 150
+    anchor: top-right
+  bind: /robonect1/battery_voltage
+  format: '{value:.1f} V'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#f4f9e8'
+- id: text-10
+  type: text
+  at:
+    x: 290
+    y: 170
+    anchor: top-right
+  bind: /robonect1/battery_temperature
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#8a977a'
+- id: bar-11
+  type: bar
+  at:
+    x: 30
+    y: 196
+  size:
+    w: 260
+    h: 8
+  radius: 4.0
+  bind: /robonect1/battery
+  min: 0
+  max: 100
+  track: '#2a3520'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - at: 0.0
+      color: '#e0c33a'
+    - at: 1.0
+      color: '#a6d94a'
+- id: rect-12
+  type: rect
+  at:
+    x: 16
+    y: 224
+  size:
+    w: 140
+    h: 72
+  radius: 10
+  fill: '#1c2415'
+- id: text-13
+  type: text
+  at:
+    x: 28
+    y: 234
+  text: NEXT START
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8a977a'
+- id: text-14
+  type: text
+  at:
+    x: 28
+    y: 250
+  bind: /robonect1/next_start_time
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#f4f9e8'
+  width: 120
+  max_lines: 1
+- id: rect-15
+  type: rect
+  at:
+    x: 164
+    y: 224
+  size:
+    w: 140
+    h: 72
+  radius: 10
+  fill: '#1c2415'
+- id: text-16
+  type: text
+  at:
+    x: 176
+    y: 234
+  text: BLADES LEFT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8a977a'
+- id: text-17
+  type: text
+  at:
+    x: 176
+    y: 250
+  bind: /robonect1/blade_quality
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#f4f9e8'
+  width: 120
+  max_lines: 1
+- id: rect-18
+  type: rect
+  at:
+    x: 16
+    y: 304
+  size:
+    w: 140
+    h: 72
+  radius: 10
+  fill: '#1c2415'
+- id: text-19
+  type: text
+  at:
+    x: 28
+    y: 314
+  text: HOURS MOWING
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8a977a'
+- id: text-20
+  type: text
+  at:
+    x: 28
+    y: 330
+  bind: /robonect1/hours_mowing
+  format: '{value:.0f} h'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#f4f9e8'
+  width: 120
+  max_lines: 1
+- id: rect-21
+  type: rect
+  at:
+    x: 164
+    y: 304
+  size:
+    w: 140
+    h: 72
+  radius: 10
+  fill: '#1c2415'
+- id: text-22
+  type: text
+  at:
+    x: 176
+    y: 314
+  text: WI-FI
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8a977a'
+- id: text-23
+  type: text
+  at:
+    x: 176
+    y: 330
+  bind: /robonect1/wifi_signal
+  format: '{value:.0f} dBm'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#f4f9e8'
+  width: 120
+  max_lines: 1
+- id: rect-24
+  type: rect
+  at:
+    x: 16
+    y: 390
+  size:
+    w: 288
+    h: 1
+  radius: 0
+  fill: '#1c2415'
+- id: text-25
+  type: text
+  at:
+    x: 16
+    y: 404
+  text: Inside
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#8a977a'
+- id: text-26
+  type: text
+  at:
+    x: 304
+    y: 402
+    anchor: top-right
+  bind: /robonect1/temperature
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f4f9e8'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-27
+  type: text
+  at:
+    x: 16
+    y: 428
+  text: Last error
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#8a977a'
+- id: text-28
+  type: text
+  at:
+    x: 304
+    y: 426
+    anchor: top-right
+  bind: /robonect1/last_error
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f4f9e8'
+  width: 200
+  max_lines: 1
+  align: right
+- id: text-29
+  type: text
+  at:
+    x: 16
+    y: 452
+  text: 'On'
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#8a977a'
+- id: text-30
+  type: text
+  at:
+    x: 304
+    y: 450
+    anchor: top-right
+  bind: /robonect1/last_error_date
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f4f9e8'
+  width: 170
+  max_lines: 1
+  align: right

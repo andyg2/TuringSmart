@@ -112,6 +112,7 @@ in the list is one that answered.
 | `time`, `show` | The value is a moment: `time` is `unix` (seconds), `unix_ms` or `iso`. `show` writes it in this machine's time zone: a pattern from `%H %M %S %I %p %d %m %b %B %a %A %y %Y %j`, such as `"%H:%M"`, or `relative` for "in 3 h" and "5 min ago". The reading is then a word, with the moment in seconds behind it for a rule to compare. A value that names no moment is absent. A bare date is that day on this machine. `local: true` is for a device that reports its own clock with no zone: it is read as this machine's time. |
 | `calc` | A number worked out from other readings of the same source, by id: `position_min / length_min * 100`. `+ - * /`, brackets, `min`, `max` and `abs`, and nothing else. It has no `path`. `scale`, `round` and `unit` apply. Absent when a reading it names is absent or it would divide by nothing. An id it names must be letters, digits and `_`. A setting that is a number can be named too, and `km(lat1, lon1, lat2, lon2)` is the distance between two places. `now` is the present in seconds, and a time reading's number is its moment in seconds, so `(next_tide_at - now) / 60` is minutes until it. |
 | `bands` | Words for ranges of a number: `[[20, good], [40, fair], [null, poor]]` is good up to and including 20, fair up to 40 and poor beyond. The reading keeps its number, for a bar or a rule, and shows the word. Works on a `calc` too. |
+| `absent` | Values the device sends to mean nothing is there, such as `[65535, -32768]` for a sensor that is not fitted. A reading holding one is left out rather than shown as that number. |
 | `each` | One reading per item of the list or object at this path. `id`, `name`, `path` and `unit` may use `{key}`, `{index}`, `{item.field}` and a setting. `samples` gives the preview a value per id: `{USD: 1.09, GBP: 0.86}`. |
 | `sample`, `moves` | What the editor previews before the source is connected, and whether it wobbles like a measurement. Every plain reading needs a sample. |
 
@@ -185,7 +186,7 @@ version has:
 | `gigya-token-upgrade` | sign-in | SAP Gigya: log in, then trade the session for a signed token. `params: {host, api_key}`. Renault, Dacia, De'Longhi. |
 | `mpd` | protocol | Music Player Daemon's line protocol. Answers `status`, `currentsong`, `stats`. |
 | `wifi-qr` | protocol | Asks nothing of anything. Turns the settings `name`, `security`, `password` and `hidden` into the text a phone's camera offers to join, as `qr`, with `name`, `password` and `security` beside it. |
-| `modbus-tcp` | protocol | Reads register blocks: `params: {blocks: [{name, unit_id, function, start, count}], decode: {name: {block, at, type: u32/s32/f32/s16, order}}}`. |
+| `modbus-tcp` | protocol | Reads register blocks: `params: {blocks: [{name, unit_id, function, start, count, optional}], decode: {name: {block, at, type: u32/s32/f32/s16/u64/s64, order}}, pause}`. An `optional` block the device refuses is left out and the rest still read; `pause` waits up to 3 seconds after connecting. |
 
 ## The rules a spec cannot break
 

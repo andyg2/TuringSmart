@@ -1,0 +1,69 @@
+meta:
+  name: Public transport departures
+  category: Travel
+  description: >
+    The departure board from the stop outside, on your desk: the next four
+    buses, trams and trains with their line, where they are going, the
+    platform, minutes to go and any delay in red, and how many departures are
+    running late.
+
+    Add the Public transport departures (Berlin and Brandenburg) source in
+    Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0a0c10"
+
+layers:
+  - {id: head, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 78}, fill: "#f2c200"}
+  - {id: title, type: text, at: {x: 16, y: 12}, text: DEPARTURES, font: roboto/Roboto-Black.ttf, size: 12, fill: "#14171c"}
+  - {id: late, type: text, at: {x: 304, y: 12, anchor: top-right}, bind: /transit1/late, format: '{value:.0f} running late', font: roboto/Roboto-Medium.ttf, size: 12, fill: "#14171c"}
+  - {id: stop, type: text, at: {x: 16, y: 32}, bind: /transit1/stop, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 18, width: 288, max_lines: 2, line_height: 1.1, fill: "#14171c"}
+
+  - {id: row1, type: rect, at: {x: 12, y: 92}, size: {w: 296, h: 64}, radius: 10, fill: "#14171c"}
+  - {id: badge1, type: rect, at: {x: 22, y: 102}, size: {w: 62, h: 26}, radius: 6, fill: "#f2c200"}
+  - {id: line1, type: text, at: {x: 53, y: 115, anchor: center}, bind: /transit1/line1, format: '{value}', font: roboto/Roboto-Black.ttf, size: 15, fill: "#14171c"}
+  - {id: to1, type: text, at: {x: 94, y: 104}, bind: /transit1/to1, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 15, width: 146, max_lines: 1, fill: "#f5f3ea"}
+  - {id: time1, type: text, at: {x: 22, y: 135}, bind: /transit1/time1, format: '{value}', font: roboto-mono/RobotoMono-Regular.ttf, size: 12, fill: "#8d9299"}
+  - {id: plat1, type: text, at: {x: 94, y: 135}, bind: /transit1/platform1, format: 'platform {value}', font: roboto/Roboto-Regular.ttf, size: 12, width: 100, max_lines: 1, fill: "#8d9299"}
+  - {id: delay1, type: text, at: {x: 240, y: 135, anchor: top-right}, bind: /transit1/delay1, format: '+{value:.0f}', font: roboto/Roboto-Medium.ttf, size: 12, fill: "#14171c", rules: [{above: 0, fill: "#ff6b5e"}]}
+  - {id: min1, type: text, at: {x: 296, y: 98, anchor: top-right}, bind: /transit1/minutes1, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 36, fill: "#ffd54a"}
+  - {id: minu1, type: text, at: {x: 296, y: 137, anchor: top-right}, text: min, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8d9299"}
+
+  - {id: row2, type: rect, at: {x: 12, y: 164}, size: {w: 296, h: 64}, radius: 10, fill: "#14171c"}
+  - {id: badge2, type: rect, at: {x: 22, y: 174}, size: {w: 62, h: 26}, radius: 6, fill: "#f2c200"}
+  - {id: line2, type: text, at: {x: 53, y: 187, anchor: center}, bind: /transit1/line2, format: '{value}', font: roboto/Roboto-Black.ttf, size: 15, fill: "#14171c"}
+  - {id: to2, type: text, at: {x: 94, y: 176}, bind: /transit1/to2, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 15, width: 146, max_lines: 1, fill: "#f5f3ea"}
+  - {id: time2, type: text, at: {x: 22, y: 207}, bind: /transit1/time2, format: '{value}', font: roboto-mono/RobotoMono-Regular.ttf, size: 12, fill: "#8d9299"}
+  - {id: plat2, type: text, at: {x: 94, y: 207}, bind: /transit1/platform2, format: 'platform {value}', font: roboto/Roboto-Regular.ttf, size: 12, width: 100, max_lines: 1, fill: "#8d9299"}
+  - {id: delay2, type: text, at: {x: 240, y: 207, anchor: top-right}, bind: /transit1/delay2, format: '+{value:.0f}', font: roboto/Roboto-Medium.ttf, size: 12, fill: "#14171c", rules: [{above: 0, fill: "#ff6b5e"}]}
+  - {id: min2, type: text, at: {x: 296, y: 170, anchor: top-right}, bind: /transit1/minutes2, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 36, fill: "#ffd54a"}
+  - {id: minu2, type: text, at: {x: 296, y: 209, anchor: top-right}, text: min, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8d9299"}
+
+  - {id: row3, type: rect, at: {x: 12, y: 236}, size: {w: 296, h: 64}, radius: 10, fill: "#14171c"}
+  - {id: badge3, type: rect, at: {x: 22, y: 246}, size: {w: 62, h: 26}, radius: 6, fill: "#f2c200"}
+  - {id: line3, type: text, at: {x: 53, y: 259, anchor: center}, bind: /transit1/line3, format: '{value}', font: roboto/Roboto-Black.ttf, size: 15, fill: "#14171c"}
+  - {id: to3, type: text, at: {x: 94, y: 248}, bind: /transit1/to3, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 15, width: 146, max_lines: 1, fill: "#f5f3ea"}
+  - {id: time3, type: text, at: {x: 22, y: 279}, bind: /transit1/time3, format: '{value}', font: roboto-mono/RobotoMono-Regular.ttf, size: 12, fill: "#8d9299"}
+  - {id: plat3, type: text, at: {x: 94, y: 279}, bind: /transit1/platform3, format: 'platform {value}', font: roboto/Roboto-Regular.ttf, size: 12, width: 100, max_lines: 1, fill: "#8d9299"}
+  - {id: delay3, type: text, at: {x: 240, y: 279, anchor: top-right}, bind: /transit1/delay3, format: '+{value:.0f}', font: roboto/Roboto-Medium.ttf, size: 12, fill: "#14171c", rules: [{above: 0, fill: "#ff6b5e"}]}
+  - {id: min3, type: text, at: {x: 296, y: 242, anchor: top-right}, bind: /transit1/minutes3, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 36, fill: "#ffd54a"}
+  - {id: minu3, type: text, at: {x: 296, y: 281, anchor: top-right}, text: min, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8d9299"}
+
+  - {id: row4, type: rect, at: {x: 12, y: 308}, size: {w: 296, h: 64}, radius: 10, fill: "#14171c"}
+  - {id: badge4, type: rect, at: {x: 22, y: 318}, size: {w: 62, h: 26}, radius: 6, fill: "#f2c200"}
+  - {id: line4, type: text, at: {x: 53, y: 331, anchor: center}, bind: /transit1/line4, format: '{value}', font: roboto/Roboto-Black.ttf, size: 15, fill: "#14171c"}
+  - {id: to4, type: text, at: {x: 94, y: 320}, bind: /transit1/to4, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 15, width: 146, max_lines: 1, fill: "#f5f3ea"}
+  - {id: time4, type: text, at: {x: 22, y: 351}, bind: /transit1/time4, format: '{value}', font: roboto-mono/RobotoMono-Regular.ttf, size: 12, fill: "#8d9299"}
+  - {id: plat4, type: text, at: {x: 94, y: 351}, bind: /transit1/platform4, format: 'platform {value}', font: roboto/Roboto-Regular.ttf, size: 12, width: 100, max_lines: 1, fill: "#8d9299"}
+  - {id: delay4, type: text, at: {x: 240, y: 351, anchor: top-right}, bind: /transit1/delay4, format: '+{value:.0f}', font: roboto/Roboto-Medium.ttf, size: 12, fill: "#14171c", rules: [{above: 0, fill: "#ff6b5e"}]}
+  - {id: min4, type: text, at: {x: 296, y: 314, anchor: top-right}, bind: /transit1/minutes4, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 36, fill: "#ffd54a"}
+  - {id: minu4, type: text, at: {x: 296, y: 353, anchor: top-right}, text: min, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8d9299"}
+
+  - {id: then-label, type: text, at: {x: 16, y: 392}, text: THEN, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#8d9299"}
+  - {id: then-line, type: text, at: {x: 16, y: 410}, bind: /transit1/line5, format: '{value}', font: roboto/Roboto-Black.ttf, size: 15, fill: "#f2c200"}
+  - {id: then-to, type: text, at: {x: 70, y: 410}, bind: /transit1/to5, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 15, width: 160, max_lines: 1, fill: "#f5f3ea"}
+  - {id: then-time, type: text, at: {x: 304, y: 410, anchor: top-right}, bind: /transit1/time5, format: '{value}', font: roboto-mono/RobotoMono-Regular.ttf, size: 15, fill: "#ffd54a"}
+  - {id: worst, type: text, at: {x: 16, y: 446}, bind: /transit1/worst_delay, format: 'longest delay {value:.0f} min', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8d9299"}
+  - {id: count, type: text, at: {x: 304, y: 446, anchor: top-right}, bind: /transit1/departures, format: '{value:.0f} listed', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8d9299"}

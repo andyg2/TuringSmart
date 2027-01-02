@@ -1,0 +1,49 @@
+meta:
+  name: "VoltoPlus meter"
+  category: "Energy"
+  description: "A VoltoPlus three-phase meter: what the house takes from or sends to the grid right now, each phase with its power, voltage and current, and the energy bought and fed in so far.\n\nAdd the VoltoPlus source in Settings with the meter's address."
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {type: "linear", angle: 90, stops: [{at: 0.0, color: "#0a1626"}, {at: 0.5, color: "#08101c"}, {at: 1.0, color: "#060a12"}]}
+
+layers:
+  - {id: "l1", type: "text", at: {x: 16, y: 16}, text: "VoltoPlus", font: "roboto/Roboto-Bold.ttf", size: 18, fill: "#eef6ff"}
+  - {id: "l2", type: "rect", at: {x: 184, y: 14}, size: {w: 120, h: 24}, radius: 12, fill: "#16263b"}
+  - {id: "l3", type: "text", at: {x: 244.0, y: 26, anchor: "center"}, bind: "/voltoplus1/direction", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 11, width: 108, max_lines: 1, align: "center", fill: "#a78bfa"}
+  - {id: "l4", type: "radial", bind: "/voltoplus1/power", min: -3000, max: 3000, at: {x: 160, y: 150}, radius: 96, thickness: 14, start: 180, sweep: 180, cap: "round", track: "#1d2f47", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#38bdf8"}, {at: 1.0, color: "#a78bfa"}]}}
+  - {id: "l5", type: "text", at: {x: 160, y: 112, anchor: "center"}, bind: "/voltoplus1/power", format: "{value:.0f}", font: "roboto/Roboto-Light.ttf", size: 56, fill: "#eef6ff", rules: [{below: 0, fill: "#7be0a4"}]}
+  - {id: "l6", type: "text", at: {x: 160, y: 152, anchor: "center"}, text: "W at the grid", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#38bdf8"}
+  - {id: "l7", type: "text", at: {x: 64, y: 172, anchor: "top"}, text: "-3 kW", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7d93ad"}
+  - {id: "l8", type: "text", at: {x: 256, y: 172, anchor: "top"}, text: "+3 kW", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7d93ad"}
+  - {id: "l9", type: "rect", at: {x: 12, y: 196}, size: {w: 296, h: 150}, radius: 12, fill: "#101c2c"}
+  - {id: "l10", type: "text", at: {x: 26, y: 208}, text: "PHASE", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d93ad"}
+  - {id: "l11", type: "text", at: {x: 150, y: 208, anchor: "top-right"}, text: "POWER", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d93ad"}
+  - {id: "l12", type: "text", at: {x: 222, y: 208, anchor: "top-right"}, text: "VOLTAGE", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d93ad"}
+  - {id: "l13", type: "text", at: {x: 294, y: 208, anchor: "top-right"}, text: "CURRENT", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d93ad"}
+  - {id: "l14", type: "text", at: {x: 26, y: 230}, text: "L1", font: "roboto/Roboto-Bold.ttf", size: 16, fill: "#38bdf8"}
+  - {id: "l15", type: "text", at: {x: 150, y: 230, anchor: "top-right"}, bind: "/voltoplus1/power_l1", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 16, fill: "#eef6ff"}
+  - {id: "l16", type: "text", at: {x: 222, y: 230, anchor: "top-right"}, bind: "/voltoplus1/voltage_l1", format: "{value:.1f} V", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c5d3e6"}
+  - {id: "l17", type: "text", at: {x: 294, y: 230, anchor: "top-right"}, bind: "/voltoplus1/current_l1", format: "{value:.2f} A", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c5d3e6"}
+  - {id: "l18", type: "bar", bind: "/voltoplus1/power_l1", min: 0, max: 2000, at: {x: 26, y: 254}, size: {w: 268, h: 4}, radius: 2, track: "#1d2f47", fill: "#38bdf8"}
+  - {id: "l19", type: "text", at: {x: 26, y: 268}, text: "L2", font: "roboto/Roboto-Bold.ttf", size: 16, fill: "#818cf8"}
+  - {id: "l20", type: "text", at: {x: 150, y: 268, anchor: "top-right"}, bind: "/voltoplus1/power_l2", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 16, fill: "#eef6ff"}
+  - {id: "l21", type: "text", at: {x: 222, y: 268, anchor: "top-right"}, bind: "/voltoplus1/voltage_l2", format: "{value:.1f} V", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c5d3e6"}
+  - {id: "l22", type: "text", at: {x: 294, y: 268, anchor: "top-right"}, bind: "/voltoplus1/current_l2", format: "{value:.2f} A", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c5d3e6"}
+  - {id: "l23", type: "bar", bind: "/voltoplus1/power_l2", min: 0, max: 2000, at: {x: 26, y: 292}, size: {w: 268, h: 4}, radius: 2, track: "#1d2f47", fill: "#818cf8"}
+  - {id: "l24", type: "text", at: {x: 26, y: 306}, text: "L3", font: "roboto/Roboto-Bold.ttf", size: 16, fill: "#c084fc"}
+  - {id: "l25", type: "text", at: {x: 150, y: 306, anchor: "top-right"}, bind: "/voltoplus1/power_l3", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 16, fill: "#eef6ff"}
+  - {id: "l26", type: "text", at: {x: 222, y: 306, anchor: "top-right"}, bind: "/voltoplus1/voltage_l3", format: "{value:.1f} V", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c5d3e6"}
+  - {id: "l27", type: "text", at: {x: 294, y: 306, anchor: "top-right"}, bind: "/voltoplus1/current_l3", format: "{value:.2f} A", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c5d3e6"}
+  - {id: "l28", type: "bar", bind: "/voltoplus1/power_l3", min: 0, max: 2000, at: {x: 26, y: 330}, size: {w: 268, h: 4}, radius: 2, track: "#1d2f47", fill: "#c084fc"}
+  - {id: "l29", type: "rect", at: {x: 12, y: 354}, size: {w: 144, h: 114}, radius: 12, fill: "#101c2c"}
+  - {id: "l30", type: "text", at: {x: 26, y: 366}, text: "BOUGHT", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d93ad"}
+  - {id: "l31", type: "text", at: {x: 26, y: 382}, bind: "/voltoplus1/imported", format: "{value:.0f}", font: "roboto/Roboto-Medium.ttf", size: 30, width: 120, max_lines: 1, fill: "#eef6ff"}
+  - {id: "l32", type: "text", at: {x: 142, y: 448, anchor: "top-right"}, text: "kWh", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7d93ad"}
+  - {id: "l33", type: "rect", at: {x: 164, y: 354}, size: {w: 144, h: 114}, radius: 12, fill: "#101c2c"}
+  - {id: "l34", type: "text", at: {x: 178, y: 366}, text: "FED IN", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d93ad"}
+  - {id: "l35", type: "text", at: {x: 178, y: 382}, bind: "/voltoplus1/exported", format: "{value:.0f}", font: "roboto/Roboto-Medium.ttf", size: 30, width: 120, max_lines: 1, fill: "#7be0a4"}
+  - {id: "l36", type: "text", at: {x: 294, y: 448, anchor: "top-right"}, text: "kWh", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7d93ad"}
+  - {id: "l37", type: "linegraph", bind: "/voltoplus1/grid_import", autoscale: true, at: {x: 26, y: 426}, size: {w: 116, h: 20}, history: 60, stroke: {width: 1.5, fill: "#38bdf8", cap: "round", join: "round"}}
+  - {id: "l38", type: "linegraph", bind: "/voltoplus1/grid_export", autoscale: true, at: {x: 178, y: 426}, size: {w: 116, h: 20}, history: 60, stroke: {width: 1.5, fill: "#7be0a4", cap: "round", join: "round"}}

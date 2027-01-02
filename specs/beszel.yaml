@@ -1,0 +1,98 @@
+spec: turingsmart-source/1
+id: beszel
+name: Beszel server monitoring
+category: Computers / Monitoring
+brand: Beszel
+aliases: [beszel, server monitoring, homelab, pocketbase, cpu, memory, disk, uptime, docker hosts, systems]
+hint: Every machine a Beszel hub watches - how many are up, down or paused, the busiest processor, fullest memory and fullest disk among them, and each machine's figures by name - with one machine in detail (processor, memory, disk, swap, load, network, temperature, uptime, its containers and pending updates). Needs the hub's address and the e-mail and password you sign in to it with. Leave the machine name empty for the first one in the list.
+settings:
+  - {key: url, label: Hub address, placeholder: "http://192.168.1.20:8090", required: true}
+  - {key: email, label: E-mail, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+  - {key: system, label: Machine to show in detail, placeholder: nas, hint: "Its name in Beszel, or part of it. Empty means the first by name."}
+auth:
+  type: login
+  request: {method: POST, url: "{url}/api/collections/users/auth-with-password", json: {identity: "{email}", password: "{password}"}}
+  token: token
+  expires: 86400
+poll: {every: 60, at_least: 15}
+requests:
+  systems: {url: "{url}/api/collections/systems/records", query: {sort: name, perPage: "200"}}
+  focus: {url: "{url}/api/collections/systems/records", query: {filter: 'name~"{system}"', sort: name, perPage: "1"}}
+  stats: {url: "{url}/api/collections/system_stats/records", query: {filter: "system='{focus.items[0].id}'&&type='1m'", sort: "-created", perPage: "1"}, optional: true}
+  details: {url: "{url}/api/collections/system_details/records", query: {filter: "system='{focus.items[0].id}'", perPage: "1"}, optional: true}
+  alerts: {url: "{url}/api/collections/alerts/records", query: {filter: "triggered=true", perPage: "1"}, optional: true}
+probe: systems
+readings:
+  - {id: systems, from: systems, path: totalItems, name: Machines watched, sample: 5}
+  - {id: systems_up, from: systems, path: "items[?status=up].#", name: Machines up, sample: 4}
+  - {id: systems_down, from: systems, path: "items[?status=down].#", name: Machines down, sample: 1}
+  - {id: systems_paused, from: systems, path: "items[?status=paused].#", name: Machines paused, sample: 0}
+  - {id: systems_pending, from: systems, path: "items[?status=pending].#", name: Machines not yet connected, sample: 0}
+  - {id: first_down, from: systems, path: "items[?status=down][0].name", kind: word, name: First machine down, sample: old-laptop}
+  - {id: all_up, from: systems, path: "items[?status=down].#", bands: [[0, "yes"], [null, "no"]], name: Every machine up, sample: "no"}
+  - {id: busiest_cpu, from: systems, path: "items.max(info/cpu)", round: 1, unit: "%", name: Busiest processor among them, sample: 63.5, moves: true}
+  - {id: average_cpu, from: systems, path: "items[?status=up].avg(info/cpu)", round: 1, unit: "%", name: Average processor use of those up, sample: 21.4, moves: true}
+  - {id: fullest_memory, from: systems, path: "items.max(info/mp)", round: 1, unit: "%", name: Fullest memory among them, sample: 81.2, moves: true}
+  - {id: fullest_disk, from: systems, path: "items.max(info/dp)", round: 1, unit: "%", name: Fullest disk among them, sample: 88}
+  - {id: hottest, from: systems, path: "items.max(info/dt)", round: 0, unit: " C", name: Hottest machine, sample: 67, moves: true}
+  - {id: alerts, from: alerts, path: totalItems, name: Alerts going off, sample: 1}
+  - {id: name, from: focus, path: "items[0].name", kind: word, name: Machine name, sample: nas}
+  - {id: status, from: focus, path: "items[0].status", kind: word, map: {up: Up, down: Down, paused: Paused, pending: Waiting to connect}, name: Machine status, sample: Up}
+  - {id: host, from: focus, path: "items[0].host", kind: word, name: Machine address, sample: 192.168.1.30}
+  - {id: cpu, from: focus, path: "items[0].info.cpu", round: 1, unit: "%", name: Processor, sample: 23.4, moves: true}
+  - {id: memory, from: focus, path: "items[0].info.mp", round: 1, unit: "%", name: Memory, sample: 61.8, moves: true}
+  - {id: disk, from: focus, path: "items[0].info.dp", round: 1, unit: "%", name: Disk, sample: 47}
+  - {id: swap, from: focus, path: "items[0].info.sp", round: 1, unit: "%", name: Swap, sample: 1.9}
+  - {id: inodes, from: focus, path: "items[0].info.ip", round: 1, unit: "%", name: Disk file entries used, sample: 3.8}
+  - {id: gpu, from: focus, path: "items[0].info.g", round: 1, unit: "%", name: Graphics processor, sample: 12, moves: true}
+  - {id: temperature, from: focus, path: "items[0].info.dt", round: 0, unit: " C", name: Highest temperature, sample: 52, moves: true}
+  - {id: load_1, from: focus, path: "items[0].info.la[0]", round: 2, name: Load over 1 minute, sample: 0.79, moves: true}
+  - {id: load_5, from: focus, path: "items[0].info.la[1]", round: 2, name: Load over 5 minutes, sample: 0.86}
+  - {id: load_15, from: focus, path: "items[0].info.la[2]", round: 2, name: Load over 15 minutes, sample: 0.71}
+  - {id: threads, from: focus, path: "items[0].info.t", name: Processor threads, sample: 8}
+  - {id: load_percent, calc: "load_1 / threads * 100", round: 0, unit: "%", name: Load as a share of its threads, sample: 10}
+  - {id: uptime_days, from: focus, path: "items[0].info.u", scale: 0.0000115741, round: 1, unit: " d", name: Days up, sample: 42.6}
+  - {id: uptime_hours, from: focus, path: "items[0].info.u", scale: 0.000277778, round: 0, unit: " h", name: Hours up, sample: 1022}
+  - {id: network_sent, from: focus, path: "items[0].info.bs", scale: 0.000001, round: 2, unit: " MB/s", name: Network sent, sample: 0.42, moves: true}
+  - {id: network_received, from: focus, path: "items[0].info.br", scale: 0.000001, round: 2, unit: " MB/s", name: Network received, sample: 3.18, moves: true}
+  - {id: network, from: focus, path: "items[0].info.bb", scale: 0.000001, round: 2, unit: " MB/s", name: Network both ways, sample: 3.6, moves: true}
+  - {id: containers, from: focus, path: "items[0].info.cn[0]", name: Containers running, sample: 14}
+  - {id: containers_unwell, from: focus, path: "items[0].info.cn[1]", name: Containers with a problem, sample: 0}
+  - {id: services, from: focus, path: "items[0].info.sv[0]", name: System services, sample: 86}
+  - {id: services_failed, from: focus, path: "items[0].info.sv[1]", name: System services failed, sample: 0}
+  - {id: updates, from: focus, path: "items[0].info.pu[0]", name: Package updates waiting, sample: 7}
+  - {id: security_updates, from: focus, path: "items[0].info.pu[1]", name: Security updates waiting, sample: 2}
+  - {id: battery, from: focus, path: "items[0].info.bat[0]", unit: "%", name: Battery, sample: 100}
+  - {id: agent, from: focus, path: "items[0].info.v", kind: word, name: Agent version, sample: 0.22.0}
+  - {id: last_seen, from: focus, path: "items[0].info.ls", kind: word, time: unix, show: relative, name: Last heard from, sample: 20 s ago}
+  - {id: memory_used, from: stats, path: "items[0].stats.mu", round: 1, unit: " GB", name: Memory used, sample: 9.9, moves: true}
+  - {id: memory_total, from: stats, path: "items[0].stats.m", round: 1, unit: " GB", name: Memory fitted, sample: 15.6}
+  - {id: memory_cache, from: stats, path: "items[0].stats.mb", round: 1, unit: " GB", name: Memory used as cache, sample: 3.1}
+  - {id: disk_used, from: stats, path: "items[0].stats.du", round: 0, unit: " GB", name: Disk used, sample: 438}
+  - {id: disk_total, from: stats, path: "items[0].stats.d", round: 0, unit: " GB", name: Disk size, sample: 932}
+  - {id: disk_free, calc: "disk_total - disk_used", round: 0, unit: " GB", name: Disk free, sample: 494}
+  - {id: swap_used, from: stats, path: "items[0].stats.su", round: 2, unit: " GB", name: Swap used, sample: 0.06}
+  - {id: cpu_user, from: stats, path: "items[0].stats.cpub[0]", round: 1, unit: "%", name: Processor in programs, sample: 15.2, moves: true}
+  - {id: cpu_system, from: stats, path: "items[0].stats.cpub[1]", round: 1, unit: "%", name: Processor in the system, sample: 6.1, moves: true}
+  - {id: cpu_waiting, from: stats, path: "items[0].stats.cpub[2]", round: 1, unit: "%", name: Processor waiting on disks, sample: 2.1, moves: true}
+  - {id: busiest_core, from: stats, path: "items[0].stats.cpus.max()", unit: "%", name: Busiest core, sample: 71, moves: true}
+  - {id: disk_read, from: stats, path: "items[0].stats.dio[0]", scale: 0.000001, round: 2, unit: " MB/s", name: Disk read, sample: 1.25, moves: true}
+  - {id: disk_write, from: stats, path: "items[0].stats.dio[1]", scale: 0.000001, round: 2, unit: " MB/s", name: Disk write, sample: 0.64, moves: true}
+  - {id: connections, from: stats, path: "items[0].stats.tcp[0]", name: Network connections open, sample: 38}
+  - {id: hostname, from: details, path: "items[0].hostname", kind: word, name: Host name, sample: nas}
+  - {id: processor, from: details, path: "items[0].cpu", kind: word, name: Processor model, sample: Intel N100}
+  - {id: cores, from: details, path: "items[0].cores", name: Processor cores, sample: 4}
+  - {id: kernel, from: details, path: "items[0].kernel", kind: word, name: Kernel, sample: 6.8.12-4-pve}
+  - {id: architecture, from: details, path: "items[0].arch", kind: word, name: Architecture, sample: x86_64}
+  - {id: "{item.name}_status", name: "{item.name} status", each: items, from: systems, path: status, kind: word, map: {up: Up, down: Down, paused: Paused, pending: Waiting to connect}}
+  - {id: "{item.name}_cpu", name: "{item.name} processor", each: items, from: systems, path: info.cpu, round: 1, unit: "%"}
+  - {id: "{item.name}_memory", name: "{item.name} memory", each: items, from: systems, path: info.mp, round: 1, unit: "%"}
+  - {id: "{item.name}_disk", name: "{item.name} disk", each: items, from: systems, path: info.dp, round: 1, unit: "%"}
+  - {id: "{item.name}_temperature", name: "{item.name} highest temperature", each: items, from: systems, path: info.dt, round: 0, unit: " C"}
+recorded:
+  systems: {"items": [{"collectionId": "2hz5ncl8tizk5nx", "collectionName": "systems", "created": "2027-01-02 18:44:11.760Z", "host": "192.168.1.30", "id": "o0uuve2gi8pquad", "info": {"t": 8, "u": 3680640, "cpu": 23.4, "mp": 61.8, "dp": 47, "v": "0.22.0", "bb": 3600000, "la": [0.79, 0.86, 0.71], "ct": 1, "ls": 1798915462, "ip": 3.77, "bs": 420000, "br": 3180000, "sp": 1.94, "dt": 52, "g": 12, "cn": [14, 0], "sv": [86, 0], "pu": [7, 2], "bat": [100, 3]}, "name": "nas", "port": "45876", "status": "up", "tags": [], "updated": "2027-01-02 18:44:22.773Z", "users": ["orspboqaqwvvdzh"]}, {"collectionId": "2hz5ncl8tizk5nx", "collectionName": "systems", "created": "2027-01-02 18:44:11.807Z", "host": "192.168.1.44", "id": "byok2z3pl88yitk", "info": {"u": 0, "cpu": 0, "mp": 0, "dp": 0, "v": "", "bb": 0, "la": [0, 0, 0], "bs": 0, "br": 0}, "name": "old-laptop", "port": "45876", "status": "down", "tags": [], "updated": "2027-01-02 18:44:26.811Z", "users": ["orspboqaqwvvdzh"]}], "page": 1, "perPage": 200, "totalItems": 2, "totalPages": 1}
+  focus: {"items": [{"collectionId": "2hz5ncl8tizk5nx", "collectionName": "systems", "created": "2027-01-02 18:44:11.760Z", "host": "192.168.1.30", "id": "o0uuve2gi8pquad", "info": {"t": 8, "u": 3680640, "cpu": 23.4, "mp": 61.8, "dp": 47, "v": "0.22.0", "bb": 3600000, "la": [0.79, 0.86, 0.71], "ct": 1, "ls": 1798915462, "ip": 3.77, "bs": 420000, "br": 3180000, "sp": 1.94, "dt": 52, "g": 12, "cn": [14, 0], "sv": [86, 0], "pu": [7, 2], "bat": [100, 3]}, "name": "nas", "port": "45876", "status": "up", "tags": [], "updated": "2027-01-02 18:44:22.773Z", "users": ["orspboqaqwvvdzh"]}], "page": 1, "perPage": 1, "totalItems": 2, "totalPages": 2}
+  stats: {"items": [{"collectionId": "ej9oowivz8b2mht", "collectionName": "system_stats", "created": "2027-01-02 18:44:22.772Z", "id": "axgtftbg2ku8t71", "stats": {"cpu": 23.4, "m": 15.6, "mu": 9.9, "mp": 61.8, "mb": 3.1, "s": 3, "su": 0.06, "d": 932, "du": 438, "dp": 47, "la": [0.79, 0.86, 0.71], "ni": {"eth0": [420000, 3180000, 385700000, 4745000000]}, "cpub": [15.2, 6.1, 2.1, 0, 76.6, 0, 0.02, 0], "cpus": [71, 12, 8, 19, 4, 22, 31, 9], "dio": [1250000, 640000], "mem": [16750000000, 10630000000, 3330000000, 0], "swap": [3221225472, 62394368], "tcp": [38, 2, 44], "it": 67108864, "iu": 2527763}, "system": "o0uuve2gi8pquad", "type": "1m", "updated": "2027-01-02 18:44:22.772Z"}], "page": 1, "perPage": 1, "totalItems": 1, "totalPages": 1}
+  details: {"items": [{"arch": "x86_64", "collectionId": "pbc_3116237454", "collectionName": "system_details", "cores": 4, "cpu": "Intel N100", "hostname": "nas", "id": "o0uuve2gi8pquad", "kernel": "6.8.12-4-pve", "memory": 16750000000, "os": 0, "os_name": "Debian GNU/Linux 12", "podman": false, "sockets": 1, "system": "o0uuve2gi8pquad", "threads": 8, "updated": "2027-01-02 18:44:22.772Z"}], "page": 1, "perPage": 1, "totalItems": 1, "totalPages": 1}
+  alerts: {"items": [], "page": 1, "perPage": 1, "totalItems": 0, "totalPages": 0}

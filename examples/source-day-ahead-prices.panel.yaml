@@ -1,0 +1,63 @@
+meta:
+  name: Day-ahead electricity prices and CO2
+  category: Energy
+  description: >
+    Run it now or wait? The market price of electricity this quarter of an
+    hour with a one-word verdict, a slider showing where it sits between the
+    cheapest and dearest still to come, the next four hours as columns, and
+    how clean the power is.
+
+    Add the Day-ahead electricity prices and CO2 (Energi Data Service) source
+    in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#f6f4ee"
+
+layers:
+  - {id: title, type: text, at: {x: 18, y: 18}, text: POWER PRICE, font: roboto/Roboto-Black.ttf, size: 14, fill: "#1f2a24"}
+  - {id: verdict-pill, type: rect, at: {x: 214, y: 13}, size: {w: 90, h: 24}, radius: 12, fill: "#d9822b", rules: [{bind: /dayahead1/position, below: 26, fill: "#2f9e6b"}, {bind: /dayahead1/position, above: 65, fill: "#c9413a"}]}
+  - {id: verdict, type: text, at: {x: 259, y: 25, anchor: center}, bind: /dayahead1/verdict, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 12, fill: "#ffffff"}
+
+  # --- now
+  - {id: now, type: text, at: {x: 18, y: 50}, bind: /dayahead1/price_now, format: '{value:.1f}', font: roboto/Roboto-Light.ttf, size: 84, fill: "#1f2a24"}
+  - {id: now-unit, type: text, at: {x: 302, y: 108, anchor: top-right}, text: ct/kWh, font: roboto/Roboto-Regular.ttf, size: 16, fill: "#8a9088"}
+  - {id: trend, type: text, at: {x: 302, y: 66, anchor: top-right}, bind: /dayahead1/trend, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#8a9088"}
+
+  # --- where now sits between the cheapest and the dearest
+  - {id: range-bar, type: bar, bind: /dayahead1/position, min: 0, max: 100, at: {x: 18, y: 158}, size: {w: 284, h: 10}, radius: 5, track: "#e3dfd3", fill: {type: linear, angle: 0, stops: [{at: 0.0, color: "#2f9e6b"}, {at: 0.6, color: "#e0b43a"}, {at: 1.0, color: "#c9413a"}]}}
+  - {id: low, type: text, at: {x: 18, y: 176}, bind: /dayahead1/lowest, format: 'low {value:.1f}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#2f9e6b"}
+  - {id: avg, type: text, at: {x: 160, y: 176, anchor: top}, bind: /dayahead1/average, format: 'average {value:.1f}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8a9088"}
+  - {id: high, type: text, at: {x: 302, y: 176, anchor: top-right}, bind: /dayahead1/highest, format: 'high {value:.1f}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#c9413a"}
+
+  # --- the hours ahead
+  - {id: card, type: rect, at: {x: 12, y: 206}, size: {w: 296, h: 166}, radius: 16, fill: "#ffffff"}
+  - {id: card-label, type: text, at: {x: 28, y: 218}, text: COMING UP, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#8a9088"}
+  - {id: card-scale, type: text, at: {x: 292, y: 218, anchor: top-right}, text: columns to 30 ct, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#b5b9b0"}
+  - {id: c0, type: bar, bind: /dayahead1/price_now, min: 0, max: 30, direction: up, at: {x: 28, y: 238}, size: {w: 40, h: 88}, radius: 6, track: "#f1eee6", fill: "#1f2a24"}
+  - {id: c1, type: bar, bind: /dayahead1/price_1h, min: 0, max: 30, direction: up, at: {x: 84, y: 238}, size: {w: 40, h: 88}, radius: 6, track: "#f1eee6", fill: "#4d6a5b"}
+  - {id: c2, type: bar, bind: /dayahead1/price_2h, min: 0, max: 30, direction: up, at: {x: 140, y: 238}, size: {w: 40, h: 88}, radius: 6, track: "#f1eee6", fill: "#6c8c7a"}
+  - {id: c3, type: bar, bind: /dayahead1/price_3h, min: 0, max: 30, direction: up, at: {x: 196, y: 238}, size: {w: 40, h: 88}, radius: 6, track: "#f1eee6", fill: "#8bab99"}
+  - {id: c4, type: bar, bind: /dayahead1/price_4h, min: 0, max: 30, direction: up, at: {x: 252, y: 238}, size: {w: 40, h: 88}, radius: 6, track: "#f1eee6", fill: "#a9c6b6"}
+  - {id: v0, type: text, at: {x: 48, y: 332, anchor: top}, bind: /dayahead1/price_now, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#1f2a24"}
+  - {id: v1, type: text, at: {x: 104, y: 332, anchor: top}, bind: /dayahead1/price_1h, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#1f2a24"}
+  - {id: v2, type: text, at: {x: 160, y: 332, anchor: top}, bind: /dayahead1/price_2h, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#1f2a24"}
+  - {id: v3, type: text, at: {x: 216, y: 332, anchor: top}, bind: /dayahead1/price_3h, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#1f2a24"}
+  - {id: v4, type: text, at: {x: 272, y: 332, anchor: top}, bind: /dayahead1/price_4h, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#1f2a24"}
+  - {id: n0, type: text, at: {x: 48, y: 352, anchor: top}, text: now, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8a9088"}
+  - {id: n1, type: text, at: {x: 104, y: 352, anchor: top}, text: +1 h, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8a9088"}
+  - {id: n2, type: text, at: {x: 160, y: 352, anchor: top}, text: +2 h, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8a9088"}
+  - {id: n3, type: text, at: {x: 216, y: 352, anchor: top}, text: +3 h, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8a9088"}
+  - {id: n4, type: text, at: {x: 272, y: 352, anchor: top}, text: +4 h, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8a9088"}
+
+  # --- saving and CO2
+  - {id: save-card, type: rect, at: {x: 12, y: 382}, size: {w: 143, h: 86}, radius: 16, fill: "#1f2a24"}
+  - {id: save-label, type: text, at: {x: 26, y: 394}, text: WAITING SAVES, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#8fa89a"}
+  - {id: save, type: text, at: {x: 26, y: 408}, bind: /dayahead1/saving, format: '{value:.1f}', font: roboto/Roboto-Light.ttf, size: 32, fill: "#7be0a8"}
+  - {id: save-unit, type: text, at: {x: 26, y: 448}, text: ct per kWh, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8fa89a"}
+  - {id: co2-card, type: rect, at: {x: 165, y: 382}, size: {w: 143, h: 86}, radius: 16, fill: "#ffffff"}
+  - {id: co2-label, type: text, at: {x: 179, y: 394}, text: CO2 NOW, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#8a9088"}
+  - {id: co2, type: text, at: {x: 179, y: 408}, bind: /dayahead1/co2_now, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 32, fill: "#1f2a24"}
+  - {id: co2-unit, type: text, at: {x: 179, y: 448}, text: g per kWh, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8a9088"}
+  - {id: co2-word, type: text, at: {x: 294, y: 394, anchor: top-right}, bind: /dayahead1/co2_verdict, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 10, fill: "#2f9e6b"}

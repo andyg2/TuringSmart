@@ -1,0 +1,58 @@
+spec: turingsmart-source/1
+id: netro
+name: Netro sprinkler controller
+category: Garden / Irrigation
+brand: Netro
+aliases: [netro, sprite, spark, pixie, stream, sprinkler, irrigation, watering, smart watering, soil moisture]
+region: Worldwide
+hint: Whether a Netro Sprite, Spark, Pixie or Stream controller is watering and which zone, how many runs are planned, the soil moisture Netro works out for each zone, and the controller's state, from Netro's public API. Needs only the controller's serial number (Netro app, Settings, the controller, Serial number), which works as its key - treat it like a password. Netro allows 2000 requests a day.
+settings:
+  - {key: serial, label: Controller serial number, secret: true, required: true, hint: "Netro app, Settings, the controller. Twelve letters and digits."}
+auth:
+  type: key
+  value: "{serial}"
+  send: {query: key}
+poll: {every: 300, at_least: 180}
+requests:
+  info: {url: "https://api.netrohome.com/npa/v1/info.json"}
+  schedules: {url: "https://api.netrohome.com/npa/v1/schedules.json", optional: true}
+  moistures: {url: "https://api.netrohome.com/npa/v1/moistures.json", optional: true}
+probe: info
+readings:
+  - {id: name, from: info, path: data.device.name, kind: word, name: Controller name, sample: Back garden}
+  - {id: status, from: info, path: data.device.status, kind: word, map: {ONLINE: Online, STANDBY: Standing by, SETUP: Being set up, WATERING: Watering, OFFLINE: Offline, SLEEPING: Sleeping, POWEROFF: Switched off}, name: Controller state, sample: Watering}
+  - {id: watering, from: schedules, path: "data.schedules[?status=EXECUTING].#", bands: [[0, "no"], [null, "yes"]], name: Watering now, sample: "yes"}
+  - {id: zones, from: info, path: data.device.zone_num, name: Zones, sample: 6}
+  - {id: zones_enabled, from: info, path: "data.device.zones[?enabled=true].#", name: Zones in use, sample: 3}
+  - {id: zones_smart, from: info, path: "data.device.zones[?smart=SMART].#", name: Zones on smart watering, sample: 3}
+  - {id: battery, from: info, path: data.device.battery_level, scale: 100, round: 0, unit: "%", name: Battery (Pixie and Spark), sample: 87}
+  - {id: last_active, from: info, path: data.device.last_active, kind: word, time: iso, show: relative, name: How long since the controller was heard from, sample: 12 min ago}
+  - {id: last_active_time, from: info, path: data.device.last_active, kind: word, time: iso, show: "%H:%M", name: Time the controller was last heard from, sample: "13:50"}
+  - {id: model_version, from: info, path: data.device.version, kind: word, name: Hardware version, sample: "1.2"}
+  - {id: software, from: info, path: data.device.sw_version, kind: word, name: Software version, sample: 1.1.1}
+  - {id: requests_left, from: info, path: meta.token_remaining, name: Requests left today, sample: 1466}
+  - {id: requests_limit, from: info, path: meta.token_limit, name: Requests allowed a day, sample: 2000}
+  - {id: running_zone, from: schedules, path: "data.schedules[?status=EXECUTING][0].zone", name: Zone watering now, sample: 2}
+  - {id: running_source, from: schedules, path: "data.schedules[?status=EXECUTING][0].source", kind: word, map: {SMART: Smart, FIX: Programme, MANUAL: By hand}, name: What started this watering, sample: Smart}
+  - {id: running_started, from: schedules, path: "data.schedules[?status=EXECUTING][0].start_time", kind: word, time: iso, show: "%H:%M", name: Time this watering started, sample: "13:56"}
+  - {id: running_ends, from: schedules, path: "data.schedules[?status=EXECUTING][0].end_time", kind: word, time: iso, show: "%H:%M", name: Time this watering ends, sample: "14:08"}
+  - {id: running_minutes_left, calc: "(running_ends - now) / 60", round: 0, unit: " min", name: Minutes left of this watering, sample: 6}
+  - {id: running_length, calc: "(running_ends - running_started) / 60", round: 0, unit: " min", name: Length of this watering, sample: 12}
+  - {id: runs_planned, from: schedules, path: "data.schedules[?status=VALID].#", name: Waterings planned, sample: 9}
+  - {id: runs_done, from: schedules, path: "data.schedules[?status=EXECUTED].#", name: Waterings done in the last month, sample: 42}
+  - {id: runs_planned_smart, from: schedules, path: "data.schedules[?status=VALID][?source=SMART].#", name: Planned by smart watering, sample: 7}
+  - {id: runs_planned_program, from: schedules, path: "data.schedules[?status=VALID][?source=FIX].#", name: Planned by a programme, sample: 2}
+  - {id: zone1_moisture, from: moistures, path: "data.moistures[zone=1].moisture", unit: "%", name: Zone 1 soil moisture, sample: 62}
+  - {id: zone2_moisture, from: moistures, path: "data.moistures[zone=2].moisture", unit: "%", name: Zone 2 soil moisture, sample: 49}
+  - {id: zone3_moisture, from: moistures, path: "data.moistures[zone=3].moisture", unit: "%", name: Zone 3 soil moisture, sample: 34}
+  - {id: zone4_moisture, from: moistures, path: "data.moistures[zone=4].moisture", unit: "%", name: Zone 4 soil moisture, sample: 55}
+  - {id: zone5_moisture, from: moistures, path: "data.moistures[zone=5].moisture", unit: "%", name: Zone 5 soil moisture, sample: 71}
+  - {id: zone6_moisture, from: moistures, path: "data.moistures[zone=6].moisture", unit: "%", name: Zone 6 soil moisture, sample: 40}
+  - {id: moisture_date, from: moistures, path: "data.moistures[0].date", kind: word, time: iso, show: "%d %b", name: Day the soil moisture is for, sample: 02 Jan}
+  - {id: "zone{item.ith}_name", name: "Zone {item.ith} name", each: data.device.zones, from: info, path: name, kind: word}
+  - {id: "zone{item.ith}_enabled", name: "Zone {item.ith} in use", each: data.device.zones, from: info, path: enabled, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "zone{item.ith}_watering", name: "Zone {item.ith} watering", each: data.device.zones, from: info, path: smart, kind: word, map: {SMART: Smart, ASSISTANT: Assisted, TIMER: Timer only}}
+recorded:
+  info: {"status": "OK", "meta": {"time": "2027-01-02T14:02:36", "tid": "1798898556_UoHd", "version": "1.0", "token_limit": 2000, "token_remaining": 1466, "last_active": "2027-01-02T14:02:36", "token_reset": "2027-01-03T00:00:00"}, "data": {"device": {"name": "Back garden", "serial": "000000000000", "zone_num": 6, "status": "WATERING", "version": "1.2", "sw_version": "1.1.1", "last_active": "2027-01-02T13:50:38", "battery_level": 0.87, "zones": [{"name": "Lawn", "ith": 1, "enabled": true, "smart": "SMART"}, {"name": "Borders", "ith": 2, "enabled": true, "smart": "SMART"}, {"name": "Vegetables", "ith": 3, "enabled": true, "smart": "SMART"}, {"name": "Zone 4", "ith": 4, "enabled": false, "smart": "TIMER"}, {"name": "Zone 5", "ith": 5, "enabled": false, "smart": "TIMER"}, {"name": "Zone 6", "ith": 6, "enabled": false, "smart": "TIMER"}]}}}
+  schedules: {"status": "OK", "meta": {"time": "2027-01-02T14:02:36", "version": "1.0", "token_limit": 2000, "token_remaining": 1465}, "data": {"schedules": [{"id": 481658031, "zone": 3, "start_time": "2026-12-30T20:24:00", "end_time": "2026-12-30T20:30:00", "local_date": "2026-12-30", "local_start_time": "20:24:00", "local_end_time": "20:30:00", "source": "SMART", "status": "EXECUTED"}, {"id": 481658090, "zone": 2, "start_time": "2027-01-02T13:56:00", "end_time": "2027-01-02T14:08:00", "local_date": "2027-01-02", "local_start_time": "13:56:00", "local_end_time": "14:08:00", "source": "SMART", "status": "EXECUTING"}, {"id": 481658091, "zone": 1, "start_time": "2027-01-03T06:00:00", "end_time": "2027-01-03T06:15:00", "local_date": "2027-01-03", "local_start_time": "06:00:00", "local_end_time": "06:15:00", "source": "SMART", "status": "VALID"}, {"id": 481658092, "zone": 3, "start_time": "2027-01-04T06:00:00", "end_time": "2027-01-04T06:10:00", "local_date": "2027-01-04", "local_start_time": "06:00:00", "local_end_time": "06:10:00", "source": "FIX", "status": "VALID"}]}}
+  moistures: {"status": "OK", "meta": {"time": "2027-01-02T14:02:36", "version": "1.0", "token_limit": 2000, "token_remaining": 1464}, "data": {"moistures": [{"id": 184419916, "zone": 6, "date": "2027-01-02", "moisture": 40}, {"id": 184419915, "zone": 5, "date": "2027-01-02", "moisture": 71}, {"id": 184419917, "zone": 4, "date": "2027-01-02", "moisture": 55}, {"id": 184419914, "zone": 3, "date": "2027-01-02", "moisture": 34}, {"id": 184419913, "zone": 2, "date": "2027-01-02", "moisture": 49}, {"id": 184419912, "zone": 1, "date": "2027-01-02", "moisture": 62}, {"id": 184289156, "zone": 3, "date": "2027-01-01", "moisture": 36}, {"id": 184289155, "zone": 2, "date": "2027-01-01", "moisture": 52}, {"id": 184289154, "zone": 1, "date": "2027-01-01", "moisture": 66}]}}

@@ -1,0 +1,91 @@
+spec: turingsmart-source/1
+id: openwb
+name: openWB wallbox controller (software 2)
+category: Energy / EV charging
+brand: openWB
+aliases: [openwb, open wb, openwb 2, openwb series2, openwb pro, wallbox, charger, ev charging, electric car, pv surplus, solar charging, ladepunkt]
+region: DE
+hint: What a charge point on an openWB is doing - charging power, the car's charge level, the mode and whether a car is plugged in - with the house's grid meter, solar power, house battery and home use as openWB sees them, and the energy counted today. Give the address you open openWB at. It needs openWB software 2.3 or later, where the simple API this reads is always on; nothing has to be switched on. The first charge point is read unless you give another's number, which openWB shows under Settings, Configuration, Charge points. With openWB's user management on, choose the sign-in with a user name and password.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.102, required: true}
+  - {key: chargepoint, label: Charge point number, default: auto, hint: "auto for the first charge point, or its number in openWB"}
+  - {key: username, label: User name}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: ask
+  methods:
+    - {id: open, label: No user management, type: none, settings: []}
+    - id: user
+      label: User management is on
+      type: key
+      value: "{password}"
+      send: {query: password}
+      settings: [username, password]
+      requests:
+        state:
+          url: "https://{host}/openWB/simpleAPI/simpleapi.php"
+          query: {get_chargepoint_all: "{chargepoint}", get_counter: auto, get_battery: auto, get_pv: auto, get_home_consumption: "1", username: "{username}"}
+          verify: false
+poll: {every: 10, at_least: 3}
+requests:
+  state:
+    url: "http://{host}/openWB/simpleAPI/simpleapi.php"
+    query: {get_chargepoint_all: "{chargepoint}", get_counter: auto, get_battery: auto, get_pv: auto, get_home_consumption: "1"}
+probe: state
+readings:
+  # the charge point
+  - {id: charge_power, path: "[?plug_state!=][0].power", name: Charging power, unit: " W", round: 0, sample: 7360, moves: true}
+  - {id: charge_kw, path: "[?plug_state!=][0].power", name: Charging power in kW, scale: 0.001, round: 2, unit: " kW", sample: 7.36, moves: true}
+  - {id: plugged, path: "[?plug_state!=][0].plug_state", kind: word, name: Car, map: {"true": plugged in, "false": no car}, sample: plugged in}
+  - {id: charging, path: "[?plug_state!=][0].charge_state", kind: word, name: Charge point is, map: {"true": charging, "false": not charging}, sample: charging}
+  - {id: state, path: "[?plug_state!=][0].state_str", kind: word, name: What the charge point says, sample: Ladevorgang aktiv}
+  - {id: mode, path: "[?plug_state!=][0].chargemode", kind: word, name: Charging mode, map: {instant_charging: instant, pv_charging: solar, eco_charging: eco, scheduled_charging: scheduled, time_charging: timed, standby: standby, stop: stopped}, sample: solar}
+  - {id: vehicle, path: "[?plug_state!=][0].connected_vehicle_name", kind: word, name: Car at the charge point, sample: ID.4}
+  - {id: vehicle_soc, path: "[?plug_state!=][0].soc", name: Car charge level, unit: "%", round: 0, sample: 63, moves: true}
+  - {id: range_charged, path: "[?plug_state!=][0].range_charged", name: Range charged this session, unit: " km", round: 0, sample: 42}
+  - {id: charge_point, path: "[?plug_state!=][0].config_name", kind: word, name: Charge point, sample: Garage}
+  - {id: phases, path: "[?plug_state!=][0].phases_in_use", name: Phases in use, sample: 2}
+  - {id: charge_current, path: "[?plug_state!=][0].evse_current", name: Current offered to the car, unit: " A", round: 1, sample: 16}
+  - {id: current_l1, path: "[?plug_state!=][0].currents[0]", name: Charging current phase 1, unit: " A", round: 1, sample: 15.9}
+  - {id: current_l2, path: "[?plug_state!=][0].currents[1]", name: Charging current phase 2, unit: " A", round: 1, sample: 15.8}
+  - {id: current_l3, path: "[?plug_state!=][0].currents[2]", name: Charging current phase 3, unit: " A", round: 1, sample: 0}
+  - {id: voltage_l1, path: "[?plug_state!=][0].voltages[0]", name: Voltage at the charge point, unit: " V", round: 1, sample: 231.4}
+  - {id: charged_today, path: "[?plug_state!=][0].daily_imported", name: Charged today, scale: 0.001, round: 1, unit: " kWh", sample: 12.4}
+  - {id: charged_total, path: "[?plug_state!=][0].imported", name: Charged in total, scale: 0.001, round: 0, unit: " kWh", sample: 4218}
+  - {id: min_current, path: "[?plug_state!=][0].min_current", name: Least current in this mode, unit: " A", round: 0, sample: 6}
+  - {id: min_solar_soc, path: "[?plug_state!=][0].minimal_pv_soc", name: Charge level kept whatever the sun does, unit: "%", round: 0, sample: 40}
+  - {id: locked, path: "[?plug_state!=][0].manual_lock", kind: word, name: Charge point lock, map: {"true": locked, "false": unlocked}, sample: unlocked}
+  - {id: limit_reason, path: "[?plug_state!=][0].limit.message", kind: word, name: Why charging is held back, sample: Lastmanagement aktiv}
+  - {id: charge_fault, path: "[?plug_state!=][0].fault_str", kind: word, name: Charge point fault, sample: Kein Fehler}
+  - {id: charge_fault_state, path: "[?plug_state!=][0].fault_state", kind: word, name: Charge point health, map: {"0": "ok", "1": warning, "2": fault}, sample: "ok"}
+  # the grid meter
+  - {id: grid_power, path: "[?voltages!=][?plug_state=][0].power", name: From the grid (negative is to the grid), unit: " W", round: 0, sample: -1180, moves: true}
+  - {id: grid_flow, path: "[?voltages!=][?plug_state=][0].power", name: Grid, round: 0, bands: [[-50, feeding in], [50, balanced], [null, buying]], sample: feeding in}
+  - {id: grid_import, calc: "max(grid_power, 0)", name: Taking from the grid, unit: " W", round: 0, sample: 0}
+  - {id: grid_export, calc: "max(0 - grid_power, 0)", name: Sending to the grid, unit: " W", round: 0, sample: 1180}
+  - {id: grid_voltage, path: "[?voltages!=][?plug_state=][0].voltages[0]", name: Grid voltage, unit: " V", round: 1, sample: 232.1}
+  - {id: grid_frequency, path: "[?voltages!=][?plug_state=][0].frequency", name: Grid frequency, unit: " Hz", round: 2, sample: 50.01}
+  - {id: bought_today, path: "[?voltages!=][?plug_state=][0].daily_imported", name: Bought from the grid today, scale: 0.001, round: 1, unit: " kWh", sample: 3.1}
+  - {id: sold_today, path: "[?voltages!=][?plug_state=][0].daily_exported", name: Sent to the grid today, scale: 0.001, round: 1, unit: " kWh", sample: 9.6}
+  - {id: bought_total, path: "[?voltages!=][?plug_state=][0].imported", name: Bought from the grid in total, scale: 0.001, round: 0, unit: " kWh", sample: 6310}
+  - {id: sold_total, path: "[?voltages!=][?plug_state=][0].exported", name: Sent to the grid in total, scale: 0.001, round: 0, unit: " kWh", sample: 13920}
+  # solar
+  - {id: solar_raw, path: "[?exported!=][?voltages=][?soc=][0].power", name: Solar power as openWB counts it (negative is making), unit: " W", round: 0, sample: -9420}
+  - {id: solar_power, calc: "abs(solar_raw)", name: From the panels, unit: " W", round: 0, sample: 9420}
+  - {id: solar_kw, calc: "abs(solar_raw) / 1000", name: From the panels in kW, unit: " kW", round: 2, sample: 9.42}
+  - {id: solar_today, path: "[?exported!=][?voltages=][?soc=][0].daily_exported", name: Made today, scale: 0.001, round: 1, unit: " kWh", sample: 28.4}
+  - {id: solar_month, path: "[?exported!=][?voltages=][?soc=][0].monthly_exported", name: Made this month, scale: 0.001, round: 0, unit: " kWh", sample: 212}
+  - {id: solar_year, path: "[?exported!=][?voltages=][?soc=][0].yearly_exported", name: Made this year, scale: 0.001, round: 0, unit: " kWh", sample: 212}
+  - {id: solar_total, path: "[?exported!=][?voltages=][?soc=][0].exported", name: Made in total, scale: 0.001, round: 0, unit: " kWh", sample: 24810}
+  # the house battery
+  - {id: battery_level, path: "[?soc!=][?plug_state=][0].soc", name: House battery charge, unit: "%", round: 0, sample: 64, moves: true}
+  - {id: battery_power, path: "[?soc!=][?plug_state=][0].power", name: Into the house battery (negative is out of it), unit: " W", round: 0, sample: 840, moves: true}
+  - {id: battery_flow, path: "[?soc!=][?plug_state=][0].power", name: House battery, round: 0, bands: [[-50, discharging], [50, idle], [null, charging]], sample: charging}
+  - {id: battery_charged_today, path: "[?soc!=][?plug_state=][0].daily_imported", name: House battery charged today, scale: 0.001, round: 1, unit: " kWh", sample: 6.4}
+  - {id: battery_discharged_today, path: "[?soc!=][?plug_state=][0].daily_exported", name: House battery discharged today, scale: 0.001, round: 1, unit: " kWh", sample: 3.2}
+  # the house
+  - {id: home_power, path: home_consumption.power, name: Home use, unit: " W", round: 0, sample: 620, moves: true}
+  - {id: home_today, path: home_consumption.daily_imported, name: Home used today, scale: 0.001, round: 1, unit: " kWh", sample: 8.8}
+  - {id: solar_share, calc: "min(solar_power, home_power + charge_power) / (home_power + charge_power) * 100", name: Share of home and car covered by the sun, unit: "%", round: 0, sample: 100}
+recorded:
+  state: {"chargepoint_3": {"power": 7360.0, "voltages": [231.4, 230.9, 232.0], "currents": [15.9, 15.8, 0.0], "powers": [3680.0, 3680.0, 0.0], "state_str": "Ladevorgang aktiv", "fault_str": "Kein Fehler", "limit": {"message": "Lastmanagement aktiv", "limiting_value": 16}, "fault_state": 0, "imported": 4218000.0, "exported": 0.0, "daily_imported": 12400.0, "daily_exported": 0.0, "phases_in_use": 2, "plug_state": true, "charge_state": true, "pro_soc": 0.0, "soc_timestamp": null, "vehicle_id": null, "evse_current": 16.0, "frequency": 50.01, "power_factors": [0.99, 0.99, 0.0], "rfid": null, "rfid_timestamp": null, "config_name": "Garage", "connected_vehicle_name": "ID.4", "charge_template_name": "Standard", "min_current": 6.0, "instant_charging_current": 16.0, "pv_charging_min_current": 6.0, "instant_charging_limit": "none", "instant_charging_amount": 0, "instant_charging_soc": 0, "pv_charging_limit": "none", "pv_charging_amount": 0, "pv_charging_soc": 0, "minimal_pv_soc": 40, "max_price_eco": 0.0, "soc": 63.0, "range_charged": 42.0, "chargemode": "pv_charging", "manual_lock": false}, "counter_0": {"power": -1180.0, "voltages": [232.1, 231.7, 232.4], "currents": [-1.8, -1.7, -1.6], "powers": [-410.0, -390.0, -380.0], "power_factors": [0.98, 0.98, 0.97], "frequency": 50.01, "local_power": 0.0, "exported": 13920000.0, "daily_exported": 9600.0, "imported": 6310000.0, "daily_imported": 3100.0, "fault_str": "Kein Fehler", "fault_state": 0}, "battery_2": {"power": 840.0, "soc": 64, "currents": [0.0, 0.0, 0.0], "imported": 2841000.0, "exported": 2655000.0, "daily_imported": 6400.0, "daily_exported": 3200.0, "fault_str": "Kein Fehler", "fault_state": 0, "power_limit_controllable": false, "state_str": "", "max_charge_power": 0.0, "max_discharge_power": 0.0}, "pv_1": {"power": -9420.0, "currents": [0.0, 0.0, 0.0], "exported": 24810000.0, "daily_exported": 28400.0, "monthly_exported": 212000.0, "yearly_exported": 212000.0, "fault_str": "Kein Fehler", "fault_state": 0}, "home_consumption": {"power": 620.0, "daily_imported": 8800.0, "imported": 15620000.0}}

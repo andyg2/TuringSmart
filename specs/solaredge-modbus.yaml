@@ -1,0 +1,157 @@
+spec: turingsmart-source/1
+id: solaredge-modbus
+name: SolarEdge hybrid inverter (local Modbus)
+category: Energy / Solar
+brand: SolarEdge
+prefix: semodbus
+aliases: [solaredge, solar edge, storedge, home hub, energy hub, home battery, sunspec, modbus, inverter, solar, pv, photovoltaic, battery, storage, hybrid, local]
+hint: Live output, what the house is using, what goes to or comes from the grid and the battery's charge, read straight from a SolarEdge StorEdge, Energy Hub or Home Hub inverter over Modbus TCP on your own network, with no daily limit on how often it is asked. It reads the inverter, its first energy meter and its first battery, so it is for a system that has all three. Modbus TCP has to be switched on first, in the SetApp app or on the inverter's display under Communication, LAN, Modbus TCP; an installer may have to do it. Give the inverter's address. Port 1502 is assumed, which is what SetApp sets; write the address followed by :502 for an older inverter. The inverter answers one program at a time, so close other Modbus readers.
+protocol: modbus-tcp
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.62, required: true, hint: "Port 1502 is assumed; add :502 for an older inverter"}
+  - {key: unit, label: Modbus unit number, type: number, default: "1", hint: "1 unless you changed the device ID"}
+poll: {every: 10, at_least: 2}
+params:
+  port: 1502
+  blocks:
+    - {name: inverter, unit_id: "{unit}", function: holding, start: 40071, count: 38}
+    - {name: meter, unit_id: "{unit}", function: holding, start: 40190, count: 53}
+    - {name: battery, unit_id: "{unit}", function: holding, start: 57666, count: 72}
+  decode:
+    ac_power_raw: {block: inverter, at: 12, type: s16}
+    ac_energy: {block: inverter, at: 22, type: u32}
+    dc_power_raw: {block: inverter, at: 29, type: s16}
+    temp_raw: {block: inverter, at: 32, type: s16}
+    m_power: {block: meter, at: 16, type: s16}
+    m_power_a: {block: meter, at: 17, type: s16}
+    m_power_b: {block: meter, at: 18, type: s16}
+    m_power_c: {block: meter, at: 19, type: s16}
+    m_exported: {block: meter, at: 36, type: u32}
+    m_imported: {block: meter, at: 44, type: u32}
+    b_rated: {block: battery, at: 0, type: f32, order: little}
+    b_max_charge: {block: battery, at: 2, type: f32, order: little}
+    b_max_discharge: {block: battery, at: 4, type: f32, order: little}
+    b_avg_temp: {block: battery, at: 42, type: f32, order: little}
+    b_max_temp: {block: battery, at: 44, type: f32, order: little}
+    b_voltage: {block: battery, at: 46, type: f32, order: little}
+    b_current: {block: battery, at: 48, type: f32, order: little}
+    b_power: {block: battery, at: 50, type: f32, order: little}
+    b_max_energy: {block: battery, at: 60, type: f32, order: little}
+    b_available: {block: battery, at: 62, type: f32, order: little}
+    b_soh: {block: battery, at: 64, type: f32, order: little}
+    b_soe: {block: battery, at: 66, type: f32, order: little}
+    b_exported: {block: battery, at: 52, type: u32, order: little}
+    b_imported: {block: battery, at: 56, type: u32, order: little}
+    b_status: {block: battery, at: 68, type: u32, order: little}
+readings:
+  # the inverter
+  - {id: output_raw, path: "ac_power_raw", name: "Inverter output as the inverter sends it", sample: 3310}
+  - {id: output_scale, path: "inverter[13]", name: "Scale of the inverter output (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 1}
+  - {id: output_power, calc: "output_raw * output_scale", name: Inverter output, round: 0, unit: " W", sample: 3310}
+  - {id: output_kw, calc: "output_raw * output_scale / 1000", name: Inverter output in kW, round: 2, unit: " kW", sample: 3.31}
+  - {id: dc_raw, path: "dc_power_raw", name: "DC power as the inverter sends it", sample: 3400}
+  - {id: dc_scale, path: "inverter[30]", name: "Scale of the DC power (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 1}
+  - {id: dc_power, calc: "dc_raw * dc_scale", name: DC power into the inverter, round: 0, unit: " W", sample: 3400}
+  - {id: efficiency, calc: "min(output_raw * output_scale / (dc_raw * dc_scale) * 100, 100)", name: Inverter efficiency now, round: 1, unit: "%", sample: 97.4}
+  - {id: status, path: "inverter[36]", kind: word, name: Inverter state, map: {"1": "off", "2": "sleeping", "3": starting, "4": producing, "5": "producing, limited", "6": shutting down, "7": fault, "8": maintenance}, sample: producing}
+  - {id: status_code, path: "inverter[36]", name: Inverter state as a number, sample: 4}
+  - {id: fault_code, path: "inverter[37]", name: Fault code, sample: 0}
+  - {id: energy_raw, path: "ac_energy", name: "Lifetime energy as the inverter sends it", sample: 24810000}
+  - {id: energy_scale, path: "inverter[24]", name: "Scale of the lifetime energy (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 1}
+  - {id: total, calc: "energy_raw * energy_scale / 1000", name: Made in total, round: 0, unit: " kWh", sample: 24810}
+  - {id: total_mwh, calc: "energy_raw * energy_scale / 1000000", name: Made in total in MWh, round: 2, unit: " MWh", sample: 24.81}
+  - {id: temperature_raw, path: "temp_raw", name: "Temperature as the inverter sends it", sample: 4130}
+  - {id: temperature_scale, path: "inverter[35]", name: "Scale of the temperature (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 0.01}
+  - {id: temperature, calc: "temperature_raw * temperature_scale", name: Inverter temperature, round: 1, unit: "°C", sample: 41.3}
+  - {id: ac_current_raw, path: "inverter[0]", name: "Output current as the inverter sends it", sample: 1402}
+  - {id: ac_current_scale, path: "inverter[4]", name: "Scale of the output current (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 0.01}
+  - {id: ac_current, calc: "ac_current_raw * ac_current_scale", name: Inverter output current, round: 2, unit: " A", sample: 14.02}
+  - {id: ac_voltage_raw, path: "inverter[8]", name: "Grid voltage as the inverter sends it", sample: 2364}
+  - {id: ac_voltage_scale, path: "inverter[11]", name: "Scale of the grid voltage (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 0.1}
+  - {id: ac_voltage, calc: "ac_voltage_raw * ac_voltage_scale", name: Grid voltage at the inverter, round: 1, unit: " V", sample: 236.4}
+  - {id: frequency_raw, path: "inverter[14]", name: "Grid frequency as the inverter sends it", sample: 50010}
+  - {id: frequency_scale, path: "inverter[15]", name: "Scale of the grid frequency (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 0.001}
+  - {id: frequency, calc: "frequency_raw * frequency_scale", name: Grid frequency, round: 2, unit: " Hz", sample: 50.01}
+  - {id: dc_voltage_raw, path: "inverter[27]", name: "DC voltage as the inverter sends it", sample: 3761}
+  - {id: dc_voltage_scale, path: "inverter[28]", name: "Scale of the DC voltage (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 0.1}
+  - {id: dc_voltage, calc: "dc_voltage_raw * dc_voltage_scale", name: DC voltage, round: 1, unit: " V", sample: 376.1}
+  - {id: dc_current_raw, path: "inverter[25]", name: "DC current as the inverter sends it", sample: 9040}
+  - {id: dc_current_scale, path: "inverter[26]", name: "Scale of the DC current (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 0.001}
+  - {id: dc_current, calc: "dc_current_raw * dc_current_scale", name: DC current, round: 2, unit: " A", sample: 9.04}
+  # the meter
+  - {id: meter_raw, path: "m_power", name: "Power at the meter as the inverter sends it", sample: 1440}
+  - {id: meter_scale, path: "meter[20]", name: "Scale of the power at the meter (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 1}
+  - {id: grid_power, calc: "meter_raw * meter_scale", name: To the grid (negative is from the grid), round: 0, unit: " W", sample: 1440}
+  - {id: grid_word, calc: "meter_raw * meter_scale", name: Grid, round: 0, bands: [[-30, buying], [30, balanced], [null, feeding in]], sample: feeding in}
+  - {id: grid_export, calc: "max(meter_raw * meter_scale, 0)", name: Sending to the grid, round: 0, unit: " W", sample: 1440}
+  - {id: grid_import, calc: "max(0 - meter_raw * meter_scale, 0)", name: Taking from the grid, round: 0, unit: " W", sample: 0}
+  - {id: house_power, calc: "max(output_raw * output_scale - meter_raw * meter_scale, 0)", name: House is using, round: 0, unit: " W", sample: 1870}
+  - {id: house_kw, calc: "max(output_raw * output_scale - meter_raw * meter_scale, 0) / 1000", name: House is using in kW, round: 2, unit: " kW", sample: 1.87}
+  - {id: meter_a_raw, path: "m_power_a", name: "Power at the meter on phase A as the inverter sends it", sample: 520}
+  - {id: grid_power_a, calc: "meter_a_raw * meter_scale", name: To the grid on phase A, round: 0, unit: " W", sample: 520}
+  - {id: meter_b_raw, path: "m_power_b", name: "Power at the meter on phase B as the inverter sends it", sample: 470}
+  - {id: grid_power_b, calc: "meter_b_raw * meter_scale", name: To the grid on phase B, round: 0, unit: " W", sample: 470}
+  - {id: meter_c_raw, path: "m_power_c", name: "Power at the meter on phase C as the inverter sends it", sample: 450}
+  - {id: grid_power_c, calc: "meter_c_raw * meter_scale", name: To the grid on phase C, round: 0, unit: " W", sample: 450}
+  - {id: meter_voltage_raw, path: "meter[5]", name: "Voltage at the meter as the inverter sends it", sample: 2372}
+  - {id: meter_voltage_scale, path: "meter[13]", name: "Scale of the voltage at the meter (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 0.1}
+  - {id: meter_voltage, calc: "meter_voltage_raw * meter_voltage_scale", name: Grid voltage at the meter, round: 1, unit: " V", sample: 237.2}
+  - {id: meter_frequency_raw, path: "meter[14]", name: "Frequency at the meter as the inverter sends it", sample: 5001}
+  - {id: meter_frequency_scale, path: "meter[15]", name: "Scale of the frequency at the meter (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 0.01}
+  - {id: meter_frequency, calc: "meter_frequency_raw * meter_frequency_scale", name: Grid frequency at the meter, round: 2, unit: " Hz", sample: 50.01}
+  - {id: exported_raw, path: "m_exported", name: "Energy sent to the grid as the inverter sends it", sample: 13920000}
+  - {id: imported_raw, path: "m_imported", name: "Energy taken from the grid as the inverter sends it", sample: 6310000}
+  - {id: meter_energy_scale, path: "meter[52]", name: "Scale of the meter's energy (used to work the reading out)", map: {"0": "1", "1": "10", "2": "100", "3": "1000", "65535": "0.1", "65534": "0.01", "65533": "0.001", "65532": "0.0001", "65531": "0.00001"}, sample: 1}
+  - {id: exported_total, calc: "exported_raw * meter_energy_scale / 1000", name: Sent to the grid in total, round: 0, unit: " kWh", sample: 13920}
+  - {id: imported_total, calc: "imported_raw * meter_energy_scale / 1000", name: Taken from the grid in total, round: 0, unit: " kWh", sample: 6310}
+  # the battery
+  - {id: battery_level, path: b_soe, name: Battery charge, round: 0, unit: "%", sample: 74}
+  - {id: battery_word, path: b_soe, name: Battery is, round: 0, bands: [[10, empty], [30, low], [80, "in use"], [null, full]], sample: in use}
+  - {id: battery_power, path: b_power, name: Into the battery (negative is out of it), round: 0, unit: " W", sample: 800, moves: true}
+  - {id: battery_charging, calc: "max(battery_power, 0)", name: Charging the battery, round: 0, unit: " W", sample: 800}
+  - {id: battery_discharging, calc: "max(0 - battery_power, 0)", name: Drawing from the battery, round: 0, unit: " W", sample: 0}
+  - {id: battery_state, path: b_status, kind: word, name: Battery state, map: {"0": "off", "1": standby, "2": starting, "3": charging, "4": discharging, "5": fault, "6": idle, "10": power saving}, sample: charging}
+  - {id: battery_voltage, path: b_voltage, name: Battery voltage, round: 1, unit: " V", sample: 412.5}
+  - {id: battery_current, path: b_current, name: Battery current, round: 2, unit: " A", sample: 1.94}
+  - {id: battery_temperature, path: b_avg_temp, name: Battery temperature, round: 1, unit: "°C", sample: 24.5}
+  - {id: battery_temperature_max, path: b_max_temp, name: Warmest part of the battery, round: 1, unit: "°C", sample: 26}
+  - {id: battery_stored, path: b_available, name: Energy held in the battery, scale: 0.001, round: 2, unit: " kWh", sample: 7.03}
+  - {id: battery_capacity, path: b_max_energy, name: Battery size now, scale: 0.001, round: 2, unit: " kWh", sample: 9.5}
+  - {id: battery_rated, path: b_rated, name: Battery size when new, scale: 0.001, round: 2, unit: " kWh", sample: 9.7}
+  - {id: battery_health, path: b_soh, name: Battery health, round: 0, unit: "%", sample: 98}
+  - {id: battery_max_charge, path: b_max_charge, name: Most the battery can charge at, round: 0, unit: " W", sample: 5000}
+  - {id: battery_max_discharge, path: b_max_discharge, name: Most the battery can give, round: 0, unit: " W", sample: 5000}
+  - {id: battery_charged_total, path: b_imported, name: Charged in total, scale: 0.001, round: 0, unit: " kWh", sample: 2841}
+  - {id: battery_discharged_total, path: b_exported, name: Discharged in total, scale: 0.001, round: 0, unit: " kWh", sample: 2655}
+  - {id: solar_power, calc: "max(dc_raw * dc_scale + battery_power, 0)", name: From the panels (worked out), round: 0, unit: " W", sample: 4200}
+  - {id: solar_kw, calc: "max(dc_raw * dc_scale + battery_power, 0) / 1000", name: From the panels in kW (worked out), round: 2, unit: " kW", sample: 4.2}
+  - {id: solar_share, calc: "min(max(output_raw * output_scale, 0), house_power) / house_power * 100", name: "Share of the house's use the inverter covers", round: 0, unit: "%", sample: 100}
+recorded:
+  inverter: [1402, 1402, 65535, 65535, 65534, 65535, 65535, 65535, 2364, 65535, 65535, 65535, 3310, 0, 50010, 65533, 3316, 0, 120, 0, 9980, 65534, 378, 37392, 0, 9040, 65533, 3761, 65535, 3400, 0, 32768, 4130, 32768, 32768, 65534, 4, 0]
+  meter: [611, 205, 204, 202, 65534, 2372, 2372, 2368, 2381, 4108, 4108, 4101, 4115, 65535, 5001, 65534, 1440, 520, 470, 450, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 212, 26368, 0, 0, 0, 0, 0, 0, 96, 18544, 0, 0, 0, 0, 0, 0, 0]
+  battery: [36864, 17943, 16384, 17820, 16384, 17820, 24576, 17898, 24576, 17898, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16836, 0, 16848, 16384, 17358, 20972, 16376, 0, 17480, 33560, 40, 0, 0, 22952, 43, 0, 0, 28672, 17940, 45056, 17883, 0, 17092, 0, 17044, 3, 0, 0, 0]
+  ac_power_raw: 3310
+  ac_energy: 24810000
+  dc_power_raw: 3400
+  temp_raw: 4130
+  m_power: 1440
+  m_power_a: 520
+  m_power_b: 470
+  m_power_c: 450
+  m_exported: 13920000
+  m_imported: 6310000
+  b_rated: 9700.0
+  b_max_charge: 5000.0
+  b_max_discharge: 5000.0
+  b_avg_temp: 24.5
+  b_max_temp: 26.0
+  b_voltage: 412.5
+  b_current: 1.94
+  b_power: 800.0
+  b_max_energy: 9500.0
+  b_available: 7030.0
+  b_soh: 98.0
+  b_soe: 74.0
+  b_exported: 2655000
+  b_imported: 2841000
+  b_status: 3

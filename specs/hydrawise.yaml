@@ -1,0 +1,69 @@
+spec: turingsmart-source/1
+id: hydrawise
+name: Hunter Hydrawise irrigation
+category: Garden / Irrigation
+brand: Hunter
+aliases: [hydrawise, hunter, irrigation, sprinkler, watering, zones, hc, hpc, pro-hc]
+region: Worldwide
+hint: Which zone is watering and for how much longer, when the next run starts, how many zones are suspended, the rain sensor, water saved, and the controller's status, from the Hydrawise cloud. Needs the account's API key (app.hydrawise.com, My Account, Account Details, Generate API Key). Hunter asks that it is not read more than once a minute.
+settings:
+  - {key: api_key, label: API key, secret: true, required: true, hint: "app.hydrawise.com, My Account, Account Details, Generate API Key"}
+auth:
+  type: key
+  send: {query: api_key}
+poll: {every: 120, at_least: 60}
+requests:
+  status: {url: "https://api.hydrawise.com/api/v1/statusschedule.php"}
+  account: {url: "https://api.hydrawise.com/api/v1/customerdetails.php", query: {type: controllers}, optional: true}
+probe: status
+readings:
+  - {id: status, from: status, path: status, kind: word, name: Controller status, sample: All good!}
+  - {id: controller, from: status, path: name, kind: word, name: Controller name, sample: Garden controller}
+  - {id: last_contact, from: status, path: last_contact, kind: word, name: Last heard from, sample: 41 seconds ago}
+  - {id: message, from: status, path: message, kind: word, name: Message from Hydrawise, sample: Rain sensor has stopped watering}
+  - {id: zones, from: status, path: "relays.#", name: Zones, sample: 6}
+  - {id: zones_running, from: status, path: "running.#", name: Zones watering now, sample: 1}
+  - {id: watering, from: status, path: "running.#", bands: [[0, "no"], [null, "yes"]], name: Watering now, sample: "yes"}
+  - {id: running_zone, from: status, path: "running[0].relay", name: Zone watering now, sample: 3}
+  - {id: running_seconds_left, from: status, path: "running[0].time_left", unit: " s", name: Seconds left of this watering, sample: 297, moves: true}
+  - {id: running_minutes_left, from: status, path: "running[0].time_left", scale: 0.016667, round: 0, unit: " min", name: Minutes left of this watering, sample: 5}
+  - {id: running_length, from: status, path: "running[0].run", kind: word, name: Length of this watering, sample: 10 minutes}
+  - {id: next_run_seconds, from: status, path: "relays[?time>1].min(time)", unit: " s", name: Seconds until the next zone starts, sample: 20520}
+  - {id: next_run_hours, calc: "next_run_seconds / 3600", round: 1, unit: " h", name: Hours until the next zone starts, sample: 5.7}
+  - {id: next_run_minutes, calc: "next_run_seconds / 60", round: 0, unit: " min", name: Minutes until the next zone starts, sample: 342}
+  - {id: suspended_zones, from: status, path: "relays[?suspended!=].#", name: Zones suspended, sample: 1}
+  - {id: first_suspended, from: status, path: "relays[?suspended!=][0].name", kind: word, name: First suspended zone, sample: Driveway}
+  - {id: watering_today, from: status, path: watering_time, kind: word, name: Watering time today, sample: 24 mins}
+  - {id: water_saving, from: status, path: water_saving, unit: "%", name: Water saved by weather adjustment, sample: 38}
+  - {id: rain_yesterday, from: status, path: obs_rain, kind: word, name: Rain yesterday, sample: 0.1 in}
+  - {id: rain_week, from: status, path: obs_rain_week, kind: word, name: Rain this week, sample: 0.6 in}
+  - {id: temperature_now, from: status, path: obs_currenttemp, kind: word, name: Temperature at the weather station, sample: 68 F}
+  - {id: temperature_max, from: status, path: obs_maxtemp, kind: word, name: Highest temperature at the weather station, sample: 74 F}
+  - {id: sensors, from: status, path: "sensors.#", name: Sensors, sample: 1}
+  - {id: sensor_name, from: status, path: "sensors[0].name", kind: word, name: First sensor, sample: Rain}
+  - {id: sensor_active, from: status, path: "sensors[0].active", kind: word, map: {0: "no", 1: "yes"}, name: First sensor tripped, sample: "no"}
+  - {id: forecast_today, from: status, path: "forecast[0].conditions", kind: word, name: Forecast today, sample: Chance of Rain}
+  - {id: forecast_today_high, from: status, path: "forecast[0].temp_hi", kind: word, name: Forecast high today, sample: 76 F}
+  - {id: forecast_today_low, from: status, path: "forecast[0].temp_lo", kind: word, name: Forecast low today, sample: 58 F}
+  - {id: forecast_today_rain_chance, from: status, path: "forecast[0].pop", unit: "%", name: Chance of rain today, sample: 50}
+  - {id: forecast_today_humidity, from: status, path: "forecast[0].humidity", unit: "%", name: Forecast humidity today, sample: 78}
+  - {id: forecast_today_wind, from: status, path: "forecast[0].wind", kind: word, name: Forecast wind today, sample: 10 m/h}
+  - {id: forecast_tomorrow, from: status, path: "forecast[1].conditions", kind: word, name: Forecast tomorrow, sample: Partly Cloudy}
+  - {id: forecast_tomorrow_high, from: status, path: "forecast[1].temp_hi", kind: word, name: Forecast high tomorrow, sample: 74 F}
+  - {id: forecast_tomorrow_rain_chance, from: status, path: "forecast[1].pop", unit: "%", name: Chance of rain tomorrow, sample: 10}
+  - {id: "zone{item.relay}_name", name: "Zone {item.relay} name", each: relays, from: status, path: name, kind: word}
+  - {id: "zone{item.relay}_next", name: "Zone {item.relay} next run", each: relays, from: status, path: "timestr || nicetime", kind: word}
+  - {id: "zone{item.relay}_next_seconds", name: "Zone {item.relay} seconds until its next run", each: relays, from: status, path: time, unit: " s"}
+  - {id: "zone{item.relay}_last", name: "Zone {item.relay} last watered", each: relays, from: status, path: lastwater, kind: word}
+  - {id: "zone{item.relay}_message", name: "Zone {item.relay} message", each: relays, from: status, path: message, kind: word}
+  - {id: controllers, from: account, path: "controllers.#", name: Controllers on the account, sample: 1}
+  - {id: online, from: account, path: "controllers[0].online", kind: word, map: {"true": "online", "false": "offline"}, name: Controller online, sample: online}
+  - {id: last_contact_at, from: account, path: "controllers[0].last_contact", kind: word, time: unix, show: "%H:%M", name: Time last heard from, sample: "10:33"}
+  - {id: last_contact_ago, from: account, path: "controllers[0].last_contact", kind: word, time: unix, show: relative, name: How long since last heard from, sample: 1 min ago}
+  - {id: model, from: account, path: "controllers[0].description", kind: word, name: Controller model, sample: Pro HC 6 Station Controller}
+  - {id: software, from: account, path: "controllers[0].sw_version", kind: word, name: Controller software, sample: "2.18"}
+  - {id: serial, from: account, path: "controllers[0].serial_number", kind: word, name: Controller serial number, sample: 05ab12cd}
+  - {id: plan, from: account, path: features.planType, kind: word, name: Hydrawise plan, sample: Home}
+recorded:
+  status: {"controller_id": 50001, "customer_id": 40001, "user_id": 40002, "nextpoll": 5, "sensors": [{"input": 0, "type": 1, "mode": 1, "timer": 0, "offtimer": 0, "name": "Rain", "offlevel": 1, "active": 0, "relays": [{"id": 400001}, {"id": 400002}, {"id": 400003}]}], "running": [{"relay": "3", "relay_id": "400003", "time_left": 297, "run": "10 minutes"}], "message": "", "obs_rain": "0.1 in", "obs_rain_week": "0.6 in", "obs_maxtemp": "74 F", "obs_rain_upgrade": 0, "obs_rain_text": "Yesterday", "obs_currenttemp": "68 F", "watering_time": "24 mins", "water_saving": 38, "last_contact": "41 seconds ago", "forecast": [{"temp_hi": "76 F", "temp_lo": "58 F", "conditions": "Chance of Rain", "day": "Saturday", "pop": 50, "humidity": 78, "wind": "10 m/h", "icon_local": "images/wug/chancerain.gif"}, {"temp_hi": "74 F", "temp_lo": "55 F", "conditions": "Partly Cloudy", "day": "Sunday", "pop": 10, "humidity": 59, "wind": "5 m/h", "icon_local": "images/wug/partlycloudy.gif"}], "status": "All good!", "status_icon": "ok.png", "name": "Garden controller", "relays": [{"relay_id": 400001, "relay": 1, "name": "Front lawn", "icon": "leaf.png", "lastwater": "13 hours 49 minutes ago", "message": "", "time": 20520, "run": 900, "type": 1, "id": "400001", "timestr": "06:00", "nicetime": "Sat, 2nd January 06:00"}, {"relay_id": 400002, "relay": 2, "name": "Driveway", "icon": "leaf.png", "lastwater": "Never", "message": "Suspended for 1 month 15 days", "suspended": "1801000000", "time": 157680000, "run": "", "type": 110, "id": "400002", "nicetime": "Not scheduled"}, {"relay_id": 400003, "relay": 3, "name": "Backyard", "icon": "leaf.png", "lastwater": "21 seconds ago", "message": "", "time": 1, "run": 600, "type": 106, "id": "400003", "timestr": "Now", "nicetime": "Now"}]}
+  account: {"controllers": [{"name": "Garden controller", "last_contact": 1798899180, "serial_number": "05ab12cd", "controller_id": 50001, "sw_version": "2.18", "hardware": "hydrawise76", "is_boc": false, "timezone": "Europe/London", "device_id": 50001, "description": "Pro HC 6 Station Controller", "customer_id": 40001, "last_contact_readable": "Jan 2, 2027 at 10:33 am", "status": "All good!", "status_icon": "ok.png", "online": true}], "current_controller": "Garden controller", "is_boc": false, "controller_id": 50001, "customer_id": 40001, "features": {"planType": "Home", "controller_qty": "3"}}

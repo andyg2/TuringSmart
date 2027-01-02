@@ -1,0 +1,57 @@
+meta:
+  name: sonnenBatterie
+  category: Energy
+  description: >-
+    A sonnenBatterie read on your own network: the charge as a ring with the energy it holds, what the sun makes,
+    what the house uses and what goes to the grid, then the battery's power, mode, cycles and cell temperature.
+
+
+    Add the sonnenBatterie source in Settings, with the API token from the battery's own web page.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: "#ffffff"}
+    - {at: 0.5, color: "#f2f6fa"}
+    - {at: 1.0, color: "#e6edf4"}
+
+layers:
+  - {"id": "l1", "type": "text", "at": {"x": 16, "y": 17}, "text": "sonnenBatterie", "font": "roboto/Roboto-Bold.ttf", "size": 16, "fill": "#14283c"}
+  - {"id": "l2", "type": "rect", "at": {"x": 208, "y": 13}, "size": {"w": 96, "h": 24}, "radius": 12, "fill": "#e3eef9"}
+  - {"id": "l3", "type": "text", "at": {"x": 256.0, "y": 25, "anchor": "center"}, "bind": "/sonnen1/system_status", "format": "{value}", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#0a84d6", "width": 84, "max_lines": 1, "align": "center"}
+  - {"id": "l4", "type": "radial", "bind": "/sonnen1/battery_level", "min": 0, "max": 100, "at": {"x": 160, "y": 138}, "radius": 84, "thickness": 16, "start": 135, "sweep": 270, "cap": "round", "track": "#dfe8f1", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0.0, "color": "#6cc6ff"}, {"at": 1.0, "color": "#0a84d6"}]}, "rules": [{"below": 15, "fill": "#e5533c"}]}
+  - {"id": "l5", "type": "text", "at": {"x": 160, "y": 132, "anchor": "center"}, "bind": "/sonnen1/battery_level", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 62, "fill": "#14283c"}
+  - {"id": "l6", "type": "text", "at": {"x": 160, "y": 176.44, "anchor": "center"}, "text": "%", "font": "roboto/Roboto-Medium.ttf", "size": 12, "fill": "#7d90a3"}
+  - {"id": "l7", "type": "text", "at": {"x": 160, "y": 196, "anchor": "center"}, "bind": "/sonnen1/stored", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 13, "fill": "#0a84d6"}
+  - {"id": "l8", "type": "rect", "at": {"x": 12, "y": 236}, "size": {"w": 94, "h": 74}, "radius": 14, "fill": "#ffffff"}
+  - {"id": "l9", "type": "text", "at": {"x": 26, "y": 248}, "text": "SUN", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7d90a3"}
+  - {"id": "l10", "type": "text", "at": {"x": 26, "y": 264}, "bind": "/sonnen1/solar_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "fill": "#e89b00"}
+  - {"id": "l11", "type": "text", "at": {"x": 92, "y": 288, "anchor": "top-right"}, "text": "kW", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7d90a3"}
+  - {"id": "l12", "type": "rect", "at": {"x": 113, "y": 236}, "size": {"w": 94, "h": 74}, "radius": 14, "fill": "#ffffff"}
+  - {"id": "l13", "type": "text", "at": {"x": 127, "y": 248}, "text": "HOUSE", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7d90a3"}
+  - {"id": "l14", "type": "text", "at": {"x": 127, "y": 264}, "bind": "/sonnen1/house_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "fill": "#14283c"}
+  - {"id": "l15", "type": "text", "at": {"x": 193, "y": 288, "anchor": "top-right"}, "text": "kW", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7d90a3"}
+  - {"id": "l16", "type": "rect", "at": {"x": 214, "y": 236}, "size": {"w": 94, "h": 74}, "radius": 14, "fill": "#ffffff"}
+  - {"id": "l17", "type": "text", "at": {"x": 228, "y": 248}, "text": "TO GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7d90a3"}
+  - {"id": "l18", "type": "text", "at": {"x": 228, "y": 264}, "bind": "/sonnen1/grid_power", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "fill": "#14a66a", "rules": [{"below": 0, "fill": "#e5533c"}]}
+  - {"id": "l19", "type": "text", "at": {"x": 294, "y": 288, "anchor": "top-right"}, "text": "W", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7d90a3"}
+  - {"id": "l20", "type": "rect", "at": {"x": 12, "y": 318}, "size": {"w": 296, "h": 151}, "radius": 16, "fill": "#ffffff"}
+  - {"id": "l21", "type": "rect", "at": {"x": 28, "y": 335}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#14a66a"}
+  - {"id": "l22", "type": "text", "at": {"x": 44, "y": 332}, "text": "Into the battery", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#7d90a3"}
+  - {"id": "l23", "type": "text", "at": {"x": 292, "y": 331, "anchor": "top-right"}, "bind": "/sonnen1/battery_power", "format": "{value:+.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#14a66a", "width": 170, "max_lines": 1, "rules": [{"below": 0, "fill": "#e5533c"}], "align": "right"}
+  - {"id": "l24", "type": "rect", "at": {"x": 28, "y": 362}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#0a84d6"}
+  - {"id": "l25", "type": "text", "at": {"x": 44, "y": 359}, "text": "Not from the grid", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#7d90a3"}
+  - {"id": "l26", "type": "text", "at": {"x": 292, "y": 358, "anchor": "top-right"}, "bind": "/sonnen1/self_sufficiency", "format": "{value:.0f}%", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#0a84d6", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l27", "type": "rect", "at": {"x": 28, "y": 389}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#0a84d6"}
+  - {"id": "l28", "type": "text", "at": {"x": 44, "y": 386}, "text": "Mode", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#7d90a3"}
+  - {"id": "l29", "type": "text", "at": {"x": 292, "y": 385, "anchor": "top-right"}, "bind": "/sonnen1/operating_mode", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#14283c", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l30", "type": "rect", "at": {"x": 28, "y": 416}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#0a84d6"}
+  - {"id": "l31", "type": "text", "at": {"x": 44, "y": 413}, "text": "Charge cycles", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#7d90a3"}
+  - {"id": "l32", "type": "text", "at": {"x": 292, "y": 412, "anchor": "top-right"}, "bind": "/sonnen1/cycles", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#14283c", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l33", "type": "rect", "at": {"x": 28, "y": 443}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#0a84d6"}
+  - {"id": "l34", "type": "text", "at": {"x": 44, "y": 440}, "text": "Cells", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#7d90a3"}
+  - {"id": "l35", "type": "text", "at": {"x": 292, "y": 439, "anchor": "top-right"}, "bind": "/sonnen1/cell_temperature_high", "format": "{value:.1f}°C", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#14283c", "width": 170, "max_lines": 1, "align": "right"}

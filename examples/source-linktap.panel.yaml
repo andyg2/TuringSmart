@@ -1,0 +1,242 @@
+meta:
+  name: LinkTap water timer
+  category: Smart home
+  description: 'Is the garden tap running: minutes left of this watering, the flow and the litres used
+    so far, with the water timer''s battery and signal. Add the "LinkTap water timer" source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#0a1410'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: LINKTAP
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#3ddc84'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /linktap1/name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#74937f'
+  width: 170
+  max_lines: 1
+  align: right
+- id: radial-3
+  type: radial
+  at:
+    x: 160
+    y: 150
+  radius: 84
+  thickness: 16
+  start: -90
+  sweep: 360
+  cap: round
+  bind: /linktap1/done_percent
+  min: 0
+  max: 100
+  track: '#12241b'
+  fill:
+    type: sweep
+    stops:
+    - at: 0.0
+      color: '#1fa7d6'
+    - at: 1.0
+      color: '#3ddc84'
+- id: text-4
+  type: text
+  at:
+    x: 160
+    y: 136
+    anchor: center
+  bind: /linktap1/remaining
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 60
+  fill: '#eefaf2'
+- id: text-5
+  type: text
+  at:
+    x: 160
+    y: 178
+    anchor: top
+  text: min left
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#74937f'
+- id: text-6
+  type: text
+  at:
+    x: 160
+    y: 250
+    anchor: top
+  bind: /linktap1/mode
+  format: '{value} plan'
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#74937f'
+  width: 288
+  max_lines: 1
+  align: center
+- id: rect-7
+  type: rect
+  at:
+    x: 16
+    y: 280
+  size:
+    w: 140
+    h: 72
+  radius: 10
+  fill: '#12241b'
+- id: text-8
+  type: text
+  at:
+    x: 28
+    y: 290
+  text: FLOW
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#74937f'
+- id: text-9
+  type: text
+  at:
+    x: 28
+    y: 306
+  bind: /linktap1/flow
+  format: '{value:.2f} L/min'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#eefaf2'
+  width: 120
+  max_lines: 1
+- id: rect-10
+  type: rect
+  at:
+    x: 164
+    y: 280
+  size:
+    w: 140
+    h: 72
+  radius: 10
+  fill: '#12241b'
+- id: text-11
+  type: text
+  at:
+    x: 176
+    y: 290
+  text: USED SO FAR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#74937f'
+- id: text-12
+  type: text
+  at:
+    x: 176
+    y: 306
+  bind: /linktap1/watering_volume
+  format: '{value:.1f} L'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#6fd3f2'
+  width: 120
+  max_lines: 1
+- id: text-13
+  type: text
+  at:
+    x: 16
+    y: 368
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#74937f'
+- id: text-14
+  type: text
+  at:
+    x: 304
+    y: 364
+    anchor: top-right
+  bind: /linktap1/battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#eefaf2'
+- id: bar-15
+  type: bar
+  at:
+    x: 16
+    y: 386
+  size:
+    w: 288
+    h: 8
+  radius: 4.0
+  bind: /linktap1/battery
+  min: 0
+  max: 100
+  track: '#12241b'
+  fill: '#3ddc84'
+- id: text-16
+  type: text
+  at:
+    x: 16
+    y: 406
+  text: SIGNAL
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#74937f'
+- id: text-17
+  type: text
+  at:
+    x: 304
+    y: 402
+    anchor: top-right
+  bind: /linktap1/signal
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#eefaf2'
+- id: bar-18
+  type: bar
+  at:
+    x: 16
+    y: 424
+  size:
+    w: 288
+    h: 8
+  radius: 4.0
+  bind: /linktap1/signal
+  min: 0
+  max: 100
+  track: '#12241b'
+  fill: '#1fa7d6'
+- id: text-19
+  type: text
+  at:
+    x: 16
+    y: 448
+  text: No water alarm
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#74937f'
+- id: text-20
+  type: text
+  at:
+    x: 304
+    y: 446
+    anchor: top-right
+  bind: /linktap1/no_water
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#eefaf2'
+  width: 170
+  max_lines: 1
+  align: right

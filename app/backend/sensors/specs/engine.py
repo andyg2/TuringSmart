@@ -846,6 +846,13 @@ def _value(r: Reading, raw: Any, source: str, rid: str, name: str) -> Sensor | N
         return None
     if raw is None:
         return None
+    if r.absent and not isinstance(raw, bool):
+        # What the device sends to say nothing is fitted there.
+        number = parse_number(raw)
+        for marker in r.absent:
+            if str(raw).strip() == str(marker) or (
+                    number is not None and not isinstance(marker, str) and number == marker):
+                return None
     if r.match is not None:
         m = re.search(r.match, str(raw))
         if not m:

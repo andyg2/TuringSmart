@@ -1,0 +1,178 @@
+spec: turingsmart-source/1
+id: solakon-one
+name: Solakon ONE balcony inverter and battery
+category: Energy / Solar
+brand: Solakon
+prefix: solakon
+region: Germany
+aliases: [solakon, solakon one, balkonkraftwerk, balcony power plant, hybrid inverter, balcony battery, storage, solar, pv, speicher, modbus]
+hint: What the panels are making in total and on each of the four inputs, the battery's charge, health and whether it is filling or emptying, what the inverter puts out, today's and the lifetime yield, energy sent to and taken from the grid, temperatures and the working mode, read straight from a Solakon ONE over Modbus TCP on your own network. Give the unit's address, which your router lists. Modbus TCP on port 502 has to be reachable on the unit; no sign-in.
+protocol: modbus-tcp
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.100, required: true, hint: "Port 502 is assumed; add :port after the address for another"}
+  - {key: unit, label: Modbus unit number, type: number, default: "1"}
+poll: {every: 30, at_least: 5}
+params:
+  port: 502
+  blocks:
+    - {name: bms, unit_id: "{unit}", function: holding, start: 37611, count: 25}
+    - {name: state, unit_id: "{unit}", function: holding, start: 39063, count: 15}
+    - {name: ac, unit_id: "{unit}", function: holding, start: 39118, count: 35}
+    - {name: eps, unit_id: "{unit}", function: holding, start: 39201, count: 40}
+    - {name: strings, unit_id: "{unit}", function: holding, start: 39279, count: 8}
+    - {name: charge, unit_id: "{unit}", function: holding, start: 39424, count: 1}
+    - {name: energy, unit_id: "{unit}", function: holding, start: 39601, count: 26}
+    - {name: limits, unit_id: "{unit}", function: holding, start: 46607, count: 7}
+    - {name: mode, unit_id: "{unit}", function: holding, start: 49203, count: 1}
+    - {name: network, unit_id: "{unit}", function: holding, start: 49240, count: 1}
+  decode:
+    solar_raw: {block: ac, at: 0, type: s32}
+    solar1_raw: {block: strings, at: 0, type: s32}
+    solar1_voltage_raw: {block: state, at: 7, type: s16}
+    solar1_current_raw: {block: state, at: 8, type: s16}
+    solar2_raw: {block: strings, at: 2, type: s32}
+    solar2_voltage_raw: {block: state, at: 9, type: s16}
+    solar2_current_raw: {block: state, at: 10, type: s16}
+    solar3_raw: {block: strings, at: 4, type: s32}
+    solar3_voltage_raw: {block: state, at: 11, type: s16}
+    solar3_current_raw: {block: state, at: 12, type: s16}
+    solar4_raw: {block: strings, at: 6, type: s32}
+    solar4_voltage_raw: {block: state, at: 13, type: s16}
+    solar4_current_raw: {block: state, at: 14, type: s16}
+    battery_raw: {block: charge, at: 0, type: s16}
+    battery_power_raw: {block: eps, at: 36, type: s32}
+    battery1_power_raw: {block: eps, at: 29, type: s32}
+    battery_voltage_raw: {block: eps, at: 26, type: s16}
+    battery_current_raw: {block: eps, at: 27, type: s32}
+    battery_size_raw: {block: bms, at: 24, type: s16}
+    battery_temperature_raw: {block: bms, at: 0, type: s16}
+    cell_warmest_raw: {block: bms, at: 6, type: s16}
+    cell_coolest_raw: {block: bms, at: 7, type: s16}
+    output_power_raw: {block: ac, at: 16, type: s32}
+    reactive_power_raw: {block: ac, at: 18, type: s32}
+    power_factor_raw: {block: ac, at: 20, type: s16}
+    grid_voltage_raw: {block: ac, at: 5, type: s16}
+    grid_frequency_raw: {block: ac, at: 21, type: s16}
+    output_current_raw: {block: ac, at: 8, type: s32}
+    temperature_raw: {block: ac, at: 23, type: s16}
+    today_raw: {block: ac, at: 33, type: u32}
+    total_raw: {block: ac, at: 31, type: u32}
+    solar_total_raw: {block: energy, at: 0, type: u32}
+    charged_total_raw: {block: energy, at: 4, type: u32}
+    discharged_total_raw: {block: energy, at: 8, type: u32}
+    exported_total_raw: {block: energy, at: 20, type: u32}
+    imported_total_raw: {block: energy, at: 24, type: u32}
+    backup_power_raw: {block: eps, at: 15, type: s32}
+    backup_voltage_raw: {block: eps, at: 0, type: s16}
+    max_charge_current_raw: {block: limits, at: 0, type: s16}
+    max_discharge_current_raw: {block: limits, at: 1, type: s16}
+readings:
+  - {id: solar, path: solar_raw, name: "From the panels", round: 0, unit: " W", sample: 642, moves: true}
+  - {id: solar1, path: solar1_raw, name: "Panel input 1 power", round: 0, unit: " W", sample: 170, moves: true}
+  - {id: solar1_voltage, path: solar1_voltage_raw, name: "Panel input 1 voltage", scale: 0.1, round: 1, unit: " V", sample: 36.8}
+  - {id: solar1_current, path: solar1_current_raw, name: "Panel input 1 current", scale: 0.01, round: 2, unit: " A", sample: 4.62}
+  - {id: solar2, path: solar2_raw, name: "Panel input 2 power", round: 0, unit: " W", sample: 163, moves: true}
+  - {id: solar2_voltage, path: solar2_voltage_raw, name: "Panel input 2 voltage", scale: 0.1, round: 1, unit: " V", sample: 36.2}
+  - {id: solar2_current, path: solar2_current_raw, name: "Panel input 2 current", scale: 0.01, round: 2, unit: " A", sample: 4.51}
+  - {id: solar3, path: solar3_raw, name: "Panel input 3 power", round: 0, unit: " W", sample: 157, moves: true}
+  - {id: solar3_voltage, path: solar3_voltage_raw, name: "Panel input 3 voltage", scale: 0.1, round: 1, unit: " V", sample: 35.9}
+  - {id: solar3_current, path: solar3_current_raw, name: "Panel input 3 current", scale: 0.01, round: 2, unit: " A", sample: 4.37}
+  - {id: solar4, path: solar4_raw, name: "Panel input 4 power", round: 0, unit: " W", sample: 152, moves: true}
+  - {id: solar4_voltage, path: solar4_voltage_raw, name: "Panel input 4 voltage", scale: 0.1, round: 1, unit: " V", sample: 36.4}
+  - {id: solar4_current, path: solar4_current_raw, name: "Panel input 4 current", scale: 0.01, round: 2, unit: " A", sample: 4.18}
+  - {id: battery, path: battery_raw, name: "Battery charge", round: 0, unit: "%", sample: 64}
+  - {id: battery_power, path: battery_power_raw, name: "Into the battery (negative is out of it)", round: 0, unit: " W", sample: 318, moves: true}
+  - {id: charging, calc: "max(battery_power, 0)", round: 0, unit: " W", name: "Charging the battery", sample: 318}
+  - {id: discharging, calc: "max(0 - battery_power, 0)", round: 0, unit: " W", name: "Drawing from the battery", sample: 0}
+  - {id: battery_flow, calc: "battery_power", round: 0, name: "Battery is", sample: "charging", bands: [[-15, discharging], [15, resting], [null, charging]]}
+  - {id: battery1_power, path: battery1_power_raw, name: "Into battery 1 (negative is out of it)", round: 0, unit: " W", sample: 318}
+  - {id: battery_voltage, path: battery_voltage_raw, name: "Battery voltage", scale: 0.1, round: 1, unit: " V", sample: 51.6}
+  - {id: battery_current, path: battery_current_raw, name: "Battery current", scale: 0.001, round: 2, unit: " A", sample: 6.16}
+  - {id: battery_health, path: "bms[13]", name: "Battery health", round: 0, unit: "%", sample: 99}
+  - {id: battery_size, path: battery_size_raw, name: "Battery size", scale: 0.01, round: 1, unit: " kWh", sample: 2.1}
+  - {id: battery_stored, calc: "battery_size * battery / 100", round: 2, unit: " kWh", name: "Energy held in the battery", sample: 1.34}
+  - {id: battery_temperature, path: battery_temperature_raw, name: "Battery surroundings temperature", scale: 0.1, round: 1, unit: "°C", sample: 21.4}
+  - {id: cell_warmest, path: cell_warmest_raw, name: "Warmest battery cell", scale: 0.1, round: 1, unit: "°C", sample: 24.1}
+  - {id: cell_coolest, path: cell_coolest_raw, name: "Coolest battery cell", scale: 0.1, round: 1, unit: "°C", sample: 22.3}
+  - {id: output_power, path: output_power_raw, name: "Inverter output (negative is taking in)", round: 0, unit: " W", sample: 300, moves: true}
+  - {id: feed_in, calc: "max(output_power, 0)", round: 0, unit: " W", name: "Feeding into the house", sample: 300}
+  - {id: grid_charge, calc: "max(0 - output_power, 0)", round: 0, unit: " W", name: "Taking from the house wiring", sample: 0}
+  - {id: reactive_power, path: reactive_power_raw, name: "Reactive power", round: 0, unit: " var", sample: 12}
+  - {id: power_factor, path: power_factor_raw, name: "Power factor", scale: 0.001, round: 3, sample: 0.998}
+  - {id: grid_voltage, path: grid_voltage_raw, name: "Grid voltage", scale: 0.1, round: 1, unit: " V", sample: 231.8, moves: true}
+  - {id: grid_frequency, path: grid_frequency_raw, name: "Grid frequency", scale: 0.01, round: 2, unit: " Hz", sample: 50.01}
+  - {id: output_current, path: output_current_raw, name: "Inverter output current", scale: 0.001, round: 2, unit: " A", sample: 1.31}
+  - {id: temperature, path: temperature_raw, name: "Inverter temperature", scale: 0.1, round: 1, unit: "°C", sample: 38.6, moves: true}
+  - {id: today, path: today_raw, name: "Made today", scale: 0.01, round: 2, unit: " kWh", sample: 3.42}
+  - {id: total, path: total_raw, name: "Made in total", scale: 0.01, round: 1, unit: " kWh", sample: 812.6}
+  - {id: solar_total, path: solar_total_raw, name: "From the panels in total", scale: 0.01, round: 1, unit: " kWh", sample: 934.2}
+  - {id: charged_total, path: charged_total_raw, name: "Charged into the battery in total", scale: 0.01, round: 1, unit: " kWh", sample: 402.8}
+  - {id: discharged_total, path: discharged_total_raw, name: "Drawn from the battery in total", scale: 0.01, round: 1, unit: " kWh", sample: 371.5}
+  - {id: battery_efficiency, calc: "discharged_total / charged_total * 100", round: 0, unit: "%", name: "Battery round-trip efficiency", sample: 92}
+  - {id: exported_total, path: exported_total_raw, name: "Sent out in total", scale: 0.01, round: 1, unit: " kWh", sample: 806.4}
+  - {id: imported_total, path: imported_total_raw, name: "Taken in in total", scale: 0.01, round: 1, unit: " kWh", sample: 18.2}
+  - {id: backup_power, path: backup_power_raw, name: "Backup socket power", round: 0, unit: " W", sample: 0}
+  - {id: backup_voltage, path: backup_voltage_raw, name: "Backup socket voltage", scale: 0.1, round: 1, unit: " V", sample: 0.0}
+  - {id: mode, path: "mode[0]", name: "Working mode", kind: word, map: {0: Unspecified, 1: Self-consumption, 2: Feed-in priority, 3: Backup, 4: Peak shaving, 6: Force charge, 7: Force discharge}, sample: "Self-consumption"}
+  - {id: backup_mode, path: "limits[6]", name: "Backup output", kind: word, map: {0: 'Off', 2: Emergency power, 3: Uninterruptible}, sample: "Off"}
+  - {id: network, path: "network[0]", name: "Network", kind: word, map: {0: 'Off', 1: Disconnected, 2: Connected}, sample: "Connected"}
+  - {id: min_charge, path: "limits[2]", name: "Battery is not drawn below", round: 0, unit: "%", sample: 10}
+  - {id: max_charge, path: "limits[3]", name: "Battery is not charged above", round: 0, unit: "%", sample: 100}
+  - {id: min_charge_on_grid, path: "limits[4]", name: "Battery is not drawn below on grid", round: 0, unit: "%", sample: 10}
+  - {id: max_charge_current, path: max_charge_current_raw, name: "Highest charging current", scale: 0.1, round: 1, unit: " A", sample: 40.0}
+  - {id: max_discharge_current, path: max_discharge_current_raw, name: "Highest discharging current", scale: 0.1, round: 1, unit: " A", sample: 40.0}
+  - {id: alarm1, path: "state[4]", name: "Alarm word 1 (0 is none)", round: 0, sample: 0}
+  - {id: alarm2, path: "state[5]", name: "Alarm word 2 (0 is none)", round: 0, sample: 0}
+  - {id: alarm3, path: "state[6]", name: "Alarm word 3 (0 is none)", round: 0, sample: 0}
+  - {id: alarms, calc: "alarm1 + alarm2 + alarm3", round: 0, name: "Alarms", sample: "none", bands: [[0, none], [null, alarm]]}
+recorded:
+  bms: [214, 0, 0, 0, 0, 0, 241, 223, 0, 0, 0, 0, 0, 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 210]
+  state: [0, 0, 0, 0, 0, 0, 0, 368, 462, 362, 451, 359, 437, 364, 418]
+  ac: [0, 642, 0, 0, 0, 2318, 0, 0, 0, 1310, 0, 0, 0, 0, 0, 0, 0, 300, 0, 12, 998, 5001, 0, 386, 0, 0, 0, 0, 0, 0, 0, 1, 15724, 0, 342]
+  eps: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 516, 0, 6160, 0, 318, 0, 0, 0, 0, 0, 0, 318, 0, 0]
+  strings: [0, 170, 0, 163, 0, 157, 0, 152]
+  charge: [64]
+  energy: [1, 27884, 0, 0, 0, 40280, 0, 0, 0, 37150, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 15104, 0, 0, 0, 1820]
+  limits: [400, 400, 10, 100, 10, 0, 0]
+  mode: [1]
+  network: [2]
+  solar_raw: 642
+  solar1_raw: 170
+  solar1_voltage_raw: 368
+  solar1_current_raw: 462
+  solar2_raw: 163
+  solar2_voltage_raw: 362
+  solar2_current_raw: 451
+  solar3_raw: 157
+  solar3_voltage_raw: 359
+  solar3_current_raw: 437
+  solar4_raw: 152
+  solar4_voltage_raw: 364
+  solar4_current_raw: 418
+  battery_raw: 64
+  battery_power_raw: 318
+  battery1_power_raw: 318
+  battery_voltage_raw: 516
+  battery_current_raw: 6160
+  battery_size_raw: 210
+  battery_temperature_raw: 214
+  cell_warmest_raw: 241
+  cell_coolest_raw: 223
+  output_power_raw: 300
+  reactive_power_raw: 12
+  power_factor_raw: 998
+  grid_voltage_raw: 2318
+  grid_frequency_raw: 5001
+  output_current_raw: 1310
+  temperature_raw: 386
+  today_raw: 342
+  total_raw: 81260
+  solar_total_raw: 93420
+  charged_total_raw: 40280
+  discharged_total_raw: 37150
+  exported_total_raw: 80640
+  imported_total_raw: 1820
+  backup_power_raw: 0
+  backup_voltage_raw: 0
+  max_charge_current_raw: 400
+  max_discharge_current_raw: 400

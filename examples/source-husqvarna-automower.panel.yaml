@@ -1,0 +1,43 @@
+meta:
+  name: "Husqvarna Automower"
+  category: "Smart home"
+  description: "A Husqvarna Automower: what it is doing now, its battery as a ring, any error, when it next starts and what it is waiting for, and its lifetime hours, distance and charging cycles.\n\nAdd the Husqvarna Automower source in Settings with your developer application key and secret."
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {type: "linear", angle: 90, stops: [{at: 0.0, color: "#142410"}, {at: 0.5, color: "#0c160a"}, {at: 1.0, color: "#060b05"}]}
+
+layers:
+  - {id: "l1", type: "text", at: {x: 16, y: 16}, text: "Automower", font: "roboto/Roboto-Bold.ttf", size: 18, fill: "#f5fbef"}
+  - {id: "l2", type: "rect", at: {x: 204, y: 14}, size: {w: 100, h: 24}, radius: 12, fill: "#1f3315"}
+  - {id: "l3", type: "text", at: {x: 254.0, y: 26, anchor: "center"}, bind: "/automower1/state", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 11, width: 88, max_lines: 1, align: "center", fill: "#bef264"}
+  - {id: "l4", type: "text", at: {x: 304, y: 46, anchor: "top-right"}, bind: "/automower1/name", format: "{value}", font: "roboto/Roboto-Regular.ttf", size: 11, width: 120, max_lines: 1, align: "right", fill: "#8aa17a"}
+  - {id: "l5", type: "radial", bind: "/automower1/battery", min: 0, max: 100, at: {x: 84, y: 132}, radius: 58, thickness: 12, start: 135, sweep: 270, cap: "round", track: "#28401c", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#65a30d"}, {at: 1.0, color: "#bef264"}]}, rules: [{below: 20, fill: "#ef4444"}]}
+  - {id: "l6", type: "text", at: {x: 84, y: 124, anchor: "center"}, bind: "/automower1/battery", format: "{value:.0f}%", font: "roboto/Roboto-Medium.ttf", size: 32, fill: "#f5fbef"}
+  - {id: "l7", type: "text", at: {x: 84, y: 152, anchor: "center"}, text: "battery", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#8aa17a"}
+  - {id: "l8", type: "text", at: {x: 164, y: 78}, text: "DOING", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8aa17a"}
+  - {id: "l9", type: "text", at: {x: 164, y: 92}, bind: "/automower1/activity", format: "{value}", font: "roboto/Roboto-Medium.ttf", size: 24, width: 144, max_lines: 2, fill: "#bef264"}
+  - {id: "l10", type: "text", at: {x: 164, y: 156}, bind: "/automower1/mode", format: "mode: {value}", font: "roboto/Roboto-Regular.ttf", size: 11, width: 144, max_lines: 1, fill: "#8aa17a"}
+  - {id: "l11", type: "rect", at: {x: 12, y: 206}, size: {w: 296, h: 58}, radius: 12, fill: "#16230f"}
+  - {id: "l12", type: "text", at: {x: 26, y: 216}, text: "ERROR", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8aa17a"}
+  - {id: "l13", type: "text", at: {x: 26, y: 232}, bind: "/automower1/error", format: "{value}", font: "roboto/Roboto-Medium.ttf", size: 16, width: 268, max_lines: 1, fill: "#fb923c", rules: [{equals: "none", fill: "#bef264"}]}
+  - {id: "l14", type: "rect", at: {x: 12, y: 272}, size: {w: 144, h: 80}, radius: 12, fill: "#16230f"}
+  - {id: "l15", type: "text", at: {x: 26, y: 284}, text: "NEXT START", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8aa17a"}
+  - {id: "l16", type: "text", at: {x: 26, y: 300}, bind: "/automower1/next_start", format: "{value}", font: "roboto/Roboto-Medium.ttf", size: 22, width: 120, max_lines: 1, fill: "#f5fbef"}
+  - {id: "l17", type: "text", at: {x: 26, y: 328}, bind: "/automower1/next_start_in", format: "{value}", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#8aa17a"}
+  - {id: "l18", type: "rect", at: {x: 164, y: 272}, size: {w: 144, h: 80}, radius: 12, fill: "#16230f"}
+  - {id: "l19", type: "text", at: {x: 178, y: 284}, text: "WAITING FOR", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8aa17a"}
+  - {id: "l20", type: "text", at: {x: 178, y: 300}, bind: "/automower1/waiting_for", format: "{value}", font: "roboto/Roboto-Medium.ttf", size: 15, width: 120, max_lines: 1, fill: "#e7f5d9"}
+  - {id: "l21", type: "text", at: {x: 178, y: 328}, bind: "/automower1/cutting_height", format: "cutting height {value:.0f}", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#8aa17a"}
+  - {id: "l22", type: "rect", at: {x: 12, y: 360}, size: {w: 296, h: 108}, radius: 12, fill: "#16230f"}
+  - {id: "l23", type: "text", at: {x: 26, y: 372}, text: "LIFETIME", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8aa17a"}
+  - {id: "l24", type: "text", at: {x: 294, y: 370, anchor: "top-right"}, bind: "/automower1/reported_ago", format: "reported {value}", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#8aa17a"}
+  - {id: "l25", type: "text", at: {x: 26, y: 390}, text: "Mowing", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#8aa17a"}
+  - {id: "l26", type: "text", at: {x: 294, y: 390, anchor: "top-right"}, bind: "/automower1/mowing_hours", format: "{value:.0f} h", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#f5fbef"}
+  - {id: "l27", type: "text", at: {x: 26, y: 409}, text: "Driven", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#8aa17a"}
+  - {id: "l28", type: "text", at: {x: 294, y: 409, anchor: "top-right"}, bind: "/automower1/distance", format: "{value:.0f} km", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#f5fbef"}
+  - {id: "l29", type: "text", at: {x: 26, y: 428}, text: "Charging cycles", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#8aa17a"}
+  - {id: "l30", type: "text", at: {x: 294, y: 428, anchor: "top-right"}, bind: "/automower1/charging_cycles", format: "{value:.0f}", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#f5fbef"}
+  - {id: "l31", type: "text", at: {x: 26, y: 447}, text: "On these blades", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#8aa17a"}
+  - {id: "l32", type: "text", at: {x: 294, y: 447, anchor: "top-right"}, bind: "/automower1/blade_hours", format: "{value:.0f} h", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#fb923c"}

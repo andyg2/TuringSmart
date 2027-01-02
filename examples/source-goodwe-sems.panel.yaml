@@ -1,0 +1,45 @@
+meta:
+  name: "GoodWe SEMS Portal"
+  category: Energy
+  description: >
+    A GoodWe plant as the SEMS Portal reports it: the power it is making with its
+    trace, where that power is going - house, grid and battery - and the yield and
+    earnings today and in total.
+
+    Add the GoodWe SEMS Portal source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {"type": "linear", "angle": 90, "stops": [{"at": 0.0, "color": "#1d1230"}, {"at": 0.5, "color": "#120c1c"}, {"at": 1.0, "color": "#0b0810"}]}
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "text": "GoodWe", "font": "roboto/Roboto-Bold.ttf", "size": 17, "fill": "#f1eafc"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 196, "y": 12}, "size": {"w": 110, "h": 24}, "radius": 12, "fill": "#2a1c4a"}
+  - {"id": "state", "type": "text", "at": {"x": 251, "y": 24, "anchor": "center"}, "bind": "/sems1/plant_state", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 11, "fill": "#c084fc"}
+  - {"id": "hero", "type": "text", "at": {"x": 18, "y": 48}, "bind": "/sems1/power_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Light.ttf", "size": 64, "fill": "#f1eafc"}
+  - {"id": "hero-unit", "type": "text", "at": {"x": 302, "y": 94, "anchor": "top-right"}, "text": "kW now", "font": "roboto/Roboto-Medium.ttf", "size": 16, "fill": "#c084fc"}
+  - {"id": "hero-graph", "type": "linegraph", "bind": "/sems1/power", "at": {"x": 16, "y": 128}, "size": {"w": 288, "h": 46}, "history": 80, "stroke": {"width": 2, "fill": "#c084fc", "cap": "round", "join": "round"}, "under": "#c084fc22", "autoscale": true}
+  - {"id": "house-label", "type": "text", "at": {"x": 20, "y": 190}, "text": "House is using", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#8e7fb0"}
+  - {"id": "house", "type": "text", "at": {"x": 300, "y": 187, "anchor": "top-right"}, "bind": "/sems1/house_power", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 16, "fill": "#e9d5ff"}
+  - {"id": "house-bar", "type": "bar", "bind": "/sems1/house_power", "min": 0, "max": 5000, "at": {"x": 20, "y": 210}, "size": {"w": 280, "h": 4}, "radius": 2, "track": "#2b2040", "fill": "#e9d5ff"}
+  - {"id": "grid-label", "type": "text", "at": {"x": 20, "y": 228}, "text": "To the grid", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#8e7fb0"}
+  - {"id": "grid", "type": "text", "at": {"x": 300, "y": 225, "anchor": "top-right"}, "bind": "/sems1/grid_export", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 16, "fill": "#4ade80"}
+  - {"id": "grid-bar", "type": "bar", "bind": "/sems1/grid_export", "min": 0, "max": 5000, "at": {"x": 20, "y": 248}, "size": {"w": 280, "h": 4}, "radius": 2, "track": "#2b2040", "fill": "#4ade80"}
+  - {"id": "bat-label", "type": "text", "at": {"x": 20, "y": 266}, "text": "Battery charge", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#8e7fb0"}
+  - {"id": "bat", "type": "text", "at": {"x": 300, "y": 263, "anchor": "top-right"}, "bind": "/sems1/battery_level", "format": "{value:.0f} %", "font": "roboto/Roboto-Medium.ttf", "size": 16, "fill": "#facc15"}
+  - {"id": "bat-bar", "type": "bar", "bind": "/sems1/battery_level", "min": 0, "max": 100, "at": {"x": 20, "y": 286}, "size": {"w": 280, "h": 4}, "radius": 2, "track": "#2b2040", "fill": "#facc15"}
+  - {"id": "today-card", "type": "rect", "at": {"x": 12, "y": 306}, "size": {"w": 144, "h": 92}, "radius": 12, "fill": "#1c1429"}
+  - {"id": "today-label", "type": "text", "at": {"x": 24, "y": 316}, "text": "TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#8e7fb0"}
+  - {"id": "today", "type": "text", "at": {"x": 24, "y": 332}, "bind": "/sems1/today", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#f1eafc"}
+  - {"id": "today-sub", "type": "text", "at": {"x": 24, "y": 366}, "bind": "/sems1/income_today", "format": "earned {value:.2f}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#8e7fb0"}
+  - {"id": "total-card", "type": "rect", "at": {"x": 164, "y": 306}, "size": {"w": 144, "h": 92}, "radius": 12, "fill": "#1c1429"}
+  - {"id": "total-label", "type": "text", "at": {"x": 176, "y": 316}, "text": "IN TOTAL", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#8e7fb0"}
+  - {"id": "total", "type": "text", "at": {"x": 176, "y": 332}, "bind": "/sems1/total_mwh", "format": "{value:.2f} MWh", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#f1eafc"}
+  - {"id": "total-sub", "type": "text", "at": {"x": 176, "y": 366}, "bind": "/sems1/income_total", "format": "earned {value:.0f}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#8e7fb0"}
+  - {"id": "month-card", "type": "rect", "at": {"x": 12, "y": 406}, "size": {"w": 144, "h": 62}, "radius": 12, "fill": "#1c1429"}
+  - {"id": "month-label", "type": "text", "at": {"x": 24, "y": 416}, "text": "THIS MONTH", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#8e7fb0"}
+  - {"id": "month", "type": "text", "at": {"x": 24, "y": 432}, "bind": "/sems1/month", "format": "{value:.0f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 18, "width": 126, "max_lines": 1, "fill": "#f1eafc"}
+  - {"id": "temp-card", "type": "rect", "at": {"x": 164, "y": 406}, "size": {"w": 144, "h": 62}, "radius": 12, "fill": "#1c1429"}
+  - {"id": "temp-label", "type": "text", "at": {"x": 176, "y": 416}, "text": "INVERTER", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#8e7fb0"}
+  - {"id": "temp", "type": "text", "at": {"x": 176, "y": 432}, "bind": "/sems1/inverter_temperature", "format": "{value:.1f} °C", "font": "roboto/Roboto-Medium.ttf", "size": 18, "width": 126, "max_lines": 1, "fill": "#f1eafc"}

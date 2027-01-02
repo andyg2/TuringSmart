@@ -1,0 +1,128 @@
+spec: turingsmart-source/1
+id: enpal
+name: Enpal solar system (local database)
+category: Energy / Solar
+brand: Enpal
+prefix: enpal
+aliases: [enpal, enpal box, enpal one, enpal solar, influxdb, huawei, inverter, solar, pv, battery, wallbox]
+region: DE
+hint: Solar power, what the house uses, what goes to or from the grid, the battery's charge and power, today's and the lifetime energy, and the wallbox, read from the Enpal box on your own network. The box keeps its measurements in a database of its own (InfluxDB, on port 8086), and Enpal gives out the access to it on request. Open a ticket through the chatbot in the Enpal app and ask for the InfluxDB access token and organisation for your box. The organisation is usually enpal and the bucket solar. Give the box's address, which your router lists. Which readings there are depends on your inverter and on whether you have a battery and a wallbox.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.100, required: true, hint: "The Enpal box's address on your network"}
+  - {key: token, label: InfluxDB token, secret: true, required: true, hint: "From Enpal, asked for through the chatbot in the Enpal app"}
+  - {key: org, label: Organisation, default: enpal, required: true}
+  - {key: bucket, label: Bucket, default: solar, required: true}
+  - {key: port, label: Port, type: number, default: "8086"}
+auth: {type: key, value: "{token}", send: {header: Authorization, prefix: "Token "}}
+poll: {every: 30, at_least: 10}
+requests:
+  latest:
+    method: POST
+    url: "http://{host}:{port}/api/v2/query"
+    query: {org: "{org}"}
+    headers: {Accept: application/csv}
+    content_type: application/vnd.flux
+    body: 'from(bucket: "{bucket}") |> range(start: -2h) |> last() |> map(fn: (r) => ({{_value: "|" + r._field + "=" + string(v: r._value) + ";"}}))'
+    parse: text
+probe: latest
+readings:
+  - {id: solar_power, match: '\|Power\.DC\.Total=(-?[\d.]+);', name: From the panels, round: 0, unit: " W", sample: 4768, moves: true}
+  - {id: solar_kw, match: '\|Power\.DC\.Total=(-?[\d.]+);', name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 4.77, moves: true}
+  - {id: house_power, match: '\|Power\.Consumption\.Total=(-?[\d.]+);', name: House is using, round: 0, unit: " W", sample: 592, moves: true}
+  - {id: house_kw, match: '\|Power\.Consumption\.Total=(-?[\d.]+);', name: House is using in kW, scale: 0.001, round: 2, unit: " kW", sample: 0.59, moves: true}
+  - {id: grid_power, match: '\|Power\.Grid\.Export=(-?[\d.]+);', name: To the grid (negative is from the grid), round: 0, unit: " W", sample: 3826, moves: true}
+  - {id: grid_export, calc: "max(grid_power, 0)", unit: " W", name: Sending to the grid, sample: 3826}
+  - {id: grid_import, calc: "max(0 - grid_power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: self_sufficiency, calc: "(house_power - grid_import) / house_power * 100", round: 0, unit: "%", name: "Share of the house's use not from the grid", sample: 100}
+  - {id: battery_level, match: '\|Energy\.Battery\.Charge\.Level=(-?[\d.]+);', name: Battery charge, round: 0, unit: "%", sample: 86}
+  - {id: battery_power, match: '\|Power\.Battery\.Charge\.Discharge=(-?[\d.]+);', name: Into the battery (negative is out of it), round: 0, unit: " W", sample: 350, moves: true}
+  - {id: battery_charging, calc: "max(battery_power, 0)", unit: " W", name: Charging the battery, sample: 350}
+  - {id: battery_discharging, calc: "max(0 - battery_power, 0)", unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: battery_temperature, match: '\|Temperature\.Battery=(-?[\d.]+);', name: Battery temperature, round: 1, unit: "°C", sample: 31.4}
+  - {id: battery_voltage, match: '\|Voltage\.Battery=(-?[\d.]+);', name: Battery voltage, round: 1, unit: " V", sample: 786.8}
+  - {id: battery_current, match: '\|Current\.Battery=(-?[\d.]+);', name: Battery current, round: 1, unit: " A", sample: 0.4}
+  - {id: battery_max_charge, match: '\|Power\.Battery\.Charge\.Max=(-?[\d.]+);', name: Most the battery can charge with, round: 0, unit: " W", sample: 5000}
+  - {id: battery_max_discharge, match: '\|Power\.Battery\.Discharge\.Max=(-?[\d.]+);', name: Most the battery can give, round: 0, unit: " W", sample: 5000}
+  - {id: today, match: '\|Energy\.Production\.Total\.Day=(-?[\d.]+);', name: Made today, round: 2, unit: " kWh", sample: 24.81}
+  - {id: total, match: '\|Energy\.Production\.Total\.Lifetime=(-?[\d.]+);', name: Made in total, round: 0, unit: " kWh", sample: 21410}
+  - {id: total_mwh, match: '\|Energy\.Production\.Total\.Lifetime=(-?[\d.]+);', name: Made in total in MWh, scale: 0.001, round: 2, unit: " MWh", sample: 21.41}
+  - {id: used_today, match: '\|Energy\.Consumption\.Total\.Day=(-?[\d.]+);', name: Used by the house today, round: 2, unit: " kWh", sample: 10.98}
+  - {id: used_total, match: '\|Energy\.Consumption\.Total\.Lifetime=(-?[\d.]+);', name: Used by the house in total, round: 0, unit: " kWh", sample: 16360}
+  - {id: exported_today, match: '\|Energy\.Grid\.Export\.Day=(-?[\d.]+);', name: Sent to the grid today, round: 2, unit: " kWh", sample: 12.44}
+  - {id: exported_total, match: '\|Energy\.Grid\.Export\.Lifetime=(-?[\d.]+);', name: Sent to the grid in total, round: 0, unit: " kWh", sample: 12829}
+  - {id: imported_today, match: '\|Energy\.Grid\.Import\.Day=(-?[\d.]+);', name: Taken from the grid today, round: 2, unit: " kWh", sample: 0.24}
+  - {id: imported_total, match: '\|Energy\.Grid\.Import\.Lifetime=(-?[\d.]+);', name: Taken from the grid in total, round: 0, unit: " kWh", sample: 7887}
+  - {id: battery_charged_today, match: '\|Energy\.Battery\.Charge\.Day=(-?[\d.]+);', name: Charged today, round: 2, unit: " kWh", sample: 10.74}
+  - {id: battery_discharged_today, match: '\|Energy\.Battery\.Discharge\.Day=(-?[\d.]+);', name: Discharged today, round: 2, unit: " kWh", sample: 7.7}
+  - {id: battery_charged_total, match: '\|Energy\.Battery\.Charge\.Lifetime=(-?[\d.]+);', name: Charged in total, round: 0, unit: " kWh", sample: 4238}
+  - {id: battery_discharged_total, match: '\|Energy\.Battery\.Discharge\.Lifetime=(-?[\d.]+);', name: Discharged in total, round: 0, unit: " kWh", sample: 4128}
+  - {id: self_sufficiency_today, calc: "(used_today - imported_today) / used_today * 100", round: 0, unit: "%", name: "Share of today's use not from the grid", sample: 98}
+  - {id: string1_power, match: '\|Power\.DC\.String\.1=(-?[\d.]+);', name: String 1 power, round: 0, unit: " W", sample: 2489, moves: true}
+  - {id: string1_voltage, match: '\|Voltage\.String\.1=(-?[\d.]+);', name: String 1 voltage, round: 1, unit: " V", sample: 472.3}
+  - {id: string1_current, match: '\|Current\.String\.1=(-?[\d.]+);', name: String 1 current, round: 2, unit: " A", sample: 5.27}
+  - {id: string2_power, match: '\|Power\.DC\.String\.2=(-?[\d.]+);', name: String 2 power, round: 0, unit: " W", sample: 2502, moves: true}
+  - {id: string2_voltage, match: '\|Voltage\.String\.2=(-?[\d.]+);', name: String 2 voltage, round: 1, unit: " V", sample: 478.3}
+  - {id: string2_current, match: '\|Current\.String\.2=(-?[\d.]+);', name: String 2 current, round: 2, unit: " A", sample: 5.23}
+  - {id: output_kw, match: '\|Power\.Active=(-?[\d.]+);', name: Inverter output, round: 2, unit: " kW", sample: 4.18, moves: true}
+  - {id: grid_voltage, match: '\|Voltage\.Phase\.A=(-?[\d.]+);', name: Grid voltage phase A, round: 1, unit: " V", sample: 231.6, moves: true}
+  - {id: grid_voltage_b, match: '\|Voltage\.Phase\.B=(-?[\d.]+);', name: Grid voltage phase B, round: 1, unit: " V", sample: 231.1}
+  - {id: grid_voltage_c, match: '\|Voltage\.Phase\.C=(-?[\d.]+);', name: Grid voltage phase C, round: 1, unit: " V", sample: 231.3}
+  - {id: phase_a_power, match: '\|Power\.AC\.Phase\.A=(-?[\d.]+);', name: Power on phase A, round: 0, unit: " W", sample: -1301}
+  - {id: phase_b_power, match: '\|Power\.AC\.Phase\.B=(-?[\d.]+);', name: Power on phase B, round: 0, unit: " W", sample: -1219}
+  - {id: phase_c_power, match: '\|Power\.AC\.Phase\.C=(-?[\d.]+);', name: Power on phase C, round: 0, unit: " W", sample: -1306}
+  - {id: grid_frequency, match: '\|Frequency\.Grid=(-?[\d.]+);', name: Grid frequency, round: 2, unit: " Hz", sample: 49.98}
+  - {id: power_factor, match: '\|Power\.Factor=(-?[\d.]+);', name: Power factor, round: 2, sample: -0.98}
+  - {id: inverter_temperature, match: '\|Temperature\.Housing\.Inside=(-?[\d.]+);', name: Inverter temperature, round: 1, unit: "°C", sample: 43.9, moves: true}
+  - {id: wallbox_power, match: '\|Power\.Wallbox\.Connector\.1\.Charging=(-?[\d.]+);', name: Wallbox charging power, round: 0, unit: " W", sample: 2, moves: true}
+  - {id: wallbox_offered, match: '\|Power\.Wallbox\.Connector\.1\.Offered=(-?[\d.]+);', name: Power offered to the car, round: 0, unit: " W", sample: 4997}
+  - {id: wallbox_total, match: '\|Energy\.Wallbox\.Connector\.1\.Charged\.Total=(-?[\d.]+);', name: Charged into cars in total, scale: 0.001, round: 0, unit: " kWh", sample: 1412}
+  - {id: box_cpu, match: '\|Cpu\.Load=(-?[\d.]+);', name: Enpal box processor load, round: 0, unit: "%", sample: 34}
+  - {id: box_memory, match: '\|Memory\.Usage=(-?[\d.]+);', name: Enpal box memory in use, round: 0, unit: "%", sample: 77}
+  - {id: lte_quality, match: '\|LTE\.Quality=(-?[\d.]+);', name: Mobile signal quality, round: 0, unit: "%", sample: 41}
+recorded:
+  latest: |
+    ,result,table,_value
+    ,_result,0,|Power.DC.Total=4768;
+    ,_result,0,|Power.Consumption.Total=592;
+    ,_result,0,|Power.Grid.Export=3826;
+    ,_result,0,|Energy.Battery.Charge.Level=86;
+    ,_result,0,|Power.Battery.Charge.Discharge=350;
+    ,_result,0,|Temperature.Battery=31.4;
+    ,_result,0,|Voltage.Battery=786.8;
+    ,_result,0,|Current.Battery=0.4;
+    ,_result,0,|Power.Battery.Charge.Max=5000;
+    ,_result,0,|Power.Battery.Discharge.Max=5000;
+    ,_result,0,|Energy.Production.Total.Day=24.81;
+    ,_result,0,|Energy.Production.Total.Lifetime=21409.79;
+    ,_result,0,|Energy.Consumption.Total.Day=10.98;
+    ,_result,0,|Energy.Consumption.Total.Lifetime=16360.29;
+    ,_result,0,|Energy.Grid.Export.Day=12.44;
+    ,_result,0,|Energy.Grid.Export.Lifetime=12828.58;
+    ,_result,0,|Energy.Grid.Import.Day=0.24;
+    ,_result,0,|Energy.Grid.Import.Lifetime=7887.02;
+    ,_result,0,|Energy.Battery.Charge.Day=10.74;
+    ,_result,0,|Energy.Battery.Discharge.Day=7.7;
+    ,_result,0,|Energy.Battery.Charge.Lifetime=4238.34;
+    ,_result,0,|Energy.Battery.Discharge.Lifetime=4128.37;
+    ,_result,0,|Power.DC.String.1=2489.03;
+    ,_result,0,|Voltage.String.1=472.3;
+    ,_result,0,|Current.String.1=5.27;
+    ,_result,0,|Power.DC.String.2=2501.52;
+    ,_result,0,|Voltage.String.2=478.3;
+    ,_result,0,|Current.String.2=5.23;
+    ,_result,0,|Power.Active=4.18;
+    ,_result,0,|Voltage.Phase.A=231.6;
+    ,_result,0,|Voltage.Phase.B=231.1;
+    ,_result,0,|Voltage.Phase.C=231.3;
+    ,_result,0,|Power.AC.Phase.A=-1301;
+    ,_result,0,|Power.AC.Phase.B=-1219;
+    ,_result,0,|Power.AC.Phase.C=-1306;
+    ,_result,0,|Frequency.Grid=49.98;
+    ,_result,0,|Power.Factor=-0.98;
+    ,_result,0,|Temperature.Housing.Inside=43.9;
+    ,_result,0,|Power.Wallbox.Connector.1.Charging=2;
+    ,_result,0,|Power.Wallbox.Connector.1.Offered=4997;
+    ,_result,0,|Energy.Wallbox.Connector.1.Charged.Total=1411640;
+    ,_result,0,|Cpu.Load=34;
+    ,_result,0,|Memory.Usage=77;
+    ,_result,0,|LTE.Quality=41;

@@ -1,0 +1,111 @@
+spec: turingsmart-source/1
+id: fyta
+name: FYTA plant sensors
+category: Garden / Plants
+brand: FYTA
+aliases: [fyta, fyta beam, plant sensor, plant monitor, soil moisture, houseplants, watering, garden, pflanzensensor]
+hint: Which of your plants want water, nutrients, light or warmth, and for the first four plants the soil moisture, temperature, light and salinity the FYTA Beam in the pot measured, with the sensor's battery, from the FYTA cloud that feeds the FYTA app. Sign in with the email and password of your FYTA account. Every plant also gets its own words for moisture, nutrients, light and temperature under its name. The sensors report through the FYTA hub or your phone about once an hour, so there is nothing to gain by asking more often than every few minutes.
+settings:
+  - {key: email, label: Email, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth:
+  type: login
+  request: {method: POST, url: "https://web.fyta.de/api/auth/login", json: {email: "{email}", password: "{password}"}}
+  token: access_token
+  expires: 86400
+poll: {every: 900, at_least: 300}
+requests:
+  plants: {url: "https://web.fyta.de/api/user-plant"}
+  plant1: {url: "https://web.fyta.de/api/user-plant/{plants.plants.0.id}", optional: true}
+  plant2: {url: "https://web.fyta.de/api/user-plant/{plants.plants.1.id}", optional: true}
+  plant3: {url: "https://web.fyta.de/api/user-plant/{plants.plants.2.id}", optional: true}
+  plant4: {url: "https://web.fyta.de/api/user-plant/{plants.plants.3.id}", optional: true}
+probe: plants
+readings:
+  - {id: plants, from: plants, path: "plants.#", name: Plants, sample: 4}
+  - {id: gardens, from: plants, path: "gardens.#", name: Gardens, sample: 2}
+  - {id: plants_fine, from: plants, path: "plants[?status=1].#", name: Plants doing well, sample: 3}
+  - {id: plants_unhappy, from: plants, path: "plants[?status=2].#", name: Plants needing attention, sample: 1}
+  - {id: plants_without_sensor, from: plants, path: "plants[?status=3].#", name: Plants without a sensor, sample: 0}
+  - {id: too_dry, from: plants, path: "plants[?moisture_status=1].#", name: Plants much too dry, sample: 0}
+  - {id: dry, from: plants, path: "plants[?moisture_status=2].#", name: Plants a little dry, sample: 1}
+  - {id: thirsty, calc: "too_dry + dry", round: 0, name: Plants that want water, sample: 1}
+  - {id: too_wet, from: plants, path: "plants[?moisture_status>=4].#", name: Plants too wet, sample: 0}
+  - {id: thirsty_plant, from: plants, path: "plants[?moisture_status>0][?moisture_status<3][0].nickname", kind: word, name: A plant that wants water, sample: Basil}
+  - {id: hungry, from: plants, path: "plants[?salinity_status>0][?salinity_status<3].#", name: Plants short of nutrients, sample: 1}
+  - {id: hungry_plant, from: plants, path: "plants[?salinity_status>0][?salinity_status<3][0].nickname", kind: word, name: A plant short of nutrients, sample: Monstera}
+  - {id: too_dark, from: plants, path: "plants[?light_status>0][?light_status<3].#", name: Plants short of light, sample: 0}
+  - {id: too_cold, from: plants, path: "plants[?temperature_status>0][?temperature_status<3].#", name: Plants too cold, sample: 0}
+  - {id: low_batteries, from: plants, path: "plants[?sensor.is_battery_low=true].#", name: Sensors with a low battery, sample: 0}
+  - {id: offline, from: plants, path: "plants[?wifi_status=0].#", name: Plants whose sensor lost its hub, sample: 0}
+  - {id: plant1, from: plants, path: "plants[0].nickname", kind: word, name: First plant, sample: Basil}
+  - {id: plant1_species, from: plants, path: "plants[0].scientific_name", kind: word, name: First plant species, sample: Ocimum basilicum}
+  - {id: plant1_status, from: plants, path: "plants[0].status", kind: word, map: {0: removed, 1: doing well, 2: needs attention, 3: no sensor}, name: First plant is, sample: needs attention}
+  - {id: plant1_moisture, from: plant1, path: plant.measurements.moisture.values.current, name: First plant soil moisture, round: 0, unit: "%", sample: 31, moves: true}
+  - {id: plant1_moisture_state, from: plants, path: "plants[0].moisture_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: First plant moisture is, sample: low}
+  - {id: plant1_moisture_from, from: plant1, path: plant.measurements.moisture.values.min_good, name: First plant moisture is good from, round: 0, unit: "%", sample: 40}
+  - {id: plant1_moisture_to, from: plant1, path: plant.measurements.moisture.values.max_good, name: First plant moisture is good up to, round: 0, unit: "%", sample: 70}
+  - {id: plant1_temperature, from: plant1, path: plant.measurements.temperature.values.current, name: First plant temperature, round: 0, unit: "°C", sample: 24, moves: true}
+  - {id: plant1_temperature_state, from: plants, path: "plants[0].temperature_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: First plant temperature is, sample: perfect}
+  - {id: plant1_light, from: plant1, path: plant.measurements.light.values.current, name: First plant light, round: 0, unit: " μmol/m²s", sample: 820, moves: true}
+  - {id: plant1_light_state, from: plants, path: "plants[0].light_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: First plant light is, sample: perfect}
+  - {id: plant1_nutrients, from: plant1, path: plant.measurements.salinity.values.current, name: First plant soil salinity, round: 1, unit: " mS/cm", sample: 0.4}
+  - {id: plant1_nutrients_state, from: plants, path: "plants[0].salinity_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: First plant nutrients are, sample: perfect}
+  - {id: plant1_battery, from: plant1, path: plant.measurements.battery, name: First plant sensor battery, round: 0, unit: "%", sample: 100}
+  - {id: plant1_reported, from: plants, path: "plants[0].sensor.received_data_at", kind: word, name: First plant sensor last reported, sample: "2027-01-03 13:17:23"}
+  - {id: plant2, from: plants, path: "plants[1].nickname", kind: word, name: Second plant, sample: Monstera}
+  - {id: plant2_species, from: plants, path: "plants[1].scientific_name", kind: word, name: Second plant species, sample: Monstera deliciosa}
+  - {id: plant2_status, from: plants, path: "plants[1].status", kind: word, map: {0: removed, 1: doing well, 2: needs attention, 3: no sensor}, name: Second plant is, sample: doing well}
+  - {id: plant2_moisture, from: plant2, path: plant.measurements.moisture.values.current, name: Second plant soil moisture, round: 0, unit: "%", sample: 52, moves: true}
+  - {id: plant2_moisture_state, from: plants, path: "plants[1].moisture_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Second plant moisture is, sample: perfect}
+  - {id: plant2_moisture_from, from: plant2, path: plant.measurements.moisture.values.min_good, name: Second plant moisture is good from, round: 0, unit: "%", sample: 40}
+  - {id: plant2_moisture_to, from: plant2, path: plant.measurements.moisture.values.max_good, name: Second plant moisture is good up to, round: 0, unit: "%", sample: 70}
+  - {id: plant2_temperature, from: plant2, path: plant.measurements.temperature.values.current, name: Second plant temperature, round: 0, unit: "°C", sample: 22, moves: true}
+  - {id: plant2_temperature_state, from: plants, path: "plants[1].temperature_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Second plant temperature is, sample: perfect}
+  - {id: plant2_light, from: plant2, path: plant.measurements.light.values.current, name: Second plant light, round: 0, unit: " μmol/m²s", sample: 310, moves: true}
+  - {id: plant2_light_state, from: plants, path: "plants[1].light_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Second plant light is, sample: perfect}
+  - {id: plant2_nutrients, from: plant2, path: plant.measurements.salinity.values.current, name: Second plant soil salinity, round: 1, unit: " mS/cm", sample: 0.3}
+  - {id: plant2_nutrients_state, from: plants, path: "plants[1].salinity_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Second plant nutrients are, sample: low}
+  - {id: plant2_battery, from: plant2, path: plant.measurements.battery, name: Second plant sensor battery, round: 0, unit: "%", sample: 86}
+  - {id: plant2_reported, from: plants, path: "plants[1].sensor.received_data_at", kind: word, name: Second plant sensor last reported, sample: "2027-01-03 13:17:23"}
+  - {id: plant3, from: plants, path: "plants[2].nickname", kind: word, name: Third plant, sample: Ficus}
+  - {id: plant3_species, from: plants, path: "plants[2].scientific_name", kind: word, name: Third plant species, sample: Ficus lyrata}
+  - {id: plant3_status, from: plants, path: "plants[2].status", kind: word, map: {0: removed, 1: doing well, 2: needs attention, 3: no sensor}, name: Third plant is, sample: doing well}
+  - {id: plant3_moisture, from: plant3, path: plant.measurements.moisture.values.current, name: Third plant soil moisture, round: 0, unit: "%", sample: 58, moves: true}
+  - {id: plant3_moisture_state, from: plants, path: "plants[2].moisture_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Third plant moisture is, sample: perfect}
+  - {id: plant3_moisture_from, from: plant3, path: plant.measurements.moisture.values.min_good, name: Third plant moisture is good from, round: 0, unit: "%", sample: 40}
+  - {id: plant3_moisture_to, from: plant3, path: plant.measurements.moisture.values.max_good, name: Third plant moisture is good up to, round: 0, unit: "%", sample: 70}
+  - {id: plant3_temperature, from: plant3, path: plant.measurements.temperature.values.current, name: Third plant temperature, round: 0, unit: "°C", sample: 21, moves: true}
+  - {id: plant3_temperature_state, from: plants, path: "plants[2].temperature_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Third plant temperature is, sample: perfect}
+  - {id: plant3_light, from: plant3, path: plant.measurements.light.values.current, name: Third plant light, round: 0, unit: " μmol/m²s", sample: 420, moves: true}
+  - {id: plant3_light_state, from: plants, path: "plants[2].light_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Third plant light is, sample: perfect}
+  - {id: plant3_nutrients, from: plant3, path: plant.measurements.salinity.values.current, name: Third plant soil salinity, round: 1, unit: " mS/cm", sample: 0.9}
+  - {id: plant3_nutrients_state, from: plants, path: "plants[2].salinity_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Third plant nutrients are, sample: perfect}
+  - {id: plant3_battery, from: plant3, path: plant.measurements.battery, name: Third plant sensor battery, round: 0, unit: "%", sample: 92}
+  - {id: plant3_reported, from: plants, path: "plants[2].sensor.received_data_at", kind: word, name: Third plant sensor last reported, sample: "2027-01-03 13:17:23"}
+  - {id: plant4, from: plants, path: "plants[3].nickname", kind: word, name: Fourth plant, sample: Orchid}
+  - {id: plant4_species, from: plants, path: "plants[3].scientific_name", kind: word, name: Fourth plant species, sample: Phalaenopsis}
+  - {id: plant4_status, from: plants, path: "plants[3].status", kind: word, map: {0: removed, 1: doing well, 2: needs attention, 3: no sensor}, name: Fourth plant is, sample: doing well}
+  - {id: plant4_moisture, from: plant4, path: plant.measurements.moisture.values.current, name: Fourth plant soil moisture, round: 0, unit: "%", sample: 46, moves: true}
+  - {id: plant4_moisture_state, from: plants, path: "plants[3].moisture_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Fourth plant moisture is, sample: perfect}
+  - {id: plant4_moisture_from, from: plant4, path: plant.measurements.moisture.values.min_good, name: Fourth plant moisture is good from, round: 0, unit: "%", sample: 40}
+  - {id: plant4_moisture_to, from: plant4, path: plant.measurements.moisture.values.max_good, name: Fourth plant moisture is good up to, round: 0, unit: "%", sample: 70}
+  - {id: plant4_temperature, from: plant4, path: plant.measurements.temperature.values.current, name: Fourth plant temperature, round: 0, unit: "°C", sample: 23, moves: true}
+  - {id: plant4_temperature_state, from: plants, path: "plants[3].temperature_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Fourth plant temperature is, sample: perfect}
+  - {id: plant4_light, from: plant4, path: plant.measurements.light.values.current, name: Fourth plant light, round: 0, unit: " μmol/m²s", sample: 260, moves: true}
+  - {id: plant4_light_state, from: plants, path: "plants[3].light_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Fourth plant light is, sample: perfect}
+  - {id: plant4_nutrients, from: plant4, path: plant.measurements.salinity.values.current, name: Fourth plant soil salinity, round: 1, unit: " mS/cm", sample: 0.7}
+  - {id: plant4_nutrients_state, from: plants, path: "plants[3].salinity_status", kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: Fourth plant nutrients are, sample: perfect}
+  - {id: plant4_battery, from: plant4, path: plant.measurements.battery, name: Fourth plant sensor battery, round: 0, unit: "%", sample: 78}
+  - {id: plant4_reported, from: plants, path: "plants[3].sensor.received_data_at", kind: word, name: Fourth plant sensor last reported, sample: "2027-01-03 13:17:23"}
+  - {id: "{item.nickname}_moisture_state", each: plants, from: plants, path: moisture_status, kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: "{item.nickname} moisture is"}
+  - {id: "{item.nickname}_status", each: plants, from: plants, path: status, kind: word, map: {0: removed, 1: doing well, 2: needs attention, 3: no sensor}, name: "{item.nickname} is"}
+  - {id: "{item.nickname}_nutrients_state", each: plants, from: plants, path: salinity_status, kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: "{item.nickname} nutrients are"}
+  - {id: "{item.nickname}_light_state", each: plants, from: plants, path: light_status, kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: "{item.nickname} light is"}
+  - {id: "{item.nickname}_temperature_state", each: plants, from: plants, path: temperature_status, kind: word, map: {0: no data, 1: too low, 2: low, 3: perfect, 4: high, 5: too high}, name: "{item.nickname} temperature is"}
+recorded:
+  plants: {"gardens": [{"id": 1, "garden_name": "Living room", "origin_path": "", "thumb_path": "", "is_shared": false}, {"id": 2, "garden_name": "Balcony", "origin_path": "", "thumb_path": "", "is_shared": false}], "plants": [{"id": 101, "nickname": "Basil", "scientific_name": "Ocimum basilicum", "common_name": "Basil", "status": 2, "wifi_status": 1, "thumb_path": "", "origin_path": "", "plant_thumb_path": "", "plant_origin_path": "", "is_shared": false, "temperature_status": 3, "light_status": 3, "moisture_status": 2, "salinity_status": 3, "nutrients_status": 3, "has_remote_hub": true, "has_remote_sensor": true, "isSilent": false, "isDoingGreat": false, "garden": {"id": 1}, "sensor": {"id": "FD:01:00:00:00:01", "status": 1, "version": "1.6.2", "is_battery_low": false, "received_data_at": "2027-01-03 13:17:23"}, "hub": {"id": 7, "hub_id": "A1:B2:C3:D4:E5:F6", "hub_name": "Living room", "version": "2.0.4", "status": 1, "received_data_at": "2027-01-03 13:17:25", "reached_hub_at": "2027-01-03 13:20:02"}}, {"id": 102, "nickname": "Monstera", "scientific_name": "Monstera deliciosa", "common_name": "Monstera", "status": 2, "wifi_status": 1, "thumb_path": "", "origin_path": "", "plant_thumb_path": "", "plant_origin_path": "", "is_shared": false, "temperature_status": 3, "light_status": 3, "moisture_status": 3, "salinity_status": 2, "nutrients_status": 2, "has_remote_hub": true, "has_remote_sensor": true, "isSilent": false, "isDoingGreat": false, "garden": {"id": 1}, "sensor": {"id": "FD:01:00:00:00:02", "status": 1, "version": "1.6.2", "is_battery_low": false, "received_data_at": "2027-01-03 13:17:23"}, "hub": {"id": 7, "hub_id": "A1:B2:C3:D4:E5:F6", "hub_name": "Living room", "version": "2.0.4", "status": 1, "received_data_at": "2027-01-03 13:17:25", "reached_hub_at": "2027-01-03 13:20:02"}}, {"id": 103, "nickname": "Ficus", "scientific_name": "Ficus lyrata", "common_name": "Ficus", "status": 1, "wifi_status": 1, "thumb_path": "", "origin_path": "", "plant_thumb_path": "", "plant_origin_path": "", "is_shared": false, "temperature_status": 3, "light_status": 3, "moisture_status": 3, "salinity_status": 3, "nutrients_status": 3, "has_remote_hub": true, "has_remote_sensor": true, "isSilent": false, "isDoingGreat": true, "garden": {"id": 2}, "sensor": {"id": "FD:01:00:00:00:03", "status": 1, "version": "1.6.2", "is_battery_low": false, "received_data_at": "2027-01-03 13:17:23"}, "hub": {"id": 7, "hub_id": "A1:B2:C3:D4:E5:F6", "hub_name": "Living room", "version": "2.0.4", "status": 1, "received_data_at": "2027-01-03 13:17:25", "reached_hub_at": "2027-01-03 13:20:02"}}, {"id": 104, "nickname": "Orchid", "scientific_name": "Phalaenopsis", "common_name": "Orchid", "status": 1, "wifi_status": 1, "thumb_path": "", "origin_path": "", "plant_thumb_path": "", "plant_origin_path": "", "is_shared": false, "temperature_status": 3, "light_status": 3, "moisture_status": 3, "salinity_status": 3, "nutrients_status": 3, "has_remote_hub": true, "has_remote_sensor": true, "isSilent": false, "isDoingGreat": true, "garden": {"id": 2}, "sensor": {"id": "FD:01:00:00:00:04", "status": 1, "version": "1.6.2", "is_battery_low": false, "received_data_at": "2027-01-03 13:17:23"}, "hub": {"id": 7, "hub_id": "A1:B2:C3:D4:E5:F6", "hub_name": "Living room", "version": "2.0.4", "status": 1, "received_data_at": "2027-01-03 13:17:25", "reached_hub_at": "2027-01-03 13:20:02"}}]}
+  plant1: {"plant": {"id": 101, "nickname": "Basil", "measurements": {"temperature": {"values": {"current": "24", "optimal_hours": "8", "min_good": "17", "max_good": "27", "min_acceptable": "17", "max_acceptable": "27"}, "unit": "°C", "status": 3}, "moisture": {"values": {"current": "31", "optimal_hours": "8", "min_good": "40", "max_good": "70", "min_acceptable": "40", "max_acceptable": "70"}, "unit": "%", "status": 2}, "light": {"values": {"current": "820", "optimal_hours": "8", "min_good": "150", "max_good": "900", "min_acceptable": "150", "max_acceptable": "900"}, "unit": "μmol/m²s", "status": 3}, "salinity": {"values": {"current": "0.4", "optimal_hours": "8", "min_good": "0.6", "max_good": "1.2", "min_acceptable": "0.6", "max_acceptable": "1.2"}, "unit": "mS/cm", "status": 3}, "battery": 100}}}
+  plant2: {"plant": {"id": 102, "nickname": "Monstera", "measurements": {"temperature": {"values": {"current": "22", "optimal_hours": "8", "min_good": "17", "max_good": "27", "min_acceptable": "17", "max_acceptable": "27"}, "unit": "°C", "status": 3}, "moisture": {"values": {"current": "52", "optimal_hours": "8", "min_good": "40", "max_good": "70", "min_acceptable": "40", "max_acceptable": "70"}, "unit": "%", "status": 3}, "light": {"values": {"current": "310", "optimal_hours": "8", "min_good": "150", "max_good": "900", "min_acceptable": "150", "max_acceptable": "900"}, "unit": "μmol/m²s", "status": 3}, "salinity": {"values": {"current": "0.3", "optimal_hours": "8", "min_good": "0.6", "max_good": "1.2", "min_acceptable": "0.6", "max_acceptable": "1.2"}, "unit": "mS/cm", "status": 2}, "battery": 86}}}
+  plant3: {"plant": {"id": 103, "nickname": "Ficus", "measurements": {"temperature": {"values": {"current": "21", "optimal_hours": "8", "min_good": "17", "max_good": "27", "min_acceptable": "17", "max_acceptable": "27"}, "unit": "°C", "status": 3}, "moisture": {"values": {"current": "58", "optimal_hours": "8", "min_good": "40", "max_good": "70", "min_acceptable": "40", "max_acceptable": "70"}, "unit": "%", "status": 3}, "light": {"values": {"current": "420", "optimal_hours": "8", "min_good": "150", "max_good": "900", "min_acceptable": "150", "max_acceptable": "900"}, "unit": "μmol/m²s", "status": 3}, "salinity": {"values": {"current": "0.9", "optimal_hours": "8", "min_good": "0.6", "max_good": "1.2", "min_acceptable": "0.6", "max_acceptable": "1.2"}, "unit": "mS/cm", "status": 3}, "battery": 92}}}
+  plant4: {"plant": {"id": 104, "nickname": "Orchid", "measurements": {"temperature": {"values": {"current": "23", "optimal_hours": "8", "min_good": "17", "max_good": "27", "min_acceptable": "17", "max_acceptable": "27"}, "unit": "°C", "status": 3}, "moisture": {"values": {"current": "46", "optimal_hours": "8", "min_good": "40", "max_good": "70", "min_acceptable": "40", "max_acceptable": "70"}, "unit": "%", "status": 3}, "light": {"values": {"current": "260", "optimal_hours": "8", "min_good": "150", "max_good": "900", "min_acceptable": "150", "max_acceptable": "900"}, "unit": "μmol/m²s", "status": 3}, "salinity": {"values": {"current": "0.7", "optimal_hours": "8", "min_good": "0.6", "max_good": "1.2", "min_acceptable": "0.6", "max_acceptable": "1.2"}, "unit": "mS/cm", "status": 3}, "battery": 78}}}

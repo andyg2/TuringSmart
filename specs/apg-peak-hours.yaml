@@ -1,0 +1,39 @@
+spec: turingsmart-source/1
+id: apg-peak-hours
+name: APG peak hours (Austria)
+category: Energy / Grid
+brand: Austrian Power Grid
+prefix: apg
+aliases: [apg, austrian power grid, powermonitor, spitzenstunden, peak hours, stromspar, grid load, austria, electricity]
+region: Austria
+hint: The hours Austrian Power Grid's Powermonitor marks as peak hours over the next few days, when saving electricity helps the grid most - how many are listed, when the first and the last start, how long until the first, and each listed hour in turn. No account and no key. Day-ahead prices for Austria are a separate source (aWATTar, or Day-ahead prices).
+poll: {every: 900, at_least: 300}
+requests:
+  peaks: {url: "https://awareness.cloud.apg.at/api/v1/PeakHourStatus", parse: json}
+probe: peaks
+readings:
+  - {id: peak_hours, from: peaks, path: "StatusInfos.#", name: Peak hours listed, sample: 10}
+  - {id: any_peaks, from: peaks, path: "StatusInfos.#", bands: [[0, "no"], [null, "yes"]], name: Any peak hours listed, sample: "yes"}
+  - {id: normal_status, from: peaks, path: DefaultStatus, kind: word, map: {"1": Normal, "2": Peak hour, "3": Critical}, name: Status outside the listed hours, sample: Normal}
+  - {id: first_peak, from: peaks, path: "StatusInfos[0].utc", kind: word, time: iso, show: "%H:%M", name: First listed peak hour starts, sample: "15:00"}
+  - {id: first_peak_day, from: peaks, path: "StatusInfos[0].utc", kind: word, time: iso, show: "%a %d %b", name: Day of the first listed peak hour, sample: Sat 02 Jan}
+  - {id: first_peak_in, from: peaks, path: "StatusInfos[0].utc", kind: word, time: iso, show: relative, name: First listed peak hour in a phrase, sample: in 2 h}
+  - {id: first_peak_status, from: peaks, path: "StatusInfos[0].s", kind: word, map: {"1": Normal, "2": Peak hour, "3": Critical}, name: Level of the first listed peak hour, sample: Peak hour}
+  - {id: minutes_to_first, calc: "(first_peak - now) / 60", round: 0, unit: " min", name: Minutes until the first listed peak hour (negative once it has begun), sample: 118}
+  - {id: in_first_peak, calc: "1800 - abs(now - first_peak - 1800)", bands: [[0, "no"], [null, "yes"]], name: Inside the first listed peak hour now, sample: "no"}
+  - {id: last_peak, from: peaks, path: "StatusInfos[-1].utc", kind: word, time: iso, show: "%H:%M", name: Last listed peak hour starts, sample: "20:00"}
+  - {id: last_peak_day, from: peaks, path: "StatusInfos[-1].utc", kind: word, time: iso, show: "%a %d %b", name: Day of the last listed peak hour, sample: Wed 06 Jan}
+  - {id: critical_hours, from: peaks, path: "StatusInfos[?s=3].#", name: Critical hours listed, sample: 0}
+  - {id: window_from, from: peaks, path: FirstUtc, kind: word, time: iso, show: "%a %d %b", name: Listing runs from, sample: Sat 02 Jan}
+  - {id: window_to, from: peaks, path: LastUtc, kind: word, time: iso, show: "%a %d %b", name: Listing runs to, sample: Thu 07 Jan}
+  - id: "hour{index}"
+    name: "Listed peak hour {index}"
+    each: StatusInfos
+    from: peaks
+    path: utc
+    kind: word
+    time: iso
+    show: "%a %H:%M"
+    samples: {hour0: "Sat 15:00", hour1: "Sat 16:00", hour2: "Sat 17:00", hour3: "Sat 18:00", hour4: "Sat 19:00", hour5: "Wed 16:00", hour6: "Wed 17:00", hour7: "Wed 18:00", hour8: "Wed 19:00", hour9: "Wed 20:00"}
+recorded:
+  peaks: '{"DefaultStatus":"1","FirstUtc":"2027-01-01T23:00:00Z","LastUtc":"2027-01-06T23:00:00Z","StatusInfos":[{"utc":"2027-01-02T14:00:00Z","s":"2"},{"utc":"2027-01-02T15:00:00Z","s":"2"},{"utc":"2027-01-02T16:00:00Z","s":"2"},{"utc":"2027-01-02T17:00:00Z","s":"2"},{"utc":"2027-01-02T18:00:00Z","s":"2"},{"utc":"2027-01-06T15:00:00Z","s":"2"},{"utc":"2027-01-06T16:00:00Z","s":"2"},{"utc":"2027-01-06T17:00:00Z","s":"2"},{"utc":"2027-01-06T18:00:00Z","s":"2"},{"utc":"2027-01-06T19:00:00Z","s":"2"}]}'

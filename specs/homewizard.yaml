@@ -1,0 +1,66 @@
+spec: turingsmart-source/1
+id: homewizard
+name: HomeWizard Energy
+category: Energy / Meters
+brand: HomeWizard
+aliases: [p1 meter, smart meter, slimme meter, dsmr, kwh meter, energy socket, watermeter, water meter, gas meter, wi-fi p1, digitale meter]
+region: Netherlands, Belgium
+hint: Live power, the electricity meter's import and export counters by tariff, each phase, gas and water, from a HomeWizard Wi-Fi P1 meter, kWh meter, Energy Socket or Watermeter on your network. In the HomeWizard Energy app open Settings, Meters, choose the device and switch on Local API. The address is the device's own on your network, which your router lists. A reading your device does not measure is simply left out.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.60, required: true}
+poll: {every: 5, at_least: 1}
+requests:
+  data: {url: "http://{host}/api/v1/data"}
+  device: {url: "http://{host}/api", optional: true}
+probe: data
+readings:
+  # power now
+  - {id: power, path: active_power_w, unit: W, round: 0, name: Power now (minus is feeding in), sample: 412, moves: true}
+  - {id: power_kw, path: active_power_w, scale: 0.001, unit: kW, round: 2, name: Power now in kW, sample: 0.41, moves: true}
+  - {id: direction, path: active_power_w, round: 0, name: Direction, bands: [[-10, feeding in], [10, balanced], [null, using]], sample: using}
+  - {id: power_l1, path: active_power_l1_w, unit: W, round: 0, name: Power on phase 1, sample: 286, moves: true}
+  - {id: power_l2, path: active_power_l2_w, unit: W, round: 0, name: Power on phase 2, sample: 94, moves: true}
+  - {id: power_l3, path: active_power_l3_w, unit: W, round: 0, name: Power on phase 3, sample: 32, moves: true}
+  - {id: voltage, path: "active_voltage_v || active_voltage_l1_v", unit: V, round: 1, name: Voltage, sample: 231.4, moves: true}
+  - {id: voltage_l2, path: active_voltage_l2_v, unit: V, round: 1, name: Voltage on phase 2, sample: 229.8}
+  - {id: voltage_l3, path: active_voltage_l3_v, unit: V, round: 1, name: Voltage on phase 3, sample: 232.1}
+  - {id: current, path: "active_current_a || active_current_l1_a", unit: A, round: 2, name: Current, sample: 1.82, moves: true}
+  - {id: current_l2, path: active_current_l2_a, unit: A, round: 2, name: Current on phase 2, sample: 0.41}
+  - {id: current_l3, path: active_current_l3_a, unit: A, round: 2, name: Current on phase 3, sample: 0.14}
+  - {id: frequency, path: active_frequency_hz, unit: Hz, round: 2, name: Mains frequency, sample: 50.01}
+  - {id: apparent_power, path: active_apparent_power_va, unit: VA, round: 0, name: Apparent power, sample: 438}
+  - {id: reactive_power, path: active_reactive_power_var, unit: var, round: 0, name: Reactive power, sample: 96}
+  - {id: power_factor, path: "active_power_factor || active_power_factor_l1", round: 2, name: Power factor, sample: 0.94}
+  - {id: average_power, path: active_power_average_w, unit: W, round: 0, name: Average demand this quarter hour, sample: 385}
+  - {id: peak_power, path: montly_power_peak_w, unit: W, round: 0, name: Highest quarter-hour demand this month, sample: 3420}
+  # the counters
+  - {id: import_kwh, path: total_power_import_kwh, unit: kWh, round: 1, name: Electricity taken in all, sample: 13779.3}
+  - {id: import_t1_kwh, path: total_power_import_t1_kwh, unit: kWh, round: 1, name: Taken on tariff 1, sample: 10830.5}
+  - {id: import_t2_kwh, path: total_power_import_t2_kwh, unit: kWh, round: 1, name: Taken on tariff 2, sample: 2948.8}
+  - {id: export_kwh, path: total_power_export_kwh, unit: kWh, round: 1, name: Electricity fed in in all, sample: 4211.7}
+  - {id: export_t1_kwh, path: total_power_export_t1_kwh, unit: kWh, round: 1, name: Fed in on tariff 1, sample: 1302.4}
+  - {id: export_t2_kwh, path: total_power_export_t2_kwh, unit: kWh, round: 1, name: Fed in on tariff 2, sample: 2909.3}
+  - {id: net_kwh, calc: "import_kwh - export_kwh", unit: kWh, round: 1, name: Taken less fed in, sample: 9567.6}
+  - {id: tariff, path: active_tariff, kind: word, name: Tariff now, map: {1: low, 2: normal, 3: tariff 3, 4: tariff 4}, sample: normal}
+  # gas and water
+  - {id: gas_m3, path: "total_gas_m3 || external[type=gas_meter].value", unit: "m³", round: 2, name: Gas meter, sample: 2569.65}
+  - {id: water_m3, path: "total_liter_m3 || external[type=water_meter].value", unit: "m³", round: 3, name: Water meter, sample: 123.456}
+  - {id: water_flow, path: active_liter_lpm, unit: L/min, round: 1, name: Water flowing now, sample: 7.2, moves: true}
+  - {id: heat_gj, path: "external[type=heat_meter].value", unit: GJ, round: 2, name: Heat meter, sample: 48.21}
+  - {id: warm_water_m3, path: "external[type=warm_water_meter].value", unit: "m³", round: 3, name: Warm water meter, sample: 61.204}
+  # the grid's behaviour, as the meter counts it
+  - {id: power_fails, path: any_power_fail_count, name: Power cuts counted, sample: 4}
+  - {id: long_power_fails, path: long_power_fail_count, name: Long power cuts counted, sample: 1}
+  - {id: sags_l1, path: voltage_sag_l1_count, name: Voltage dips on phase 1, sample: 1}
+  - {id: swells_l1, path: voltage_swell_l1_count, name: Voltage surges on phase 1, sample: 0}
+  # the device
+  - {id: wifi, path: wifi_strength, unit: "%", round: 0, name: Wi-Fi signal, sample: 84}
+  - {id: wifi_name, path: wifi_ssid, kind: word, name: Wi-Fi network, sample: Home}
+  - {id: meter_model, path: meter_model, kind: word, name: Meter model, sample: ISKRA 2M550T-101}
+  - {id: meter_version, path: smr_version, scale: 0.1, round: 1, name: Smart meter standard version, sample: 5}
+  - {id: product, from: device, path: product_name, kind: word, name: Device, sample: P1 Meter}
+  - {id: product_type, from: device, path: product_type, kind: word, name: Device type, sample: HWE-P1}
+  - {id: firmware, from: device, path: firmware_version, kind: word, name: Firmware, sample: "5.18"}
+recorded:
+  data: {"wifi_ssid": "Home", "wifi_strength": 84, "smr_version": 50, "meter_model": "ISKRA 2M550T-101", "unique_id": "00112233445566778899AABBCCDDEEFF", "active_tariff": 2, "total_power_import_kwh": 13779.338, "total_power_import_t1_kwh": 10830.511, "total_power_import_t2_kwh": 2948.827, "total_power_export_kwh": 4211.702, "total_power_export_t1_kwh": 1302.41, "total_power_export_t2_kwh": 2909.292, "active_power_w": 412, "active_power_l1_w": 286, "active_power_l2_w": 94, "active_power_l3_w": 32, "active_voltage_l1_v": 231.4, "active_voltage_l2_v": 229.8, "active_voltage_l3_v": 232.1, "active_current_l1_a": 1.82, "active_current_l2_a": 0.41, "active_current_l3_a": 0.14, "active_frequency_hz": 50.01, "active_apparent_power_va": 438, "active_reactive_power_var": 96, "active_power_factor_l1": 0.94, "voltage_sag_l1_count": 1, "voltage_sag_l2_count": 1, "voltage_sag_l3_count": 0, "voltage_swell_l1_count": 0, "voltage_swell_l2_count": 0, "voltage_swell_l3_count": 0, "any_power_fail_count": 4, "long_power_fail_count": 1, "total_gas_m3": 2569.646, "gas_timestamp": 270102140010, "gas_unique_id": "FFEEDDCCBBAA99887766554433221100", "active_power_average_w": 385.0, "montly_power_peak_w": 3420.0, "montly_power_peak_timestamp": 270101080010, "active_liter_lpm": 7.2, "external": [{"unique_id": "FFEEDDCCBBAA99887766554433221100", "type": "gas_meter", "timestamp": 270102140010, "value": 2569.646, "unit": "m3"}, {"unique_id": "ABCDEF0123456789ABCDEF0123456789", "type": "water_meter", "timestamp": 270102140015, "value": 123.456, "unit": "m3"}, {"unique_id": "0123456789ABCDEF0123456789ABCDEF", "type": "heat_meter", "timestamp": 270102140015, "value": 48.21, "unit": "GJ"}, {"unique_id": "123456789ABCDEF0123456789ABCDEF0", "type": "warm_water_meter", "timestamp": 270102140015, "value": 61.204, "unit": "m3"}]}
+  device: {"product_type": "HWE-P1", "product_name": "P1 Meter", "serial": "3c39e7aabbcc", "firmware_version": "5.18", "api_version": "v1"}

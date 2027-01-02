@@ -1,0 +1,48 @@
+meta:
+  name: B-control Energy Manager
+  category: Energy
+  description: >-
+    The grid connection as a B-control or TQ Energy Manager measures it: what the house takes from and sends to the
+    grid right now with its recent course, the load on each phase, and the import and export counters.
+
+
+    Add the B-control / TQ Energy Manager source in Settings, with the password of the meter's web page.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#11161c"
+
+layers:
+  - {"id": "l1", "type": "text", "at": {"x": 16, "y": 17}, "text": "ENERGY MANAGER", "font": "roboto/Roboto-Bold.ttf", "size": 16, "fill": "#eef3f8"}
+  - {"id": "l2", "type": "rect", "at": {"x": 220, "y": 13}, "size": {"w": 84, "h": 24}, "radius": 12, "fill": "#253140"}
+  - {"id": "l3", "type": "text", "at": {"x": 262.0, "y": 25, "anchor": "center"}, "bind": "/bcontrol1/frequency", "format": "{value:.2f} Hz", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#ff9d3c", "width": 72, "max_lines": 1, "align": "center"}
+  - {"id": "l4", "type": "rect", "at": {"x": 12, "y": 48}, "size": {"w": 296, "h": 150}, "radius": 16, "fill": "#1a222c"}
+  - {"id": "l5", "type": "text", "at": {"x": 28, "y": 62}, "text": "TAKING FROM THE GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7e8c9b"}
+  - {"id": "l6", "type": "text", "at": {"x": 28, "y": 74}, "bind": "/bcontrol1/power_import", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 64, "fill": "#ff9d3c"}
+  - {"id": "l7", "type": "text", "at": {"x": 292, "y": 122, "anchor": "top-right"}, "text": "watts", "font": "roboto/Roboto-Regular.ttf", "size": 15, "fill": "#7e8c9b"}
+  - {"id": "l8", "type": "linegraph", "bind": "/bcontrol1/power_import", "autoscale": true, "at": {"x": 28, "y": 152}, "size": {"w": 264, "h": 34}, "history": 90, "stroke": {"width": 2, "fill": "#ff9d3c", "cap": "round", "join": "round"}, "under": "#ff9d3c18"}
+  - {"id": "l9", "type": "text", "at": {"x": 292, "y": 62, "anchor": "top-right"}, "bind": "/bcontrol1/power_export", "format": "sending {value:.0f} W", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#4fd89a"}
+  - {"id": "l10", "type": "rect", "at": {"x": 12, "y": 206}, "size": {"w": 296, "h": 96}, "radius": 16, "fill": "#1a222c"}
+  - {"id": "l11", "type": "text", "at": {"x": 28, "y": 222}, "text": "L1", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#7e8c9b"}
+  - {"id": "l12", "type": "bar", "bind": "/bcontrol1/power_import_l1", "min": 0, "max": 600, "at": {"x": 58, "y": 224}, "size": {"w": 160, "h": 10}, "radius": 5, "track": "#253140", "fill": "#ff9d3c"}
+  - {"id": "l13", "type": "text", "at": {"x": 292, "y": 220, "anchor": "top-right"}, "bind": "/bcontrol1/power_import_l1", "format": "{value:.0f} W", "font": "roboto-mono/RobotoMono-Medium.ttf", "size": 13, "fill": "#eef3f8"}
+  - {"id": "l14", "type": "text", "at": {"x": 28, "y": 248}, "text": "L2", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#7e8c9b"}
+  - {"id": "l15", "type": "bar", "bind": "/bcontrol1/power_import_l2", "min": 0, "max": 600, "at": {"x": 58, "y": 250}, "size": {"w": 160, "h": 10}, "radius": 5, "track": "#253140", "fill": "#ffb85a"}
+  - {"id": "l16", "type": "text", "at": {"x": 292, "y": 246, "anchor": "top-right"}, "bind": "/bcontrol1/power_import_l2", "format": "{value:.0f} W", "font": "roboto-mono/RobotoMono-Medium.ttf", "size": 13, "fill": "#eef3f8"}
+  - {"id": "l17", "type": "text", "at": {"x": 28, "y": 274}, "text": "L3", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#7e8c9b"}
+  - {"id": "l18", "type": "bar", "bind": "/bcontrol1/power_import_l3", "min": 0, "max": 600, "at": {"x": 58, "y": 276}, "size": {"w": 160, "h": 10}, "radius": 5, "track": "#253140", "fill": "#ffd36b"}
+  - {"id": "l19", "type": "text", "at": {"x": 292, "y": 272, "anchor": "top-right"}, "bind": "/bcontrol1/power_import_l3", "format": "{value:.0f} W", "font": "roboto-mono/RobotoMono-Medium.ttf", "size": 13, "fill": "#eef3f8"}
+  - {"id": "l20", "type": "rect", "at": {"x": 12, "y": 310}, "size": {"w": 144, "h": 74}, "radius": 14, "fill": "#1a222c"}
+  - {"id": "l21", "type": "text", "at": {"x": 26, "y": 322}, "text": "TAKEN", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7e8c9b"}
+  - {"id": "l22", "type": "text", "at": {"x": 26, "y": 338}, "bind": "/bcontrol1/energy_import", "format": "{value:.0f}", "font": "roboto-mono/RobotoMono-Medium.ttf", "size": 24, "fill": "#eef3f8"}
+  - {"id": "l23", "type": "text", "at": {"x": 142, "y": 362, "anchor": "top-right"}, "text": "kWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7e8c9b"}
+  - {"id": "l24", "type": "rect", "at": {"x": 164, "y": 310}, "size": {"w": 144, "h": 74}, "radius": 14, "fill": "#17503b"}
+  - {"id": "l25", "type": "text", "at": {"x": 178, "y": 322}, "text": "FED IN", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a5dcc6"}
+  - {"id": "l26", "type": "text", "at": {"x": 178, "y": 338}, "bind": "/bcontrol1/energy_export", "format": "{value:.0f}", "font": "roboto-mono/RobotoMono-Medium.ttf", "size": 24, "fill": "#ffffff"}
+  - {"id": "l27", "type": "text", "at": {"x": 294, "y": 362, "anchor": "top-right"}, "text": "kWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#a5dcc6"}
+  - {"id": "l28", "type": "rect", "at": {"x": 12, "y": 392}, "size": {"w": 296, "h": 76}, "radius": 16, "fill": "#1a222c"}
+  - {"id": "l29", "type": "text", "at": {"x": 28, "y": 406}, "text": "Voltage L1 / L2 / L3", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#7e8c9b"}
+  - {"id": "l30", "type": "text", "at": {"x": 292, "y": 405, "anchor": "top-right"}, "bind": "/bcontrol1/voltage", "format": "{value:.0f} V average", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#eef3f8", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l31", "type": "text", "at": {"x": 28, "y": 432}, "text": "Current, all phases", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#7e8c9b"}
+  - {"id": "l32", "type": "text", "at": {"x": 292, "y": 431, "anchor": "top-right"}, "bind": "/bcontrol1/current", "format": "{value:.2f} A", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#eef3f8", "width": 170, "max_lines": 1, "align": "right"}

@@ -1,0 +1,48 @@
+spec: turingsmart-source/1
+id: iometer
+name: IOmeter smart meter reader
+category: Energy / Electricity meter
+brand: IOmeter
+aliases: [iometer, io meter, smart meter, electricity meter, optical reader, stromzaehler, stromzähler, obis, sml, bridge]
+region: DE
+hint: What the house is taking from or sending to the grid right now and the meter's own counters, read from an IOmeter on your electricity meter through its bridge on your network, with each phase where the meter gives them, the two tariffs, the reader's battery and its signal. Give the address of the IOmeter bridge, which is shown in the IOmeter app under the bridge's details or in your router's list of devices. Switch the local API on in the app first, under Settings, Open API. No password is needed.
+settings:
+  - {key: host, label: Address of the bridge, placeholder: 192.168.1.70, required: true}
+poll: {every: 10, at_least: 2}
+requests:
+  reading: {url: "http://{host}/v1/reading"}
+  status: {url: "http://{host}/v1/status", optional: true}
+probe: reading
+readings:
+  - {id: power, path: "meter.reading.registers[obis=01-00:10.07.00*ff].value", name: Power now (negative is sending to the grid), unit: " W", round: 0, sample: 412, moves: true}
+  - {id: power_kw, path: "meter.reading.registers[obis=01-00:10.07.00*ff].value", name: Power now in kW, scale: 0.001, round: 2, unit: " kW", sample: 0.41, moves: true}
+  - {id: direction, path: "meter.reading.registers[obis=01-00:10.07.00*ff].value", name: Direction, round: 0, bands: [[-10, sending to the grid], [10, balanced], [null, taking from the grid]], sample: taking from the grid}
+  - {id: importing, calc: "max(power, 0)", name: Taking from the grid, unit: " W", round: 0, sample: 412}
+  - {id: exporting, calc: "max(0 - power, 0)", name: Sending to the grid, unit: " W", round: 0, sample: 0}
+  - {id: power_l1, path: "meter.reading.registers[obis=01-00:24.07.00*ff].value", name: Power on phase 1, unit: " W", round: 0, sample: 188, moves: true}
+  - {id: power_l2, path: "meter.reading.registers[obis=01-00:38.07.00*ff].value", name: Power on phase 2, unit: " W", round: 0, sample: 131, moves: true}
+  - {id: power_l3, path: "meter.reading.registers[obis=01-00:4c.07.00*ff].value", name: Power on phase 3, unit: " W", round: 0, sample: 93, moves: true}
+  - {id: imported, path: "meter.reading.registers[obis=01-00:01.08.00*ff].value", name: Taken from the grid in total, scale: 0.001, round: 1, unit: " kWh", sample: 8421.6}
+  - {id: imported_mwh, path: "meter.reading.registers[obis=01-00:01.08.00*ff].value", name: Taken from the grid in total in MWh, scale: 0.000001, round: 3, unit: " MWh", sample: 8.422}
+  - {id: exported, path: "meter.reading.registers[obis=01-00:02.08.00*ff].value", name: Sent to the grid in total, scale: 0.001, round: 1, unit: " kWh", sample: 2317.4}
+  - {id: imported_t1, path: "meter.reading.registers[obis=01-00:01.08.01*ff].value", name: Taken from the grid on tariff 1, scale: 0.001, round: 1, unit: " kWh", sample: 5204.9}
+  - {id: imported_t2, path: "meter.reading.registers[obis=01-00:01.08.02*ff].value", name: Taken from the grid on tariff 2, scale: 0.001, round: 1, unit: " kWh", sample: 3216.7}
+  - {id: net, calc: "imported - exported", name: Taken less sent in total, unit: " kWh", round: 1, sample: 6104.2}
+  - {id: read_at, path: meter.reading.time, kind: word, time: iso, show: "%H:%M:%S", name: Meter read at, sample: "14:05:12"}
+  - {id: read_ago, path: meter.reading.time, kind: word, time: iso, show: relative, name: Meter read (how long ago), sample: now}
+  - {id: meter_number, path: meter.number, kind: word, name: Meter number, sample: 1ISK0070001234}
+  - {id: registers, path: "meter.reading.registers.#", name: Counters the meter reports, sample: 8}
+  - {id: battery, from: status, path: device.core.batteryLevel, name: Reader battery, unit: "%", round: 0, sample: 87}
+  - {id: battery_state, from: status, path: device.core.batteryLevel, name: Reader battery state, round: 0, bands: [[15, low], [40, fair], [null, good]], sample: good}
+  - {id: powered_by, from: status, path: device.core.powerStatus, kind: word, name: Reader is powered by, map: {battery: battery, wired: cable}, sample: battery}
+  - {id: connection, from: status, path: device.core.connectionStatus, kind: word, name: Reader to bridge, sample: connected}
+  - {id: attached, from: status, path: device.core.attachmentStatus, kind: word, name: Reader on the meter, map: {attached: attached, detached: fallen off}, sample: attached}
+  - {id: pin, from: status, path: device.core.pinStatus, kind: word, name: Meter PIN, map: {entered: entered, pending: pending, missing: missing}, sample: entered}
+  - {id: core_signal, from: status, path: device.core.rssi, name: Reader radio signal, unit: " dBm", round: 0, sample: -61}
+  - {id: bridge_signal, from: status, path: device.bridge.rssi, name: Bridge Wi-Fi signal, unit: " dBm", round: 0, sample: -54}
+  - {id: bridge_signal_word, from: status, path: device.bridge.rssi, name: Bridge Wi-Fi, round: 0, bands: [[-80, weak], [-67, fair], [null, good]], sample: good}
+  - {id: core_version, from: status, path: device.core.version, kind: word, name: Reader firmware, sample: build-65}
+  - {id: bridge_version, from: status, path: device.bridge.version, kind: word, name: Bridge firmware, sample: build-65}
+recorded:
+  reading: {"__typename": "iometer.reading.v1", "meter": {"number": "1ISK0070001234", "reading": {"time": "2027-01-03T06:05:12Z", "registers": [{"obis": "01-00:01.08.00*ff", "value": 8421600.0, "unit": "Wh"}, {"obis": "01-00:01.08.01*ff", "value": 5204900.0, "unit": "Wh"}, {"obis": "01-00:01.08.02*ff", "value": 3216700.0, "unit": "Wh"}, {"obis": "01-00:02.08.00*ff", "value": 2317400.0, "unit": "Wh"}, {"obis": "01-00:10.07.00*ff", "value": 412.0, "unit": "W"}, {"obis": "01-00:24.07.00*ff", "value": 188.0, "unit": "W"}, {"obis": "01-00:38.07.00*ff", "value": 131.0, "unit": "W"}, {"obis": "01-00:4c.07.00*ff", "value": 93.0, "unit": "W"}]}}}
+  status: {"__typename": "iometer.status.v1", "meter": {"number": "1ISK0070001234"}, "device": {"bridge": {"rssi": -54, "version": "build-65"}, "id": "658c2b34-2017-45f2-a12b-731235f8bb97", "core": {"connectionStatus": "connected", "rssi": -61, "version": "build-65", "powerStatus": "battery", "batteryLevel": 87, "attachmentStatus": "attached", "pinStatus": "entered"}}}

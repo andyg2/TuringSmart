@@ -1,0 +1,57 @@
+meta:
+  name: Solar forecast (Solcast)
+  category: Energy
+  description: >
+    The next few hours on your own roof. The power expected right now with
+    its cloudy and clear figures, the coming hours as a row of columns so you
+    can see the sun building or fading, and the energy still to come in the
+    next 24 hours.
+
+    Add the Solar forecast (Solcast) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#101626"
+
+layers:
+  - {id: title, type: text, at: {x: 18, y: 18}, text: ROOF FORECAST, font: roboto/Roboto-Bold.ttf, size: 15, fill: "#eef2ff"}
+  - {id: trend-pill, type: rect, at: {x: 220, y: 14}, size: {w: 84, h: 24}, radius: 12, fill: "#3a2f10"}
+  - {id: trend, type: text, at: {x: 262, y: 26, anchor: center}, bind: /solcast1/trend_word, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 12, fill: "#ffd54a"}
+
+  # --- now
+  - {id: now-label, type: text, at: {x: 18, y: 56}, text: EXPECTED NOW, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6b7699"}
+  - {id: now, type: text, at: {x: 18, y: 68}, bind: /solcast1/power_now, format: '{value:.2f}', font: roboto/Roboto-Light.ttf, size: 72, fill: "#ffd54a"}
+  - {id: now-unit, type: text, at: {x: 302, y: 118, anchor: top-right}, text: kW, font: roboto/Roboto-Regular.ttf, size: 18, fill: "#9a8a4a"}
+  - {id: low, type: text, at: {x: 18, y: 156}, bind: /solcast1/power_now_low, format: 'cloudier {value:.2f}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#6b7699"}
+  - {id: high, type: text, at: {x: 302, y: 156, anchor: top-right}, bind: /solcast1/power_now_high, format: 'clearer {value:.2f}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#6b7699"}
+
+  # --- the hours to come
+  - {id: card, type: rect, at: {x: 12, y: 184}, size: {w: 296, h: 170}, radius: 14, fill: "#182038"}
+  - {id: card-label, type: text, at: {x: 28, y: 196}, text: COMING UP, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6b7699"}
+  - {id: card-scale, type: text, at: {x: 292, y: 196, anchor: top-right}, text: columns to 3 kW, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#4c5780"}
+  - {id: c0, type: bar, bind: /solcast1/power_now, min: 0, max: 3, direction: up, at: {x: 28, y: 216}, size: {w: 40, h: 92}, radius: 6, track: "#222c4a", fill: "#ffd54a"}
+  - {id: c1, type: bar, bind: /solcast1/power_1h, min: 0, max: 3, direction: up, at: {x: 84, y: 216}, size: {w: 40, h: 92}, radius: 6, track: "#222c4a", fill: "#ffc24a"}
+  - {id: c2, type: bar, bind: /solcast1/power_2h, min: 0, max: 3, direction: up, at: {x: 140, y: 216}, size: {w: 40, h: 92}, radius: 6, track: "#222c4a", fill: "#ffae4a"}
+  - {id: c3, type: bar, bind: /solcast1/power_3h, min: 0, max: 3, direction: up, at: {x: 196, y: 216}, size: {w: 40, h: 92}, radius: 6, track: "#222c4a", fill: "#ff984a"}
+  - {id: c4, type: bar, bind: /solcast1/power_4h, min: 0, max: 3, direction: up, at: {x: 252, y: 216}, size: {w: 40, h: 92}, radius: 6, track: "#222c4a", fill: "#ff824a"}
+  - {id: v0, type: text, at: {x: 48, y: 314, anchor: top}, bind: /solcast1/power_now, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#eef2ff"}
+  - {id: v1, type: text, at: {x: 104, y: 314, anchor: top}, bind: /solcast1/power_1h, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#eef2ff"}
+  - {id: v2, type: text, at: {x: 160, y: 314, anchor: top}, bind: /solcast1/power_2h, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#eef2ff"}
+  - {id: v3, type: text, at: {x: 216, y: 314, anchor: top}, bind: /solcast1/power_3h, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#eef2ff"}
+  - {id: v4, type: text, at: {x: 272, y: 314, anchor: top}, bind: /solcast1/power_4h, format: '{value:.1f}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#eef2ff"}
+  - {id: n0, type: text, at: {x: 48, y: 334, anchor: top}, text: now, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6b7699"}
+  - {id: n1, type: text, at: {x: 104, y: 334, anchor: top}, text: +1 h, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6b7699"}
+  - {id: n2, type: text, at: {x: 160, y: 334, anchor: top}, text: +2 h, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6b7699"}
+  - {id: n3, type: text, at: {x: 216, y: 334, anchor: top}, text: +3 h, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6b7699"}
+  - {id: n4, type: text, at: {x: 272, y: 334, anchor: top}, text: +4 h, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6b7699"}
+
+  # --- the next 24 hours
+  - {id: day-card, type: rect, at: {x: 12, y: 364}, size: {w: 296, h: 104}, radius: 14, fill: "#182038"}
+  - {id: day-label, type: text, at: {x: 28, y: 376}, text: NEXT 24 HOURS, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6b7699"}
+  - {id: day, type: text, at: {x: 28, y: 390}, bind: /solcast1/next_24h_kwh, format: '{value:.1f}', font: roboto/Roboto-Light.ttf, size: 40, fill: "#eef2ff"}
+  - {id: day-unit, type: text, at: {x: 28, y: 440}, text: kWh to come, font: roboto/Roboto-Regular.ttf, size: 11, fill: "#6b7699"}
+  - {id: range-label, type: text, at: {x: 292, y: 376, anchor: top-right}, bind: /solcast1/confidence, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 10, fill: "#8b9cff"}
+  - {id: range, type: text, at: {x: 292, y: 396, anchor: top-right}, bind: /solcast1/next_24h_low_kwh, format: '{value:.1f} if cloudier', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#b8c1e6"}
+  - {id: range2, type: text, at: {x: 292, y: 416, anchor: top-right}, bind: /solcast1/next_24h_high_kwh, format: '{value:.1f} if clearer', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#b8c1e6"}
+  - {id: peak, type: text, at: {x: 292, y: 440, anchor: top-right}, bind: /solcast1/peak_kw, format: 'peak {value:.2f} kW', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#6b7699"}

@@ -1,0 +1,59 @@
+spec: turingsmart-source/1
+id: qhome-ess
+name: Q CELLS Q.HOME+ ESS and Hansol AIO storage
+category: Energy / Battery
+brand: Q CELLS
+prefix: qhome
+aliases: [q cells, qcells, q.home, qhome, ess hyb-g2, hyb g2, hansol, hansol technics, aio, all in one, samsung sdi, home battery, storage, hybrid inverter]
+hint: Battery charge, solar power, what the house is using and what goes to or comes from the grid, read straight from a Q CELLS Q.HOME+ ESS HYB-G2, a Hansol Technics AIO or a Samsung SDI All in One storage system on your network, with whether the battery is charging, the weather the system itself shows, and how long the battery will last when you give its size. Give the system's own address, as your router lists it. It answers without a password and only on the home network.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.80, required: true}
+  - {key: capacity, label: Battery size in kWh, type: number, default: "8", hint: "4, 8 or 12 on a Q.HOME+ ESS HYB-G2; used to work out the energy held and the time left"}
+poll: {every: 10, at_least: 3}
+requests:
+  status: {url: "http://{host}/R3EMSAPP_REAL.ems", query: {file: ESSRealtimeStatus.json}, parse: json}
+  weather: {url: "http://{host}/R3EMSAPP_REAL.ems", query: {file: Weather.json}, parse: json, optional: true}
+probe: status
+readings:
+  - {id: battery_level, path: ESSRealtimeStatus.BtSoc, name: Battery charge, unit: "%", round: 0, sample: 64, moves: true}
+  - {id: battery_word, path: ESSRealtimeStatus.BtSoc, name: Battery is, round: 0, bands: [[10, empty], [30, low], [80, "in use"], [null, full]], sample: in use}
+  - {id: battery_state, path: ESSRealtimeStatus.BtStusCd, kind: word, name: Battery state, map: {"0": discharging, "1": charging, "2": idle}, sample: charging}
+  - {id: battery_code, path: ESSRealtimeStatus.BtStusCd, name: Battery state as a number, sample: 1}
+  - {id: battery_flow, path: ESSRealtimeStatus.BtPw, name: Battery power either way, unit: " kW", round: 2, sample: 1.42, moves: true}
+  - {id: battery_charging, calc: "battery_flow * max(0, 1 - abs(battery_code - 1)) * 1000", name: Charging the battery, unit: " W", round: 0, sample: 1420}
+  - {id: battery_discharging, calc: "battery_flow * max(0, 1 - battery_code) * 1000", name: Drawing from the battery, unit: " W", round: 0, sample: 0}
+  - {id: battery_power, calc: "battery_charging - battery_discharging", name: Into the battery (negative is out of it), unit: " W", round: 0, sample: 1420}
+  - {id: battery_stored, calc: "capacity * battery_level / 100", name: Energy held in the battery, unit: " kWh", round: 1, sample: 5.1}
+  - {id: battery_room, calc: "capacity * (100 - battery_level) / 100", name: Room left in the battery, unit: " kWh", round: 1, sample: 2.9}
+  - {id: minutes_left, calc: "capacity * (battery_level * max(0, 1 - battery_code) + (100 - battery_level) * max(0, 1 - abs(battery_code - 1))) / 100 / battery_flow * 60", name: Minutes until the battery is full or empty at this rate, unit: " min", round: 0, sample: 122}
+  - {id: solar_power, path: ESSRealtimeStatus.PvPw, name: From the panels, unit: " kW", round: 2, sample: 3.86, moves: true}
+  - {id: solar_watts, path: ESSRealtimeStatus.PvPw, name: From the panels in W, scale: 1000, unit: " W", round: 0, sample: 3860, moves: true}
+  - {id: house_power, path: ESSRealtimeStatus.ConsPw, name: House is using, unit: " kW", round: 2, sample: 0.62, moves: true}
+  - {id: house_watts, path: ESSRealtimeStatus.ConsPw, name: House is using in W, scale: 1000, unit: " W", round: 0, sample: 620, moves: true}
+  - {id: grid_flow, path: ESSRealtimeStatus.GridPw, name: Grid power either way, unit: " kW", round: 2, sample: 1.82, moves: true}
+  - {id: grid_state, path: ESSRealtimeStatus.GridStusCd, kind: word, name: Grid, map: {"0": buying, "1": feeding in}, sample: feeding in}
+  - {id: grid_code, path: ESSRealtimeStatus.GridStusCd, name: Grid direction as a number, sample: 1}
+  - {id: grid_import, calc: "grid_flow * (1 - grid_code) * 1000", name: Taking from the grid, unit: " W", round: 0, sample: 0}
+  - {id: grid_export, calc: "grid_flow * grid_code * 1000", name: Sending to the grid, unit: " W", round: 0, sample: 1820}
+  - {id: grid_power, calc: "grid_import - grid_export", name: From the grid (negative is to the grid), unit: " W", round: 0, sample: -1820}
+  - {id: inverter_power, path: ESSRealtimeStatus.PcsPw, name: Inverter output, unit: " W", round: 0, sample: 2440, moves: true}
+  - {id: inverter_kw, path: ESSRealtimeStatus.AbsPcsPw, name: Inverter output in kW, unit: " kW", round: 2, sample: 2.44}
+  - {id: outlet_power, path: ESSRealtimeStatus.PowerOutletPw, name: Backup socket power, round: 0, sample: 0}
+  - {id: solar_share, calc: "min(solar_power, house_power) / house_power * 100", name: "Share of the house's use the sun covers", unit: "%", round: 0, sample: 100}
+  - {id: self_sufficiency, calc: "(1 - grid_import / 1000 / house_power) * 100", name: Share of the house's use not from the grid, unit: "%", round: 0, sample: 100}
+  - {id: unit_price, path: ESSRealtimeStatus.UnitPrice, name: Price per kWh set on the system, round: 2, sample: 27}
+  - {id: operating_state, path: ESSRealtimeStatus.OperStusCd, name: Operating state code, sample: 0}
+  - {id: ems_mode, path: ESSRealtimeStatus.EmsOpMode, name: Energy manager mode code, sample: 0}
+  - {id: errors, path: ESSRealtimeStatus.ErrorCnt, name: Errors, sample: 0}
+  - {id: health, path: ESSRealtimeStatus.ErrorCnt, name: System, bands: [[0, "ok"], [null, fault]], sample: "ok"}
+  - {id: collected, path: ESSRealtimeStatus.ColecTm, kind: word, match: "^\\d{8}(\\d{4})", name: Measured at (hours and minutes run together), sample: "1405"}
+  # the weather the system shows on its own page
+  - {id: weather, from: weather, path: WeatherInfo.Weather, kind: word, name: Weather, sample: Clouds}
+  - {id: outdoor_temperature, from: weather, path: WeatherInfo.Temperature, name: Outdoor temperature, round: 1, unit: "°", sample: 6.4}
+  - {id: humidity, from: weather, path: WeatherInfo.Humidity, name: Outdoor humidity, round: 0, unit: "%", sample: 81}
+  - {id: clouds, from: weather, path: WeatherInfo.CloudAll, name: Cloud cover, round: 0, unit: "%", sample: 75}
+  - {id: wind_speed, from: weather, path: WeatherInfo.WindSpeed, name: Wind speed, round: 1, sample: 3.6}
+  - {id: wind_direction, from: weather, path: WeatherInfo.WindDirection, name: Wind direction, round: 0, unit: "°", sample: 240}
+recorded:
+  status: {"ESSRealtimeStatus": {"ColecTm": "20270103140502", "PowerOutletPw": "0", "GridPw": "1.82", "UnitPrice": "27.00", "ConsPw": "0.62", "BtSoc": "64.0", "PcsPw": "2440", "AbsPcsPw": "2.44", "PvPw": "3.86", "GridStusCd": "1", "BtStusCd": "1", "BtPw": "1.42", "OperStusCd": "0", "EmsOpMode": "0", "RankPer": "0", "ErrorCnt": "0"}}
+  weather: {"WeatherInfo": {"Time": "20270103140000", "Weather": "Clouds", "CloudAll": "75", "TempUnit": "C", "Temperature": "6.4", "Humidity": "81", "WindDirection": "240", "WindSpeed": "3.6"}}

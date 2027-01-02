@@ -1,0 +1,372 @@
+meta:
+  name: APG peak hours
+  category: Energy
+  description: 'The hours Austrian Power Grid asks people to save electricity in: how many are listed
+    for the coming days, when the first starts, and the next six in turn. Add the "APG peak hours (Austria)"
+    source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#120d0d'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: APG PEAK HOURS
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#ff5a4f'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /apg1/normal_status
+  format: otherwise {value}
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#a08a84'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-3
+  type: text
+  at:
+    x: 16
+    y: 50
+  text: FIRST LISTED PEAK HOUR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a08a84'
+- id: text-4
+  type: text
+  at:
+    x: 16
+    y: 64
+  bind: /apg1/first_peak
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 64
+  fill: '#fff3ee'
+- id: text-5
+  type: text
+  at:
+    x: 304
+    y: 76
+    anchor: top-right
+  bind: /apg1/first_peak_day
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#ff5a4f'
+- id: text-6
+  type: text
+  at:
+    x: 304
+    y: 100
+    anchor: top-right
+  bind: /apg1/first_peak_in
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 14
+  fill: '#a08a84'
+- id: rect-7
+  type: rect
+  at:
+    x: 16
+    y: 150
+  size:
+    w: 140
+    h: 70
+  radius: 10
+  fill: '#221616'
+- id: text-8
+  type: text
+  at:
+    x: 28
+    y: 160
+  text: HOURS LISTED
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a08a84'
+- id: text-9
+  type: text
+  at:
+    x: 28
+    y: 176
+  bind: /apg1/peak_hours
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 28
+  fill: '#ff5a4f'
+  width: 120
+  max_lines: 1
+- id: rect-10
+  type: rect
+  at:
+    x: 164
+    y: 150
+  size:
+    w: 140
+    h: 70
+  radius: 10
+  fill: '#221616'
+- id: text-11
+  type: text
+  at:
+    x: 176
+    y: 160
+  text: LISTED UP TO
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a08a84'
+- id: text-12
+  type: text
+  at:
+    x: 176
+    y: 176
+  bind: /apg1/last_peak_day
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 20
+  fill: '#fff3ee'
+  width: 120
+  max_lines: 1
+- id: text-13
+  type: text
+  at:
+    x: 16
+    y: 238
+  text: COMING UP
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#a08a84'
+- id: rect-14
+  type: rect
+  at:
+    x: 16
+    y: 256
+  size:
+    w: 140
+    h: 44
+  radius: 8
+  fill: '#221616'
+- id: rect-15
+  type: rect
+  at:
+    x: 16
+    y: 264
+  size:
+    w: 4
+    h: 28
+  radius: 2
+  fill: '#ff5a4f'
+- id: text-16
+  type: text
+  at:
+    x: 34
+    y: 267
+  bind: /apg1/hour0
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 18
+  fill: '#fff3ee'
+- id: rect-17
+  type: rect
+  at:
+    x: 164
+    y: 256
+  size:
+    w: 140
+    h: 44
+  radius: 8
+  fill: '#221616'
+- id: rect-18
+  type: rect
+  at:
+    x: 164
+    y: 264
+  size:
+    w: 4
+    h: 28
+  radius: 2
+  fill: '#ff5a4f'
+- id: text-19
+  type: text
+  at:
+    x: 182
+    y: 267
+  bind: /apg1/hour1
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 18
+  fill: '#fff3ee'
+- id: rect-20
+  type: rect
+  at:
+    x: 16
+    y: 308
+  size:
+    w: 140
+    h: 44
+  radius: 8
+  fill: '#221616'
+- id: rect-21
+  type: rect
+  at:
+    x: 16
+    y: 316
+  size:
+    w: 4
+    h: 28
+  radius: 2
+  fill: '#ff5a4f'
+- id: text-22
+  type: text
+  at:
+    x: 34
+    y: 319
+  bind: /apg1/hour2
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 18
+  fill: '#fff3ee'
+- id: rect-23
+  type: rect
+  at:
+    x: 164
+    y: 308
+  size:
+    w: 140
+    h: 44
+  radius: 8
+  fill: '#221616'
+- id: rect-24
+  type: rect
+  at:
+    x: 164
+    y: 316
+  size:
+    w: 4
+    h: 28
+  radius: 2
+  fill: '#ff5a4f'
+- id: text-25
+  type: text
+  at:
+    x: 182
+    y: 319
+  bind: /apg1/hour3
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 18
+  fill: '#fff3ee'
+- id: rect-26
+  type: rect
+  at:
+    x: 16
+    y: 360
+  size:
+    w: 140
+    h: 44
+  radius: 8
+  fill: '#221616'
+- id: rect-27
+  type: rect
+  at:
+    x: 16
+    y: 368
+  size:
+    w: 4
+    h: 28
+  radius: 2
+  fill: '#ff5a4f'
+- id: text-28
+  type: text
+  at:
+    x: 34
+    y: 371
+  bind: /apg1/hour4
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 18
+  fill: '#fff3ee'
+- id: rect-29
+  type: rect
+  at:
+    x: 164
+    y: 360
+  size:
+    w: 140
+    h: 44
+  radius: 8
+  fill: '#221616'
+- id: rect-30
+  type: rect
+  at:
+    x: 164
+    y: 368
+  size:
+    w: 4
+    h: 28
+  radius: 2
+  fill: '#ff5a4f'
+- id: text-31
+  type: text
+  at:
+    x: 182
+    y: 371
+  bind: /apg1/hour5
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 18
+  fill: '#fff3ee'
+- id: text-32
+  type: text
+  at:
+    x: 16
+    y: 426
+  text: Critical hours listed
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#a08a84'
+- id: text-33
+  type: text
+  at:
+    x: 304
+    y: 424
+    anchor: top-right
+  bind: /apg1/critical_hours
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#fff3ee'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-34
+  type: text
+  at:
+    x: 16
+    y: 450
+  text: Inside a peak hour now
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#a08a84'
+- id: text-35
+  type: text
+  at:
+    x: 304
+    y: 448
+    anchor: top-right
+  bind: /apg1/in_first_peak
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#fff3ee'
+  width: 170
+  max_lines: 1
+  align: right

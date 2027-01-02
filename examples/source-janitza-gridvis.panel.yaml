@@ -1,0 +1,52 @@
+meta:
+  name: "Janitza GridVis"
+  category: "Energy"
+  description: "One measuring device from a Janitza GridVis server: live active power in total and per phase with voltage and current, power factor and frequency, and the energy counted today, yesterday and this month.\n\nAdd the Janitza GridVis source in Settings with the server's address, the project name and the device number."
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {type: "linear", angle: 90, stops: [{at: 0.0, color: "#111a27"}, {at: 0.5, color: "#0a1019"}, {at: 1.0, color: "#05080d"}]}
+
+layers:
+  - {id: "l1", type: "text", at: {x: 16, y: 16}, text: "GridVis", font: "roboto/Roboto-Bold.ttf", size: 18, fill: "#f1f5f9"}
+  - {id: "l2", type: "text", at: {x: 304, y: 20, anchor: "top-right"}, bind: "/gridvis1/device_name", format: "{value}", font: "roboto/Roboto-Regular.ttf", size: 12, width: 170, max_lines: 1, align: "right", fill: "#8494a8"}
+  - {id: "l3", type: "text", at: {x: 16, y: 46}, bind: "/gridvis1/power_kw", format: "{value:.2f}", font: "roboto/Roboto-Light.ttf", size: 64, fill: "#f1f5f9"}
+  - {id: "l4", type: "text", at: {x: 18, y: 118}, text: "kW active power", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#0ea5e9"}
+  - {id: "l5", type: "text", at: {x: 304, y: 60, anchor: "top-right"}, bind: "/gridvis1/power_factor", format: "cos phi {value:.3f}", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#f1f5f9"}
+  - {id: "l6", type: "text", at: {x: 304, y: 82, anchor: "top-right"}, bind: "/gridvis1/frequency", format: "{value:.2f} Hz", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c3cede"}
+  - {id: "l7", type: "text", at: {x: 304, y: 104, anchor: "top-right"}, bind: "/gridvis1/apparent_kva", format: "{value:.1f} kVA", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c3cede"}
+  - {id: "l8", type: "linegraph", bind: "/gridvis1/power", autoscale: true, at: {x: 16, y: 140}, size: {w: 288, h: 30}, history: 60, stroke: {width: 1.5, fill: "#0ea5e9", cap: "round", join: "round"}}
+  - {id: "l9", type: "rect", at: {x: 12, y: 180}, size: {w: 296, h: 150}, radius: 12, fill: "#141c28"}
+  - {id: "l10", type: "text", at: {x: 120, y: 192, anchor: "top-right"}, text: "POWER", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8494a8"}
+  - {id: "l11", type: "text", at: {x: 206, y: 192, anchor: "top-right"}, text: "VOLTAGE", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8494a8"}
+  - {id: "l12", type: "text", at: {x: 294, y: 192, anchor: "top-right"}, text: "CURRENT", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8494a8"}
+  - {id: "l13", type: "text", at: {x: 26, y: 192}, text: "PHASE", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8494a8"}
+  - {id: "l14", type: "text", at: {x: 26, y: 214}, text: "L1", font: "roboto/Roboto-Bold.ttf", size: 16, fill: "#0ea5e9"}
+  - {id: "l15", type: "text", at: {x: 120, y: 214, anchor: "top-right"}, bind: "/gridvis1/power_l1", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 15, fill: "#f1f5f9"}
+  - {id: "l16", type: "text", at: {x: 206, y: 215, anchor: "top-right"}, bind: "/gridvis1/voltage_l1", format: "{value:.1f} V", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c3cede"}
+  - {id: "l17", type: "text", at: {x: 294, y: 215, anchor: "top-right"}, bind: "/gridvis1/current_l1", format: "{value:.1f} A", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c3cede"}
+  - {id: "l18", type: "bar", bind: "/gridvis1/power_l1", min: 0, max: 10000, at: {x: 26, y: 238}, size: {w: 268, h: 4}, radius: 2, track: "#243246", fill: "#0ea5e9"}
+  - {id: "l19", type: "text", at: {x: 26, y: 252}, text: "L2", font: "roboto/Roboto-Bold.ttf", size: 16, fill: "#22d3ee"}
+  - {id: "l20", type: "text", at: {x: 120, y: 252, anchor: "top-right"}, bind: "/gridvis1/power_l2", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 15, fill: "#f1f5f9"}
+  - {id: "l21", type: "text", at: {x: 206, y: 253, anchor: "top-right"}, bind: "/gridvis1/voltage_l2", format: "{value:.1f} V", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c3cede"}
+  - {id: "l22", type: "text", at: {x: 294, y: 253, anchor: "top-right"}, bind: "/gridvis1/current_l2", format: "{value:.1f} A", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c3cede"}
+  - {id: "l23", type: "bar", bind: "/gridvis1/power_l2", min: 0, max: 10000, at: {x: 26, y: 276}, size: {w: 268, h: 4}, radius: 2, track: "#243246", fill: "#22d3ee"}
+  - {id: "l24", type: "text", at: {x: 26, y: 290}, text: "L3", font: "roboto/Roboto-Bold.ttf", size: 16, fill: "#a78bfa"}
+  - {id: "l25", type: "text", at: {x: 120, y: 290, anchor: "top-right"}, bind: "/gridvis1/power_l3", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 15, fill: "#f1f5f9"}
+  - {id: "l26", type: "text", at: {x: 206, y: 291, anchor: "top-right"}, bind: "/gridvis1/voltage_l3", format: "{value:.1f} V", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c3cede"}
+  - {id: "l27", type: "text", at: {x: 294, y: 291, anchor: "top-right"}, bind: "/gridvis1/current_l3", format: "{value:.1f} A", font: "roboto/Roboto-Regular.ttf", size: 13, fill: "#c3cede"}
+  - {id: "l28", type: "bar", bind: "/gridvis1/power_l3", min: 0, max: 10000, at: {x: 26, y: 314}, size: {w: 268, h: 4}, radius: 2, track: "#243246", fill: "#a78bfa"}
+  - {id: "l29", type: "rect", at: {x: 12, y: 338}, size: {w: 144, h: 70}, radius: 12, fill: "#141c28"}
+  - {id: "l30", type: "text", at: {x: 26, y: 350}, text: "TODAY", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8494a8"}
+  - {id: "l31", type: "text", at: {x: 26, y: 366}, bind: "/gridvis1/today", format: "{value:.0f}", font: "roboto/Roboto-Medium.ttf", size: 26, width: 120, max_lines: 1, fill: "#7dd3fc"}
+  - {id: "l32", type: "text", at: {x: 142, y: 388, anchor: "top-right"}, text: "kWh", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#8494a8"}
+  - {id: "l33", type: "rect", at: {x: 164, y: 338}, size: {w: 144, h: 70}, radius: 12, fill: "#141c28"}
+  - {id: "l34", type: "text", at: {x: 178, y: 350}, text: "YESTERDAY", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8494a8"}
+  - {id: "l35", type: "text", at: {x: 178, y: 366}, bind: "/gridvis1/yesterday", format: "{value:.0f}", font: "roboto/Roboto-Medium.ttf", size: 26, width: 120, max_lines: 1, fill: "#f1f5f9"}
+  - {id: "l36", type: "text", at: {x: 294, y: 388, anchor: "top-right"}, text: "kWh", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#8494a8"}
+  - {id: "l37", type: "rect", at: {x: 12, y: 416}, size: {w: 296, h: 52}, radius: 12, fill: "#141c28"}
+  - {id: "l38", type: "text", at: {x: 26, y: 426}, text: "THIS MONTH", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8494a8"}
+  - {id: "l39", type: "text", at: {x: 26, y: 440}, bind: "/gridvis1/this_month", format: "{value:.0f} kWh", font: "roboto/Roboto-Medium.ttf", size: 17, fill: "#f1f5f9"}
+  - {id: "l40", type: "text", at: {x: 294, y: 426, anchor: "top-right"}, text: "AGAINST YESTERDAY", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#8494a8"}
+  - {id: "l41", type: "text", at: {x: 294, y: 440, anchor: "top-right"}, bind: "/gridvis1/today_against_yesterday", format: "{value:.0f}%", font: "roboto/Roboto-Medium.ttf", size: 17, fill: "#f43f5e"}

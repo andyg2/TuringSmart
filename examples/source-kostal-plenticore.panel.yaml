@@ -1,0 +1,52 @@
+meta:
+  name: KOSTAL PLENTICORE
+  category: Energy
+  description: >-
+    A KOSTAL PLENTICORE or PIKO IQ inverter read over Modbus: what the panels are making now as a dial, what the
+    house uses and what comes from or goes to the grid, the battery's charge, and the energy made today and in total.
+
+
+    Add the KOSTAL PLENTICORE and PIKO IQ source in Settings, with Modbus TCP switched on in the inverter.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: "#0d1b33"}
+    - {at: 0.5, color: "#0a1324"}
+    - {at: 1.0, color: "#070c17"}
+
+layers:
+  - {"id": "l1", "type": "text", "at": {"x": 16, "y": 17}, "text": "PLENTICORE", "font": "roboto/Roboto-Bold.ttf", "size": 16, "fill": "#eef4ff"}
+  - {"id": "l2", "type": "rect", "at": {"x": 192, "y": 13}, "size": {"w": 112, "h": 24}, "radius": 12, "fill": "#1c3157"}
+  - {"id": "l3", "type": "text", "at": {"x": 248.0, "y": 25, "anchor": "center"}, "bind": "/kostal1/status", "format": "{value}", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#ffb300", "width": 100, "max_lines": 1, "align": "center"}
+  - {"id": "l4", "type": "radial", "bind": "/kostal1/solar_kw", "min": 0, "max": 10, "at": {"x": 160, "y": 158}, "radius": 100, "thickness": 16, "start": 180, "sweep": 180, "cap": "round", "track": "#1c3157", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0.0, "color": "#ff7a00"}, {"at": 1.0, "color": "#ffd54a"}]}}
+  - {"id": "l5", "type": "text", "at": {"x": 160, "y": 122, "anchor": "center"}, "bind": "/kostal1/solar_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Light.ttf", "size": 58, "fill": "#eef4ff"}
+  - {"id": "l6", "type": "text", "at": {"x": 160, "y": 164, "anchor": "center"}, "text": "kW from the panels", "font": "roboto/Roboto-Medium.ttf", "size": 13, "fill": "#ffb300"}
+  - {"id": "l7", "type": "text", "at": {"x": 60, "y": 180, "anchor": "top"}, "text": "0", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7f93b5"}
+  - {"id": "l8", "type": "text", "at": {"x": 260, "y": 180, "anchor": "top"}, "text": "10 kW", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7f93b5"}
+  - {"id": "l9", "type": "rect", "at": {"x": 12, "y": 204}, "size": {"w": 144, "h": 76}, "radius": 14, "fill": "#14233f"}
+  - {"id": "l10", "type": "text", "at": {"x": 26, "y": 216}, "text": "HOUSE IS USING", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7f93b5"}
+  - {"id": "l11", "type": "text", "at": {"x": 26, "y": 232}, "bind": "/kostal1/house_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 26, "fill": "#eef4ff"}
+  - {"id": "l12", "type": "text", "at": {"x": 142, "y": 258, "anchor": "top-right"}, "text": "kW", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7f93b5"}
+  - {"id": "l13", "type": "rect", "at": {"x": 164, "y": 204}, "size": {"w": 144, "h": 76}, "radius": 14, "fill": "#14233f"}
+  - {"id": "l14", "type": "text", "at": {"x": 178, "y": 216}, "text": "FROM THE GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7f93b5"}
+  - {"id": "l15", "type": "text", "at": {"x": 178, "y": 232}, "bind": "/kostal1/grid_power", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 26, "fill": "#ff7a6b", "rules": [{"below": 0, "fill": "#5fe3a1"}]}
+  - {"id": "l16", "type": "text", "at": {"x": 294, "y": 258, "anchor": "top-right"}, "text": "W", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7f93b5"}
+  - {"id": "l17", "type": "rect", "at": {"x": 12, "y": 288}, "size": {"w": 296, "h": 84}, "radius": 14, "fill": "#14233f"}
+  - {"id": "l18", "type": "text", "at": {"x": 26, "y": 300}, "text": "BATTERY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7f93b5"}
+  - {"id": "l19", "type": "text", "at": {"x": 26, "y": 316}, "bind": "/kostal1/battery_level", "format": "{value:.0f}%", "font": "roboto/Roboto-Medium.ttf", "size": 30, "fill": "#eef4ff"}
+  - {"id": "l20", "type": "text", "at": {"x": 294, "y": 324, "anchor": "top-right"}, "bind": "/kostal1/battery_power", "format": "{value:+.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 16, "fill": "#5fe3a1", "rules": [{"below": 0, "fill": "#ff7a6b"}]}
+  - {"id": "l21", "type": "bar", "bind": "/kostal1/battery_level", "min": 0, "max": 100, "at": {"x": 26, "y": 354}, "size": {"w": 268, "h": 8}, "radius": 4, "track": "#1c3157", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0.0, "color": "#ff7a00"}, {"at": 1.0, "color": "#5fe3a1"}]}, "rules": [{"below": 15, "fill": "#ff7a6b"}]}
+  - {"id": "l22", "type": "rect", "at": {"x": 12, "y": 380}, "size": {"w": 144, "h": 88}, "radius": 14, "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0.0, "color": "#ff8a00"}, {"at": 1.0, "color": "#ffd54a"}]}}
+  - {"id": "l23", "type": "text", "at": {"x": 26, "y": 392}, "text": "MADE TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#5a3a00"}
+  - {"id": "l24", "type": "text", "at": {"x": 26, "y": 408}, "bind": "/kostal1/today", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 34, "fill": "#1f1300"}
+  - {"id": "l25", "type": "text", "at": {"x": 142, "y": 446, "anchor": "top-right"}, "text": "kWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#5a3a00"}
+  - {"id": "l26", "type": "rect", "at": {"x": 164, "y": 380}, "size": {"w": 144, "h": 88}, "radius": 14, "fill": "#14233f"}
+  - {"id": "l27", "type": "text", "at": {"x": 178, "y": 392}, "text": "IN TOTAL", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7f93b5"}
+  - {"id": "l28", "type": "text", "at": {"x": 178, "y": 408}, "bind": "/kostal1/total_mwh", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 30, "fill": "#eef4ff"}
+  - {"id": "l29", "type": "text", "at": {"x": 294, "y": 446, "anchor": "top-right"}, "text": "MWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7f93b5"}
+  - {"id": "l30", "type": "text", "at": {"x": 294, "y": 392, "anchor": "top-right"}, "bind": "/kostal1/temperature", "format": "{value:.0f}°C", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7f93b5"}

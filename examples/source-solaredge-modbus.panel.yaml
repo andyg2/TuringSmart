@@ -1,0 +1,48 @@
+meta:
+  name: "SolarEdge hybrid inverter (local)"
+  category: Energy
+  description: >
+    A SolarEdge hybrid inverter read on the home network, second by second: a dial
+    for the inverter's output, the power from the panels, in the house and at the
+    grid, and the battery with its charge, temperature and what it is doing.
+
+    Add the SolarEdge hybrid inverter (local Modbus) source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {"type": "linear", "angle": 90, "stops": [{"at": 0.0, "color": "#2a0a0a"}, {"at": 0.5, "color": "#160809"}, {"at": 1.0, "color": "#0c0707"}]}
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "text": "SolarEdge", "font": "roboto/Roboto-Bold.ttf", "size": 17, "fill": "#fff0ee"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 196, "y": 12}, "size": {"w": 110, "h": 24}, "radius": 12, "fill": "#3a1416"}
+  - {"id": "state", "type": "text", "at": {"x": 251, "y": 24, "anchor": "center"}, "bind": "/semodbus1/status", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 11, "fill": "#f87171"}
+  - {"id": "dial", "type": "radial", "bind": "/semodbus1/output_kw", "min": 0, "max": 8, "at": {"x": 160, "y": 150}, "radius": 92, "thickness": 14, "start": 150, "sweep": 240, "cap": "round", "track": "#3a1b1d", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#ef4444"}, {"at": 1, "color": "#fbbf24"}]}}
+  - {"id": "out", "type": "text", "at": {"x": 160, "y": 136, "anchor": "center"}, "bind": "/semodbus1/output_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Light.ttf", "size": 52, "fill": "#fff0ee"}
+  - {"id": "out-unit", "type": "text", "at": {"x": 160, "y": 176, "anchor": "center"}, "text": "kW output", "font": "roboto/Roboto-Medium.ttf", "size": 13, "fill": "#f87171"}
+  - {"id": "temp", "type": "text", "at": {"x": 160, "y": 212, "anchor": "center"}, "bind": "/semodbus1/temperature", "format": "inverter {value:.1f} °C", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#b08586"}
+  - {"id": "sun-card", "type": "rect", "at": {"x": 12, "y": 232}, "size": {"w": 96, "h": 70}, "radius": 12, "fill": "#211012"}
+  - {"id": "sun-label", "type": "text", "at": {"x": 24, "y": 242}, "text": "PANELS", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b08586"}
+  - {"id": "sun", "type": "text", "at": {"x": 24, "y": 258}, "bind": "/semodbus1/solar_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 78, "max_lines": 1, "fill": "#facc15"}
+  - {"id": "sun-sub", "type": "text", "at": {"x": 24, "y": 282}, "bind": "/semodbus1/efficiency", "format": "kW", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#b08586"}
+  - {"id": "house-card", "type": "rect", "at": {"x": 112, "y": 232}, "size": {"w": 96, "h": 70}, "radius": 12, "fill": "#211012"}
+  - {"id": "house-label", "type": "text", "at": {"x": 124, "y": 242}, "text": "HOUSE", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b08586"}
+  - {"id": "house", "type": "text", "at": {"x": 124, "y": 258}, "bind": "/semodbus1/house_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 78, "max_lines": 1, "fill": "#fff0ee"}
+  - {"id": "house-sub", "type": "text", "at": {"x": 124, "y": 282}, "bind": "/semodbus1/solar_share", "format": "kW, {value:.0f}% own", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#b08586"}
+  - {"id": "grid-card", "type": "rect", "at": {"x": 212, "y": 232}, "size": {"w": 96, "h": 70}, "radius": 12, "fill": "#211012"}
+  - {"id": "grid-label", "type": "text", "at": {"x": 224, "y": 242}, "text": "GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b08586"}
+  - {"id": "grid", "type": "text", "at": {"x": 224, "y": 258}, "bind": "/semodbus1/grid_power", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 78, "max_lines": 1, "fill": "#4ade80"}
+  - {"id": "grid-sub", "type": "text", "at": {"x": 224, "y": 282}, "bind": "/semodbus1/grid_word", "format": "W {value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#b08586"}
+  - {"id": "bat-card", "type": "rect", "at": {"x": 12, "y": 310}, "size": {"w": 296, "h": 92}, "radius": 12, "fill": "#211012"}
+  - {"id": "bat-label", "type": "text", "at": {"x": 26, "y": 320}, "text": "BATTERY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b08586"}
+  - {"id": "bat", "type": "text", "at": {"x": 26, "y": 334}, "bind": "/semodbus1/battery_level", "format": "{value:.0f}%", "font": "roboto/Roboto-Light.ttf", "size": 40, "fill": "#fff0ee"}
+  - {"id": "bat-state", "type": "text", "at": {"x": 294, "y": 322, "anchor": "top-right"}, "bind": "/semodbus1/battery_state", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#4ade80"}
+  - {"id": "bat-power", "type": "text", "at": {"x": 294, "y": 342, "anchor": "top-right"}, "bind": "/semodbus1/battery_power", "format": "{value:.0f} W", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#fff0ee"}
+  - {"id": "bat-temp", "type": "text", "at": {"x": 294, "y": 362, "anchor": "top-right"}, "bind": "/semodbus1/battery_temperature", "format": "{value:.1f} °C", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#b08586"}
+  - {"id": "bat-bar", "type": "bar", "bind": "/semodbus1/battery_level", "min": 0, "max": 100, "at": {"x": 26, "y": 386}, "size": {"w": 268, "h": 6}, "radius": 3, "track": "#3a1b1d", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#f87171"}, {"at": 1, "color": "#4ade80"}]}}
+  - {"id": "exp-card", "type": "rect", "at": {"x": 12, "y": 410}, "size": {"w": 144, "h": 58}, "radius": 12, "fill": "#211012"}
+  - {"id": "exp-label", "type": "text", "at": {"x": 24, "y": 420}, "text": "SENT IN TOTAL", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b08586"}
+  - {"id": "exp", "type": "text", "at": {"x": 24, "y": 436}, "bind": "/semodbus1/exported_total", "format": "{value:.0f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 18, "width": 126, "max_lines": 1, "fill": "#fff0ee"}
+  - {"id": "imp-card", "type": "rect", "at": {"x": 164, "y": 410}, "size": {"w": 144, "h": 58}, "radius": 12, "fill": "#211012"}
+  - {"id": "imp-label", "type": "text", "at": {"x": 176, "y": 420}, "text": "BOUGHT IN TOTAL", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#b08586"}
+  - {"id": "imp", "type": "text", "at": {"x": 176, "y": 436}, "bind": "/semodbus1/imported_total", "format": "{value:.0f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 18, "width": 126, "max_lines": 1, "fill": "#fff0ee"}

@@ -1,0 +1,81 @@
+spec: turingsmart-source/1
+id: traccar
+name: Traccar GPS tracking
+category: Location / GPS tracking
+brand: Traccar
+aliases: [traccar, gps, tracker, vehicle tracking, fleet, location, car, van, phone, traccar client, osmand, teltonika]
+hint: Where one tracked car, van, bike or phone is - online or not, last seen, speed, heading, battery, odometer, the street address when the server looks addresses up, and how far it is from a place you give - plus how many of the server's devices are online, each by name. Needs the address of your Traccar server, the tracker's identifier as entered in Traccar (Settings, Devices), and either your e-mail and password or a token (Settings, Account, Token). A place's coordinates are never sent anywhere, they are only used for the distance.
+settings:
+  - {key: url, label: Server address, placeholder: "http://192.168.1.20:8082", required: true}
+  - {key: identifier, label: Device identifier, placeholder: "123456", required: true, hint: "The Identifier of the tracker, as shown under Settings, Devices"}
+  - {key: email, label: E-mail}
+  - {key: password, label: Password, secret: true}
+  - {key: token, label: Token, secret: true, hint: "Settings, Account, Token"}
+  - {key: home_latitude, label: Latitude of a place to measure from, placeholder: "51.5072"}
+  - {key: home_longitude, label: Longitude of that place, placeholder: "-0.1276"}
+auth:
+  choose: ask
+  methods:
+    - {id: password, label: E-mail and password, type: basic, username: "{email}", password: "{password}", settings: [email, password]}
+    - {id: token, label: A token, type: bearer, settings: [token]}
+poll: {every: 30, at_least: 5}
+requests:
+  device: {url: "{url}/api/devices", query: {uniqueId: "{identifier}"}}
+  position: {url: "{url}/api/positions", query: {deviceId: "{device.[0].id}"}, optional: true}
+  devices: {url: "{url}/api/devices", optional: true}
+  server: {url: "{url}/api/server", optional: true}
+probe: device
+readings:
+  - {id: name, from: device, path: "[0].name", kind: word, name: Device name, sample: Van}
+  - {id: status, from: device, path: "[0].status", kind: word, map: {online: Online, offline: Offline, unknown: Unknown}, name: Device status, sample: Online}
+  - {id: last_update, from: device, path: "[0].lastUpdate", kind: word, time: iso, show: relative, name: Last heard from, sample: 2 min ago}
+  - {id: last_update_time, from: device, path: "[0].lastUpdate", kind: word, time: iso, show: "%H:%M", name: Time last heard from, sample: "14:02"}
+  - {id: last_update_day, from: device, path: "[0].lastUpdate", kind: word, time: iso, show: "%a %d %b", name: Day last heard from, sample: Sat 02 Jan}
+  - {id: minutes_silent, calc: "(now - last_update) / 60", round: 0, unit: " min", name: Minutes since last heard from, sample: 2}
+  - {id: category, from: device, path: "[0].category", kind: word, name: Kind of device, sample: van}
+  - {id: model, from: device, path: "[0].model", kind: word, name: Device model, sample: FMB920}
+  - {id: disabled, from: device, path: "[0].disabled", kind: word, map: {"true": "yes", "false": "no"}, name: Device disabled, sample: "no"}
+  - {id: latitude, from: position, path: "[0].latitude", round: 5, name: Latitude, sample: 51.5099}
+  - {id: longitude, from: position, path: "[0].longitude", round: 5, name: Longitude, sample: -0.1366}
+  - {id: address, from: position, path: "[0].address", kind: word, name: Address, sample: "Regent Street, London"}
+  - {id: speed_knots, from: position, path: "[0].speed", round: 1, unit: " kn", name: Speed in knots, sample: 14.2, moves: true}
+  - {id: speed_kmh, from: position, path: "[0].speed", scale: 1.852, round: 0, unit: " km/h", name: Speed in km/h, sample: 26, moves: true}
+  - {id: speed_mph, from: position, path: "[0].speed", scale: 1.15078, round: 0, unit: " mph", name: Speed in mph, sample: 16, moves: true}
+  - {id: course, from: position, path: "[0].course", round: 0, unit: " deg", name: Heading in degrees, sample: 75}
+  - {id: heading, from: position, path: "[0].course", bands: [[22.5, N], [67.5, NE], [112.5, E], [157.5, SE], [202.5, S], [247.5, SW], [292.5, W], [337.5, NW], [null, N]], name: Heading, sample: E}
+  - {id: altitude, from: position, path: "[0].altitude", round: 0, unit: " m", name: Altitude, sample: 24}
+  - {id: accuracy, from: position, path: "[0].accuracy", round: 0, unit: " m", name: Accuracy of the fix, sample: 6}
+  - {id: valid, from: position, path: "[0].valid", kind: word, map: {"true": "yes", "false": "no"}, name: Fix is good, sample: "yes"}
+  - {id: fix_time, from: position, path: "[0].fixTime", kind: word, time: iso, show: "%H:%M", name: Time of the fix, sample: "14:02"}
+  - {id: fix_ago, from: position, path: "[0].fixTime", kind: word, time: iso, show: relative, name: How long ago the fix was, sample: 2 min ago}
+  - {id: protocol, from: position, path: "[0].protocol", kind: word, name: Tracker protocol, sample: osmand}
+  - {id: moving, from: position, path: "[0].attributes.motion", kind: word, map: {"true": "yes", "false": "no"}, name: Moving, sample: "yes"}
+  - {id: ignition, from: position, path: "[0].attributes.ignition", kind: word, map: {"true": "on", "false": "off"}, name: Ignition, sample: "on"}
+  - {id: charging, from: position, path: "[0].attributes.charge", kind: word, map: {"true": "yes", "false": "no"}, name: Charging, sample: "no"}
+  - {id: battery, from: position, path: "[0].attributes.batteryLevel", round: 0, unit: "%", name: Tracker battery, sample: 86}
+  - {id: battery_voltage, from: position, path: "[0].attributes.battery", round: 2, unit: " V", name: Tracker battery voltage, sample: 4.02}
+  - {id: power_voltage, from: position, path: "[0].attributes.power", round: 1, unit: " V", name: Vehicle supply voltage, sample: 12.6, moves: true}
+  - {id: fuel, from: position, path: "[0].attributes.fuel", round: 0, unit: "%", name: Fuel, sample: 62}
+  - {id: satellites, from: position, path: "[0].attributes.sat", name: Satellites in view, sample: 11}
+  - {id: signal, from: position, path: "[0].attributes.rssi", name: Mobile signal, sample: 4}
+  - {id: temperature, from: position, path: "[0].attributes.temp1", round: 1, unit: " C", name: Temperature probe 1, sample: 4.5, moves: true}
+  - {id: odometer_km, from: position, path: "[0].attributes.odometer", scale: 0.001, round: 1, unit: " km", name: Odometer, sample: 48203.4}
+  - {id: total_distance_km, from: position, path: "[0].attributes.totalDistance", scale: 0.001, round: 1, unit: " km", name: Distance tracked in all, sample: 18420.7}
+  - {id: last_hop_m, from: position, path: "[0].attributes.distance", round: 0, unit: " m", name: Distance since the fix before, sample: 231}
+  - {id: engine_hours, from: position, path: "[0].attributes.hours", scale: 0.000000277778, round: 1, unit: " h", name: Engine hours, sample: 1204.5}
+  - {id: alarm, from: position, path: "[0].attributes.alarm", kind: word, name: Alarm, sample: overspeed}
+  - {id: distance_km, calc: "km(home_latitude, home_longitude, latitude, longitude)", round: 1, unit: " km", name: Distance from the place given, sample: 0.7}
+  - {id: distance_miles, calc: "km(home_latitude, home_longitude, latitude, longitude) * 0.621371", round: 1, unit: " mi", name: Distance from the place given in miles, sample: 0.4}
+  - {id: devices, from: devices, path: "#", name: Devices on the server, sample: 4}
+  - {id: devices_online, from: devices, path: "[?status=online].#", name: Devices online, sample: 3}
+  - {id: devices_offline, from: devices, path: "[?status=offline].#", name: Devices offline, sample: 1}
+  - {id: devices_unknown, from: devices, path: "[?status=unknown].#", name: Devices not heard from lately, sample: 0}
+  - {id: first_offline, from: devices, path: "[?status=offline][0].name", kind: word, name: First device offline, sample: Bike}
+  - {id: "{item.name}_status", name: "{item.name} status", each: ".", from: devices, path: status, kind: word, map: {online: Online, offline: Offline, unknown: Unknown}}
+  - {id: "{item.name}_seen", name: "{item.name} last heard from", each: ".", from: devices, path: lastUpdate, kind: word, time: iso, show: relative}
+  - {id: server_version, from: server, path: version, kind: word, name: Traccar version, sample: 6.18.1}
+recorded:
+  device: [{"id": 1, "attributes": {}, "groupId": 0, "calendarId": 0, "name": "Van", "uniqueId": "900001", "status": "online", "lastUpdate": "2027-01-02T18:41:39.724+00:00", "positionId": 4, "phone": null, "model": "FMB920", "contact": null, "category": "van", "disabled": false, "expirationTime": null}]
+  position: [{"id": 4, "attributes": {"batteryLevel": 86.0, "battery": 4.02, "power": 12.6, "ignition": true, "charge": false, "odometer": 48203400.0, "hours": 4336200000.0, "rssi": 4.0, "sat": 11.0, "fuel": 62.0, "temp1": 4.5, "alarm": "overspeed", "distance": 230.73697479894923, "totalDistance": 18420700.2220203990585, "motion": true}, "deviceId": 1, "protocol": "osmand", "serverTime": "2027-01-02T18:41:39.722+00:00", "deviceTime": "2027-01-02T18:41:39.723+00:00", "fixTime": "2027-01-02T18:41:39.723+00:00", "valid": true, "latitude": 51.5099, "longitude": -0.1366, "altitude": 24.0, "speed": 14.2, "course": 75.0, "address": "Regent Street, London", "accuracy": 6.0, "network": null, "geofenceIds": null}]
+  devices: [{"id": 2, "attributes": {}, "groupId": 0, "calendarId": 0, "name": "Bike", "uniqueId": "900002", "status": "offline", "lastUpdate": "2026-12-30T09:12:00.000+00:00", "positionId": 0, "phone": null, "model": null, "contact": null, "category": "bicycle", "disabled": false, "expirationTime": null}, {"id": 1, "attributes": {}, "groupId": 0, "calendarId": 0, "name": "Van", "uniqueId": "900001", "status": "online", "lastUpdate": "2027-01-02T18:41:39.724+00:00", "positionId": 4, "phone": null, "model": "FMB920", "contact": null, "category": "van", "disabled": false, "expirationTime": null}]
+  server: {"id": 1, "attributes": {}, "registration": false, "readonly": false, "deviceReadonly": false, "map": null, "latitude": 0.0, "longitude": 0.0, "zoom": 0, "forceSettings": false, "coordinateFormat": null, "geocoderEnabled": true, "newServer": false, "openIdEnabled": false, "version": "6.18.1"}

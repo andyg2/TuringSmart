@@ -1409,3 +1409,38 @@ def test_a_request_can_name_today_and_days_either_side():
     assert q["to"] == (now + timedelta(days=7)).strftime("%Y-%m-%d")
     assert q["was"] == (now - timedelta(days=1)).strftime("%Y-%m-%d")
     assert abs(int(q["at"]) - now.timestamp()) < 60
+
+
+def test_a_reading_holding_the_not_fitted_marker_is_left_out():
+    spec = spec_of(readings=[{"id": "t1", "path": "t1", "scale": 0.1, "absent": [-32768, 65535]},
+                             {"id": "t2", "path": "t2", "absent": [-32768, "n/a"]},
+                             {"id": "t3", "path": "t3", "kind": "word", "absent": ["n/a"]}])
+    got = {s.id for s in extract(spec, spec.readings, {"status": {"t1": -32768, "t2": 215, "t3": "n/a"}})}
+    assert got == {"/thing/t2"}
+
+
+def test_a_refused_optional_modbus_block_does_not_cost_the_rest():
+    import socket, struct, threading
+    from app.backend.sensors.specs.named import modbus_tcp
+    server = socket.socket(); server.bind(("127.0.0.1", 0)); server.listen(1)
+    port = server.getsockname()[1]
+
+    def serve():
+        conn, _ = server.accept()
+        with conn:
+            for _ in range(2):
+                head = conn.recv(7); pdu = conn.recv(5)
+                tid, _, _, unit = struct.unpack(">HHHB", head)
+                fn, start, count = struct.unpack(">BHH", pdu)
+                if start == 100:
+                    body = struct.pack(">BB", fn | 0x80, 2)
+                else:
+                    body = struct.pack(">BB4H", fn, 8, 0, 0, 0, 42)
+                conn.sendall(struct.pack(">HHHB", tid, 0, len(body) + 1, unit) + body)
+    threading.Thread(target=serve, daemon=True).start()
+    spec = spec_of(protocol="modbus-tcp", requests={}, readings=[{"id": "big", "path": "big"}],
+                   params={"blocks": [{"name": "new", "start": 100, "count": 2, "optional": True},
+                                      {"name": "old", "start": 0, "count": 4}],
+                           "decode": {"big": {"block": "old", "at": 0, "type": "u64"}}})
+    out = modbus_tcp(SpecSource(spec=spec, values={"host": f"127.0.0.1:{port}"}))
+    assert "new" not in out and out["big"] == 42
