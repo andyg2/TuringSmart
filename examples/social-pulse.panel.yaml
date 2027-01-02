@@ -1,0 +1,99 @@
+meta:
+  name: Social pulse
+  category: Social
+  description: >
+    Every account in one place. Your picture and name over your profile
+    banner, then followers and posts on Mastodon and Bluesky and subscribers
+    on YouTube side by side, your latest post with its picture and how it is
+    doing, your chess rating with a win-rate dial, how many of your Discord
+    server are online, and what you are playing on Steam next to how many
+    people are in a game right now. Your newest Bluesky post scrolls along
+    the bottom.
+
+    It combines seven sources: "Mastodon account", "Bluesky account",
+    "YouTube channel", "Chess.com player", "Discord server", "Steam friend
+    status" and "Steam players in a game". Add the ones you
+    have in Settings; a block whose source is missing reads 0 and shows red in
+    the editor, so delete the blocks you do not use. The Steam pill is green
+    while you are online, and the chess dial turns amber below an even score.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#110f1a"
+
+layers:
+  # --- the banner, darkened, fading into the page, with the avatar over it
+  - {id: banner, type: image, at: {x: 0, y: 0}, size: {w: 320, h: 94}, bind: "/mastodon1/header", fit: cover, adjust: {brightness: 0.75, saturation: 0.8, blur: 1.5, tint: "#110f1a80"}}
+  - {id: banner-fade, type: rect, at: {x: 0, y: 34}, size: {w: 320, h: 60}, fill: {type: linear, stops: [{at: 0, color: "#110f1a00"}, {at: 1, color: "#110f1a"}], angle: 90}}
+  - {id: avatar-ring, type: rect, at: {x: 12, y: 18}, size: {w: 58, h: 58}, fill: "#f3f1fb", radius: 29, shadow: {blur: 10, color: "#000000a0", dy: 2}}
+  - {id: avatar, type: image, at: {x: 14, y: 20}, size: {w: 54, h: 54}, bind: "/bluesky1/avatar", radius: 27, fit: cover}
+  - {id: name, type: text, at: {x: 82, y: 38, anchor: left}, bind: "/bluesky1/name", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 22, fill: "#ffffff", width: 150, max_lines: 1, shadow: {blur: 6, color: "#000000c0"}}
+  - {id: handle, type: text, at: {x: 82, y: 60, anchor: left}, bind: "/bluesky1/handle", format: '@{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#d8d4ee", width: 170, max_lines: 1}
+  - {id: kicker, type: text, at: {x: 308, y: 14, anchor: right}, text: "SOCIAL PULSE", font: roboto/Roboto-Bold.ttf, size: 9, fill: "#d8d4ee"}
+  - {id: clock, type: text, at: {x: 308, y: 40, anchor: right}, bind: date.hour, format: '{value:.5}', font: jetbrains-mono/JetBrainsMono-Light.ttf, size: 20, fill: "#ffffff"}
+  - {id: day, type: text, at: {x: 308, y: 60, anchor: right}, bind: date.day, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: "#d8d4ee"}
+  # --- three audiences side by side
+  - {id: masto-tile, type: rect, at: {x: 10, y: 100}, size: {w: 96, h: 84}, fill: "#1b1828", radius: 10, stroke: {width: 1, fill: "#2b2740"}}
+  - {id: masto-dot, type: rect, at: {x: 20, y: 110}, size: {w: 6, h: 6}, fill: "#8c7dff", radius: 3}
+  - {id: masto-label, type: text, at: {x: 31, y: 113, anchor: left}, text: MASTODON, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#aaa5c6"}
+  - {id: masto-count, type: text, at: {x: 58, y: 139, anchor: center}, bind: "/mastodon1/followers", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 21, fill: "#ffffff"}
+  - {id: masto-what, type: text, at: {x: 58, y: 156, anchor: center}, text: followers, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#7b769a"}
+  - {id: masto-rule, type: rect, at: {x: 20, y: 164}, size: {w: 76, h: 1}, fill: "#2b2740"}
+  - {id: masto-sub, type: text, at: {x: 58, y: 174, anchor: center}, bind: "/mastodon1/posts", format: '{value:,.0f} posts', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#aaa5c6"}
+  - {id: bsky-tile, type: rect, at: {x: 112, y: 100}, size: {w: 96, h: 84}, fill: "#1b1828", radius: 10, stroke: {width: 1, fill: "#2b2740"}}
+  - {id: bsky-dot, type: rect, at: {x: 122, y: 110}, size: {w: 6, h: 6}, fill: "#3b9dff", radius: 3}
+  - {id: bsky-label, type: text, at: {x: 133, y: 113, anchor: left}, text: BLUESKY, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#aaa5c6"}
+  - {id: bsky-count, type: text, at: {x: 160, y: 139, anchor: center}, bind: "/bluesky1/followers", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 21, fill: "#ffffff"}
+  - {id: bsky-what, type: text, at: {x: 160, y: 156, anchor: center}, text: followers, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#7b769a"}
+  - {id: bsky-rule, type: rect, at: {x: 122, y: 164}, size: {w: 76, h: 1}, fill: "#2b2740"}
+  - {id: bsky-sub, type: text, at: {x: 160, y: 174, anchor: center}, bind: "/bluesky1/posts", format: '{value:,.0f} posts', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#aaa5c6"}
+  - {id: yt-tile, type: rect, at: {x: 214, y: 100}, size: {w: 96, h: 84}, fill: "#1b1828", radius: 10, stroke: {width: 1, fill: "#2b2740"}}
+  - {id: yt-dot, type: rect, at: {x: 224, y: 110}, size: {w: 6, h: 6}, fill: "#ff5a5a", radius: 3}
+  - {id: yt-label, type: text, at: {x: 235, y: 113, anchor: left}, text: YOUTUBE, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#aaa5c6"}
+  - {id: yt-count, type: text, at: {x: 262, y: 139, anchor: center}, bind: "/youtube1/subscribers", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 21, fill: "#ffffff"}
+  - {id: yt-what, type: text, at: {x: 262, y: 156, anchor: center}, text: subscribers, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#7b769a"}
+  - {id: yt-rule, type: rect, at: {x: 224, y: 164}, size: {w: 76, h: 1}, fill: "#2b2740"}
+  - {id: yt-sub, type: text, at: {x: 262, y: 174, anchor: center}, bind: "/youtube1/videos", format: '{value:,.0f} videos', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#aaa5c6"}
+  # --- the latest post, with its picture and how it is doing
+  - {id: post-card, type: rect, at: {x: 10, y: 192}, size: {w: 300, h: 88}, fill: "#1b1828", radius: 10, stroke: {width: 1, fill: "#2b2740"}}
+  - {id: post-picture, type: image, at: {x: 20, y: 202}, size: {w: 68, h: 68}, bind: "/mastodon1/post_picture", radius: 8, fit: cover}
+  - {id: post-label, type: text, at: {x: 98, y: 207, anchor: left}, text: "LATEST ON MASTODON", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#8c7dff"}
+  - {id: post-text, type: text, at: {x: 98, y: 215}, bind: "/mastodon1/post", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#f3f1fb", width: 202, max_lines: 3, line_height: 1.25}
+  - {id: post-replies, type: text, at: {x: 98, y: 267, anchor: left}, bind: "/mastodon1/post_replies", format: '{value:.0f} replies', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#aaa5c6"}
+  - {id: post-boosts, type: text, at: {x: 166, y: 267, anchor: left}, bind: "/mastodon1/post_boosts", format: '{value:.0f} boosts', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#aaa5c6"}
+  - {id: post-likes, type: text, at: {x: 234, y: 267, anchor: left}, bind: "/mastodon1/post_favourites", format: '{value:.0f} likes', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#aaa5c6"}
+  # --- chess: rating, and a dial for the share of games won
+  - {id: chess-card, type: rect, at: {x: 10, y: 288}, size: {w: 145, h: 88}, fill: "#1b1828", radius: 10, stroke: {width: 1, fill: "#2b2740"}}
+  - {id: chess-dot, type: rect, at: {x: 20, y: 298}, size: {w: 6, h: 6}, fill: "#8fc95a", radius: 3}
+  - {id: chess-label, type: text, at: {x: 31, y: 301, anchor: left}, text: "CHESS RAPID", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#aaa5c6"}
+  - {id: chess-rating, type: text, at: {x: 20, y: 310}, bind: "/chesscom1/rapid", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 26, fill: "#ffffff"}
+  - {id: chess-best, type: text, at: {x: 20, y: 346, anchor: left}, bind: "/chesscom1/best", format: 'best {value:.0f}', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#aaa5c6"}
+  - {id: chess-games, type: text, at: {x: 20, y: 362, anchor: left}, bind: "/chesscom1/games", format: '{value:,.0f} games', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#7b769a"}
+  - {id: chess-dial, type: radial, at: {x: 120, y: 334}, radius: 22, thickness: 5, bind: "/chesscom1/win_percent", start: -90, sweep: 360, cap: round, track: "#2b2740", fill: "#8fc95a", rules: [{below: 50, fill: "#ffb454"}], text: {font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 12, fill: "#ffffff", format: '{value:.0f}%'}}
+  - {id: chess-dial-label, type: text, at: {x: 120, y: 366, anchor: center}, text: won, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#7b769a"}
+  # --- the Discord server: who is online
+  - {id: disc-card, type: rect, at: {x: 165, y: 288}, size: {w: 145, h: 88}, fill: "#1b1828", radius: 10, stroke: {width: 1, fill: "#2b2740"}}
+  - {id: disc-dot, type: rect, at: {x: 175, y: 298}, size: {w: 6, h: 6}, fill: "#7783ff", radius: 3}
+  - {id: disc-label, type: text, at: {x: 186, y: 301, anchor: left}, bind: "/discord1/name", format: 'DISCORD - {value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: "#aaa5c6", width: 114, max_lines: 1}
+  - {id: disc-online, type: text, at: {x: 175, y: 310}, bind: "/discord1/online", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 26, fill: "#ffffff"}
+  - {id: disc-online-word, type: text, at: {x: 300, y: 330, anchor: right}, text: online, font: roboto/Roboto-Regular.ttf, size: 9, fill: "#5fe0a0"}
+  - {id: disc-members, type: text, at: {x: 175, y: 346, anchor: left}, bind: "/discord1/members", format: 'of {value:,.0f} members', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#aaa5c6"}
+  - {id: disc-bar, type: bar, at: {x: 175, y: 360}, size: {w: 125, h: 4}, bind: "/discord1/online_percent", radius: 2, track: "#2b2740", fill: {type: linear, stops: [{at: 0, color: "#7783ff"}, {at: 1, color: "#5fe0a0"}]}}
+  # --- Steam: you, and a game's crowd
+  - {id: steam-card, type: rect, at: {x: 10, y: 384}, size: {w: 300, h: 64}, fill: "#1b1828", radius: 10, stroke: {width: 1, fill: "#2b2740"}}
+  - {id: steam-dot, type: rect, at: {x: 20, y: 394}, size: {w: 6, h: 6}, fill: "#66c0f4", radius: 3}
+  - {id: steam-label, type: text, at: {x: 31, y: 397, anchor: left}, text: STEAM, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#aaa5c6"}
+  - {id: steam-pill, type: rect, at: {x: 66, y: 389}, size: {w: 50, h: 16}, fill: "#7b769a30", radius: 8, rules: [{bind: "/steam1/status", equals: Online, fill: "#5fe0a030"}]}
+  - {id: steam-status, type: text, at: {x: 91, y: 397, anchor: center}, bind: "/steam1/status", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: "#aaa5c6", rules: [{equals: Online, fill: "#5fe0a0"}]}
+  - {id: steam-game, type: text, at: {x: 20, y: 409}, bind: "/steam1/game", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 14, fill: "#f3f1fb", width: 150, max_lines: 1}
+  - {id: steam-friends, type: text, at: {x: 20, y: 436, anchor: left}, bind: "/steam1/friends", format: '{value:.0f} friends', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#aaa5c6"}
+  - {id: steam-level, type: text, at: {x: 90, y: 436, anchor: left}, bind: "/steam1/level", format: 'level {value:.0f}', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#7b769a"}
+  - {id: steam-split, type: rect, at: {x: 178, y: 394}, size: {w: 1, h: 44}, fill: "#2b2740"}
+  - {id: crowd-game, type: text, at: {x: 190, y: 397, anchor: left}, bind: "/steamplayers1/game", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: "#aaa5c6", width: 110, max_lines: 1}
+  - {id: crowd-count, type: text, at: {x: 190, y: 417, anchor: left}, bind: "/steamplayers1/players", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 16, fill: "#ffffff"}
+  - {id: crowd-word, type: text, at: {x: 190, y: 436, anchor: left}, text: "playing right now", font: roboto/Roboto-Regular.ttf, size: 9, fill: "#7b769a"}
+  # --- the newest Bluesky post, scrolling
+  - {id: ticker-band, type: rect, at: {x: 0, y: 456}, size: {w: 320, h: 24}, fill: "#0b0a12"}
+  - {id: ticker-line, type: rect, at: {x: 0, y: 456}, size: {w: 320, h: 1}, fill: "#2b2740"}
+  - {id: ticker, type: text, at: {x: 0, y: 468, anchor: left}, bind: "/bluesky1/last_post", format: 'On Bluesky: {value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#cfcbe6", width: 320, scroll: 40}

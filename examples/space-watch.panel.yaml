@@ -1,0 +1,217 @@
+meta:
+  name: Space watch
+  category: Space
+  description: >
+    One screen for everything overhead. Where the International Space Station
+    is right now and how fast it is going, the next rocket to leave the ground
+    and whether it is go, how many people are in orbit and who, the aurora
+    index with the solar wind behind it, today's sunrise and sunset, and the
+    latest spaceflight story with its summary scrolling along the bottom.
+
+    It combines six sources, all free and none needing an account: add "Space
+    station tracker", "People in space", "Next rocket launch", "Aurora
+    forecast", "Sunrise and sunset" and "Spaceflight news" in Settings. The
+    status pill turns green when a launch is go, the aurora dial turns amber
+    and then red as the index climbs, and the station's pill dims when it
+    passes into the Earth's shadow.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#03040d"}
+      - {at: 0.55, color: "#0a1030"}
+      - {at: 1.0, color: "#1a1040"}
+
+layers:
+  # --- the sky: two soft glows and a scatter of stars
+  - id: glow-top
+    type: rect
+    at: {x: 0, y: 0}
+    size: {w: 320, h: 200}
+    fill:
+      type: radial
+      center: [0.85, 0.0]
+      stops:
+        - {at: 0.0, color: "#3a6cff40"}
+        - {at: 1.0, color: "#3a6cff00"}
+  - id: glow-bottom
+    type: rect
+    at: {x: 0, y: 300}
+    size: {w: 320, h: 180}
+    fill:
+      type: radial
+      center: [0.1, 1.0]
+      stops:
+        - {at: 0.0, color: "#b14cff38"}
+        - {at: 1.0, color: "#b14cff00"}
+  - {id: star-01, type: rect, at: {x: 24, y: 26}, size: {w: 2, h: 2}, radius: 1, fill: "#ffffffcc"}
+  - {id: star-02, type: rect, at: {x: 92, y: 8}, size: {w: 1, h: 1}, fill: "#ffffff99"}
+  - {id: star-03, type: rect, at: {x: 148, y: 22}, size: {w: 2, h: 2}, radius: 1, fill: "#bcd4ff99"}
+  - {id: star-04, type: rect, at: {x: 196, y: 6}, size: {w: 1, h: 1}, fill: "#ffffffb0"}
+  - {id: star-05, type: rect, at: {x: 300, y: 28}, size: {w: 2, h: 2}, radius: 1, fill: "#ffffff80"}
+  - {id: star-06, type: rect, at: {x: 4, y: 144}, size: {w: 2, h: 2}, radius: 1, fill: "#ffffff70"}
+  - {id: star-07, type: rect, at: {x: 314, y: 143}, size: {w: 2, h: 2}, radius: 1, fill: "#ffe9b0b0"}
+  - {id: star-08, type: rect, at: {x: 159, y: 262}, size: {w: 2, h: 2}, radius: 1, fill: "#ffffffa0"}
+  - {id: star-09, type: rect, at: {x: 5, y: 300}, size: {w: 1, h: 1}, fill: "#ffffffb0"}
+  - {id: star-10, type: rect, at: {x: 315, y: 352}, size: {w: 2, h: 2}, radius: 1, fill: "#bcd4ff90"}
+  - {id: star-11, type: rect, at: {x: 3, y: 408}, size: {w: 2, h: 2}, radius: 1, fill: "#ffffff80"}
+  - {id: star-12, type: rect, at: {x: 240, y: 408}, size: {w: 1, h: 1}, fill: "#ffffffb0"}
+  - {id: star-13, type: rect, at: {x: 300, y: 446}, size: {w: 2, h: 2}, radius: 1, fill: "#ffffff90"}
+  - {id: star-14, type: rect, at: {x: 160, y: 143}, size: {w: 1, h: 1}, fill: "#ffffffc0"}
+
+  # --- header
+  - {id: kicker, type: text, at: {x: 14, y: 11}, text: SPACE WATCH, font: racespace/RACESPACEREGULAR-Extended.otf, size: 12, fill: "#8fc7ff"}
+  - {id: clock, type: text, at: {x: 306, y: 9, anchor: top-right}, bind: date.hour, format: '{value:.5}', font: jetbrains-mono/JetBrainsMono-Light.ttf, size: 15, fill: "#ffffff"}
+
+  # --- the space station, now
+  - {id: iss-card, type: rect, at: {x: 10, y: 34}, size: {w: 300, h: 106}, radius: 12, fill: "#ffffff0d", stroke: {width: 1, fill: "#ffffff1f"}}
+  - {id: iss-label, type: text, at: {x: 22, y: 45}, text: SPACE STATION NOW, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#8fc7ff"}
+  - id: iss-light-pill
+    type: rect
+    at: {x: 222, y: 41}
+    size: {w: 76, h: 18}
+    radius: 9
+    fill: "#ffd16630"
+    rules:
+      - {bind: /iss1/light, equals: eclipsed, fill: "#8fc7ff26"}
+  - id: iss-light
+    type: text
+    at: {x: 260, y: 50, anchor: center}
+    bind: /iss1/light
+    format: '{value}'
+    font: roboto/Roboto-Medium.ttf
+    size: 10
+    fill: "#ffd166"
+    rules:
+      - {equals: eclipsed, fill: "#9db7d6"}
+  - {id: iss-speed, type: text, at: {x: 22, y: 60}, bind: /iss1/speed, format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 30, fill: "#ffffff", shadow: {blur: 14, color: "#5c9dff90"}}
+  - {id: iss-speed-unit, type: text, at: {x: 136, y: 77}, text: km/h, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#9db7d6"}
+  - {id: iss-alt, type: text, at: {x: 298, y: 66, anchor: top-right}, bind: /iss1/altitude, format: '{value:.0f} km', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 16, fill: "#e6ecfa"}
+  - {id: iss-alt-label, type: text, at: {x: 298, y: 86, anchor: top-right}, text: above the Earth, font: roboto/Roboto-Regular.ttf, size: 9, fill: "#9db7d6"}
+
+  - {id: iss-lat-label, type: text, at: {x: 22, y: 102}, text: LATITUDE, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#7f93b8"}
+  - {id: iss-lat, type: text, at: {x: 22, y: 112}, bind: /iss1/latitude, format: '{value:+.2f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#e6ecfa"}
+  - {id: iss-lat-bar, type: bar, at: {x: 22, y: 130}, size: {w: 84, h: 3}, radius: 1.5, bind: /iss1/latitude, min: -52, max: 52, track: "#ffffff1a", fill: "#8fc7ff"}
+  - {id: iss-lon-label, type: text, at: {x: 118, y: 102}, text: LONGITUDE, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#7f93b8"}
+  - {id: iss-lon, type: text, at: {x: 118, y: 112}, bind: /iss1/longitude, format: '{value:+.2f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#e6ecfa"}
+  - {id: iss-lon-bar, type: bar, at: {x: 118, y: 130}, size: {w: 84, h: 3}, radius: 1.5, bind: /iss1/longitude, min: -180, max: 180, track: "#ffffff1a", fill: "#c79bff"}
+  - {id: iss-over-label, type: text, at: {x: 214, y: 102}, text: PASSING OVER, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#7f93b8"}
+  - {id: iss-over, type: text, at: {x: 214, y: 112}, bind: /iss1/country, format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#e6ecfa", width: 84, max_lines: 1}
+  - {id: iss-zone, type: text, at: {x: 214, y: 127}, bind: /iss1/utc_offset, format: 'UTC {value:+.0f} h', font: roboto/Roboto-Regular.ttf, size: 8, fill: "#9db7d6"}
+
+  # --- the next launch
+  - {id: launch-card, type: rect, at: {x: 10, y: 148}, size: {w: 300, h: 112}, radius: 12, fill: "#ffffff0d", stroke: {width: 1, fill: "#ffffff1f"}}
+  - {id: launch-label, type: text, at: {x: 22, y: 159}, text: NEXT LAUNCH, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#ffb86b"}
+  - id: launch-pill
+    type: rect
+    at: {x: 246, y: 155}
+    size: {w: 52, h: 18}
+    radius: 9
+    fill: "#ffb86b30"
+    rules:
+      - {bind: /launch1/status_short, equals: Go, fill: "#4ade8030"}
+  - id: launch-status
+    type: text
+    at: {x: 272, y: 164, anchor: center}
+    bind: /launch1/status_short
+    format: '{value}'
+    font: roboto/Roboto-Bold.ttf
+    size: 10
+    fill: "#ffb86b"
+    rules:
+      - {equals: Go, fill: "#4ade80"}
+  - {id: launch-name, type: text, at: {x: 22, y: 175}, bind: /launch1/mission, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 17, fill: "#ffffff", width: 276, max_lines: 1}
+  - {id: launch-rocket, type: text, at: {x: 22, y: 198}, bind: /launch1/rocket, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#c3cde3", width: 200, max_lines: 1}
+  - {id: launch-orbit, type: text, at: {x: 298, y: 198, anchor: top-right}, bind: /launch1/orbit_short, format: 'to {value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#c3cde3"}
+  - {id: launch-provider, type: text, at: {x: 22, y: 215}, bind: /launch1/provider, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 11, fill: "#e6ecfa", width: 130, max_lines: 1}
+  - {id: launch-when, type: text, at: {x: 298, y: 214, anchor: top-right}, bind: /launch1/when_local, format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#ffd166"}
+  - {id: launch-site, type: text, at: {x: 22, y: 230}, bind: /launch1/site, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: "#9db7d6", width: 276, max_lines: 1}
+  - {id: launch-wx-label, type: text, at: {x: 22, y: 246}, bind: /launch1/weather_chance, format: 'WEATHER {value:.0f}% GO', font: roboto/Roboto-Bold.ttf, size: 8, fill: "#7f93b8"}
+  - id: launch-wx-bar
+    type: bar
+    at: {x: 118, y: 249}
+    size: {w: 180, h: 3}
+    radius: 1.5
+    bind: /launch1/weather_chance
+    track: "#ffffff1a"
+    fill: "#4ade80"
+    rules:
+      - {below: 40, fill: "#ff6b7d"}
+      - {below: 70, fill: "#ffb86b"}
+
+  # --- people in orbit
+  - {id: crew-card, type: rect, at: {x: 10, y: 268}, size: {w: 145, h: 84}, radius: 12, fill: "#ffffff0d", stroke: {width: 1, fill: "#ffffff1f"}}
+  - {id: crew-label, type: text, at: {x: 22, y: 279}, text: PEOPLE IN ORBIT, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#c79bff"}
+  - {id: crew-count, type: text, at: {x: 22, y: 294}, bind: /space1/people, format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 34, fill: "#ffffff", shadow: {blur: 14, color: "#b14cff90"}}
+  - {id: crew-1, type: text, at: {x: 72, y: 297}, bind: /space1/first_name, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#e6ecfa", width: 78, max_lines: 1}
+  - {id: crew-2, type: text, at: {x: 72, y: 310}, bind: /space1/name2, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#c3cde3", width: 78, max_lines: 1}
+  - {id: crew-3, type: text, at: {x: 72, y: 323}, bind: /space1/name3, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#9db7d6", width: 78, max_lines: 1}
+  - {id: crew-more, type: text, at: {x: 72, y: 336}, text: and the rest, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#7f93b8"}
+
+  # --- aurora
+  - {id: aurora-card, type: rect, at: {x: 165, y: 268}, size: {w: 145, h: 84}, radius: 12, fill: "#ffffff0d", stroke: {width: 1, fill: "#ffffff1f"}}
+  - {id: aurora-label, type: text, at: {x: 177, y: 279}, text: AURORA INDEX, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#6ef0c2"}
+  - id: aurora-dial
+    type: radial
+    at: {x: 204, y: 320}
+    radius: 24
+    thickness: 6
+    start: 135
+    sweep: 270
+    segments: 9
+    gap: 5
+    bind: /aurora1/kp
+    max: 9
+    track: "#ffffff1a"
+    fill: "#6ef0c2"
+    rules:
+      - {above: 5, fill: "#ff6b7d"}
+      - {above: 4, fill: "#ffb86b"}
+    text: {font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 14, fill: "#ffffff", format: '{value:.1f}'}
+  - {id: aurora-wind-label, type: text, at: {x: 240, y: 297}, text: SOLAR WIND, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#7f93b8"}
+  - {id: aurora-wind, type: text, at: {x: 240, y: 307}, bind: /aurora1/wind_speed, format: '{value:.0f} km/s', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#e6ecfa"}
+  - {id: aurora-storm-label, type: text, at: {x: 240, y: 324}, text: STORM, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#7f93b8"}
+  - id: aurora-storm
+    type: text
+    at: {x: 240, y: 334}
+    bind: /aurora1/storm_text
+    format: '{value}'
+    font: jetbrains-mono/JetBrainsMono-Medium.ttf
+    size: 11
+    fill: "#ffb86b"
+    rules:
+      - {equals: none, fill: "#6ef0c2"}
+
+  # --- the sun, here
+  - {id: sun-card, type: rect, at: {x: 10, y: 360}, size: {w: 300, h: 44}, radius: 12, fill: "#ffffff0d", stroke: {width: 1, fill: "#ffffff1f"}}
+  - {id: sun-rise-label, type: text, at: {x: 22, y: 368}, text: SUNRISE, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#ffd166"}
+  - {id: sun-rise, type: text, at: {x: 22, y: 379}, bind: /sun1/sunrise, format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 16, fill: "#ffffff"}
+  - {id: sun-set-label, type: text, at: {x: 118, y: 368}, text: SUNSET, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#ff9e7a"}
+  - {id: sun-set, type: text, at: {x: 118, y: 379}, bind: /sun1/sunset, format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 16, fill: "#ffffff"}
+  - {id: sun-day-label, type: text, at: {x: 214, y: 368}, text: DAYLIGHT, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#7f93b8"}
+  - {id: sun-day, type: text, at: {x: 214, y: 379}, bind: /sun1/day_hours, format: '{value:.1f} h', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 16, fill: "#ffffff"}
+  - id: sun-day-bar
+    type: bar
+    at: {x: 282, y: 368}
+    size: {w: 16, h: 28}
+    radius: 3
+    direction: up
+    bind: /sun1/day_hours
+    max: 24
+    track: "#ffffff1a"
+    fill:
+      type: linear
+      angle: 90
+      stops:
+        - {at: 0.0, color: "#ffd166"}
+        - {at: 1.0, color: "#ff9e7a"}
+
+  # --- news
+  - {id: news-site, type: text, at: {x: 14, y: 412}, bind: /spacenews1/site, format: 'LATEST FROM {value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: "#8fc7ff"}
+  - {id: news-headline, type: text, at: {x: 14, y: 423}, bind: /spacenews1/headline, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 12, fill: "#ffffff", width: 292, max_lines: 2, line_height: 1.2}
+  - {id: ticker-band, type: rect, at: {x: 0, y: 458}, size: {w: 320, h: 22}, fill: "#00000066"}
+  - {id: ticker, type: text, at: {x: 0, y: 469, anchor: left}, bind: /spacenews1/summary, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#c3cde3", width: 320, scroll: 35}

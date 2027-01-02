@@ -1,0 +1,181 @@
+meta:
+  name: Money desk
+  category: Money
+  description: >
+    A trading desk in two pages that take turns every twelve seconds. The
+    first is crypto: Bitcoin in detail with where it sits in the day's range,
+    three more coins each with a chart and a marker that is green on an up
+    day and red on a down one, the fear and greed dial for the mood of the
+    market, and what a Bitcoin transaction costs right now. The second is
+    currencies: six exchange rates with their charts, what one Bitcoin is
+    worth in four currencies, and a game on sale. Business headlines scroll
+    along the bottom of both.
+
+    It combines seven sources: "Crypto prices" for the coin list, "Crypto
+    price (CoinGecko)" for Bitcoin in detail, "Crypto fear and greed index",
+    "Bitcoin network" for fees and prices, "Exchange rates" with a US dollar
+    base, "Steam players in a game" for the price, and a "News feed" pointed
+    at a business feed. Add them in Settings;
+    a block whose source is missing reads 0 and shows red in the editor.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+      - {at: 0.0, color: "#0b0e14"}
+      - {at: 1.0, color: "#10151f"}
+
+pages:
+  seconds: 12
+
+layers:
+  # --- header, on both pages
+  - {id: hdr, type: rect, at: {x: 0, y: 0}, size: {w: 320, h: 30}, fill: "#0e121b"}
+  - {id: title, type: text, at: {x: 12, y: 15, anchor: left}, text: "MONEY DESK", font: roboto/Roboto-Bold.ttf, size: 12, fill: "#f7b731"}
+  - {id: clock, type: text, at: {x: 308, y: 15, anchor: right}, bind: date.hour, format: '{value:.5}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#eef2f8"}
+  - {id: day, type: text, at: {x: 262, y: 15, anchor: right}, bind: date.day, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: "#9aa5b8"}
+  - {id: hdr-line, type: rect, at: {x: 0, y: 30}, size: {w: 320, h: 1}, fill: "#232a38"}
+  # --- the two tabs: the lit one is a layer of its own page
+  - {id: tab-crypto-off, type: text, at: {x: 12, y: 44, anchor: left}, text: CRYPTO, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6b7689"}
+  - {id: tab-fx-off, type: text, at: {x: 84, y: 44, anchor: left}, text: CURRENCIES, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#6b7689"}
+  - {id: tab-crypto-on, type: text, at: {x: 12, y: 44, anchor: left}, text: CRYPTO, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#eef2f8", page: 1}
+  - {id: tab-crypto-line, type: rect, at: {x: 12, y: 52}, size: {w: 42, h: 2}, fill: "#f7b731", radius: 1, page: 1}
+  - {id: tab-fx-on, type: text, at: {x: 84, y: 44, anchor: left}, text: CURRENCIES, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#eef2f8", page: 2}
+  - {id: tab-fx-line, type: rect, at: {x: 84, y: 52}, size: {w: 66, h: 2}, fill: "#f7b731", radius: 1, page: 2}
+  - {id: tab-mood, type: text, at: {x: 308, y: 44, anchor: right}, bind: "/feargreed1/mood", format: 'market mood: {value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: "#9aa5b8"}
+  # --- page 1: Bitcoin in detail
+  - {id: btc-card, type: rect, at: {x: 10, y: 60}, size: {w: 300, h: 98}, fill: "#161b26", radius: 10, stroke: {width: 1, fill: "#232a38"}, page: 1}
+  - {id: btc-logo, type: image, at: {x: 20, y: 69}, size: {w: 22, h: 22}, bind: "/coin1/picture", radius: 11, page: 1}
+  - {id: btc-name, type: text, at: {x: 48, y: 80, anchor: left}, bind: "/coin1/name", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 13, fill: "#eef2f8", page: 1}
+  - {id: btc-rank, type: text, at: {x: 110, y: 80, anchor: left}, bind: "/coin1/rank", format: 'rank {value:.0f}', font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6b7689", page: 1}
+  - {id: btc-pill, type: rect, at: {x: 240, y: 70}, size: {w: 60, h: 20}, fill: "#2fd18a26", radius: 10, page: 1, rules: [{bind: "/coin1/change_24h", below: 0, fill: "#ff5c6c26"}]}
+  - {id: btc-change, type: text, at: {x: 270, y: 80, anchor: center}, bind: "/coin1/change_24h", format: '{value:+.2f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: "#2fd18a", page: 1, rules: [{below: 0, fill: "#ff5c6c"}]}
+  - {id: btc-price, type: text, at: {x: 20, y: 98}, bind: "/coin1/price", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 28, fill: "#ffffff", page: 1}
+  - {id: btc-usd, type: text, at: {x: 128, y: 113}, text: USD, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6b7689", page: 1}
+  - {id: btc-graph, type: linegraph, at: {x: 170, y: 96}, size: {w: 130, h: 34}, bind: "/coin1/price", stroke: {width: 1.5, fill: "#f7b731", cap: round, join: round}, under: {type: linear, stops: [{at: 0, color: "#f7b73150"}, {at: 1, color: "#f7b73100"}], angle: 90}, autoscale: true, page: 1}
+  - {id: btc-low, type: text, at: {x: 20, y: 143, anchor: left}, bind: "/coin1/low_24h", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#9aa5b8", page: 1}
+  - {id: btc-range, type: bar, at: {x: 62, y: 141}, size: {w: 196, h: 4}, bind: "/coin1/range_percent", radius: 2, track: "#232a38", fill: {type: linear, stops: [{at: 0, color: "#ff5c6c"}, {at: 0.5, color: "#f7b731"}, {at: 1, color: "#2fd18a"}]}, page: 1}
+  - {id: btc-high, type: text, at: {x: 300, y: 143, anchor: right}, bind: "/coin1/high_24h", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#9aa5b8", page: 1}
+  # --- page 1: three more coins, marker green or red by the day's change
+  - {id: eth-row, type: rect, at: {x: 10, y: 166}, size: {w: 300, h: 36}, fill: "#161b26", radius: 8, page: 1}
+  - {id: eth-mark, type: rect, at: {x: 10, y: 172}, size: {w: 3, h: 24}, fill: "#2fd18a", radius: 1.5, page: 1, rules: [{bind: "/crypto1/ETH_change", below: 0, fill: "#ff5c6c"}]}
+  - {id: eth-sym, type: text, at: {x: 22, y: 178, anchor: left}, text: ETH, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#eef2f8", page: 1}
+  - {id: eth-name, type: text, at: {x: 22, y: 192, anchor: left}, text: Ethereum, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#6b7689", page: 1}
+  - {id: eth-graph, type: linegraph, at: {x: 82, y: 173}, size: {w: 84, h: 22}, bind: "/crypto1/ETH", stroke: {width: 1.5, fill: "#8c8cf7", cap: round, join: round}, autoscale: true, page: 1}
+  - {id: eth-price, type: text, at: {x: 250, y: 184, anchor: right}, bind: "/crypto1/ETH", format: '{value:,.2f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#eef2f8", page: 1}
+  - {id: eth-change, type: text, at: {x: 300, y: 184, anchor: right}, bind: "/crypto1/ETH_change", format: '{value:+.1f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#2fd18a", page: 1, rules: [{below: 0, fill: "#ff5c6c"}]}
+  - {id: sol-row, type: rect, at: {x: 10, y: 208}, size: {w: 300, h: 36}, fill: "#161b26", radius: 8, page: 1}
+  - {id: sol-mark, type: rect, at: {x: 10, y: 214}, size: {w: 3, h: 24}, fill: "#2fd18a", radius: 1.5, page: 1, rules: [{bind: "/crypto1/SOL_change", below: 0, fill: "#ff5c6c"}]}
+  - {id: sol-sym, type: text, at: {x: 22, y: 220, anchor: left}, text: SOL, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#eef2f8", page: 1}
+  - {id: sol-name, type: text, at: {x: 22, y: 234, anchor: left}, text: Solana, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#6b7689", page: 1}
+  - {id: sol-graph, type: linegraph, at: {x: 82, y: 215}, size: {w: 84, h: 22}, bind: "/crypto1/SOL", stroke: {width: 1.5, fill: "#14f195", cap: round, join: round}, autoscale: true, page: 1}
+  - {id: sol-price, type: text, at: {x: 250, y: 226, anchor: right}, bind: "/crypto1/SOL", format: '{value:,.2f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#eef2f8", page: 1}
+  - {id: sol-change, type: text, at: {x: 300, y: 226, anchor: right}, bind: "/crypto1/SOL_change", format: '{value:+.1f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#2fd18a", page: 1, rules: [{below: 0, fill: "#ff5c6c"}]}
+  - {id: doge-row, type: rect, at: {x: 10, y: 250}, size: {w: 300, h: 36}, fill: "#161b26", radius: 8, page: 1}
+  - {id: doge-mark, type: rect, at: {x: 10, y: 256}, size: {w: 3, h: 24}, fill: "#2fd18a", radius: 1.5, page: 1, rules: [{bind: "/crypto1/DOGE_change", below: 0, fill: "#ff5c6c"}]}
+  - {id: doge-sym, type: text, at: {x: 22, y: 262, anchor: left}, text: DOGE, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#eef2f8", page: 1}
+  - {id: doge-name, type: text, at: {x: 22, y: 276, anchor: left}, text: Dogecoin, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#6b7689", page: 1}
+  - {id: doge-graph, type: linegraph, at: {x: 82, y: 257}, size: {w: 84, h: 22}, bind: "/crypto1/DOGE", stroke: {width: 1.5, fill: "#d9b64a", cap: round, join: round}, autoscale: true, page: 1}
+  - {id: doge-price, type: text, at: {x: 250, y: 268, anchor: right}, bind: "/crypto1/DOGE", format: '{value:.4f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#eef2f8", page: 1}
+  - {id: doge-change, type: text, at: {x: 300, y: 268, anchor: right}, bind: "/crypto1/DOGE_change", format: '{value:+.1f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#2fd18a", page: 1, rules: [{below: 0, fill: "#ff5c6c"}]}
+  # --- page 1: fear and greed
+  - {id: fg-card, type: rect, at: {x: 10, y: 294}, size: {w: 145, h: 152}, fill: "#161b26", radius: 10, stroke: {width: 1, fill: "#232a38"}, page: 1}
+  - {id: fg-label, type: text, at: {x: 20, y: 307, anchor: left}, text: "FEAR AND GREED", font: roboto/Roboto-Bold.ttf, size: 9, fill: "#9aa5b8", page: 1}
+  - {id: fg-dial, type: radial, at: {x: 82, y: 366}, radius: 40, thickness: 8, bind: "/feargreed1/value", start: 150, sweep: 240, segments: 24, gap: 3, track: "#232a38", fill: "#f7b731", page: 1, rules: [{below: 25, fill: "#ff5c6c"}, {below: 45, fill: "#ff9f43"}, {above: 75, fill: "#2fd18a"}, {above: 55, fill: "#9bd84a"}], text: {font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 24, fill: "#ffffff", format: '{value:.0f}', offset: [0, -2]}}
+  - {id: fg-mood, type: text, at: {x: 82, y: 392, anchor: center}, bind: "/feargreed1/mood", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 11, fill: "#eef2f8", page: 1}
+  - {id: fg-yesterday-l, type: text, at: {x: 34, y: 416, anchor: center}, text: YESTERDAY, font: roboto/Roboto-Bold.ttf, size: 6.5, fill: "#6b7689", page: 1}
+  - {id: fg-yesterday, type: text, at: {x: 34, y: 430, anchor: center}, bind: "/feargreed1/yesterday", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 12, fill: "#9aa5b8", page: 1}
+  - {id: fg-week_ago-l, type: text, at: {x: 82, y: 416, anchor: center}, text: "WEEK AGO", font: roboto/Roboto-Bold.ttf, size: 6.5, fill: "#6b7689", page: 1}
+  - {id: fg-week_ago, type: text, at: {x: 82, y: 430, anchor: center}, bind: "/feargreed1/week_ago", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 12, fill: "#9aa5b8", page: 1}
+  - {id: fg-month_ago-l, type: text, at: {x: 130, y: 416, anchor: center}, text: "MONTH AGO", font: roboto/Roboto-Bold.ttf, size: 6.5, fill: "#6b7689", page: 1}
+  - {id: fg-month_ago, type: text, at: {x: 130, y: 430, anchor: center}, bind: "/feargreed1/month_ago", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 12, fill: "#9aa5b8", page: 1}
+  # --- page 1: what a Bitcoin transaction costs
+  - {id: fee-card, type: rect, at: {x: 165, y: 294}, size: {w: 145, h: 152}, fill: "#161b26", radius: 10, stroke: {width: 1, fill: "#232a38"}, page: 1}
+  - {id: fee-label, type: text, at: {x: 175, y: 307, anchor: left}, text: "BITCOIN FEES", font: roboto/Roboto-Bold.ttf, size: 9, fill: "#9aa5b8", page: 1}
+  - {id: fee-unit, type: text, at: {x: 300, y: 307, anchor: right}, text: sat/vB, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#6b7689", page: 1}
+  - {id: fee-fast, type: text, at: {x: 191, y: 326, anchor: center}, bind: "/mempool1/fast", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: "#eef2f8", page: 1}
+  - {id: fee-fast-bar, type: bar, at: {x: 183, y: 338}, size: {w: 16, h: 52}, bind: "/mempool1/fast", max: 20, direction: up, radius: 3, track: "#232a38", fill: "#ff9f43", page: 1}
+  - {id: fee-fast-l, type: text, at: {x: 191, y: 400, anchor: center}, text: FAST, font: roboto/Roboto-Bold.ttf, size: 6.5, fill: "#6b7689", page: 1}
+  - {id: fee-half_hour, type: text, at: {x: 222, y: 326, anchor: center}, bind: "/mempool1/half_hour", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: "#eef2f8", page: 1}
+  - {id: fee-half_hour-bar, type: bar, at: {x: 214, y: 338}, size: {w: 16, h: 52}, bind: "/mempool1/half_hour", max: 20, direction: up, radius: 3, track: "#232a38", fill: "#f7b731", page: 1}
+  - {id: fee-half_hour-l, type: text, at: {x: 222, y: 400, anchor: center}, text: "30 MIN", font: roboto/Roboto-Bold.ttf, size: 6.5, fill: "#6b7689", page: 1}
+  - {id: fee-hour, type: text, at: {x: 253, y: 326, anchor: center}, bind: "/mempool1/hour", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: "#eef2f8", page: 1}
+  - {id: fee-hour-bar, type: bar, at: {x: 245, y: 338}, size: {w: 16, h: 52}, bind: "/mempool1/hour", max: 20, direction: up, radius: 3, track: "#232a38", fill: "#9bd84a", page: 1}
+  - {id: fee-hour-l, type: text, at: {x: 253, y: 400, anchor: center}, text: "1 HOUR", font: roboto/Roboto-Bold.ttf, size: 6.5, fill: "#6b7689", page: 1}
+  - {id: fee-cheap, type: text, at: {x: 284, y: 326, anchor: center}, bind: "/mempool1/cheap", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: "#eef2f8", page: 1}
+  - {id: fee-cheap-bar, type: bar, at: {x: 276, y: 338}, size: {w: 16, h: 52}, bind: "/mempool1/cheap", max: 20, direction: up, radius: 3, track: "#232a38", fill: "#2fd18a", page: 1}
+  - {id: fee-cheap-l, type: text, at: {x: 284, y: 400, anchor: center}, text: CHEAP, font: roboto/Roboto-Bold.ttf, size: 6.5, fill: "#6b7689", page: 1}
+  - {id: fee-line, type: rect, at: {x: 175, y: 409}, size: {w: 125, h: 1}, fill: "#232a38", page: 1}
+  - {id: fee-block-l, type: text, at: {x: 175, y: 421, anchor: left}, text: BLOCK, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#6b7689", page: 1}
+  - {id: fee-block, type: text, at: {x: 300, y: 421, anchor: right}, bind: "/mempool1/block", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5b8", page: 1}
+  - {id: fee-wait-l, type: text, at: {x: 175, y: 435, anchor: left}, text: WAITING, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#6b7689", page: 1}
+  - {id: fee-wait, type: text, at: {x: 300, y: 435, anchor: right}, bind: "/mempool1/waiting", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5b8", page: 1}
+  # --- page 2: exchange rates
+  - {id: fx-head, type: text, at: {x: 12, y: 70, anchor: left}, bind: "/fx1/base", format: 'ONE {value} BUYS', font: roboto/Roboto-Bold.ttf, size: 9, fill: "#9aa5b8", page: 2}
+  - {id: fx-date, type: text, at: {x: 308, y: 70, anchor: right}, bind: "/fx1/date", format: 'reference rates of {value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#6b7689", page: 2}
+  - {id: fx-eur-row, type: rect, at: {x: 10, y: 80}, size: {w: 300, h: 33}, fill: "#161b26", radius: 8, page: 2}
+  - {id: fx-eur-mark, type: rect, at: {x: 10, y: 86}, size: {w: 3, h: 21}, fill: "#6aa8ff", radius: 1.5, page: 2}
+  - {id: fx-eur-code, type: text, at: {x: 22, y: 91, anchor: left}, text: EUR, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#eef2f8", page: 2}
+  - {id: fx-eur-name, type: text, at: {x: 22, y: 104, anchor: left}, text: Euro, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#6b7689", page: 2}
+  - {id: fx-eur-graph, type: linegraph, at: {x: 112, y: 86}, size: {w: 90, h: 21}, bind: "/fx1/EUR", stroke: {width: 1.5, fill: "#6aa8ff", cap: round, join: round}, autoscale: true, page: 2}
+  - {id: fx-eur-rate, type: text, at: {x: 300, y: 97, anchor: right}, bind: "/fx1/EUR", format: '{value:,.4g}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 15, fill: "#eef2f8", page: 2}
+  - {id: fx-gbp-row, type: rect, at: {x: 10, y: 118}, size: {w: 300, h: 33}, fill: "#161b26", radius: 8, page: 2}
+  - {id: fx-gbp-mark, type: rect, at: {x: 10, y: 124}, size: {w: 3, h: 21}, fill: "#c792ea", radius: 1.5, page: 2}
+  - {id: fx-gbp-code, type: text, at: {x: 22, y: 129, anchor: left}, text: GBP, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#eef2f8", page: 2}
+  - {id: fx-gbp-name, type: text, at: {x: 22, y: 142, anchor: left}, text: "British pound", font: roboto/Roboto-Regular.ttf, size: 8, fill: "#6b7689", page: 2}
+  - {id: fx-gbp-graph, type: linegraph, at: {x: 112, y: 124}, size: {w: 90, h: 21}, bind: "/fx1/GBP", stroke: {width: 1.5, fill: "#c792ea", cap: round, join: round}, autoscale: true, page: 2}
+  - {id: fx-gbp-rate, type: text, at: {x: 300, y: 135, anchor: right}, bind: "/fx1/GBP", format: '{value:,.4g}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 15, fill: "#eef2f8", page: 2}
+  - {id: fx-jpy-row, type: rect, at: {x: 10, y: 156}, size: {w: 300, h: 33}, fill: "#161b26", radius: 8, page: 2}
+  - {id: fx-jpy-mark, type: rect, at: {x: 10, y: 162}, size: {w: 3, h: 21}, fill: "#ff8fa3", radius: 1.5, page: 2}
+  - {id: fx-jpy-code, type: text, at: {x: 22, y: 167, anchor: left}, text: JPY, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#eef2f8", page: 2}
+  - {id: fx-jpy-name, type: text, at: {x: 22, y: 180, anchor: left}, text: "Japanese yen", font: roboto/Roboto-Regular.ttf, size: 8, fill: "#6b7689", page: 2}
+  - {id: fx-jpy-graph, type: linegraph, at: {x: 112, y: 162}, size: {w: 90, h: 21}, bind: "/fx1/JPY", stroke: {width: 1.5, fill: "#ff8fa3", cap: round, join: round}, autoscale: true, page: 2}
+  - {id: fx-jpy-rate, type: text, at: {x: 300, y: 173, anchor: right}, bind: "/fx1/JPY", format: '{value:,.4g}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 15, fill: "#eef2f8", page: 2}
+  - {id: fx-php-row, type: rect, at: {x: 10, y: 194}, size: {w: 300, h: 33}, fill: "#161b26", radius: 8, page: 2}
+  - {id: fx-php-mark, type: rect, at: {x: 10, y: 200}, size: {w: 3, h: 21}, fill: "#ffd166", radius: 1.5, page: 2}
+  - {id: fx-php-code, type: text, at: {x: 22, y: 205, anchor: left}, text: PHP, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#eef2f8", page: 2}
+  - {id: fx-php-name, type: text, at: {x: 22, y: 218, anchor: left}, text: "Philippine peso", font: roboto/Roboto-Regular.ttf, size: 8, fill: "#6b7689", page: 2}
+  - {id: fx-php-graph, type: linegraph, at: {x: 112, y: 200}, size: {w: 90, h: 21}, bind: "/fx1/PHP", stroke: {width: 1.5, fill: "#ffd166", cap: round, join: round}, autoscale: true, page: 2}
+  - {id: fx-php-rate, type: text, at: {x: 300, y: 211, anchor: right}, bind: "/fx1/PHP", format: '{value:,.4g}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 15, fill: "#eef2f8", page: 2}
+  - {id: fx-aud-row, type: rect, at: {x: 10, y: 232}, size: {w: 300, h: 33}, fill: "#161b26", radius: 8, page: 2}
+  - {id: fx-aud-mark, type: rect, at: {x: 10, y: 238}, size: {w: 3, h: 21}, fill: "#4dd4c6", radius: 1.5, page: 2}
+  - {id: fx-aud-code, type: text, at: {x: 22, y: 243, anchor: left}, text: AUD, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#eef2f8", page: 2}
+  - {id: fx-aud-name, type: text, at: {x: 22, y: 256, anchor: left}, text: "Australian dollar", font: roboto/Roboto-Regular.ttf, size: 8, fill: "#6b7689", page: 2}
+  - {id: fx-aud-graph, type: linegraph, at: {x: 112, y: 238}, size: {w: 90, h: 21}, bind: "/fx1/AUD", stroke: {width: 1.5, fill: "#4dd4c6", cap: round, join: round}, autoscale: true, page: 2}
+  - {id: fx-aud-rate, type: text, at: {x: 300, y: 249, anchor: right}, bind: "/fx1/AUD", format: '{value:,.4g}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 15, fill: "#eef2f8", page: 2}
+  - {id: fx-chf-row, type: rect, at: {x: 10, y: 270}, size: {w: 300, h: 33}, fill: "#161b26", radius: 8, page: 2}
+  - {id: fx-chf-mark, type: rect, at: {x: 10, y: 276}, size: {w: 3, h: 21}, fill: "#ff9f43", radius: 1.5, page: 2}
+  - {id: fx-chf-code, type: text, at: {x: 22, y: 281, anchor: left}, text: CHF, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#eef2f8", page: 2}
+  - {id: fx-chf-name, type: text, at: {x: 22, y: 294, anchor: left}, text: "Swiss franc", font: roboto/Roboto-Regular.ttf, size: 8, fill: "#6b7689", page: 2}
+  - {id: fx-chf-graph, type: linegraph, at: {x: 112, y: 276}, size: {w: 90, h: 21}, bind: "/fx1/CHF", stroke: {width: 1.5, fill: "#ff9f43", cap: round, join: round}, autoscale: true, page: 2}
+  - {id: fx-chf-rate, type: text, at: {x: 300, y: 287, anchor: right}, bind: "/fx1/CHF", format: '{value:,.4g}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 15, fill: "#eef2f8", page: 2}
+  # --- page 2: one Bitcoin in four currencies
+  - {id: worth-card, type: rect, at: {x: 10, y: 312}, size: {w: 145, h: 134}, fill: "#161b26", radius: 10, stroke: {width: 1, fill: "#232a38"}, page: 2}
+  - {id: worth-label, type: text, at: {x: 20, y: 325, anchor: left}, text: "ONE BITCOIN IS", font: roboto/Roboto-Bold.ttf, size: 9, fill: "#9aa5b8", page: 2}
+  - {id: worth-usd-l, type: text, at: {x: 20, y: 346, anchor: left}, text: USD, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#6b7689", page: 2}
+  - {id: worth-usd, type: text, at: {x: 145, y: 346, anchor: right}, bind: "/mempool1/usd", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#eef2f8", page: 2}
+  - {id: worth-eur-l, type: text, at: {x: 20, y: 370, anchor: left}, text: EUR, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#6b7689", page: 2}
+  - {id: worth-eur, type: text, at: {x: 145, y: 370, anchor: right}, bind: "/mempool1/eur", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#eef2f8", page: 2}
+  - {id: worth-eur-line, type: rect, at: {x: 20, y: 358}, size: {w: 125, h: 1}, fill: "#232a38", page: 2}
+  - {id: worth-gbp-l, type: text, at: {x: 20, y: 394, anchor: left}, text: GBP, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#6b7689", page: 2}
+  - {id: worth-gbp, type: text, at: {x: 145, y: 394, anchor: right}, bind: "/mempool1/gbp", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#eef2f8", page: 2}
+  - {id: worth-gbp-line, type: rect, at: {x: 20, y: 382}, size: {w: 125, h: 1}, fill: "#232a38", page: 2}
+  - {id: worth-jpy-l, type: text, at: {x: 20, y: 418, anchor: left}, text: JPY, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#6b7689", page: 2}
+  - {id: worth-jpy, type: text, at: {x: 145, y: 418, anchor: right}, bind: "/mempool1/jpy", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 13, fill: "#eef2f8", page: 2}
+  - {id: worth-jpy-line, type: rect, at: {x: 20, y: 406}, size: {w: 125, h: 1}, fill: "#232a38", page: 2}
+  # --- page 2: a game on sale
+  - {id: deal-card, type: rect, at: {x: 165, y: 312}, size: {w: 145, h: 134}, fill: "#161b26", radius: 10, stroke: {width: 1, fill: "#232a38"}, page: 2}
+  - {id: deal-label, type: text, at: {x: 175, y: 325, anchor: left}, text: "ON STEAM", font: roboto/Roboto-Bold.ttf, size: 9, fill: "#9aa5b8", page: 2}
+  - {id: deal-pill, type: rect, at: {x: 258, y: 316}, size: {w: 42, h: 18}, fill: "#2fd18a26", radius: 9, page: 2, show_when: {bind: "/steamplayers1/discount", above: 0}}
+  - {id: deal-off, type: text, at: {x: 279, y: 325, anchor: center}, bind: "/steamplayers1/discount", format: '-{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 10, fill: "#2fd18a", page: 2, show_when: {above: 0}}
+  - {id: deal-game, type: text, at: {x: 175, y: 340}, bind: "/steamplayers1/game", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 13, fill: "#eef2f8", width: 125, max_lines: 2, line_height: 1.15, page: 2}
+  - {id: deal-price, type: text, at: {x: 175, y: 376}, bind: "/steamplayers1/price", format: '{value}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 24, fill: "#ffffff", page: 2}
+  - {id: deal-before, type: text, at: {x: 175, y: 410}, bind: "/steamplayers1/price_before", format: 'was {value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: "#6b7689", page: 2, show_when: {bind: "/steamplayers1/discount", above: 0}}
+  - {id: deal-players, type: text, at: {x: 175, y: 426}, bind: "/steamplayers1/players", format: '{value:,.0f} playing now', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#9aa5b8", page: 2}
+  # --- business headlines, on both pages
+  - {id: ticker-band, type: rect, at: {x: 0, y: 456}, size: {w: 320, h: 24}, fill: "#0e121b"}
+  - {id: ticker-line, type: rect, at: {x: 0, y: 456}, size: {w: 320, h: 1}, fill: "#232a38"}
+  - {id: ticker, type: text, at: {x: 0, y: 468, anchor: left}, bind: "/rss1/headlines", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#c6cedb", width: 320, scroll: 40}

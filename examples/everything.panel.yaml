@@ -1,0 +1,405 @@
+meta:
+  name: Everything
+  category: This PC
+  description: >
+    The showpiece, and a parts bin. Six pages take turns every ten seconds
+    under one header and one news ticker: this PC with dials, bars and charts;
+    the weather with a five-day outlook and the air quality; what is playing,
+    with its poster, synopsis and cast, and the music underneath; the network,
+    with a tile for each service that turns red when it stops answering; money,
+    with coins, exchange rates and the market's mood; and today, with the
+    calendar, a focus timer, a countdown, two clocks elsewhere, the guest
+    Wi-Fi as a code to scan and a quote.
+
+    Every kind of layer and every feature of the format is used at least once:
+    boxes with outlines and shadows, gradients, pictures with darkroom
+    adjustments, wrapped and scrolling text, bars in all four directions,
+    segmented dials, charts filled underneath, a QR code, rules that recolour,
+    blocks that show only when needed, pages, timers and a brightness schedule
+    that dims at night. Find the block you want, copy it into a panel of your
+    own and delete the rest.
+
+    It reads this PC plus fifteen sources: "Weather", "Air quality",
+    "Jellyfin media server", "Now playing", "Status checks" (named web,
+    router, nas, dns, printer and backup), "Pi-hole", "UPS", "Crypto prices",
+    "Exchange rates" with a US dollar base, "Crypto fear and greed index",
+    "Bitcoin network", "Calendar", "Guest Wi-Fi", "Quote of the day" and a
+    "News feed". Add the
+    ones you have in Settings; a block whose source is missing reads 0 and
+    shows red in the editor.
+
+canvas:
+  size: 3.5"
+  orientation: landscape
+  background: "#0a0d14"
+
+pages:
+  seconds: 10
+
+brightness:
+  day: 70
+  night: 15
+  night_from: "22:30"
+  night_to: "07:00"
+  idle_minutes: 15
+  idle: 5
+
+timers:
+  - {id: focus, kind: cycle, work: 25, rest: 5, start: "09:00"}
+  - {id: newyear, kind: countdown, until: "2028-01-01 00:00"}
+  - {id: london, kind: zone, zone: Europe/London}
+  - {id: tokyo, kind: zone, zone: Asia/Tokyo}
+
+layers:
+  # --- header, on every page: the page's name, a dot for each page, the date and the time
+  - {id: hdr, type: rect, at: {x: 0, y: 0}, size: {w: 480, h: 28}, fill: {type: linear, stops: [{at: 0, color: "#121826"}, {at: 1, color: "#0d111b"}], angle: 90}}
+  - {id: hdr-line, type: rect, at: {x: 0, y: 28}, size: {w: 480, h: 1}, fill: "#222a3a"}
+  - {id: dot-1-off, type: rect, at: {x: 210, y: 12}, size: {w: 5, h: 5}, fill: "#2d3649", radius: 2.5}
+  - {id: dot-2-off, type: rect, at: {x: 221, y: 12}, size: {w: 5, h: 5}, fill: "#2d3649", radius: 2.5}
+  - {id: dot-3-off, type: rect, at: {x: 232, y: 12}, size: {w: 5, h: 5}, fill: "#2d3649", radius: 2.5}
+  - {id: dot-4-off, type: rect, at: {x: 243, y: 12}, size: {w: 5, h: 5}, fill: "#2d3649", radius: 2.5}
+  - {id: dot-5-off, type: rect, at: {x: 254, y: 12}, size: {w: 5, h: 5}, fill: "#2d3649", radius: 2.5}
+  - {id: dot-6-off, type: rect, at: {x: 265, y: 12}, size: {w: 5, h: 5}, fill: "#2d3649", radius: 2.5}
+  - {id: dot-1-on, type: rect, at: {x: 208, y: 10}, size: {w: 9, h: 9}, fill: "#ff9d3c", radius: 4.5, page: 1, shadow: {blur: 6, color: "#ff9d3ca0"}}
+  - {id: title-1-mark, type: rect, at: {x: 10, y: 8}, size: {w: 3, h: 13}, fill: "#ff9d3c", radius: 1.5, page: 1}
+  - {id: title-1, type: text, at: {x: 20, y: 15, anchor: left}, text: "THIS PC", font: roboto/Roboto-Bold.ttf, size: 12, fill: "#ffffff", page: 1}
+  - {id: dot-2-on, type: rect, at: {x: 219, y: 10}, size: {w: 9, h: 9}, fill: "#5cc8ff", radius: 4.5, page: 2, shadow: {blur: 6, color: "#5cc8ffa0"}}
+  - {id: title-2-mark, type: rect, at: {x: 10, y: 8}, size: {w: 3, h: 13}, fill: "#5cc8ff", radius: 1.5, page: 2}
+  - {id: title-2, type: text, at: {x: 20, y: 15, anchor: left}, text: WEATHER, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#ffffff", page: 2}
+  - {id: dot-3-on, type: rect, at: {x: 230, y: 10}, size: {w: 9, h: 9}, fill: "#ff6f91", radius: 4.5, page: 3, shadow: {blur: 6, color: "#ff6f91a0"}}
+  - {id: title-3-mark, type: rect, at: {x: 10, y: 8}, size: {w: 3, h: 13}, fill: "#ff6f91", radius: 1.5, page: 3}
+  - {id: title-3, type: text, at: {x: 20, y: 15, anchor: left}, text: "NOW PLAYING", font: roboto/Roboto-Bold.ttf, size: 12, fill: "#ffffff", page: 3}
+  - {id: dot-4-on, type: rect, at: {x: 241, y: 10}, size: {w: 9, h: 9}, fill: "#3ddc97", radius: 4.5, page: 4, shadow: {blur: 6, color: "#3ddc97a0"}}
+  - {id: title-4-mark, type: rect, at: {x: 10, y: 8}, size: {w: 3, h: 13}, fill: "#3ddc97", radius: 1.5, page: 4}
+  - {id: title-4, type: text, at: {x: 20, y: 15, anchor: left}, text: NETWORK, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#ffffff", page: 4}
+  - {id: dot-5-on, type: rect, at: {x: 252, y: 10}, size: {w: 9, h: 9}, fill: "#f7b731", radius: 4.5, page: 5, shadow: {blur: 6, color: "#f7b731a0"}}
+  - {id: title-5-mark, type: rect, at: {x: 10, y: 8}, size: {w: 3, h: 13}, fill: "#f7b731", radius: 1.5, page: 5}
+  - {id: title-5, type: text, at: {x: 20, y: 15, anchor: left}, text: MONEY, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#ffffff", page: 5}
+  - {id: dot-6-on, type: rect, at: {x: 263, y: 10}, size: {w: 9, h: 9}, fill: "#a78bfa", radius: 4.5, page: 6, shadow: {blur: 6, color: "#a78bfaa0"}}
+  - {id: title-6-mark, type: rect, at: {x: 10, y: 8}, size: {w: 3, h: 13}, fill: "#a78bfa", radius: 1.5, page: 6}
+  - {id: title-6, type: text, at: {x: 20, y: 15, anchor: left}, text: TODAY, font: roboto/Roboto-Bold.ttf, size: 12, fill: "#ffffff", page: 6}
+  - {id: hdr-day, type: text, at: {x: 408, y: 15, anchor: right}, bind: date.day, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#9aa5bd"}
+  - {id: hdr-clock, type: text, at: {x: 472, y: 15, anchor: right}, bind: date.hour, format: '{value:.5}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 14, fill: "#ffffff"}
+  # --- footer, on every page: the news, scrolling
+  - {id: ftr, type: rect, at: {x: 0, y: 296}, size: {w: 480, h: 24}, fill: "#0d111b"}
+  - {id: ftr-line, type: rect, at: {x: 0, y: 296}, size: {w: 480, h: 1}, fill: "#222a3a"}
+  - {id: ftr-chip, type: rect, at: {x: 8, y: 301}, size: {w: 38, h: 15}, fill: "#5cc8ff26", radius: 7.5}
+  - {id: ftr-chip-text, type: text, at: {x: 27, y: 309, anchor: center}, text: NEWS, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#5cc8ff"}
+  - {id: ticker, type: text, at: {x: 54, y: 309, anchor: left}, bind: "/rss1/headlines", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#c3cbdb", width: 420, scroll: 45}
+  # --- page 1, this PC: three segmented dials that turn red when pushed hard
+  - {id: pc-dials, type: rect, at: {x: 8, y: 34}, size: {w: 296, h: 110}, fill: "#131824", page: 1, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: pc-cpu, type: radial, at: {x: 58, y: 86}, radius: 34, thickness: 7, bind: cpu.percent, start: 135, sweep: 270, segments: 30, gap: 3, track: "#1d2433", fill: "#ff9d3c", page: 1, rules: [{above: 85, fill: "#ff5c6c"}], text: {font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 18, fill: "#e8edf7", format: '{value:.0f}', offset: [0, -2]}}
+  - {id: pc-cpu-label, type: text, at: {x: 58, y: 130, anchor: center}, text: PROCESSOR, font: roboto/Roboto-Bold.ttf, size: 7.5, fill: "#9aa5bd", page: 1}
+  - {id: pc-gpu, type: radial, at: {x: 156, y: 86}, radius: 34, thickness: 7, bind: gpu.percent, start: 135, sweep: 270, segments: 30, gap: 3, track: "#1d2433", fill: "#c389ff", page: 1, rules: [{above: 85, fill: "#ff5c6c"}], text: {font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 18, fill: "#e8edf7", format: '{value:.0f}', offset: [0, -2]}}
+  - {id: pc-gpu-label, type: text, at: {x: 156, y: 130, anchor: center}, text: GRAPHICS, font: roboto/Roboto-Bold.ttf, size: 7.5, fill: "#9aa5bd", page: 1}
+  - {id: pc-ram, type: radial, at: {x: 254, y: 86}, radius: 34, thickness: 7, bind: memory.virtual.percent, start: 135, sweep: 270, segments: 30, gap: 3, track: "#1d2433", fill: "#2bd6a4", page: 1, rules: [{above: 85, fill: "#ff5c6c"}], text: {font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 18, fill: "#e8edf7", format: '{value:.0f}', offset: [0, -2]}}
+  - {id: pc-ram-label, type: text, at: {x: 254, y: 130, anchor: center}, text: MEMORY, font: roboto/Roboto-Bold.ttf, size: 7.5, fill: "#9aa5bd", page: 1}
+  # --- page 1: three bars that fill upward
+  - {id: pc-fill, type: rect, at: {x: 312, y: 34}, size: {w: 160, h: 110}, fill: "#131824", page: 1, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: pc-fill-label, type: text, at: {x: 322, y: 46, anchor: left}, text: "HOW FULL", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 1}
+  - {id: pc-disk, type: bar, at: {x: 324, y: 58}, size: {w: 12, h: 76}, bind: disk.percent, direction: up, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#5cc8ff"}, {at: 1, color: "#5cc8ff70"}], angle: 90}, page: 1}
+  - {id: pc-disk-value, type: text, at: {x: 342, y: 66, anchor: left}, bind: disk.percent, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: "#e8edf7", page: 1}
+  - {id: pc-disk-label, type: text, at: {x: 342, y: 80, anchor: left}, text: DISK, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 1}
+  - {id: pc-swap, type: bar, at: {x: 374, y: 58}, size: {w: 12, h: 76}, bind: memory.swap.percent, direction: up, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#2bd6a4"}, {at: 1, color: "#2bd6a470"}], angle: 90}, page: 1}
+  - {id: pc-swap-value, type: text, at: {x: 392, y: 66, anchor: left}, bind: memory.swap.percent, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: "#e8edf7", page: 1}
+  - {id: pc-swap-label, type: text, at: {x: 392, y: 80, anchor: left}, text: SWAP, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 1}
+  - {id: pc-vram, type: bar, at: {x: 424, y: 58}, size: {w: 12, h: 76}, bind: gpu.memory.percent, direction: up, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#c389ff"}, {at: 1, color: "#c389ff70"}], angle: 90}, page: 1}
+  - {id: pc-vram-value, type: text, at: {x: 442, y: 66, anchor: left}, bind: gpu.memory.percent, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: "#e8edf7", page: 1}
+  - {id: pc-vram-label, type: text, at: {x: 442, y: 80, anchor: left}, text: VRAM, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 1}
+  # --- page 1: a chart filled underneath
+  - {id: pc-load, type: rect, at: {x: 8, y: 152}, size: {w: 296, h: 138}, fill: "#131824", page: 1, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: pc-load-label, type: text, at: {x: 18, y: 164, anchor: left}, text: "PROCESSOR, LAST MINUTES", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 1}
+  - {id: pc-load-now, type: text, at: {x: 294, y: 164, anchor: right}, bind: cpu.percent, format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: "#ff9d3c", page: 1}
+  - {id: pc-load-graph, type: linegraph, at: {x: 18, y: 176}, size: {w: 276, h: 84}, bind: cpu.percent, stroke: {width: 2, fill: "#ff9d3c", cap: round, join: round}, under: {type: linear, stops: [{at: 0, color: "#ff9d3c66"}, {at: 1, color: "#ff9d3c00"}], angle: 90}, history: 120, baseline: "#222a3a", page: 1}
+  - {id: pc-freq, type: text, at: {x: 18, y: 276, anchor: left}, bind: cpu.frequency, format: '{value:.0f} MHz', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5bd", page: 1}
+  - {id: pc-loads, type: text, at: {x: 156, y: 276, anchor: center}, bind: cpu.load.1, format: 'load {value:.1f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5bd", page: 1}
+  - {id: pc-up, type: text, at: {x: 294, y: 276, anchor: right}, bind: uptime.formatted, format: 'up {value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5bd", page: 1}
+  # --- page 1: the network, with upload and download growing apart from the middle
+  - {id: pc-net, type: rect, at: {x: 312, y: 152}, size: {w: 160, h: 138}, fill: "#131824", page: 1, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: pc-net-label, type: text, at: {x: 322, y: 164, anchor: left}, text: NETWORK, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 1}
+  - {id: pc-ping, type: text, at: {x: 462, y: 164, anchor: right}, bind: ping, format: 'ping {value:.0f} ms', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#9aa5bd", page: 1, rules: [{above: 80, fill: "#ff5c6c"}]}
+  - {id: pc-down, type: text, at: {x: 322, y: 186, anchor: left}, bind: net.eth.down, format: '{value:.1f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 20, fill: "#ffffff", page: 1}
+  - {id: pc-down-unit, type: text, at: {x: 462, y: 188, anchor: right}, text: "MB/s down", font: roboto/Roboto-Regular.ttf, size: 9, fill: "#66718a", page: 1}
+  - {id: pc-down-graph, type: linegraph, at: {x: 322, y: 202}, size: {w: 140, h: 36}, bind: net.eth.down, stroke: {width: 1.5, fill: "#5cc8ff", cap: round, join: round}, under: "#5cc8ff22", autoscale: true, page: 1}
+  - {id: pc-up-bar, type: bar, at: {x: 322, y: 252}, size: {w: 68, h: 5}, bind: net.eth.up, max: 3, direction: left, radius: 2.5, track: "#1d2433", fill: "#c389ff", page: 1}
+  - {id: pc-down-bar, type: bar, at: {x: 394, y: 252}, size: {w: 68, h: 5}, bind: net.eth.down, max: 25, direction: right, radius: 2.5, track: "#1d2433", fill: "#5cc8ff", page: 1}
+  - {id: pc-up-text, type: text, at: {x: 322, y: 272, anchor: left}, bind: net.eth.up, format: 'up {value:.1f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#c389ff", page: 1}
+  - {id: pc-down-text, type: text, at: {x: 462, y: 272, anchor: right}, bind: net.eth.down, format: 'down {value:.1f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#5cc8ff", page: 1}
+  # --- page 2, weather: now, on a gradient card
+  - {id: wx-now, type: rect, at: {x: 8, y: 34}, size: {w: 168, h: 256}, fill: {type: linear, stops: [{at: 0, color: "#173a5c"}, {at: 0.6, color: "#131c2c"}, {at: 1, color: "#131824"}], angle: 90}, page: 2, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: wx-now-label, type: text, at: {x: 18, y: 46, anchor: left}, text: "OUTSIDE NOW", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#5cc8ff", page: 2}
+  - {id: wx-pill, type: rect, at: {x: 122, y: 38}, size: {w: 44, h: 16}, fill: "#ffd16630", radius: 8, page: 2, rules: [{bind: "/weather1/day_or_night", equals: night, fill: "#8fa6ff30"}]}
+  - {id: wx-pill-text, type: text, at: {x: 144, y: 46, anchor: center}, bind: "/weather1/day_or_night", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: "#ffd166", page: 2, rules: [{equals: night, fill: "#aab8ff"}]}
+  - {id: wx-temp, type: text, at: {x: 16, y: 54}, bind: "/weather1/temperature_2m", format: '{value:.0f}°', font: roboto/Roboto-Light.ttf, size: 60, fill: "#ffffff", page: 2, shadow: {blur: 16, color: "#5cc8ff70"}}
+  - {id: wx-cond, type: text, at: {x: 18, y: 128}, bind: "/weather1/conditions", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 14, fill: "#e8edf7", width: 148, max_lines: 1, page: 2}
+  - {id: wx-feels, type: text, at: {x: 18, y: 148}, bind: "/weather1/apparent_temperature", format: 'feels like {value:.0f}°', font: roboto/Roboto-Regular.ttf, size: 10, fill: "#9aa5bd", page: 2}
+  - {id: wx-hum-label, type: text, at: {x: 18, y: 176, anchor: left}, text: HUMIDITY, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 2}
+  - {id: wx-hum, type: text, at: {x: 166, y: 176, anchor: right}, bind: "/weather1/relative_humidity_2m", format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#e8edf7", page: 2}
+  - {id: wx-hum-bar, type: bar, at: {x: 18, y: 184}, size: {w: 148, h: 3}, bind: "/weather1/relative_humidity_2m", max: 100, radius: 1.5, track: "#ffffff14", fill: "#5cc8ff", page: 2}
+  - {id: wx-wind-label, type: text, at: {x: 18, y: 200, anchor: left}, text: WIND, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 2}
+  - {id: wx-wind, type: text, at: {x: 166, y: 200, anchor: right}, bind: "/weather1/wind_speed_10m", format: '{value:.0f} km/h', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#e8edf7", page: 2}
+  - {id: wx-wind-bar, type: bar, at: {x: 18, y: 208}, size: {w: 148, h: 3}, bind: "/weather1/wind_speed_10m", max: 60, radius: 1.5, track: "#ffffff14", fill: "#9be7c4", page: 2}
+  - {id: wx-cloud-label, type: text, at: {x: 18, y: 224, anchor: left}, text: CLOUD, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 2}
+  - {id: wx-cloud, type: text, at: {x: 166, y: 224, anchor: right}, bind: "/weather1/cloud_cover", format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#e8edf7", page: 2}
+  - {id: wx-cloud-bar, type: bar, at: {x: 18, y: 232}, size: {w: 148, h: 3}, bind: "/weather1/cloud_cover", max: 100, radius: 1.5, track: "#ffffff14", fill: "#b8c4d9", page: 2}
+  - {id: wx-wind-from, type: text, at: {x: 46, y: 200, anchor: left}, bind: "/weather1/wind_from", format: 'from {value}', font: roboto/Roboto-Regular.ttf, size: 8, fill: "#9aa5bd", page: 2}
+  - {id: wx-now-line, type: rect, at: {x: 18, y: 246}, size: {w: 148, h: 1}, fill: "#222a3a", page: 2}
+  - {id: wx-rise-label, type: text, at: {x: 18, y: 258, anchor: left}, text: SUNRISE, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#ffd166", page: 2}
+  - {id: wx-rise, type: text, at: {x: 18, y: 274, anchor: left}, bind: "/weather1/today_sunrise", format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 14, fill: "#ffffff", page: 2}
+  - {id: wx-set-label, type: text, at: {x: 96, y: 258, anchor: left}, text: SUNSET, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#ff9e7a", page: 2}
+  - {id: wx-set, type: text, at: {x: 96, y: 274, anchor: left}, bind: "/weather1/today_sunset", format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 14, fill: "#ffffff", page: 2}
+  # --- page 2: five days, rain hanging down from the top and warmth rising from the bottom
+  - {id: wx-out, type: rect, at: {x: 184, y: 34}, size: {w: 288, h: 256}, fill: "#131824", page: 2, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: wx-out-label, type: text, at: {x: 194, y: 46, anchor: left}, text: "FIVE-DAY OUTLOOK", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#5cc8ff", page: 2}
+  - {id: wx-out-key, type: text, at: {x: 462, y: 46, anchor: right}, text: "CHANCE OF RAIN, HIGH AND LOW", font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 2}
+  - {id: wx-today-name, type: text, at: {x: 220, y: 66, anchor: center}, text: Today, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#ffffff", page: 2}
+  - {id: wx-today-rain, type: bar, at: {x: 211, y: 78}, size: {w: 18, h: 30}, bind: "/weather1/today_rain_chance", direction: down, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#5cc8ff"}, {at: 1, color: "#3a7bd5"}], angle: 90}, page: 2}
+  - {id: wx-today-rain-text, type: text, at: {x: 220, y: 118, anchor: center}, bind: "/weather1/today_rain_chance", format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 8, fill: "#5cc8ff", page: 2}
+  - {id: wx-today-max, type: text, at: {x: 220, y: 138, anchor: center}, bind: "/weather1/today_max", format: '{value:.0f}°', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 15, fill: "#ffffff", page: 2}
+  - {id: wx-today-warm, type: bar, at: {x: 217, y: 150}, size: {w: 6, h: 44}, bind: "/weather1/today_max", min: -10, max: 20, direction: up, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#ff9e7a"}, {at: 1, color: "#ffd166"}], angle: 90}, page: 2, rules: [{below: 1, fill: "#8fc7ff"}]}
+  - {id: wx-today-min, type: text, at: {x: 220, y: 206, anchor: center}, bind: "/weather1/today_min", format: '{value:.0f}°', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#9aa5bd", page: 2, rules: [{below: 0, fill: "#8fc7ff"}]}
+  - {id: wx-today-cond, type: text, at: {x: 195, y: 218}, bind: "/weather1/today_conditions", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8.5, fill: "#9aa5bd", width: 50, max_lines: 2, align: center, line_height: 1.2, page: 2}
+  - {id: wx-day1-split, type: rect, at: {x: 247, y: 58}, size: {w: 1, h: 186}, fill: "#1b2231", page: 2}
+  - {id: wx-day1-name, type: text, at: {x: 274, y: 66, anchor: center}, bind: "/weather1/day1_name", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 10, fill: "#e8edf7", page: 2}
+  - {id: wx-day1-rain, type: bar, at: {x: 265, y: 78}, size: {w: 18, h: 30}, bind: "/weather1/day1_rain_chance", direction: down, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#5cc8ff"}, {at: 1, color: "#3a7bd5"}], angle: 90}, page: 2}
+  - {id: wx-day1-rain-text, type: text, at: {x: 274, y: 118, anchor: center}, bind: "/weather1/day1_rain_chance", format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 8, fill: "#5cc8ff", page: 2}
+  - {id: wx-day1-max, type: text, at: {x: 274, y: 138, anchor: center}, bind: "/weather1/day1_max", format: '{value:.0f}°', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 15, fill: "#ffffff", page: 2}
+  - {id: wx-day1-warm, type: bar, at: {x: 271, y: 150}, size: {w: 6, h: 44}, bind: "/weather1/day1_max", min: -10, max: 20, direction: up, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#ff9e7a"}, {at: 1, color: "#ffd166"}], angle: 90}, page: 2, rules: [{below: 1, fill: "#8fc7ff"}]}
+  - {id: wx-day1-min, type: text, at: {x: 274, y: 206, anchor: center}, bind: "/weather1/day1_min", format: '{value:.0f}°', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#9aa5bd", page: 2, rules: [{below: 0, fill: "#8fc7ff"}]}
+  - {id: wx-day1-cond, type: text, at: {x: 249, y: 218}, bind: "/weather1/day1_conditions", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8.5, fill: "#9aa5bd", width: 50, max_lines: 2, align: center, line_height: 1.2, page: 2}
+  - {id: wx-day2-split, type: rect, at: {x: 301, y: 58}, size: {w: 1, h: 186}, fill: "#1b2231", page: 2}
+  - {id: wx-day2-name, type: text, at: {x: 328, y: 66, anchor: center}, bind: "/weather1/day2_name", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 10, fill: "#e8edf7", page: 2}
+  - {id: wx-day2-rain, type: bar, at: {x: 319, y: 78}, size: {w: 18, h: 30}, bind: "/weather1/day2_rain_chance", direction: down, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#5cc8ff"}, {at: 1, color: "#3a7bd5"}], angle: 90}, page: 2}
+  - {id: wx-day2-rain-text, type: text, at: {x: 328, y: 118, anchor: center}, bind: "/weather1/day2_rain_chance", format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 8, fill: "#5cc8ff", page: 2}
+  - {id: wx-day2-max, type: text, at: {x: 328, y: 138, anchor: center}, bind: "/weather1/day2_max", format: '{value:.0f}°', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 15, fill: "#ffffff", page: 2}
+  - {id: wx-day2-warm, type: bar, at: {x: 325, y: 150}, size: {w: 6, h: 44}, bind: "/weather1/day2_max", min: -10, max: 20, direction: up, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#ff9e7a"}, {at: 1, color: "#ffd166"}], angle: 90}, page: 2, rules: [{below: 1, fill: "#8fc7ff"}]}
+  - {id: wx-day2-min, type: text, at: {x: 328, y: 206, anchor: center}, bind: "/weather1/day2_min", format: '{value:.0f}°', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#9aa5bd", page: 2, rules: [{below: 0, fill: "#8fc7ff"}]}
+  - {id: wx-day2-cond, type: text, at: {x: 303, y: 218}, bind: "/weather1/day2_conditions", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8.5, fill: "#9aa5bd", width: 50, max_lines: 2, align: center, line_height: 1.2, page: 2}
+  - {id: wx-day3-split, type: rect, at: {x: 355, y: 58}, size: {w: 1, h: 186}, fill: "#1b2231", page: 2}
+  - {id: wx-day3-name, type: text, at: {x: 382, y: 66, anchor: center}, bind: "/weather1/day3_name", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 10, fill: "#e8edf7", page: 2}
+  - {id: wx-day3-rain, type: bar, at: {x: 373, y: 78}, size: {w: 18, h: 30}, bind: "/weather1/day3_rain_chance", direction: down, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#5cc8ff"}, {at: 1, color: "#3a7bd5"}], angle: 90}, page: 2}
+  - {id: wx-day3-rain-text, type: text, at: {x: 382, y: 118, anchor: center}, bind: "/weather1/day3_rain_chance", format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 8, fill: "#5cc8ff", page: 2}
+  - {id: wx-day3-max, type: text, at: {x: 382, y: 138, anchor: center}, bind: "/weather1/day3_max", format: '{value:.0f}°', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 15, fill: "#ffffff", page: 2}
+  - {id: wx-day3-warm, type: bar, at: {x: 379, y: 150}, size: {w: 6, h: 44}, bind: "/weather1/day3_max", min: -10, max: 20, direction: up, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#ff9e7a"}, {at: 1, color: "#ffd166"}], angle: 90}, page: 2, rules: [{below: 1, fill: "#8fc7ff"}]}
+  - {id: wx-day3-min, type: text, at: {x: 382, y: 206, anchor: center}, bind: "/weather1/day3_min", format: '{value:.0f}°', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#9aa5bd", page: 2, rules: [{below: 0, fill: "#8fc7ff"}]}
+  - {id: wx-day3-cond, type: text, at: {x: 357, y: 218}, bind: "/weather1/day3_conditions", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8.5, fill: "#9aa5bd", width: 50, max_lines: 2, align: center, line_height: 1.2, page: 2}
+  - {id: wx-day4-split, type: rect, at: {x: 409, y: 58}, size: {w: 1, h: 186}, fill: "#1b2231", page: 2}
+  - {id: wx-day4-name, type: text, at: {x: 436, y: 66, anchor: center}, bind: "/weather1/day4_name", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 10, fill: "#e8edf7", page: 2}
+  - {id: wx-day4-rain, type: bar, at: {x: 427, y: 78}, size: {w: 18, h: 30}, bind: "/weather1/day4_rain_chance", direction: down, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#5cc8ff"}, {at: 1, color: "#3a7bd5"}], angle: 90}, page: 2}
+  - {id: wx-day4-rain-text, type: text, at: {x: 436, y: 118, anchor: center}, bind: "/weather1/day4_rain_chance", format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 8, fill: "#5cc8ff", page: 2}
+  - {id: wx-day4-max, type: text, at: {x: 436, y: 138, anchor: center}, bind: "/weather1/day4_max", format: '{value:.0f}°', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 15, fill: "#ffffff", page: 2}
+  - {id: wx-day4-warm, type: bar, at: {x: 433, y: 150}, size: {w: 6, h: 44}, bind: "/weather1/day4_max", min: -10, max: 20, direction: up, radius: 3, track: "#1d2433", fill: {type: linear, stops: [{at: 0, color: "#ff9e7a"}, {at: 1, color: "#ffd166"}], angle: 90}, page: 2, rules: [{below: 1, fill: "#8fc7ff"}]}
+  - {id: wx-day4-min, type: text, at: {x: 436, y: 206, anchor: center}, bind: "/weather1/day4_min", format: '{value:.0f}°', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#9aa5bd", page: 2, rules: [{below: 0, fill: "#8fc7ff"}]}
+  - {id: wx-day4-cond, type: text, at: {x: 411, y: 218}, bind: "/weather1/day4_conditions", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8.5, fill: "#9aa5bd", width: 50, max_lines: 2, align: center, line_height: 1.2, page: 2}
+  - {id: wx-out-line, type: rect, at: {x: 194, y: 252}, size: {w: 268, h: 1}, fill: "#222a3a", page: 2}
+  - {id: wx-air-label, type: text, at: {x: 194, y: 264, anchor: left}, text: AIR, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 2}
+  - {id: wx-air, type: text, at: {x: 194, y: 278, anchor: left}, bind: "/air1/quality", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 11, fill: "#3ddc97", page: 2, rules: [{bind: "/air1/european_aqi", above: 60, fill: "#ff5c6c"}, {bind: "/air1/european_aqi", above: 40, fill: "#ffb454"}]}
+  - {id: wx-aqi-label, type: text, at: {x: 280, y: 264, anchor: left}, text: INDEX, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 2}
+  - {id: wx-aqi, type: text, at: {x: 280, y: 278, anchor: left}, bind: "/air1/european_aqi", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#e8edf7", page: 2}
+  - {id: wx-pm-label, type: text, at: {x: 344, y: 264, anchor: left}, text: PM2.5, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 2}
+  - {id: wx-pm, type: text, at: {x: 344, y: 278, anchor: left}, bind: "/air1/pm2_5", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#e8edf7", page: 2}
+  - {id: wx-uv-label, type: text, at: {x: 408, y: 264, anchor: left}, text: UV, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 2}
+  - {id: wx-uv, type: text, at: {x: 408, y: 278, anchor: left}, bind: "/air1/uv_index", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#e8edf7", page: 2}
+  # --- page 3, now playing: the backdrop blurred and darkened behind everything
+  - {id: np-backdrop, type: image, at: {x: 0, y: 29}, size: {w: 480, h: 267}, bind: "/jellyfin1/backdrop", fit: cover, page: 3, adjust: {blur: 5, brightness: 0.55, saturation: 0.8, vignette: 0.6, tint: "#0a0d1490"}}
+  - {id: np-poster-shadow, type: rect, at: {x: 12, y: 38}, size: {w: 118, h: 176}, fill: "#000000", radius: 8, page: 3, shadow: {blur: 14, color: "#000000c0", dy: 4}}
+  - {id: np-poster, type: image, at: {x: 12, y: 38}, size: {w: 118, h: 176}, bind: "/jellyfin1/poster", fit: cover, radius: 8, page: 3}
+  - {id: np-pill, type: rect, at: {x: 144, y: 38}, size: {w: 58, h: 16}, fill: "#3ddc9730", radius: 8, page: 3, rules: [{bind: "/jellyfin1/state", equals: Paused, fill: "#ffb45430"}]}
+  - {id: np-state, type: text, at: {x: 173, y: 46, anchor: center}, bind: "/jellyfin1/state", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 8, fill: "#3ddc97", page: 3, rules: [{equals: Paused, fill: "#ffb454"}]}
+  - {id: np-where, type: text, at: {x: 210, y: 46, anchor: left}, bind: "/jellyfin1/device", format: 'in the {value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#c9d1e2", page: 3}
+  - {id: np-rating, type: text, at: {x: 468, y: 46, anchor: right}, bind: "/jellyfin1/rating", format: 'rated {value:.1f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#ffd166", page: 3}
+  - {id: np-title, type: text, at: {x: 144, y: 58}, bind: "/jellyfin1/playing", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 24, fill: "#ffffff", width: 324, max_lines: 1, page: 3, shadow: {blur: 8, color: "#000000c0"}}
+  - {id: np-year, type: text, at: {x: 144, y: 96, anchor: left}, bind: "/jellyfin1/year", format: '{value:.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#ff6f91", page: 3}
+  - {id: np-genre, type: text, at: {x: 180, y: 96, anchor: left}, bind: "/jellyfin1/genre", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 10, fill: "#c9d1e2", page: 3}
+  - {id: np-tagline, type: text, at: {x: 468, y: 96, anchor: right}, bind: "/jellyfin1/tagline", format: '{value}', font: jetbrains-mono/JetBrainsMono-Italic.ttf, size: 9, fill: "#c9d1e2", page: 3}
+  - {id: np-synopsis, type: text, at: {x: 144, y: 108}, bind: "/jellyfin1/synopsis", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#e8edf7", width: 324, max_lines: 4, line_height: 1.3, page: 3}
+  - {id: np-cast1, type: image, at: {x: 144, y: 179}, size: {w: 26, h: 26}, bind: "/jellyfin1/cast1_picture", radius: 13, fit: cover, page: 3}
+  - {id: np-cast1-name, type: text, at: {x: 174, y: 181}, bind: "/jellyfin1/cast1_name", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 8.5, fill: "#e8edf7", width: 51, max_lines: 1, page: 3}
+  - {id: np-cast1-role, type: text, at: {x: 174, y: 193}, bind: "/jellyfin1/cast1_role", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 7.5, fill: "#9aa5bd", width: 51, max_lines: 1, page: 3}
+  - {id: np-cast2, type: image, at: {x: 226, y: 179}, size: {w: 26, h: 26}, bind: "/jellyfin1/cast2_picture", radius: 13, fit: cover, page: 3}
+  - {id: np-cast2-name, type: text, at: {x: 256, y: 181}, bind: "/jellyfin1/cast2_name", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 8.5, fill: "#e8edf7", width: 51, max_lines: 1, page: 3}
+  - {id: np-cast2-role, type: text, at: {x: 256, y: 193}, bind: "/jellyfin1/cast2_role", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 7.5, fill: "#9aa5bd", width: 51, max_lines: 1, page: 3}
+  - {id: np-cast3, type: image, at: {x: 308, y: 179}, size: {w: 26, h: 26}, bind: "/jellyfin1/cast3_picture", radius: 13, fit: cover, page: 3}
+  - {id: np-cast3-name, type: text, at: {x: 338, y: 181}, bind: "/jellyfin1/cast3_name", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 8.5, fill: "#e8edf7", width: 51, max_lines: 1, page: 3}
+  - {id: np-cast3-role, type: text, at: {x: 338, y: 193}, bind: "/jellyfin1/cast3_role", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 7.5, fill: "#9aa5bd", width: 51, max_lines: 1, page: 3}
+  - {id: np-cast4, type: image, at: {x: 390, y: 179}, size: {w: 26, h: 26}, bind: "/jellyfin1/cast4_picture", radius: 13, fit: cover, page: 3}
+  - {id: np-cast4-name, type: text, at: {x: 420, y: 181}, bind: "/jellyfin1/cast4_name", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 8.5, fill: "#e8edf7", width: 51, max_lines: 1, page: 3}
+  - {id: np-cast4-role, type: text, at: {x: 420, y: 193}, bind: "/jellyfin1/cast4_role", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 7.5, fill: "#9aa5bd", width: 51, max_lines: 1, page: 3}
+  - {id: np-progress, type: bar, at: {x: 12, y: 224}, size: {w: 456, h: 5}, bind: "/jellyfin1/watched_percent", radius: 2.5, track: "#ffffff22", fill: {type: linear, stops: [{at: 0, color: "#ff6f91"}, {at: 1, color: "#ffb454"}]}, page: 3}
+  - {id: np-at, type: text, at: {x: 12, y: 240, anchor: left}, bind: "/jellyfin1/position_min", format: '{value:.0f} min in', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#c9d1e2", page: 3}
+  - {id: np-left, type: text, at: {x: 468, y: 240, anchor: right}, bind: "/jellyfin1/left_min", format: '{value:.0f} min left', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#c9d1e2", page: 3}
+  # --- page 3: and the music, on a glass strip
+  - {id: np-music, type: rect, at: {x: 8, y: 252}, size: {w: 464, h: 38}, fill: "#0a0d14b0", radius: 10, stroke: {width: 1, fill: "#ffffff1f"}, page: 3}
+  - {id: np-art, type: image, at: {x: 14, y: 257}, size: {w: 28, h: 28}, bind: "/media1/art", radius: 5, fit: cover, page: 3}
+  - {id: np-song, type: text, at: {x: 50, y: 264, anchor: left}, bind: "/media1/title", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 11, fill: "#ffffff", width: 250, max_lines: 1, page: 3}
+  - {id: np-artist, type: text, at: {x: 50, y: 279, anchor: left}, bind: "/media1/artist", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#9aa5bd", width: 250, max_lines: 1, page: 3}
+  - {id: np-pos, type: text, at: {x: 322, y: 264, anchor: left}, bind: "/media1/position", format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#9aa5bd", page: 3}
+  - {id: np-dur, type: text, at: {x: 462, y: 264, anchor: right}, bind: "/media1/duration", format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#9aa5bd", page: 3}
+  - {id: np-song-bar, type: bar, at: {x: 322, y: 277}, size: {w: 140, h: 3}, bind: "/media1/progress", radius: 1.5, track: "#ffffff22", fill: "#ffffff", page: 3}
+  # --- page 4, network: a banner that is only there when something is down
+  - {id: net-banner, type: rect, at: {x: 8, y: 34}, size: {w: 464, h: 24}, fill: "#5a1620", radius: 8, stroke: {width: 1, fill: "#ff5c6c"}, page: 4, show_when: {bind: "/check1/down_count", above: 0}}
+  - {id: net-banner-text, type: text, at: {x: 240, y: 46, anchor: center}, bind: "/check1/summary", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 11, fill: "#ffffff", page: 4, show_when: {bind: "/check1/down_count", above: 0}}
+  - {id: net-all-up, type: text, at: {x: 240, y: 46, anchor: center}, bind: "/check1/total", format: 'all {value:.0f} services answering', font: roboto/Roboto-Bold.ttf, size: 11, fill: "#3ddc97", page: 4, show_when: {bind: "/check1/down_count", below: 1}}
+  # --- page 4: a tile for each service, red while it is down
+  - {id: net-web-tile, type: rect, at: {x: 8, y: 64}, size: {w: 150, h: 50}, fill: "#131824", page: 4, rules: [{bind: "/check1/web/up", below: 1, fill: "#3a1219"}], radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: net-web-lamp, type: rect, at: {x: 18, y: 74}, size: {w: 8, h: 8}, fill: "#3ddc97", radius: 4, page: 4, shadow: {blur: 6, color: "#3ddc9790"}, rules: [{bind: "/check1/web/up", below: 1, fill: "#ff5c6c"}]}
+  - {id: net-web-label, type: text, at: {x: 32, y: 78, anchor: left}, text: WEBSITE, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 4}
+  - {id: net-web-state, type: text, at: {x: 18, y: 99, anchor: left}, bind: "/check1/web/up", format: '{value}', font: roboto/Roboto-Light.ttf, size: 18, fill: "#ffffff", page: 4, rules: [{below: 1, fill: "#ff5c6c"}]}
+  - {id: net-web-ms, type: text, at: {x: 148, y: 100, anchor: right}, bind: "/check1/web/ms", format: '{value:.0f} ms', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5bd", page: 4, show_when: {bind: "/check1/web/up", above: 0}}
+  - {id: net-router-tile, type: rect, at: {x: 165, y: 64}, size: {w: 150, h: 50}, fill: "#131824", page: 4, rules: [{bind: "/check1/router/up", below: 1, fill: "#3a1219"}], radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: net-router-lamp, type: rect, at: {x: 175, y: 74}, size: {w: 8, h: 8}, fill: "#3ddc97", radius: 4, page: 4, shadow: {blur: 6, color: "#3ddc9790"}, rules: [{bind: "/check1/router/up", below: 1, fill: "#ff5c6c"}]}
+  - {id: net-router-label, type: text, at: {x: 189, y: 78, anchor: left}, text: ROUTER, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 4}
+  - {id: net-router-state, type: text, at: {x: 175, y: 99, anchor: left}, bind: "/check1/router/up", format: '{value}', font: roboto/Roboto-Light.ttf, size: 18, fill: "#ffffff", page: 4, rules: [{below: 1, fill: "#ff5c6c"}]}
+  - {id: net-router-ms, type: text, at: {x: 305, y: 100, anchor: right}, bind: "/check1/router/ms", format: '{value:.0f} ms', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5bd", page: 4, show_when: {bind: "/check1/router/up", above: 0}}
+  - {id: net-nas-tile, type: rect, at: {x: 322, y: 64}, size: {w: 150, h: 50}, fill: "#131824", page: 4, rules: [{bind: "/check1/nas/up", below: 1, fill: "#3a1219"}], radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: net-nas-lamp, type: rect, at: {x: 332, y: 74}, size: {w: 8, h: 8}, fill: "#3ddc97", radius: 4, page: 4, shadow: {blur: 6, color: "#3ddc9790"}, rules: [{bind: "/check1/nas/up", below: 1, fill: "#ff5c6c"}]}
+  - {id: net-nas-label, type: text, at: {x: 346, y: 78, anchor: left}, text: STORAGE, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 4}
+  - {id: net-nas-state, type: text, at: {x: 332, y: 99, anchor: left}, bind: "/check1/nas/up", format: '{value}', font: roboto/Roboto-Light.ttf, size: 18, fill: "#ffffff", page: 4, rules: [{below: 1, fill: "#ff5c6c"}]}
+  - {id: net-nas-ms, type: text, at: {x: 462, y: 100, anchor: right}, bind: "/check1/nas/ms", format: '{value:.0f} ms', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5bd", page: 4, show_when: {bind: "/check1/nas/up", above: 0}}
+  - {id: net-dns-tile, type: rect, at: {x: 8, y: 120}, size: {w: 150, h: 50}, fill: "#131824", page: 4, rules: [{bind: "/check1/dns/up", below: 1, fill: "#3a1219"}], radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: net-dns-lamp, type: rect, at: {x: 18, y: 130}, size: {w: 8, h: 8}, fill: "#3ddc97", radius: 4, page: 4, shadow: {blur: 6, color: "#3ddc9790"}, rules: [{bind: "/check1/dns/up", below: 1, fill: "#ff5c6c"}]}
+  - {id: net-dns-label, type: text, at: {x: 32, y: 134, anchor: left}, text: DNS, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 4}
+  - {id: net-dns-state, type: text, at: {x: 18, y: 155, anchor: left}, bind: "/check1/dns/up", format: '{value}', font: roboto/Roboto-Light.ttf, size: 18, fill: "#ffffff", page: 4, rules: [{below: 1, fill: "#ff5c6c"}]}
+  - {id: net-dns-ms, type: text, at: {x: 148, y: 156, anchor: right}, bind: "/check1/dns/ms", format: '{value:.0f} ms', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5bd", page: 4, show_when: {bind: "/check1/dns/up", above: 0}}
+  - {id: net-printer-tile, type: rect, at: {x: 165, y: 120}, size: {w: 150, h: 50}, fill: "#131824", page: 4, rules: [{bind: "/check1/printer/up", below: 1, fill: "#3a1219"}], radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: net-printer-lamp, type: rect, at: {x: 175, y: 130}, size: {w: 8, h: 8}, fill: "#3ddc97", radius: 4, page: 4, shadow: {blur: 6, color: "#3ddc9790"}, rules: [{bind: "/check1/printer/up", below: 1, fill: "#ff5c6c"}]}
+  - {id: net-printer-label, type: text, at: {x: 189, y: 134, anchor: left}, text: PRINTER, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 4}
+  - {id: net-printer-state, type: text, at: {x: 175, y: 155, anchor: left}, bind: "/check1/printer/up", format: '{value}', font: roboto/Roboto-Light.ttf, size: 18, fill: "#ffffff", page: 4, rules: [{below: 1, fill: "#ff5c6c"}]}
+  - {id: net-printer-ms, type: text, at: {x: 305, y: 156, anchor: right}, bind: "/check1/printer/ms", format: '{value:.0f} ms', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5bd", page: 4, show_when: {bind: "/check1/printer/up", above: 0}}
+  - {id: net-backup-tile, type: rect, at: {x: 322, y: 120}, size: {w: 150, h: 50}, fill: "#131824", page: 4, rules: [{bind: "/check1/backup/up", below: 1, fill: "#3a1219"}], radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: net-backup-lamp, type: rect, at: {x: 332, y: 130}, size: {w: 8, h: 8}, fill: "#3ddc97", radius: 4, page: 4, shadow: {blur: 6, color: "#3ddc9790"}, rules: [{bind: "/check1/backup/up", below: 1, fill: "#ff5c6c"}]}
+  - {id: net-backup-label, type: text, at: {x: 346, y: 134, anchor: left}, text: BACKUP, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 4}
+  - {id: net-backup-state, type: text, at: {x: 332, y: 155, anchor: left}, bind: "/check1/backup/up", format: '{value}', font: roboto/Roboto-Light.ttf, size: 18, fill: "#ffffff", page: 4, rules: [{below: 1, fill: "#ff5c6c"}]}
+  - {id: net-backup-ms, type: text, at: {x: 462, y: 156, anchor: right}, bind: "/check1/backup/ms", format: '{value:.0f} ms', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#9aa5bd", page: 4, show_when: {bind: "/check1/backup/up", above: 0}}
+  # --- page 4: ping, the ad blocker and the battery backup
+  - {id: net-ping, type: rect, at: {x: 8, y: 176}, size: {w: 150, h: 114}, fill: "#131824", page: 4, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: net-ping-label, type: text, at: {x: 18, y: 188, anchor: left}, text: PING, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 4}
+  - {id: net-ping-now, type: text, at: {x: 148, y: 188, anchor: right}, bind: ping, format: '{value:.0f} ms', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 11, fill: "#3ddc97", page: 4, rules: [{above: 80, fill: "#ff5c6c"}]}
+  - {id: net-ping-graph, type: linegraph, at: {x: 18, y: 200}, size: {w: 130, h: 58}, bind: ping, stroke: {width: 1.5, fill: "#3ddc97", cap: round, join: round}, under: {type: linear, stops: [{at: 0, color: "#3ddc9755"}, {at: 1, color: "#3ddc9700"}], angle: 90}, max: 40, baseline: "#222a3a", page: 4}
+  - {id: net-ping-down, type: text, at: {x: 18, y: 274, anchor: left}, bind: net.eth.down, format: '{value:.1f} down', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#9aa5bd", page: 4}
+  - {id: net-ping-up, type: text, at: {x: 148, y: 274, anchor: right}, bind: net.eth.up, format: '{value:.1f} up', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#9aa5bd", page: 4}
+  - {id: net-hole, type: rect, at: {x: 165, y: 176}, size: {w: 150, h: 114}, fill: "#131824", page: 4, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: net-hole-label, type: text, at: {x: 175, y: 188, anchor: left}, text: "ADS BLOCKED", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 4}
+  - {id: net-hole-dial, type: radial, at: {x: 207, y: 240}, radius: 28, thickness: 6, bind: "/pihole1/blocked_percent", max: 40, start: -90, sweep: 360, segments: 20, gap: 4, track: "#1d2433", fill: "#ff6f91", page: 4, text: {font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: "#ffffff", format: '{value:.0f}%'}}
+  - {id: net-hole-blocked, type: text, at: {x: 305, y: 222, anchor: right}, bind: "/pihole1/blocked_today", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 13, fill: "#ffffff", page: 4}
+  - {id: net-hole-blocked-l, type: text, at: {x: 305, y: 235, anchor: right}, text: blocked, font: roboto/Roboto-Regular.ttf, size: 8, fill: "#66718a", page: 4}
+  - {id: net-hole-queries, type: text, at: {x: 305, y: 254, anchor: right}, bind: "/pihole1/queries_today", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#9aa5bd", page: 4}
+  - {id: net-hole-queries-l, type: text, at: {x: 305, y: 266, anchor: right}, text: "lookups today", font: roboto/Roboto-Regular.ttf, size: 8, fill: "#66718a", page: 4}
+  - {id: net-ups, type: rect, at: {x: 322, y: 176}, size: {w: 150, h: 114}, fill: "#131824", page: 4, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: net-ups-label, type: text, at: {x: 332, y: 188, anchor: left}, text: "BATTERY BACKUP", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 4}
+  - {id: net-ups-charge, type: text, at: {x: 332, y: 198}, bind: "/ups1/battery_charge", format: '{value:.0f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 24, fill: "#ffffff", page: 4}
+  - {id: net-ups-status, type: text, at: {x: 462, y: 216, anchor: right}, bind: "/ups1/status", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: "#3ddc97", page: 4, rules: [{equals: "on battery", fill: "#ffb454"}]}
+  - {id: net-ups-bar, type: bar, at: {x: 332, y: 234}, size: {w: 130, h: 8}, bind: "/ups1/battery_charge", radius: 4, track: "#1d2433", fill: "#3ddc97", page: 4, rules: [{below: 25, fill: "#ff5c6c"}, {below: 60, fill: "#ffb454"}]}
+  - {id: net-ups-runtime, type: text, at: {x: 332, y: 258, anchor: left}, bind: "/ups1/runtime_minutes", format: '{value:.0f} min of power', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#9aa5bd", page: 4}
+  - {id: net-ups-load, type: text, at: {x: 332, y: 274, anchor: left}, bind: "/ups1/load", format: 'carrying {value:.0f}% of its limit', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#66718a", page: 4}
+  # --- page 5, money: Bitcoin, with a pill green or red by the day
+  - {id: mo-btc, type: rect, at: {x: 8, y: 34}, size: {w: 228, h: 124}, fill: "#131824", page: 5, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: mo-btc-label, type: text, at: {x: 18, y: 46, anchor: left}, text: BITCOIN, font: roboto/Roboto-Bold.ttf, size: 8, fill: "#f7b731", page: 5}
+  - {id: mo-btc-pill, type: rect, at: {x: 172, y: 38}, size: {w: 54, h: 17}, fill: "#3ddc9726", radius: 8.5, page: 5, rules: [{bind: "/crypto1/BTC_change", below: 0, fill: "#ff5c6c26"}]}
+  - {id: mo-btc-change, type: text, at: {x: 199, y: 46, anchor: center}, bind: "/crypto1/BTC_change", format: '{value:+.1f}%', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 9, fill: "#3ddc97", page: 5, rules: [{below: 0, fill: "#ff5c6c"}]}
+  - {id: mo-btc-price, type: text, at: {x: 18, y: 56}, bind: "/crypto1/BTC", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 26, fill: "#ffffff", page: 5}
+  - {id: mo-btc-usd, type: text, at: {x: 122, y: 71}, text: USD, font: roboto/Roboto-Regular.ttf, size: 9, fill: "#66718a", page: 5}
+  - {id: mo-btc-graph, type: linegraph, at: {x: 18, y: 96}, size: {w: 208, h: 52}, bind: "/crypto1/BTC", stroke: {width: 1.5, fill: "#f7b731", cap: round, join: round}, under: {type: linear, stops: [{at: 0, color: "#f7b73155"}, {at: 1, color: "#f7b73100"}], angle: 90}, autoscale: true, page: 5}
+  # --- page 5: three more coins
+  - {id: mo-coins, type: rect, at: {x: 8, y: 166}, size: {w: 228, h: 124}, fill: "#131824", page: 5, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: mo-eth-mark, type: rect, at: {x: 18, y: 178}, size: {w: 3, h: 20}, fill: "#3ddc97", radius: 1.5, page: 5, rules: [{bind: "/crypto1/ETH_change", below: 0, fill: "#ff5c6c"}]}
+  - {id: mo-eth-sym, type: text, at: {x: 28, y: 183, anchor: left}, text: ETH, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#e8edf7", page: 5}
+  - {id: mo-eth-name, type: text, at: {x: 28, y: 196, anchor: left}, text: Ethereum, font: roboto/Roboto-Regular.ttf, size: 7.5, fill: "#66718a", page: 5}
+  - {id: mo-eth-graph, type: linegraph, at: {x: 78, y: 178}, size: {w: 62, h: 20}, bind: "/crypto1/ETH", stroke: {width: 1.5, fill: "#8c8cf7", cap: round, join: round}, autoscale: true, page: 5}
+  - {id: mo-eth-price, type: text, at: {x: 190, y: 188, anchor: right}, bind: "/crypto1/ETH", format: '{value:,.0f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 12, fill: "#e8edf7", page: 5}
+  - {id: mo-eth-change, type: text, at: {x: 226, y: 188, anchor: right}, bind: "/crypto1/ETH_change", format: '{value:+.1f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#3ddc97", page: 5, rules: [{below: 0, fill: "#ff5c6c"}]}
+  - {id: mo-sol-line, type: rect, at: {x: 18, y: 207}, size: {w: 208, h: 1}, fill: "#222a3a", page: 5}
+  - {id: mo-sol-mark, type: rect, at: {x: 18, y: 216}, size: {w: 3, h: 20}, fill: "#3ddc97", radius: 1.5, page: 5, rules: [{bind: "/crypto1/SOL_change", below: 0, fill: "#ff5c6c"}]}
+  - {id: mo-sol-sym, type: text, at: {x: 28, y: 221, anchor: left}, text: SOL, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#e8edf7", page: 5}
+  - {id: mo-sol-name, type: text, at: {x: 28, y: 234, anchor: left}, text: Solana, font: roboto/Roboto-Regular.ttf, size: 7.5, fill: "#66718a", page: 5}
+  - {id: mo-sol-graph, type: linegraph, at: {x: 78, y: 216}, size: {w: 62, h: 20}, bind: "/crypto1/SOL", stroke: {width: 1.5, fill: "#14f195", cap: round, join: round}, autoscale: true, page: 5}
+  - {id: mo-sol-price, type: text, at: {x: 190, y: 226, anchor: right}, bind: "/crypto1/SOL", format: '{value:,.1f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 12, fill: "#e8edf7", page: 5}
+  - {id: mo-sol-change, type: text, at: {x: 226, y: 226, anchor: right}, bind: "/crypto1/SOL_change", format: '{value:+.1f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#3ddc97", page: 5, rules: [{below: 0, fill: "#ff5c6c"}]}
+  - {id: mo-doge-line, type: rect, at: {x: 18, y: 245}, size: {w: 208, h: 1}, fill: "#222a3a", page: 5}
+  - {id: mo-doge-mark, type: rect, at: {x: 18, y: 254}, size: {w: 3, h: 20}, fill: "#3ddc97", radius: 1.5, page: 5, rules: [{bind: "/crypto1/DOGE_change", below: 0, fill: "#ff5c6c"}]}
+  - {id: mo-doge-sym, type: text, at: {x: 28, y: 259, anchor: left}, text: DOGE, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#e8edf7", page: 5}
+  - {id: mo-doge-name, type: text, at: {x: 28, y: 272, anchor: left}, text: Dogecoin, font: roboto/Roboto-Regular.ttf, size: 7.5, fill: "#66718a", page: 5}
+  - {id: mo-doge-graph, type: linegraph, at: {x: 78, y: 254}, size: {w: 62, h: 20}, bind: "/crypto1/DOGE", stroke: {width: 1.5, fill: "#d9b64a", cap: round, join: round}, autoscale: true, page: 5}
+  - {id: mo-doge-price, type: text, at: {x: 190, y: 264, anchor: right}, bind: "/crypto1/DOGE", format: '{value:.3f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 12, fill: "#e8edf7", page: 5}
+  - {id: mo-doge-change, type: text, at: {x: 226, y: 264, anchor: right}, bind: "/crypto1/DOGE_change", format: '{value:+.1f}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#3ddc97", page: 5, rules: [{below: 0, fill: "#ff5c6c"}]}
+  # --- page 5: what a dollar buys
+  - {id: mo-fx, type: rect, at: {x: 244, y: 34}, size: {w: 228, h: 124}, fill: "#131824", page: 5, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: mo-fx-label, type: text, at: {x: 254, y: 46, anchor: left}, bind: "/fx1/base", format: 'ONE {value} BUYS', font: roboto/Roboto-Bold.ttf, size: 8, fill: "#f7b731", page: 5}
+  - {id: mo-fx-date, type: text, at: {x: 462, y: 46, anchor: right}, bind: "/fx1/date", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8, fill: "#66718a", page: 5}
+  - {id: mo-eur-dot, type: rect, at: {x: 254, y: 65}, size: {w: 5, h: 5}, fill: "#6aa8ff", radius: 2.5, page: 5}
+  - {id: mo-eur-code, type: text, at: {x: 264, y: 68, anchor: left}, text: EUR, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#9aa5bd", page: 5}
+  - {id: mo-eur-rate, type: text, at: {x: 254, y: 86, anchor: left}, bind: "/fx1/EUR", format: '{value:,.4g}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 16, fill: "#e8edf7", page: 5}
+  - {id: mo-eur-graph, type: linegraph, at: {x: 312, y: 64}, size: {w: 40, h: 14}, bind: "/fx1/EUR", stroke: {width: 1.2, fill: "#6aa8ff", cap: round, join: round}, autoscale: true, page: 5}
+  - {id: mo-gbp-dot, type: rect, at: {x: 366, y: 65}, size: {w: 5, h: 5}, fill: "#c792ea", radius: 2.5, page: 5}
+  - {id: mo-gbp-code, type: text, at: {x: 376, y: 68, anchor: left}, text: GBP, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#9aa5bd", page: 5}
+  - {id: mo-gbp-rate, type: text, at: {x: 366, y: 86, anchor: left}, bind: "/fx1/GBP", format: '{value:,.4g}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 16, fill: "#e8edf7", page: 5}
+  - {id: mo-gbp-graph, type: linegraph, at: {x: 424, y: 64}, size: {w: 40, h: 14}, bind: "/fx1/GBP", stroke: {width: 1.2, fill: "#c792ea", cap: round, join: round}, autoscale: true, page: 5}
+  - {id: mo-jpy-dot, type: rect, at: {x: 254, y: 111}, size: {w: 5, h: 5}, fill: "#ff8fa3", radius: 2.5, page: 5}
+  - {id: mo-jpy-code, type: text, at: {x: 264, y: 114, anchor: left}, text: JPY, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#9aa5bd", page: 5}
+  - {id: mo-jpy-rate, type: text, at: {x: 254, y: 132, anchor: left}, bind: "/fx1/JPY", format: '{value:,.4g}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 16, fill: "#e8edf7", page: 5}
+  - {id: mo-jpy-graph, type: linegraph, at: {x: 312, y: 110}, size: {w: 40, h: 14}, bind: "/fx1/JPY", stroke: {width: 1.2, fill: "#ff8fa3", cap: round, join: round}, autoscale: true, page: 5}
+  - {id: mo-php-dot, type: rect, at: {x: 366, y: 111}, size: {w: 5, h: 5}, fill: "#ffd166", radius: 2.5, page: 5}
+  - {id: mo-php-code, type: text, at: {x: 376, y: 114, anchor: left}, text: PHP, font: roboto/Roboto-Bold.ttf, size: 9, fill: "#9aa5bd", page: 5}
+  - {id: mo-php-rate, type: text, at: {x: 366, y: 132, anchor: left}, bind: "/fx1/PHP", format: '{value:,.4g}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 16, fill: "#e8edf7", page: 5}
+  - {id: mo-php-graph, type: linegraph, at: {x: 424, y: 110}, size: {w: 40, h: 14}, bind: "/fx1/PHP", stroke: {width: 1.2, fill: "#ffd166", cap: round, join: round}, autoscale: true, page: 5}
+  - {id: mo-fx-split, type: rect, at: {x: 358, y: 60}, size: {w: 1, h: 88}, fill: "#222a3a", page: 5}
+  # --- page 5: the mood of the market, and what a transaction costs
+  - {id: mo-mood, type: rect, at: {x: 244, y: 166}, size: {w: 228, h: 124}, fill: "#131824", page: 5, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: mo-mood-label, type: text, at: {x: 254, y: 178, anchor: left}, text: "FEAR AND GREED", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 5}
+  - {id: mo-mood-dial, type: radial, at: {x: 298, y: 240}, radius: 36, thickness: 7, bind: "/feargreed1/value", start: 150, sweep: 240, segments: 24, gap: 3, track: "#1d2433", fill: "#f7b731", page: 5, rules: [{below: 25, fill: "#ff5c6c"}, {below: 45, fill: "#ff9f43"}, {above: 75, fill: "#3ddc97"}, {above: 55, fill: "#9bd84a"}], text: {font: jetbrains-mono/JetBrainsMono-Bold.ttf, size: 22, fill: "#ffffff", format: '{value:.0f}', offset: [0, -3]}}
+  - {id: mo-mood-word, type: text, at: {x: 298, y: 266, anchor: center}, bind: "/feargreed1/mood", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 10, fill: "#e8edf7", page: 5}
+  - {id: mo-mood-split, type: rect, at: {x: 358, y: 192}, size: {w: 1, h: 88}, fill: "#222a3a", page: 5}
+  - {id: mo-fee-label, type: text, at: {x: 368, y: 178, anchor: left}, text: "BITCOIN FEES", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 5}
+  - {id: mo-fee-fast-label, type: text, at: {x: 368, y: 204, anchor: left}, text: FAST, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 5}
+  - {id: mo-fee-fast, type: text, at: {x: 462, y: 204, anchor: right}, bind: "/mempool1/fast", format: '{value:.0f} sat/vB', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#e8edf7", page: 5}
+  - {id: mo-fee-fast-bar, type: bar, at: {x: 368, y: 213}, size: {w: 94, h: 3}, bind: "/mempool1/fast", max: 20, radius: 1.5, track: "#1d2433", fill: "#ff9f43", page: 5}
+  - {id: mo-fee-hour-label, type: text, at: {x: 368, y: 232, anchor: left}, text: HOUR, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 5}
+  - {id: mo-fee-hour, type: text, at: {x: 462, y: 232, anchor: right}, bind: "/mempool1/hour", format: '{value:.0f} sat/vB', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#e8edf7", page: 5}
+  - {id: mo-fee-hour-bar, type: bar, at: {x: 368, y: 241}, size: {w: 94, h: 3}, bind: "/mempool1/hour", max: 20, radius: 1.5, track: "#1d2433", fill: "#9bd84a", page: 5}
+  - {id: mo-fee-cheap-label, type: text, at: {x: 368, y: 260, anchor: left}, text: CHEAP, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 5}
+  - {id: mo-fee-cheap, type: text, at: {x: 462, y: 260, anchor: right}, bind: "/mempool1/cheap", format: '{value:.0f} sat/vB', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 10, fill: "#e8edf7", page: 5}
+  - {id: mo-fee-cheap-bar, type: bar, at: {x: 368, y: 269}, size: {w: 94, h: 3}, bind: "/mempool1/cheap", max: 20, radius: 1.5, track: "#1d2433", fill: "#3ddc97", page: 5}
+  # --- page 6, today: the calendar
+  - {id: td-cal, type: rect, at: {x: 8, y: 34}, size: {w: 196, h: 256}, fill: "#131824", page: 6, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: td-cal-label, type: text, at: {x: 18, y: 46, anchor: left}, text: "NEXT UP", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#a78bfa", page: 6}
+  - {id: td-cal-in, type: text, at: {x: 194, y: 46, anchor: right}, bind: "/calendar1/next_in_minutes", format: '{value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: "#ffb454", page: 6}
+  - {id: td-cal-title, type: text, at: {x: 18, y: 56}, bind: "/calendar1/next_title", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 15, fill: "#ffffff", width: 176, max_lines: 2, line_height: 1.2, page: 6}
+  - {id: td-cal-start, type: text, at: {x: 18, y: 104, anchor: left}, bind: "/calendar1/next_start", format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#a78bfa", page: 6}
+  - {id: td-cal-where, type: text, at: {x: 18, y: 120, anchor: left}, bind: "/calendar1/next_location", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#9aa5bd", width: 176, max_lines: 1, page: 6}
+  - {id: td-cal-now, type: rect, at: {x: 18, y: 132}, size: {w: 176, h: 18}, fill: "#3ddc9726", radius: 9, page: 6, show_when: {bind: "/calendar1/now_ends_in_minutes", above: 0}}
+  - {id: td-cal-now-text, type: text, at: {x: 106, y: 141, anchor: center}, bind: "/calendar1/now_title", format: 'now: {value}', font: roboto/Roboto-Bold.ttf, size: 9, fill: "#3ddc97", width: 160, max_lines: 1, align: center, page: 6, show_when: {bind: "/calendar1/now_ends_in_minutes", above: 0}}
+  - {id: td-next2-line, type: rect, at: {x: 18, y: 158}, size: {w: 176, h: 1}, fill: "#222a3a", page: 6}
+  - {id: td-next2-mark, type: rect, at: {x: 18, y: 167}, size: {w: 3, h: 24}, fill: "#a78bfa80", radius: 1.5, page: 6}
+  - {id: td-next2-title, type: text, at: {x: 28, y: 173, anchor: left}, bind: "/calendar1/next2_title", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 11, fill: "#e8edf7", width: 166, max_lines: 1, page: 6}
+  - {id: td-next2-start, type: text, at: {x: 28, y: 187, anchor: left}, bind: "/calendar1/next2_start", format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#9aa5bd", page: 6}
+  - {id: td-next3-line, type: rect, at: {x: 18, y: 198}, size: {w: 176, h: 1}, fill: "#222a3a", page: 6}
+  - {id: td-next3-mark, type: rect, at: {x: 18, y: 207}, size: {w: 3, h: 24}, fill: "#a78bfa80", radius: 1.5, page: 6}
+  - {id: td-next3-title, type: text, at: {x: 28, y: 213, anchor: left}, bind: "/calendar1/next3_title", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 11, fill: "#e8edf7", width: 166, max_lines: 1, page: 6}
+  - {id: td-next3-start, type: text, at: {x: 28, y: 227, anchor: left}, bind: "/calendar1/next3_start", format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#9aa5bd", page: 6}
+  - {id: td-cal-line, type: rect, at: {x: 18, y: 238}, size: {w: 176, h: 1}, fill: "#222a3a", page: 6}
+  - {id: td-cal-count, type: text, at: {x: 18, y: 252, anchor: left}, bind: "/calendar1/today_count", format: '{value:.0f} things today', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#9aa5bd", page: 6}
+  - {id: td-london-label, type: text, at: {x: 18, y: 272, anchor: left}, text: LONDON, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 6}
+  - {id: td-london, type: text, at: {x: 56, y: 272, anchor: left}, bind: timer.london.time, format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#e8edf7", page: 6}
+  - {id: td-tokyo-label, type: text, at: {x: 108, y: 272, anchor: left}, text: TOKYO, font: roboto/Roboto-Bold.ttf, size: 7, fill: "#66718a", page: 6}
+  - {id: td-tokyo, type: text, at: {x: 140, y: 272, anchor: left}, bind: timer.tokyo.time, format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 11, fill: "#e8edf7", page: 6}
+  # --- page 6: a focus timer and a countdown, both made from the clock
+  - {id: td-focus, type: rect, at: {x: 212, y: 34}, size: {w: 136, h: 256}, fill: "#131824", page: 6, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: td-phase, type: text, at: {x: 280, y: 48, anchor: center}, bind: timer.focus.phase, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 10, fill: "#f78c6c", page: 6, rules: [{equals: break, fill: "#3ddc97"}]}
+  - {id: td-ring, type: radial, at: {x: 280, y: 116}, radius: 50, thickness: 8, bind: timer.focus.fraction, start: -90, sweep: 360, cap: round, track: "#1d2433", fill: "#f78c6c", page: 6, rules: [{bind: timer.focus.phase, equals: break, fill: "#3ddc97"}], shadow: {blur: 10, color: "#f78c6c60"}}
+  - {id: td-remaining, type: text, at: {x: 280, y: 112, anchor: center}, bind: timer.focus.remaining, format: '{value}', font: jetbrains-mono/JetBrainsMono-Light.ttf, size: 24, fill: "#ffffff", page: 6}
+  - {id: td-round, type: text, at: {x: 280, y: 134, anchor: center}, bind: timer.focus.round, format: 'round {value}', font: roboto/Roboto-Regular.ttf, size: 9, fill: "#66718a", page: 6}
+  - {id: td-focus-line, type: rect, at: {x: 222, y: 182}, size: {w: 116, h: 1}, fill: "#222a3a", page: 6}
+  - {id: td-count-label, type: text, at: {x: 280, y: 196, anchor: center}, text: "THE NEW YEAR IN", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#9aa5bd", page: 6}
+  - {id: td-count-days, type: text, at: {x: 280, y: 222, anchor: center}, bind: timer.newyear.days, format: '{value} days', font: roboto/Roboto-Light.ttf, size: 24, fill: "#c3e88d", page: 6}
+  - {id: td-count-clock, type: text, at: {x: 280, y: 246, anchor: center}, bind: timer.newyear.remaining, format: '{value}', font: jetbrains-mono/JetBrainsMono-Medium.ttf, size: 9, fill: "#66718a", page: 6}
+  - {id: td-count-bar, type: bar, at: {x: 222, y: 266}, size: {w: 116, h: 4}, bind: timer.newyear.days, max: 365, direction: left, radius: 2, track: "#1d2433", fill: "#c3e88d", page: 6}
+  - {id: td-count-key, type: text, at: {x: 280, y: 280, anchor: center}, text: "of the year left", font: roboto/Roboto-Regular.ttf, size: 7.5, fill: "#66718a", page: 6}
+  # --- page 6: the guest Wi-Fi to scan, and a thought for the day
+  - {id: td-wifi, type: rect, at: {x: 356, y: 34}, size: {w: 116, h: 256}, fill: "#131824", page: 6, radius: 10, stroke: {width: 1, fill: "#222a3a"}}
+  - {id: td-wifi-label, type: text, at: {x: 414, y: 46, anchor: center}, text: "GUEST WI-FI", font: roboto/Roboto-Bold.ttf, size: 8, fill: "#a78bfa", page: 6}
+  - {id: td-qr, type: qr, at: {x: 366, y: 56}, size: 96, bind: "/wifi1/qr", format: '{value}', fill: "#0a0d14", background: "#ffffff", border: 2, radius: 8, page: 6}
+  - {id: td-wifi-name, type: text, at: {x: 414, y: 164, anchor: center}, bind: "/wifi1/name", format: '{value}', font: roboto/Roboto-Medium.ttf, size: 10, fill: "#e8edf7", page: 6}
+  - {id: td-wifi-hint, type: text, at: {x: 414, y: 178, anchor: center}, text: "scan to join", font: roboto/Roboto-Regular.ttf, size: 8, fill: "#66718a", page: 6}
+  - {id: td-wifi-line, type: rect, at: {x: 366, y: 190}, size: {w: 96, h: 1}, fill: "#222a3a", page: 6}
+  - {id: td-quote, type: text, at: {x: 366, y: 198}, bind: "/quote1/text", format: '{value}', font: jetbrains-mono/JetBrainsMono-Italic.ttf, size: 9.5, fill: "#e8edf7", width: 96, max_lines: 5, line_height: 1.3, page: 6}
+  - {id: td-quote-by, type: text, at: {x: 462, y: 278, anchor: right}, bind: "/quote1/author", format: '{value}', font: roboto/Roboto-Regular.ttf, size: 8, fill: "#9aa5bd", page: 6}
