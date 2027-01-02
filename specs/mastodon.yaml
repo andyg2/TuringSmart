@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: mastodon
+name: Mastodon account
+category: Social
+brand: Mastodon
+aliases: [fediverse, followers, social]
+hint: Followers, following and posts of one public Mastodon account. No sign-in. Give the server and the account name without the @.
+settings:
+  - {key: host, label: Server, default: mastodon.social, required: true}
+  - {key: account, label: Account, placeholder: Mastodon, required: true}
+poll: {every: 900, at_least: 120}
+requests:
+  account: {url: "https://{host}/api/v1/accounts/lookup", query: {acct: "{account}"}}
+readings:
+  - {id: followers, path: followers_count, name: Followers, sample: 1284}
+  - {id: following, path: following_count, name: Following, sample: 212}
+  - {id: posts, path: statuses_count, name: Posts, sample: 3406}
+  - {id: name, path: display_name, kind: word, name: Name, sample: Sam}
+recorded:
+  account: {"id": "13179", "username": "Mastodon", "display_name": "Sam", "followers_count": 1284, "following_count": 212, "statuses_count": 3406}

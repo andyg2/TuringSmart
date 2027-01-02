@@ -1,0 +1,24 @@
+spec: turingsmart-source/1
+id: truenas
+name: TrueNAS
+category: Computers / Servers
+brand: TrueNAS
+aliases: [nas, freenas, storage, homelab]
+hint: Load, uptime, version and how many alerts a TrueNAS server has raised. Make an API key under the user menu, API Keys.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.30, required: true}
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: bearer, value: "{api_key}"}
+poll: {every: 30, at_least: 10}
+requests:
+  info: {url: "http://{host}/api/v2.0/system/info"}
+  alerts: {url: "http://{host}/api/v2.0/alert/list"}
+probe: info
+readings:
+  - {id: load, from: info, path: "loadavg[0]", name: Load average, round: 2, sample: 0.64, moves: true}
+  - {id: uptime_days, from: info, path: uptime_seconds, name: Uptime, scale: 0.0000115741, round: 1, unit: " days", sample: 41.2}
+  - {id: version, from: info, path: version, kind: word, name: Version, sample: TrueNAS-SCALE-24.10.1}
+  - {id: alerts, from: alerts, path: "#", name: Alerts, sample: 1}
+recorded:
+  info: {"version": "TrueNAS-SCALE-24.10.1", "hostname": "nas", "uptime_seconds": 3559680, "loadavg": [0.64, 0.52, 0.48], "cores": 8}
+  alerts: [{"level": "WARNING", "formatted": "Pool tank is 82% full", "dismissed": false}]

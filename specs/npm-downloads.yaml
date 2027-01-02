@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: npm-downloads
+name: npm package downloads
+prefix: npm
+category: Developer
+brand: npm
+aliases: [javascript, node, package, downloads]
+hint: How many times an npm package was downloaded in the last day and week. No account.
+settings:
+  - {key: package, label: Package, placeholder: express, required: true}
+poll: {every: 3600, at_least: 900}
+requests:
+  day: {url: "https://api.npmjs.org/downloads/point/last-day/{package}"}
+  week: {url: "https://api.npmjs.org/downloads/point/last-week/{package}"}
+readings:
+  - {id: last_day, from: day, path: downloads, name: Yesterday, sample: 4210}
+  - {id: last_week, from: week, path: downloads, name: Last week, sample: 31840}
+recorded:
+  day: {"downloads": 4210, "start": "2027-01-01", "end": "2027-01-01", "package": "express"}
+  week: {"downloads": 31840, "start": "2026-12-26", "end": "2027-01-01", "package": "express"}

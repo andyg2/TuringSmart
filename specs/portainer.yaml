@@ -1,0 +1,23 @@
+spec: turingsmart-source/1
+id: portainer
+name: Portainer
+category: Computers / Servers
+brand: Portainer
+aliases: [docker, containers, homelab]
+hint: How many containers are running, stopped and unhealthy on a Docker environment managed by Portainer. Make an access token under My account, Access tokens.
+settings:
+  - {key: host, label: Address, placeholder: "192.168.1.20:9000", required: true}
+  - {key: environment, label: Environment number, default: "1", hint: "The number in the address when you open the environment in Portainer."}
+  - {key: api_key, label: Access token, secret: true, required: true}
+auth: {type: key, send: {header: X-API-Key}}
+poll: {every: 30, at_least: 5}
+requests:
+  environment: {url: "http://{host}/api/endpoints/{environment}"}
+readings:
+  - {id: running, path: "Snapshots[0].RunningContainerCount", name: Running, sample: 14}
+  - {id: stopped, path: "Snapshots[0].StoppedContainerCount", name: Stopped, sample: 2}
+  - {id: unhealthy, path: "Snapshots[0].UnhealthyContainerCount", name: Unhealthy, sample: 0}
+  - {id: images, path: "Snapshots[0].ImageCount", name: Images, sample: 31}
+  - {id: name, path: Name, kind: word, name: Environment, sample: local}
+recorded:
+  environment: {"Id": 1, "Name": "local", "Snapshots": [{"RunningContainerCount": 14, "StoppedContainerCount": 2, "HealthyContainerCount": 6, "UnhealthyContainerCount": 0, "ImageCount": 31, "VolumeCount": 12}]}

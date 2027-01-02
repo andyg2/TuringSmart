@@ -1,0 +1,28 @@
+spec: turingsmart-source/1
+id: gitea
+name: Gitea or Forgejo repository
+category: Developer
+brand: Gitea
+aliases: [forgejo, codeberg, git, stars, issues]
+hint: Stars, forks, open issues and open pull requests of one repository on a Gitea or Forgejo server, Codeberg included. A token is only needed for a private repository (Settings, Applications).
+settings:
+  - {key: host, label: Server, default: codeberg.org, required: true}
+  - {key: owner, label: Owner, placeholder: forgejo, required: true}
+  - {key: repo, label: Repository, placeholder: forgejo, required: true}
+  - {key: token, label: Access token, secret: true}
+auth:
+  choose: ask
+  methods:
+    - {id: open, label: A public repository, type: none}
+    - {id: token, label: With an access token, type: key, value: "{token}", send: {header: Authorization, prefix: "token "}, settings: [token]}
+poll: {every: 600, at_least: 60}
+requests:
+  repo: {url: "https://{host}/api/v1/repos/{owner}/{repo}"}
+readings:
+  - {id: stars, path: stars_count, name: Stars, sample: 2840}
+  - {id: forks, path: forks_count, name: Forks, sample: 312}
+  - {id: issues, path: open_issues_count, name: Open issues, sample: 41}
+  - {id: pulls, path: open_pr_counter, name: Open pull requests, sample: 7}
+  - {id: watchers, path: watchers_count, name: Watchers, sample: 96}
+recorded:
+  repo: {"id": 1, "full_name": "forgejo/forgejo", "stars_count": 2840, "forks_count": 312, "watchers_count": 96, "open_issues_count": 41, "open_pr_counter": 7}

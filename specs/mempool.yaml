@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: mempool
+name: Bitcoin network (mempool.space)
+category: Money
+brand: mempool.space
+aliases: [bitcoin, fees, block height, btc, sats]
+hint: The going Bitcoin transaction fee and the latest block number, from mempool.space. No account and no key.
+poll: {every: 120, at_least: 30}
+requests:
+  fees: {url: "https://mempool.space/api/v1/fees/recommended"}
+  height: {url: "https://mempool.space/api/blocks/tip/height", parse: text}
+readings:
+  - {id: fast, from: fees, path: fastestFee, name: Fee for the next block, unit: " sat/vB", sample: 12, moves: true}
+  - {id: hour, from: fees, path: hourFee, name: Fee within an hour, unit: " sat/vB", sample: 6, moves: true}
+  - {id: cheap, from: fees, path: economyFee, name: Cheapest fee, unit: " sat/vB", sample: 2}
+  - {id: block, from: height, match: "(\\d+)", name: Latest block, sample: 928114}
+recorded:
+  fees: {"fastestFee": 12, "halfHourFee": 9, "hourFee": 6, "economyFee": 2, "minimumFee": 1}
+  height: "928114"

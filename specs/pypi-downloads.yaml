@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: pypi-downloads
+name: PyPI package downloads
+prefix: pypi
+category: Developer
+brand: PyPI
+aliases: [python, pip, package, downloads]
+hint: How many times a Python package was downloaded in the last day, week and month, from pypistats.org. No account.
+settings:
+  - {key: package, label: Package, placeholder: requests, required: true}
+poll: {every: 21600, at_least: 3600}
+requests:
+  recent: {url: "https://pypistats.org/api/packages/{package}/recent"}
+readings:
+  - {id: last_day, path: data.last_day, name: Yesterday, sample: 1820}
+  - {id: last_week, path: data.last_week, name: Last week, sample: 12400}
+  - {id: last_month, path: data.last_month, name: Last month, sample: 51200}
+recorded:
+  recent: {"data": {"last_day": 1820, "last_month": 51200, "last_week": 12400}, "package": "requests", "type": "recent_downloads"}

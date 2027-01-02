@@ -1,0 +1,24 @@
+spec: turingsmart-source/1
+id: opensprinkler
+name: OpenSprinkler
+category: Smart home / Garden
+brand: OpenSprinkler
+aliases: [irrigation, sprinkler, watering, garden]
+hint: Whether watering is enabled, the rain delay, the rain sensor and today's watering level, from an OpenSprinkler controller. Give the device password.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.180, required: true}
+  - {key: password, label: Device password, secret: true, required: true}
+poll: {every: 30, at_least: 5}
+requests:
+  state: {url: "http://{host}/jc", query: {pw: "{password|md5}"}}
+  options: {url: "http://{host}/jo", query: {pw: "{password|md5}"}}
+probe: state
+readings:
+  - {id: enabled, from: state, path: en, kind: word, name: Watering, map: {"1": enabled, "0": disabled}, sample: enabled}
+  - {id: rain_delay, from: state, path: rd, kind: word, name: Rain delay, map: {"1": "on", "0": "off"}, sample: "off"}
+  - {id: rain_sensor, from: state, path: rs, kind: word, name: Rain sensor, map: {"1": wet, "0": dry}, sample: dry}
+  - {id: stations, from: state, path: nbrd, name: Station boards, sample: 1}
+  - {id: water_level, from: options, path: wl, name: Watering level, unit: "%", sample: 85}
+recorded:
+  state: {"devt": 1798886400, "nbrd": 1, "en": 1, "rd": 0, "rs": 0, "rdst": 0, "loc": "51.5,-0.12"}
+  options: {"fwv": 220, "tz": 48, "wl": 85, "ext": 0}

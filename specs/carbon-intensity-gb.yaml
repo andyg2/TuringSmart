@@ -1,0 +1,21 @@
+spec: turingsmart-source/1
+id: carbon-intensity-gb
+name: Grid carbon intensity (Great Britain)
+prefix: carbon
+category: Energy / Grid
+aliases: [national grid, co2, electricity, green energy, uk]
+hint: How clean Great Britain's electricity is this half hour, in grams of CO2 per kWh, from the National Energy System Operator. No account and no key.
+poll: {every: 900, at_least: 300}
+requests:
+  now: {url: "https://api.carbonintensity.org.uk/intensity"}
+  mix: {url: "https://api.carbonintensity.org.uk/generation"}
+readings:
+  - {id: forecast, from: now, path: "data[0].intensity.forecast", name: Forecast, unit: " g/kWh", sample: 142, moves: true}
+  - {id: level, from: now, path: "data[0].intensity.index", kind: word, name: Level, sample: moderate}
+  - {id: wind, from: mix, path: "data.generationmix[fuel=wind].perc", name: Wind, round: 1, unit: "%", sample: 38.2, moves: true}
+  - {id: solar, from: mix, path: "data.generationmix[fuel=solar].perc", name: Solar, round: 1, unit: "%", sample: 4.6, moves: true}
+  - {id: gas, from: mix, path: "data.generationmix[fuel=gas].perc", name: Gas, round: 1, unit: "%", sample: 24.9, moves: true}
+  - {id: nuclear, from: mix, path: "data.generationmix[fuel=nuclear].perc", name: Nuclear, round: 1, unit: "%", sample: 13.1}
+recorded:
+  now: {"data": [{"from": "2027-01-02T11:00Z", "to": "2027-01-02T11:30Z", "intensity": {"forecast": 142, "actual": 139, "index": "moderate"}}]}
+  mix: {"data": {"from": "2027-01-02T10:30Z", "to": "2027-01-02T11:00Z", "generationmix": [{"fuel": "gas", "perc": 24.9}, {"fuel": "nuclear", "perc": 13.1}, {"fuel": "solar", "perc": 4.6}, {"fuel": "wind", "perc": 38.2}]}}
