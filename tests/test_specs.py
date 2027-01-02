@@ -1394,3 +1394,18 @@ def test_a_rates_source_saved_by_an_older_version_is_carried_over(tmp_path, monk
     assert (a["kind"], a["values"], a["instance"]) == ("exchange-rates", {"base": "GBP"}, 2)
     assert a["mapping"] == {"/fx2/USD": "/fx/USD"}
     assert b["values"] == {"base": "PHP"} and c["values"] == {"base": "USD"}
+
+
+def test_a_request_can_name_today_and_days_either_side():
+    from datetime import datetime, timedelta
+    seen = []
+    spec = spec_of(requests={"status": {"url": "http://{host}/q", "query": {
+        "from": "{date.today}", "to": "{date.plus.7}", "was": "{date.minus.1}", "at": "{time.unix}"}}})
+    SpecSource(spec=spec, values={"host": "10.0.0.5"},
+               transport=lambda url, *a: seen.append(url) or _answer({"power": 1})).probe()
+    q = dict(p.split("=") for p in seen[0].split("?")[1].split("&"))
+    now = datetime.now()
+    assert q["from"] == now.strftime("%Y-%m-%d")
+    assert q["to"] == (now + timedelta(days=7)).strftime("%Y-%m-%d")
+    assert q["was"] == (now - timedelta(days=1)).strftime("%Y-%m-%d")
+    assert abs(int(q["at"]) - now.timestamp()) < 60

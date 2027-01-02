@@ -24,7 +24,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import formatdate
 from typing import Any, Callable
 
@@ -475,6 +475,15 @@ class SpecSource:
                 if (rest == "now" or rest.startswith("ago.")) and back.isdigit():
                     return datetime.fromtimestamp(time.time() - int(back), tz=timezone.utc) \
                         .strftime("%Y-%m-%dT%H:%M:%S")
+                if rest in ("unix", "unix_ms"):
+                    return int(time.time() * (1000 if rest == "unix_ms" else 1))
+            if head == "date":
+                # {date.today}, {date.plus.7}, {date.minus.1}: a day here, not
+                # in Greenwich, since "today" is the person's own.
+                word, _, days = rest.partition(".")
+                if rest == "today" or (word in ("plus", "minus") and days.isdigit()):
+                    shift = int(days or 0) * (-1 if word == "minus" else 1)
+                    return (datetime.now() + timedelta(days=shift)).strftime("%Y-%m-%d")
             if head in extra and isinstance(extra[head], (dict, list)):
                 v = pick(extra[head], rest)
                 if v is None:

@@ -166,6 +166,11 @@ worked out from the request itself: `{method}`, `{path}`, `{query}`, `{body}`,
 `{content_type}`, `{date}`, `{timestamp}`, `{timestamp_ms}` and `{nonce}`, each with
 one value for the whole request. `{{` and `}}` are literal braces.
 
+Any request may also use the clock: `{time.now}` and `{time.ago.86400}` are the present and
+so many seconds before it as UTC `2027-01-02T14:30:00`; `{time.unix}` and `{time.unix_ms}` are
+the present as a number; `{date.today}`, `{date.plus.7}` and `{date.minus.1}` are days on this
+machine's own calendar, as `2027-01-02`.
+
 The list of steps is closed. A new one is a change to the format, not to a spec.
 
 ## Named types
