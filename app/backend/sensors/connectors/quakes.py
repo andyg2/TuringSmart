@@ -107,7 +107,9 @@ class QuakeConnector:
         for f in features:
             try:
                 props = f.get("properties") or {}
-                lon, lat = f["geometry"]["coordinates"][:2]
+                coords = f["geometry"]["coordinates"]
+                lon, lat = coords[:2]
+                depth = coords[2] if len(coords) > 2 else None
                 mag, when = props.get("mag"), props.get("time")
                 if mag is None or when is None:
                     # An event still being located has no magnitude yet, and
@@ -115,7 +117,11 @@ class QuakeConnector:
                     continue
                 quake = {"mag": float(mag), "at": float(when) / 1000.0,
                          "place": str(props.get("place") or ""),
-                         "km": None}
+                         "km": None,
+                         "depth": float(depth) if isinstance(depth, (int, float)) else None,
+                         "felt": props.get("felt") if isinstance(props.get("felt"), (int, float)) else None,
+                         "tsunami": bool(props.get("tsunami")),
+                         "alert": str(props.get("alert") or "")}
                 if area is not None:
                     quake["km"] = haversine_km(area[0], area[1], float(lat), float(lon))
                     if quake["km"] > area[2]:
@@ -161,6 +167,35 @@ class QuakeConnector:
             sensor("largest_place", "Largest place", float(largest is not None),
                    largest["place"] if largest else ""),
         ]
+
+        # How deep, how widely felt, and how many were big enough to notice.
+        for tag, label, quake in (("latest", "the latest", latest), ("largest", "the largest", largest)):
+            if quake and quake["depth"] is not None:
+                sensors.append(sensor(f"{tag}_depth_km", f"Depth of {label}",
+                                      round(quake["depth"], 1), unit=" km"))
+        if largest:
+            sensors.append(sensor("largest_time", "Largest time", largest["at"],
+                                  f"{local(largest['at']):%H:%M}"))
+            if largest["km"] is not None:
+                sensors.append(sensor("largest_distance_km", "Distance to the largest",
+                                      round(largest["km"], 1), unit=" km"))
+        if latest:
+            sensors.append(sensor("latest_felt", "People who reported feeling the latest",
+                                  float(latest["felt"] or 0)))
+        sensors += [
+            sensor("count_m25", "Magnitude 2.5 and over in 24 hours",
+                   float(sum(1 for q in quakes if q["mag"] >= 2.5))),
+            sensor("count_m45", "Magnitude 4.5 and over in 24 hours",
+                   float(sum(1 for q in quakes if q["mag"] >= 4.5))),
+            sensor("tsunami", "Tsunami flagged in 24 hours",
+                   float(any(q["tsunami"] for q in quakes)),
+                   "yes" if any(q["tsunami"] for q in quakes) else "no"),
+        ]
+        levels = ("green", "yellow", "orange", "red")
+        worst = max((levels.index(q["alert"]) for q in quakes if q["alert"] in levels),
+                    default=-1)
+        sensors.append(sensor("alert", "Highest alert level in 24 hours", float(worst + 1),
+                              levels[worst] if worst >= 0 else "none"))
 
         where = ("worldwide" if area is None
                  else f"within {area[2]:g} km of {area[0]:.2f}, {area[1]:.2f}")

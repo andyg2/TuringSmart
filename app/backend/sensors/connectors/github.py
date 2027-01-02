@@ -46,6 +46,17 @@ def _age_minutes(stamp: str) -> float | None:
     return max(0.0, (time.time() - when.timestamp()) / 60.0)
 
 
+def _ago(minutes: float) -> str:
+    """Minutes as a person would say them: 5 min ago, 3 h ago, 12 d ago."""
+    if minutes < 1:
+        return "just now"
+    if minutes < 90:
+        return f"{round(minutes)} min ago"
+    if minutes < 36 * 60:
+        return f"{round(minutes / 60)} h ago"
+    return f"{round(minutes / 1440)} d ago"
+
+
 @dataclass
 class GitHubConnector:
     """`base` is "owner/repo", or the repository's address on github.com."""
@@ -136,6 +147,16 @@ class GitHubConnector:
                                or info.get("watchers_count") or 0), where=full),
         ]
         missing: list[str] = []
+        sensors.extend(self._about(info, full))
+
+        try:
+            sensors.extend(self._release(self._get(f"/repos/{quoted}/releases/latest"), full))
+        except _Refused:
+            # A repository that has never published a release answers 404,
+            # which is not a fault: it simply has no release readings.
+            pass
+        except Exception as e:
+            missing.append(f"the latest release ({e})")
 
         branch = str(info.get("default_branch") or "")
         query = {"per_page": "1"}
@@ -169,6 +190,65 @@ class GitHubConnector:
         return Probe(ok=True, sensors=sensors, detail=detail.strip())
 
     @staticmethod
+    def _about(info: dict, full: str) -> list[Sensor]:
+        """What the repository says about itself, from the answer already in hand."""
+        out: list[Sensor] = []
+
+        def word(key, name, kind, text):
+            if text:
+                out.append(Sensor(id=f"/github/{key}", name=name, kind=kind,
+                                  value=0.0, where=full, text=str(text)))
+
+        word("description", "Description", "Description", info.get("description"))
+        word("language", "Main language", "Language", info.get("language"))
+        word("branch", "Default branch", "Branch", info.get("default_branch"))
+        licence = info.get("license")
+        word("licence", "Licence", "Licence",
+             licence.get("spdx_id") if isinstance(licence, dict)
+             and licence.get("spdx_id") != "NOASSERTION" else None)
+        word("owner", "Owner", "Owner", (info.get("owner") or {}).get("login")
+             if isinstance(info.get("owner"), dict) else None)
+        age = _age_minutes(str(info.get("pushed_at") or ""))
+        if age is not None:
+            out.append(Sensor(id="/github/pushed_age_hours", name="Hours since the last push",
+                              kind="Age", value=round(age / 60.0, 1), unit=" h", where=full))
+            out.append(Sensor(id="/github/pushed", name="Last push", kind="Age",
+                              value=round(age, 1), where=full, text=_ago(age)))
+        size = info.get("size")
+        if isinstance(size, (int, float)) and not isinstance(size, bool):
+            out.append(Sensor(id="/github/size_mb", name="Size", kind="Size",
+                              value=round(size / 1024.0, 1), unit=" MB", where=full))
+        if info.get("archived"):
+            word("state", "State", "Status", "archived")
+        else:
+            word("state", "State", "Status", "private" if info.get("private") else "public")
+        return out
+
+    @staticmethod
+    def _release(doc: dict, full: str) -> list[Sensor]:
+        tag = str(doc.get("tag_name") or "")
+        if not tag:
+            return []
+        out = [Sensor(id="/github/release", name="Latest release", kind="Release",
+                      value=0.0, where=full, text=tag)]
+        title = str(doc.get("name") or "")
+        if title:
+            out.append(Sensor(id="/github/release_name", name="Latest release title",
+                              kind="Release", value=0.0, where=full, text=title))
+        age = _age_minutes(str(doc.get("published_at") or ""))
+        if age is not None:
+            out.append(Sensor(id="/github/release_age_days", name="Days since the latest release",
+                              kind="Age", value=round(age / 1440.0, 1), unit=" d", where=full))
+            out.append(Sensor(id="/github/release_when", name="Latest release, how long ago",
+                              kind="Age", value=round(age, 1), where=full, text=_ago(age)))
+        assets = doc.get("assets")
+        if isinstance(assets, list):
+            got = sum(int(a.get("download_count") or 0) for a in assets if isinstance(a, dict))
+            out.append(Sensor(id="/github/release_downloads", name="Downloads of the latest release",
+                              kind="Count", value=float(got), where=full))
+        return out
+
+    @staticmethod
     def _ci(runs: dict, full: str) -> list[Sensor]:
         latest = (runs.get("workflow_runs") or [None])[0]
         if not isinstance(latest, dict):
@@ -186,6 +266,14 @@ class GitHubConnector:
             text, value = "failing", 0.0
         out = [Sensor(id="/github/ci", name="CI", kind="Status", value=value,
                       where=full, text=text),
+               Sensor(id="/github/ci_branch", name="CI branch", kind="Status", value=value,
+                      where=full, text=str(latest.get("head_branch") or "")),
+               Sensor(id="/github/ci_commit", name="CI commit", kind="Status", value=value,
+                      where=full, text=str((latest.get("head_commit") or {}).get("message")
+                                           or "").splitlines()[0][:120]
+                      if (latest.get("head_commit") or {}).get("message") else ""),
+               Sensor(id="/github/ci_by", name="CI started by", kind="Status", value=value,
+                      where=full, text=str((latest.get("actor") or {}).get("login") or "")),
                Sensor(id="/github/ci_name", name="CI workflow", kind="Status",
                       value=value, where=full, text=str(latest.get("name") or ""))]
         age = _age_minutes(str(latest.get("updated_at") or latest.get("created_at") or ""))
