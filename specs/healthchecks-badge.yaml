@@ -1,0 +1,20 @@
+spec: turingsmart-source/1
+id: healthchecks-badge
+name: Healthchecks badge
+prefix: badge
+category: Network / Monitoring
+brand: Healthchecks
+aliases: [healthchecks.io, status badge, cron monitoring, backups, up or down]
+hint: The overall state of a group of checks, read from a Healthchecks status badge. No API key. In Healthchecks open Badges, choose JSON, and paste the badge's whole address here. Add the source again for each badge you want to watch.
+settings:
+  - {key: badge, label: Address of the JSON badge, placeholder: "https://healthchecks.io/badge/.../name.json", required: true}
+poll: {every: 60, at_least: 15}
+requests:
+  badge: {url: "{badge}"}
+readings:
+  - {id: state, path: status, kind: word, name: State, map: {up: Up, down: Down, grace: Late, late: Late, paused: Paused}, sample: Up}
+  - {id: total, path: total, name: Checks, sample: 5}
+  - {id: late, path: grace, name: Checks running late, sample: 0}
+  - {id: down, path: down, name: Checks down, sample: 0}
+recorded:
+  badge: {"status": "up", "total": 5, "grace": 0, "down": 0}

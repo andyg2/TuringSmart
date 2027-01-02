@@ -4,7 +4,7 @@ meta:
   description: >
     How many checks Healthchecks.io is watching for you. Each check is a reading
     of its own that says up, late, down or paused, ready to add once the source
-    is connected. Add the "Healthchecks.io" source in Settings.
+    is connected. Add the "Healthchecks" source in Settings.
 
 canvas:
   size: 3.5"

@@ -1,0 +1,63 @@
+meta:
+  name: Healthchecks badge
+  category: Network
+  description: >
+    One large lamp for a group of scheduled jobs: green while every check is
+    up, amber when one is running late and red when one is down, with the
+    counts underneath.
+    Add the "Healthchecks badge" source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0b1210"
+
+layers:
+  - {id: title, type: text, at: {x: 20, y: 18}, text: HEALTHCHECKS, font: roboto/Roboto-Bold.ttf, size: 14, fill: "#cfe9dc"}
+  - {id: clock, type: text, at: {x: 300, y: 19, anchor: top-right}, bind: date.hour, format: '{value}', font: roboto-mono/RobotoMono-Regular.ttf, size: 12, fill: "#5f7a6e"}
+
+  - id: halo
+    type: rect
+    at: {x: 50, y: 62}
+    size: {w: 220, h: 220}
+    radius: 110
+    fill: "#22c55e22"
+    rules:
+      - {bind: /badge1/state, equals: Down, fill: "#ef444422"}
+      - {bind: /badge1/state, equals: Late, fill: "#f59e0b22"}
+      - {bind: /badge1/state, equals: Paused, fill: "#64748b22"}
+  - id: ring
+    type: rect
+    at: {x: 72, y: 84}
+    size: {w: 176, h: 176}
+    radius: 88
+    fill: "#22c55e"
+    rules:
+      - {bind: /badge1/state, equals: Down, fill: "#ef4444"}
+      - {bind: /badge1/state, equals: Late, fill: "#f59e0b"}
+      - {bind: /badge1/state, equals: Paused, fill: "#64748b"}
+  - {id: core, type: rect, at: {x: 84, y: 96}, size: {w: 152, h: 152}, radius: 76, fill: "#0f1f18"}
+  - id: state
+    type: text
+    at: {x: 160, y: 172, anchor: center}
+    bind: /badge1/state
+    format: '{value}'
+    font: roboto/Roboto-Black.ttf
+    size: 44
+    fill: "#4ade80"
+    rules:
+      - {bind: /badge1/state, equals: Down, fill: "#f87171"}
+      - {bind: /badge1/state, equals: Late, fill: "#fbbf24"}
+      - {bind: /badge1/state, equals: Paused, fill: "#94a3b8"}
+  - {id: note, type: text, at: {x: 160, y: 300, anchor: top}, text: every job in this badge, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#5f7a6e"}
+
+  - {id: total-card, type: rect, at: {x: 16, y: 340}, size: {w: 88, h: 96}, radius: 12, fill: "#13201b"}
+  - {id: total-label, type: text, at: {x: 60, y: 352, anchor: top}, text: CHECKS, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#5f7a6e"}
+  - {id: total, type: text, at: {x: 60, y: 372, anchor: top}, bind: /badge1/total, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 44, fill: "#ffffff"}
+  - {id: late-card, type: rect, at: {x: 116, y: 340}, size: {w: 88, h: 96}, radius: 12, fill: "#13201b"}
+  - {id: late-label, type: text, at: {x: 160, y: 352, anchor: top}, text: LATE, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#5f7a6e"}
+  - {id: late, type: text, at: {x: 160, y: 372, anchor: top}, bind: /badge1/late, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 44, fill: "#fbbf24"}
+  - {id: down-card, type: rect, at: {x: 216, y: 340}, size: {w: 88, h: 96}, radius: 12, fill: "#13201b"}
+  - {id: down-label, type: text, at: {x: 260, y: 352, anchor: top}, text: DOWN, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#5f7a6e"}
+  - {id: down, type: text, at: {x: 260, y: 372, anchor: top}, bind: /badge1/down, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 44, fill: "#f87171"}
+  - {id: foot, type: text, at: {x: 160, y: 452, anchor: top}, text: read from a status badge, font: roboto-mono/RobotoMono-Regular.ttf, size: 10, fill: "#3f564c"}

@@ -780,3 +780,50 @@ def test_a_picture_sample_previews_as_a_shipped_sample_picture():
         for r in spec.readings:
             if r.kind == "picture" and r.sample is not None:
                 assert (REPO / "examples" / "samples" / str(r.sample)).is_file(), (spec.id, r.id)
+
+
+# ------------------------------------------------- a whole address, typed
+
+def _hosted(**over):
+    return spec_of(settings=[{"key": "url", "label": "Address", "default": "https://service.example.com"},
+                             {"key": "api_key", "label": "Key", "secret": True}],
+                   auth={"type": "key", "send": {"header": "X-Key"}},
+                   requests={"status": {"url": "{url}/api/status"}}, **over)
+
+
+@pytest.mark.parametrize("typed, went_to", [
+    (None, "https://service.example.com/api/status"),
+    ("http://192.168.1.9:8000", "http://192.168.1.9:8000/api/status"),
+    ("hc.example.org/", "https://hc.example.org/api/status"),
+    ("  https://hc.example.org/base/ ", "https://hc.example.org/base/api/status"),
+])
+def test_an_address_with_a_default_can_be_changed(typed, went_to):
+    sent = []
+    src = SpecSource(spec=_hosted(), values={} if typed is None else {"url": typed},
+                     secrets={"api_key": "k"},
+                     transport=lambda *a: sent.append(a) or _answer({"x": 1}))
+    assert src.probe().ok
+    # The key goes where the person pointed it, and nowhere else.
+    assert [(s[0], s[2]["X-Key"]) for s in sent] == [(went_to, "k")]
+
+
+def test_a_whole_address_counts_as_one_the_person_typed():
+    """So a secret is held to it, exactly as with http://{host}/."""
+    from app.backend.sensors.specs.engine import _asks_for_address, check_hosts
+    spec = _hosted()
+    check_hosts(spec)
+    assert _asks_for_address(spec)
+    spec.requests["status"].url = "{url}.elsewhere.example.com/status"
+    src = SpecSource(spec=spec, values={}, secrets={"api_key": "k"},
+                     transport=lambda *a: _answer({"x": 1}))
+    assert "refused" in src.probe().detail
+
+
+def test_healthchecks_defaults_to_its_public_address_and_can_be_pointed_elsewhere():
+    spec = specs.get("healthchecks")
+    address = next(s for s in spec.settings if s.key == "url")
+    assert address.default == "https://healthchecks.io"
+    sent = []
+    src = SpecSource(spec=spec, values={"url": "http://10.0.0.7:8000"}, secrets={"api_key": "k"},
+                     transport=lambda *a: sent.append(a[0]) or _answer(spec.recorded["checks"]))
+    assert src.probe().ok and sent == ["http://10.0.0.7:8000/api/v3/checks/"]
