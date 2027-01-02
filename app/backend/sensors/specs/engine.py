@@ -252,6 +252,14 @@ def pick(data: Any, path: str) -> Any:
     """
     if not path:
         return data
+    if " || " in path:
+        # The first of several places that holds something: a run's outcome,
+        # or while it has none yet, its progress.
+        for choice in path.split(" || "):
+            found = pick(data, choice.strip())
+            if found is not None and found != "":
+                return found
+        return None
     cur = data
     for m in _SEG.finditer(path):
         if cur is None:

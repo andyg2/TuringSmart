@@ -1045,3 +1045,11 @@ def test_a_filter_can_ask_whether_something_is_there():
     assert pick(data, "sessions[?item.name!=][0].user") == "b"
     assert pick(data, "sessions[?item.name=].#") == 2
     assert pick(data, "sessions[?item!=].#") == 3
+
+
+def test_a_path_can_fall_back_to_a_second_place():
+    from app.backend.sensors.specs.engine import pick
+    assert pick({"run": {"conclusion": None, "status": "queued"}}, "run.conclusion || run.status") == "queued"
+    assert pick({"run": {"conclusion": "success", "status": "completed"}}, "run.conclusion || run.status") == "success"
+    assert pick({"run": {"conclusion": "", "status": ""}}, "run.conclusion || run.status") is None
+    assert pick({"a": 0}, "a || b") == 0
