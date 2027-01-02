@@ -616,3 +616,56 @@ def test_a_test_probe_of_a_spec_source_through_the_api(monkeypatch, tmp_path):
         r = client.post("/api/settings/test", json={"kind": "open-notify"}).json()
     assert r["ok"] and r["instance"] == 1
     assert {f["path"] for f in r["found"]} >= {"/space1/people", "/space1/iss_latitude"}
+
+
+# ---- the guest Wi-Fi source: the password lives in Settings, not the panel
+
+def _wifi(values, secrets=None):
+    return specs.source_for({"kind": "guest-wifi", "values": values,
+                             "secrets": secrets or {}}).probe()
+
+
+def test_the_wifi_source_makes_the_code_a_phone_joins_with():
+    p = _wifi({"name": "Guest Wi-Fi", "security": "WPA"}, {"password": "welcome-123"})
+    assert p.ok
+    got = {s.id: s.text for s in p.sensors}
+    assert got["/wifi/qr"] == "WIFI:T:WPA;S:Guest Wi-Fi;P:welcome-123;;"
+    assert got["/wifi/name"] == "Guest Wi-Fi"
+    assert got["/wifi/password"] == "welcome-123"
+
+
+def test_the_wifi_code_escapes_the_characters_the_format_uses():
+    p = _wifi({"name": "Cafe; net", "security": "WPA"}, {"password": 'p:a"s,s\\1'})
+    qr = {s.id: s.text for s in p.sensors}["/wifi/qr"]
+    assert qr == 'WIFI:T:WPA;S:Cafe\\; net;P:p\\:a\\"s\\,s\\\\1;;'
+
+
+def test_a_wifi_network_without_a_password_and_a_hidden_one():
+    p = _wifi({"name": "Open", "security": "none"})
+    assert {s.id: s.text for s in p.sensors}["/wifi/qr"] == "WIFI:T:nopass;S:Open;;"
+    p = _wifi({"name": "Quiet", "security": "WPA", "hidden": "yes"}, {"password": "x"})
+    assert {s.id: s.text for s in p.sensors}["/wifi/qr"] == "WIFI:T:WPA;S:Quiet;P:x;H:true;;"
+
+
+def test_the_wifi_source_says_what_is_missing():
+    assert "name" in _wifi({}).detail
+    p = _wifi({"name": "Home", "security": "WPA"})
+    assert not p.ok and "password" in p.detail
+
+
+def test_the_wifi_password_is_saved_locked_and_never_in_the_panel(tmp_path, monkeypatch):
+    from app.backend import settings as store
+    from app.backend import vault
+    panel = Path("examples/welcome.panel.yaml").read_text(encoding="utf-8")
+    assert "WIFI:" not in panel and "/wifi1/qr" in panel
+    if not vault.available():
+        pytest.skip("Windows only")
+    monkeypatch.setenv("TURINGSMART_SETTINGS", str(tmp_path / "s.json"))
+    store.save({"connectors": [{"kind": "guest-wifi", "instance": 1,
+                                "values": {"name": "Home", "security": "WPA"},
+                                "secrets": {"password": "hunter2-wifi"}, "mapping": {}}]})
+    raw = (tmp_path / "s.json").read_text(encoding="utf-8")
+    assert "hunter2-wifi" not in raw and "dpapi1:" in raw
+    entry = store.load()["connectors"][0]
+    qr = {s.id: s.text for s in specs.source_for(entry).probe().sensors}["/wifi/qr"]
+    assert qr == "WIFI:T:WPA;S:Home;P:hunter2-wifi;;"

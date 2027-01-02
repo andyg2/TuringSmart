@@ -163,6 +163,7 @@ version has:
 |---|---|---|
 | `gigya-token-upgrade` | sign-in | SAP Gigya: log in, then trade the session for a signed token. `params: {host, api_key}`. Renault, Dacia, De'Longhi. |
 | `mpd` | protocol | Music Player Daemon's line protocol. Answers `status`, `currentsong`, `stats`. |
+| `wifi-qr` | protocol | Asks nothing of anything. Turns the settings `name`, `security`, `password` and `hidden` into the text a phone's camera offers to join, as `qr`, with `name`, `password` and `security` beside it. |
 | `modbus-tcp` | protocol | Reads register blocks: `params: {blocks: [{name, unit_id, function, start, count}], decode: {name: {block, at, type: u32/s32/f32/s16, order}}}`. |
 
 ## The rules a spec cannot break

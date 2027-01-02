@@ -747,9 +747,10 @@ const FORMS = {
         formatField(L.format, L.bind, (v) => commit("format", v),
                     { phase: state.phase, onLive: (v) => typeLive("format", v) })));
     } else {
-      out.push(field("text", text(L, "text", "https://... or WIFI:T:WPA;S:name;P:password;;")));
-      out.push(hint("For guest Wi-Fi: WIFI:T:WPA;S:network name;P:password;; - a phone "
-        + "camera offers to join."));
+      out.push(field("text", text(L, "text", "https://...")));
+      out.push(hint("For Wi-Fi, add the Guest Wi-Fi source in Settings and bind this "
+        + "to its qr reading: the password then stays in Settings, locked, and out "
+        + "of the panel."));
     }
     out.push(groupTitle("style"));
     out.push(field("size", num(L, "size", { min: 16 })));
