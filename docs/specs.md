@@ -77,7 +77,10 @@ given as `json`, `form`, or text in `body` with a `content_type` (for XML and SO
 `parse` is `auto`, `json`, `xml` or `text`. `verify: false` accepts a certificate a
 device made for itself, and only for an address the person types in. Requests run in
 the order written, and a later one can use an earlier one's answer as
-`{summary.queries.total}`.
+`{summary.queries.total}`. `optional: true` marks a request that can only be made
+some of the time, because it refers to part of an earlier answer that is not always
+there, such as the film a media server is playing. When it cannot be made or is
+refused, its readings are absent and the rest of the source carries on.
 
 **`probe`** names the request that must answer before the source is added. A source
 in the list is one that answered.
@@ -96,6 +99,7 @@ in the list is one that answered.
 | `unit`, `scale`, `offset`, `round` | A number is `value * scale + offset`, rounded. |
 | `map` | A code to a word: `{0: "off", 1: "on"}`. |
 | `match` | A pattern whose first group is the value, for text answers. |
+| `url` | For a `picture`: where to fetch it, with `{value}` standing for what `path` found, as in `http://{host}/Items/{value}/Images/Primary`. It is fetched without any password or token, only from a host the person typed in or one the spec's requests name, kept as a file on this machine and fetched again at most every ten minutes. A picture that cannot be fetched is absent. Its `sample` names a picture in `examples/samples/`. |
 | `each` | One reading per item of the list or object at this path. `id`, `name` and `path` may use `{key}`, `{index}` and `{item.field}`. |
 | `sample`, `moves` | What the editor previews before the source is connected, and whether it wobbles like a measurement. Every plain reading needs a sample. |
 

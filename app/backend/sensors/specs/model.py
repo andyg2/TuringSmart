@@ -80,6 +80,11 @@ class Request(_Strict):
     # False accepts the certificate a device made for itself. Allowed only
     # for an address the person types in.
     verify: bool = True
+    # True when this request can only be made some of the time: it refers to
+    # part of an earlier answer that is not always there, such as the film a
+    # media server is playing. When it cannot be made or is refused, its
+    # readings are simply absent and the rest of the source carries on.
+    optional: bool = False
 
     @field_validator("sign", mode="before")
     @classmethod
@@ -173,6 +178,18 @@ class Reading(_Strict):
     format: str = ""
     sample: float | str | None = None
     moves: bool = False
+    # For a picture: where to fetch it, with {value} standing for what `path`
+    # found, such as "http://{host}/Items/{value}/Images/Primary". It is
+    # fetched without any password or token, and only from a host the person
+    # typed in or one the spec's requests already name. Without `url`, the
+    # value itself must already be a file on this machine.
+    url: str | None = None
+
+    @model_validator(mode="after")
+    def _url_is_for_pictures(self):
+        if self.url is not None and self.kind != "picture":
+            raise ValueError("url is only for a reading whose kind is picture")
+        return self
 
     @field_validator("map", mode="before")
     @classmethod

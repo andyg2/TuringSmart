@@ -1067,3 +1067,15 @@ button:disabled { opacity: 0.45; cursor: default; }
 /* The reading button a red layer's click brought into view. */
 @keyframes bind-flash { 0%, 60% { box-shadow: 0 0 0 2px var(--danger); } 100% { box-shadow: none; } }
 .picker-button.flash { animation: bind-flash 1.6s ease-out; }
+
+/* A dialog's buttons stay in view however long its list is. A dialog taller
+   than the window scrolls, and a Close button scrolled out of sight leaves
+   only Escape, which reads as "cancel" to anyone unsure their changes are
+   kept. The bar sticks to the bottom edge and the list passes under it. */
+dialog { max-height: calc(100vh - 40px); overflow-y: auto; }
+dialog .dlg-actions, dialog > menu {
+  position: sticky; bottom: -22px; z-index: 5;
+  display: flex; justify-content: flex-end; gap: 8px;
+  margin: 18px -24px -22px; padding: 12px 24px 16px;
+  background: var(--bg2); border-top: 1px solid var(--line);
+}

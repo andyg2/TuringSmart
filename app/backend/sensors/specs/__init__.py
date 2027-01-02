@@ -224,6 +224,11 @@ def kind_info(spec: Spec) -> dict:
     }
 
 
+def plain_sample(name: str) -> str:
+    """Only the file's own name: a sample never reaches outside its folder."""
+    return Path(name.replace("\\", "/")).name or "missing"
+
+
 def sample(source: str, reading: str):
     """A spec's own sample for one of its readings, for the preview."""
     from ..samples import Sample
@@ -236,6 +241,12 @@ def sample(source: str, reading: str):
                 if r.each:
                     continue
                 if r.id == reading and r.sample is not None:
+                    if r.kind == "picture":
+                        # A picture's sample names one of the shipped sample
+                        # pictures, which is what the preview then shows.
+                        from ..samples import EXAMPLES
+                        shot = EXAMPLES / "samples" / plain_sample(str(r.sample))
+                        return Sample(value=1.0, text=str(shot.resolve()))
                     if isinstance(r.sample, str) or r.kind != "number":
                         return Sample(value=1.0, text=str(r.sample), unit=r.unit)
                     return Sample(value=float(r.sample), unit=r.unit, moves=r.moves)
