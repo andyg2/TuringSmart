@@ -239,6 +239,12 @@ def sample(source: str, reading: str):
         for m in spec.methods():
             for r in (m.readings or []) + spec.readings:
                 if r.each:
+                    if reading in r.samples:
+                        given = r.samples[reading]
+                        unit = r.unit.replace("{key}", reading)
+                        if isinstance(given, str):
+                            return Sample(value=1.0, text=given, unit=unit)
+                        return Sample(value=float(given), unit=unit, moves=r.moves)
                     continue
                 if r.id == reading and r.sample is not None:
                     if r.kind == "picture":

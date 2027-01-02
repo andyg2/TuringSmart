@@ -293,11 +293,11 @@ def test_a_second_source_of_a_kind_is_numbered_by_the_server():
     it last saw is stale. Honouring a sent number is how a second weather
     source came back as 1 and offered every path the first one already owned.
     """
-    store.save({"connectors": [{"kind": "exchange", "url": "GBP: USD",
+    store.save({"connectors": [{"kind": "exchange-rates", "values": {"base": "GBP"},
                                 "enabled": True, "instance": 1, "mapping": {}}],
                 "monitor_path": ""})
     got = client.post("/api/settings/test",
-                      json={"kind": "exchange", "url": "EUR: USD",
+                      json={"kind": "exchange-rates", "values": {"base": "EUR"},
                             "instance": 0}).json()
     if not got.get("ok"):
         pytest.skip(f"rates service unreachable: {got.get('detail')}")
@@ -308,11 +308,11 @@ def test_a_second_source_of_a_kind_is_numbered_by_the_server():
 def test_an_existing_source_keeps_its_number_when_edited():
     """Renumbering on an edit would move every panel bound to /weather2/...
     onto a different town."""
-    store.save({"connectors": [{"kind": "exchange", "url": "GBP: USD",
+    store.save({"connectors": [{"kind": "exchange-rates", "values": {"base": "GBP"},
                                 "enabled": True, "instance": 3, "mapping": {}}],
                 "monitor_path": ""})
     got = client.post("/api/settings/test",
-                      json={"kind": "exchange", "url": "GBP: USD, EUR",
+                      json={"kind": "exchange-rates", "values": {"base": "GBP"},
                             "instance": 3}).json()
     if not got.get("ok"):
         pytest.skip(f"rates service unreachable: {got.get('detail')}")
@@ -327,7 +327,7 @@ def test_each_kind_says_what_it_calls_its_readings_and_whether_it_runs_here():
     something certain to fail."""
     kinds = client.get("/api/settings").json()["kinds"]
     assert kinds["open-meteo"]["source"] == "weather"
-    assert kinds["exchange"]["source"] == "fx"
+    assert kinds["exchange-rates"]["source"] == "fx"
     assert all(isinstance(k["here"], bool) for k in kinds.values())
     assert kinds["open-meteo"]["here"], "a web service was marked as not running here"
 
@@ -342,4 +342,4 @@ def test_an_offer_says_which_source_it_would_add():
     render.clear_live_cache()
     by_kind = {o["kind"]: o for o in offers}
     assert by_kind["open-meteo"]["source"] == "weather"
-    assert by_kind["exchange"]["source"] == "fx"
+    assert by_kind["exchange-rates"]["source"] == "fx"

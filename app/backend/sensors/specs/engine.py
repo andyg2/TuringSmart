@@ -1048,14 +1048,16 @@ def extract(spec: Spec, readings: list[Reading], answers: dict[str, Any],
                         if v is None:
                             raise KeyError(n)
                         return v
-                    raise KeyError(n)
+                    # A setting too: "1 {base} in {key}".
+                    return setting(n)
                 try:
                     rid = _SLUG.sub("_", str(render(r.id, look))).strip("_")
                     name = str(render(r.name, look)) if r.name else rid
                     path = str(render(r.path, look)) if r.path else ""
+                    unit = str(render(r.unit, look)) if "{" in r.unit else r.unit
                 except TemplateError:
                     continue
-                s = _value(r.model_copy(update={"name": name}), pick(item, path),
+                s = _value(r.model_copy(update={"name": name, "unit": unit}), pick(item, path),
                            spec.source, rid, name)
                 s = _addressed(r, s, setting)
                 if s is not None and s.id not in seen:

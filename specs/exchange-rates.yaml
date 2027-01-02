@@ -1,0 +1,19 @@
+spec: turingsmart-source/1
+id: exchange-rates
+name: Exchange rates (Frankfurter)
+category: Finance
+brand: Frankfurter
+prefix: fx
+aliases: [currency, exchange, rate, money, forex, fx, dollar, euro, pound]
+hint: Daily reference rates for one currency against about thirty others, no account and no key. They are central bank reference rates, published once a day on working days, so a weekend shows Friday's figure. Not a trading price. Choose the currency everything is priced in; add the source again for a second one.
+settings:
+  - {key: base, label: Base currency, type: select, default: USD, options: [AUD, BRL, CAD, CHF, CNY, CZK, DKK, EUR, GBP, HKD, HUF, IDR, ILS, INR, ISK, JPY, KRW, MXN, MYR, NOK, NZD, PHP, PLN, RON, SEK, SGD, THB, TRY, USD, ZAR], hint: "AUD Australian Dollar; BRL Brazilian Real; CAD Canadian Dollar; CHF Swiss Franc; CNY Chinese Renminbi Yuan; CZK Czech Koruna; DKK Danish Krone; EUR Euro; GBP British Pound; HKD Hong Kong Dollar; HUF Hungarian Forint; IDR Indonesian Rupiah; ILS Israeli New Shekel; INR Indian Rupee; ISK Icelandic Kr\u00f3na; JPY Japanese Yen; KRW South Korean Won; MXN Mexican Peso; MYR Malaysian Ringgit; NOK Norwegian Krone; NZD New Zealand Dollar; PHP Philippine Peso; PLN Polish Z\u0142oty; RON Romanian Leu; SEK Swedish Krona; SGD Singapore Dollar; THB Thai Baht; TRY Turkish Lira; USD United States Dollar; ZAR South African Rand"}
+poll: {every: 3600, at_least: 600}
+requests:
+  rates: {url: "https://api.frankfurter.dev/v1/latest", query: {base: "{base}"}}
+readings:
+  - {id: "{key}", each: rates, name: "1 {base} in {key}", unit: " {key}", category: Exchange rate, moves: true, samples: {"AUD": 1.55, "BRL": 5.72, "CAD": 1.37, "CHF": 0.89, "CNY": 7.29, "CZK": 23.15, "DKK": 7.06, "EUR": 0.93, "GBP": 0.79, "HKD": 7.78, "HUF": 344.3, "IDR": 18522, "ILS": 3.38, "INR": 84.2, "ISK": 127.5, "JPY": 151.8, "KRW": 1328, "MXN": 20.03, "MYR": 4.18, "NOK": 10.01, "NZD": 1.87, "PHP": 58.31, "PLN": 4.2, "RON": 5.05, "SEK": 10.61, "SGD": 1.35, "THB": 34.09, "TRY": 51.84, "USD": 1.0, "ZAR": 18.4}}
+  - {id: base, path: base, kind: word, category: Currency, name: Base currency, sample: USD}
+  - {id: date, path: date, kind: word, category: Currency, name: Rates dated, sample: "2026-12-30"}
+recorded:
+  rates: {amount: 1.0, base: USD, date: "2026-12-31", rates: {AUD: 1.5427, CAD: 1.4434, CHF: 0.87, EUR: 0.94473, GBP: 0.78696, JPY: 162.6, PHP: 64.275, ZAR: 18.0761}}

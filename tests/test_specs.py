@@ -1349,3 +1349,48 @@ def test_a_sign_in_cookie_may_be_renamed_by_the_server():
     assert _cookie({"set-cookie": "QBT_SID_18300=xyz; HttpOnly"}, "*SID*") == "QBT_SID_18300=xyz"
     assert _cookie({"set-cookie": "lang=en; path=/"}, "*SID*") is None
     assert _cookie({"set-cookie": "SID=abc; HttpOnly"}, "SID") == "abc"
+
+
+# ------------------------------------------------ exchange rates, as a spec
+
+_RATES = {"amount": 1.0, "base": "GBP", "date": "2026-12-31",
+          "rates": {"USD": 1.27, "EUR": 1.2, "JPY": 206.6}}
+
+
+def test_exchange_rates_are_numbers_with_their_currency_as_the_unit():
+    seen = []
+    probe, got = _one("exchange-rates", {"frankfurter": _RATES}, {"base": "GBP"}, seen=seen)
+    assert probe.ok and "base=GBP" in seen[0]
+    usd = got["/fx/USD"]
+    # No text: a reading with text is formatted as text, so {value:.4g} could
+    # not apply and a panel printed a caption in a column made for a number.
+    assert (usd.value, usd.unit, usd.text, usd.name) == (1.27, " USD", None, "1 GBP in USD")
+    assert got["/fx/base"].text == "GBP" and got["/fx/date"].text == "2026-12-31"
+    # A currency is never offered against itself: the service leaves it out.
+    assert "/fx/GBP" not in got and len(got) == 5
+
+
+def test_every_currency_previews_and_any_can_be_the_base():
+    from app.backend.sensors.samples import sample_for
+    spec = specs.get("exchange-rates")
+    codes = spec.settings[0].options
+    assert len(codes) == 30 and spec.settings[0].default == "USD"
+    for code in codes:
+        s = sample_for(f"/fx1/{code}")
+        assert s is not None and s.value > 0 and s.unit == f" {code}" and s.text is None, code
+    assert sample_for("/fx2/date").text
+
+
+def test_a_rates_source_saved_by_an_older_version_is_carried_over(tmp_path, monkeypatch):
+    from app.backend import settings
+    file = tmp_path / "settings.json"
+    file.write_text(json.dumps({"connectors": [
+        {"kind": "exchange", "url": "GBP: USD, EUR", "instance": 2, "cache": 3600,
+         "mapping": {"/fx2/USD": "/fx/USD"}},
+        {"kind": "exchange", "url": "php", "instance": 3}, {"kind": "exchange", "url": ""}]}),
+        encoding="utf-8")
+    monkeypatch.setenv("TURINGSMART_SETTINGS", str(file))
+    a, b, c = settings.load()["connectors"]
+    assert (a["kind"], a["values"], a["instance"]) == ("exchange-rates", {"base": "GBP"}, 2)
+    assert a["mapping"] == {"/fx2/USD": "/fx/USD"}
+    assert b["values"] == {"base": "PHP"} and c["values"] == {"base": "USD"}
