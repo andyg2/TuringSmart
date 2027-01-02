@@ -1,0 +1,81 @@
+spec: turingsmart-source/1
+id: deconz
+name: deCONZ Zigbee gateway (ConBee, RaspBee)
+category: Smart home / Zigbee
+brand: dresden elektronik
+aliases: [deconz, conbee, conbee ii, conbee iii, raspbee, phoscon, zigbee, aqara, xiaomi sensor, door sensor, motion sensor, smart plug]
+hint: Every Zigbee sensor on a ConBee or RaspBee stick run by deCONZ - temperature, humidity, pressure, doors and windows, movement, light, water leaks, smoke, plug power and energy, and batteries, each by its name - with how many doors are open, lights are on and batteries are low, the warmest and coldest room, and the gateway's own details. Needs the gateway's address (with its port, often 80 or 8080) and an API key. To make a key, open Phoscon, Settings, Gateway, Advanced, press "Authenticate app", and within a minute send the gateway a POST to /api with the body {"devicetype":"TuringSmart"}; the answer holds the key as "username".
+settings:
+  - {key: host, label: Gateway address, placeholder: "192.168.1.40:8080", required: true}
+  - {key: api_key, label: API key, secret: true, required: true, hint: "Phoscon, Settings, Gateway, Advanced, Authenticate app, then POST /api"}
+poll: {every: 15, at_least: 3}
+requests:
+  sensors: {url: "http://{host}/api/{api_key}/sensors"}
+  lights: {url: "http://{host}/api/{api_key}/lights", optional: true}
+  groups: {url: "http://{host}/api/{api_key}/groups", optional: true}
+  gateway: {url: "http://{host}/api/{api_key}/config", optional: true}
+probe: sensors
+readings:
+  - {id: sensors, from: sensors, path: "#", name: Sensors, sample: 12}
+  - {id: temperature, from: sensors, path: "[?type=ZHATemperature][0].state.temperature", scale: 0.01, round: 1, unit: " C", name: First temperature sensor, sample: 21.4, moves: true}
+  - {id: temperature_name, from: sensors, path: "[?type=ZHATemperature][0].name", kind: word, name: First temperature sensor's name, sample: Living room}
+  - {id: warmest, from: sensors, path: "[?type=ZHATemperature].max(state/temperature)", scale: 0.01, round: 1, unit: " C", name: Warmest sensor, sample: 23.1, moves: true}
+  - {id: coldest, from: sensors, path: "[?type=ZHATemperature].min(state/temperature)", scale: 0.01, round: 1, unit: " C", name: Coldest sensor, sample: 6.8, moves: true}
+  - {id: average_temperature, from: sensors, path: "[?type=ZHATemperature].avg(state/temperature)", scale: 0.01, round: 1, unit: " C", name: Average of the temperature sensors, sample: 18.2, moves: true}
+  - {id: temperature_sensors, from: sensors, path: "[?type=ZHATemperature].#", name: Temperature sensors, sample: 3}
+  - {id: humidity, from: sensors, path: "[?type=ZHAHumidity][0].state.humidity", scale: 0.01, round: 0, unit: "%", name: First humidity sensor, sample: 48, moves: true}
+  - {id: dampest, from: sensors, path: "[?type=ZHAHumidity].max(state/humidity)", scale: 0.01, round: 0, unit: "%", name: Dampest sensor, sample: 71}
+  - {id: pressure, from: sensors, path: "[?type=ZHAPressure][0].state.pressure", round: 0, unit: " hPa", name: Air pressure, sample: 1013, moves: true}
+  - {id: light_level, from: sensors, path: "[?type=ZHALightLevel][0].state.lux", round: 0, unit: " lx", name: First light sensor, sample: 240, moves: true}
+  - {id: dark, from: sensors, path: "[?type=ZHALightLevel][0].state.dark", kind: word, map: {"true": "yes", "false": "no"}, name: Dark at the first light sensor, sample: "no"}
+  - {id: door_sensors, from: sensors, path: "[?type=ZHAOpenClose].#", name: Door and window sensors, sample: 4}
+  - {id: open, from: sensors, path: "[?state.open=true].#", name: Doors and windows open, sample: 1}
+  - {id: first_open, from: sensors, path: "[?state.open=true][0].name", kind: word, name: First door or window open, sample: Back door}
+  - {id: all_closed, from: sensors, path: "[?state.open=true].#", bands: [[0, "yes"], [null, "no"]], name: Everything closed, sample: "no"}
+  - {id: motion_sensors, from: sensors, path: "[?type=ZHAPresence].#", name: Movement sensors, sample: 2}
+  - {id: movement, from: sensors, path: "[?state.presence=true].#", name: Sensors seeing movement, sample: 1}
+  - {id: first_movement, from: sensors, path: "[?state.presence=true][0].name", kind: word, name: First sensor seeing movement, sample: Hallway}
+  - {id: leaks, from: sensors, path: "[?state.water=true].#", name: Water leaks, sample: 0}
+  - {id: first_leak, from: sensors, path: "[?state.water=true][0].name", kind: word, name: First water leak, sample: Washing machine}
+  - {id: smoke, from: sensors, path: "[?state.fire=true].#", name: Smoke alarms sounding, sample: 0}
+  - {id: power, from: sensors, path: "[?type=ZHAPower][0].state.power", round: 0, unit: " W", name: First power meter, sample: 84, moves: true}
+  - {id: power_name, from: sensors, path: "[?type=ZHAPower][0].name", kind: word, name: First power meter's name, sample: Desk plug}
+  - {id: total_power, from: sensors, path: "[?type=ZHAPower].sum(state/power)", round: 0, unit: " W", name: Power through every meter, sample: 312, moves: true}
+  - {id: energy, from: sensors, path: "[?type=ZHAConsumption][0].state.consumption", scale: 0.001, round: 2, unit: " kWh", name: First energy meter, sample: 48.21}
+  - {id: voltage, from: sensors, path: "[?type=ZHAPower][0].state.voltage", round: 0, unit: " V", name: Mains voltage at the first power meter, sample: 231, moves: true}
+  - {id: low_batteries, from: sensors, path: "[?config.battery<=20].#", name: Sensors with a low battery, sample: 1}
+  - {id: first_low_battery, from: sensors, path: "[?config.battery<=20][0].name", kind: word, name: First sensor with a low battery, sample: Shed door}
+  - {id: lowest_battery, from: sensors, path: "min(config/battery)", unit: "%", name: Lowest battery, sample: 14}
+  - {id: unreachable_sensors, from: sensors, path: "[?config.reachable=false].#", name: Sensors out of reach, sample: 0}
+  - {id: first_unreachable_sensor, from: sensors, path: "[?config.reachable=false][0].name", kind: word, name: First sensor out of reach, sample: Greenhouse}
+  - {id: lights, from: lights, path: "#", name: Lights and plugs, sample: 9}
+  - {id: lights_on, from: lights, path: "[?state.on=true].#", name: Lights and plugs on, sample: 3}
+  - {id: lights_unreachable, from: lights, path: "[?state.reachable=false].#", name: Lights out of reach, sample: 1}
+  - {id: first_light_on, from: lights, path: "[?state.on=true][0].name", kind: word, name: First light on, sample: Desk lamp}
+  - {id: groups, from: groups, path: "#", name: Rooms and groups, sample: 4}
+  - {id: rooms_lit, from: groups, path: "[?state.any_on=true].#", name: Rooms with a light on, sample: 2}
+  - {id: gateway, from: gateway, path: name, kind: word, name: Gateway name, sample: Phoscon-GW}
+  - {id: stick, from: gateway, path: devicename, kind: word, name: Zigbee stick, sample: ConBee II}
+  - {id: software, from: gateway, path: swversion, kind: word, name: deCONZ version, sample: 2.29.5}
+  - {id: firmware, from: gateway, path: fwversion, kind: word, name: Stick firmware, sample: "0x26780700"}
+  - {id: zigbee_channel, from: gateway, path: zigbeechannel, name: Zigbee channel, sample: 15}
+  - {id: update_channel, from: gateway, path: swupdate2.state, kind: word, map: {noupdates: Up to date, readytoinstall: Ready to install, transferring: Downloading, installing: Installing, allreadytoinstall: Ready to install}, name: Gateway update, sample: Up to date}
+  - {id: gateway_clock, from: gateway, path: localtime, kind: word, time: iso, local: true, show: "%H:%M", name: "Gateway's clock", sample: "14:02"}
+  - {id: "{item.name}_temperature", name: "{item.name} temperature", each: ".", from: sensors, path: state.temperature, scale: 0.01, round: 1, unit: " C"}
+  - {id: "{item.name}_humidity", name: "{item.name} humidity", each: ".", from: sensors, path: state.humidity, scale: 0.01, round: 0, unit: "%"}
+  - {id: "{item.name}_pressure", name: "{item.name} pressure", each: ".", from: sensors, path: state.pressure, unit: " hPa"}
+  - {id: "{item.name}_open", name: "{item.name} open", each: ".", from: sensors, path: state.open, kind: word, map: {"true": open, "false": closed}}
+  - {id: "{item.name}_movement", name: "{item.name} movement", each: ".", from: sensors, path: state.presence, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_lux", name: "{item.name} light", each: ".", from: sensors, path: state.lux, unit: " lx"}
+  - {id: "{item.name}_water", name: "{item.name} water leak", each: ".", from: sensors, path: state.water, kind: word, map: {"true": "yes", "false": "no"}}
+  - {id: "{item.name}_power", name: "{item.name} power", each: ".", from: sensors, path: state.power, unit: " W"}
+  - {id: "{item.name}_energy", name: "{item.name} energy", each: ".", from: sensors, path: state.consumption, scale: 0.001, round: 2, unit: " kWh"}
+  - {id: "{item.name}_battery", name: "{item.name} battery", each: ".", from: sensors, path: config.battery, unit: "%"}
+  - {id: "{item.name}_changed", name: "{item.name} last changed", each: ".", from: sensors, path: state.lastupdated, kind: word, time: iso, show: relative}
+  - {id: "{item.name}_on", name: "{item.name} switched", each: ".", from: lights, path: state.on, kind: word, map: {"true": "on", "false": "off"}}
+  - {id: "{item.name}_brightness", name: "{item.name} brightness", each: ".", from: lights, path: state.bri, scale: 0.3937, round: 0, unit: "%"}
+recorded:
+  sensors: {"1": {"config": {"configured": true, "on": true, "sunriseoffset": 30, "sunsetoffset": -30}, "etag": "a1", "manufacturername": "Philips", "modelid": "PHDL00", "name": "Daylight", "state": {"dark": false, "daylight": true, "lastupdated": "2027-01-02T07:58:00.000", "status": 170}, "swversion": "1.0", "type": "Daylight", "uniqueid": "00:00:00:00:00:00:00:01-01"}, "2": {"config": {"battery": 88, "offset": 0, "on": true, "reachable": true}, "ep": 1, "etag": "a2", "lastseen": "2027-01-02T14:01Z", "manufacturername": "LUMI", "modelid": "lumi.weather", "name": "Living room", "state": {"lastupdated": "2027-01-02T14:01:10.221", "temperature": 2140}, "type": "ZHATemperature", "uniqueid": "00:15:8d:00:00:00:00:02-01-0402"}, "3": {"config": {"battery": 88, "offset": 0, "on": true, "reachable": true}, "ep": 1, "etag": "a3", "manufacturername": "LUMI", "modelid": "lumi.weather", "name": "Living room", "state": {"humidity": 4812, "lastupdated": "2027-01-02T14:01:10.230"}, "type": "ZHAHumidity", "uniqueid": "00:15:8d:00:00:00:00:02-01-0405"}, "4": {"config": {"battery": 88, "on": true, "reachable": true}, "ep": 1, "etag": "a4", "manufacturername": "LUMI", "modelid": "lumi.weather", "name": "Living room", "state": {"lastupdated": "2027-01-02T14:01:10.240", "pressure": 1013}, "type": "ZHAPressure", "uniqueid": "00:15:8d:00:00:00:00:02-01-0403"}, "5": {"config": {"battery": 14, "offset": 0, "on": true, "reachable": true}, "etag": "a5", "manufacturername": "LUMI", "modelid": "lumi.weather", "name": "Shed", "state": {"lastupdated": "2027-01-02T13:48:51.002", "temperature": 680}, "type": "ZHATemperature", "uniqueid": "00:15:8d:00:00:00:00:05-01-0402"}, "6": {"config": {"battery": 95, "on": true, "reachable": true, "temperature": 2300}, "etag": "a6", "manufacturername": "LUMI", "modelid": "lumi.sensor_magnet.aq2", "name": "Back door", "state": {"lastupdated": "2027-01-02T13:55:40.618", "open": true}, "type": "ZHAOpenClose", "uniqueid": "00:15:8d:00:00:00:00:06-01-0006"}, "7": {"config": {"battery": 100, "on": true, "reachable": false}, "etag": "a7", "manufacturername": "LUMI", "modelid": "lumi.sensor_magnet.aq2", "name": "Greenhouse", "state": {"lastupdated": "2026-12-30T08:11:02.000", "open": false}, "type": "ZHAOpenClose", "uniqueid": "00:15:8d:00:00:00:00:07-01-0006"}, "8": {"config": {"battery": 72, "duration": 60, "on": true, "reachable": true}, "etag": "a8", "manufacturername": "LUMI", "modelid": "lumi.sensor_motion.aq2", "name": "Hallway", "state": {"lastupdated": "2027-01-02T14:01:55.100", "presence": true}, "type": "ZHAPresence", "uniqueid": "00:15:8d:00:00:00:00:08-01-0406"}, "9": {"config": {"battery": 72, "on": true, "reachable": true, "tholddark": 12000, "tholdoffset": 7000}, "etag": "a9", "manufacturername": "LUMI", "modelid": "lumi.sensor_motion.aq2", "name": "Hallway", "state": {"dark": false, "daylight": false, "lastupdated": "2027-01-02T14:01:55.110", "lightlevel": 23803, "lux": 240}, "type": "ZHALightLevel", "uniqueid": "00:15:8d:00:00:00:00:08-01-0400"}, "10": {"config": {"battery": 100, "on": true, "reachable": true}, "etag": "a10", "manufacturername": "LUMI", "modelid": "lumi.sensor_wleak.aq1", "name": "Washing machine", "state": {"lastupdated": "2027-01-01T20:00:00.000", "lowbattery": false, "tampered": false, "water": true}, "type": "ZHAWater", "uniqueid": "00:15:8d:00:00:00:00:0a-01-0500"}, "11": {"config": {"battery": 100, "on": true, "reachable": true}, "etag": "a11", "manufacturername": "Heiman", "modelid": "SmokeSensor-EM", "name": "Landing smoke alarm", "state": {"fire": false, "lastupdated": "2027-01-02T12:00:00.000", "lowbattery": false, "tampered": false}, "type": "ZHAFire", "uniqueid": "00:0d:6f:00:00:00:00:0b-01-0500"}, "12": {"config": {"on": true, "reachable": true}, "etag": "a12", "manufacturername": "innr", "modelid": "SP 120", "name": "Desk plug", "state": {"current": 365, "lastupdated": "2027-01-02T14:01:58.000", "power": 84, "voltage": 231}, "type": "ZHAPower", "uniqueid": "00:15:8d:00:00:00:00:0c-01-0b04"}, "13": {"config": {"on": true, "reachable": true}, "etag": "a13", "manufacturername": "innr", "modelid": "SP 120", "name": "Desk plug", "state": {"consumption": 48210, "lastupdated": "2027-01-02T14:01:58.000"}, "type": "ZHAConsumption", "uniqueid": "00:15:8d:00:00:00:00:0c-01-0702"}}
+  lights: {"1": {"etag": "b1", "hascolor": true, "manufacturername": "IKEA of Sweden", "modelid": "TRADFRI bulb E27 WS opal 980lm", "name": "Desk lamp", "state": {"alert": "none", "bri": 200, "colormode": "ct", "ct": 366, "on": true, "reachable": true}, "swversion": "2.3.087", "type": "Color temperature light", "uniqueid": "00:0b:57:00:00:00:00:01-01"}, "2": {"etag": "b2", "hascolor": false, "manufacturername": "innr", "modelid": "SP 120", "name": "Desk plug", "state": {"alert": "none", "on": true, "reachable": true}, "type": "Smart plug", "uniqueid": "00:15:8d:00:00:00:00:0c-01"}, "3": {"etag": "b3", "hascolor": false, "manufacturername": "IKEA of Sweden", "modelid": "TRADFRI bulb E14 W op/ch 400lm", "name": "Porch", "state": {"alert": "none", "bri": 0, "on": false, "reachable": false}, "type": "Dimmable light", "uniqueid": "00:0b:57:00:00:00:00:03-01"}}
+  groups: {"1": {"action": {"bri": 200, "on": true}, "devicemembership": [], "etag": "c1", "id": "1", "lights": ["1", "2"], "name": "Study", "scenes": [], "state": {"all_on": true, "any_on": true}, "type": "LightGroup"}, "2": {"action": {"bri": 0, "on": false}, "devicemembership": [], "etag": "c2", "id": "2", "lights": ["3"], "name": "Outside", "scenes": [], "state": {"all_on": false, "any_on": false}, "type": "LightGroup"}}
+  gateway: {"UTC": "2027-01-02T14:02:05", "apiversion": "1.16.0", "bridgeid": "00212EFFFF000000", "devicename": "ConBee II", "dhcp": true, "fwversion": "0x26780700", "ipaddress": "192.168.1.40", "localtime": "2027-01-02T14:02:05", "mac": "00:00:00:00:00:00", "modelid": "deCONZ", "name": "Phoscon-GW", "swversion": "2.29.5", "swupdate2": {"state": "noupdates", "bridge": {"state": "noupdates"}}, "timezone": "Europe/London", "websocketport": 443, "zigbeechannel": 15}

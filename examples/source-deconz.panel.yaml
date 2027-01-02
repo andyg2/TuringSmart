@@ -1,0 +1,355 @@
+meta:
+  name: deCONZ Zigbee sensors
+  category: Smart home
+  description: 'The house through its Zigbee sensors: a room''s temperature, humidity and air pressure,
+    which door is open, where there is movement, what a plug is drawing, and which battery needs changing.
+    Add the "deCONZ Zigbee gateway (ConBee, RaspBee)" source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#0e0f16'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: DECONZ
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#8b7cf6'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /deconz1/stick
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#8785a0'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-3
+  type: text
+  at:
+    x: 16
+    y: 46
+  bind: /deconz1/temperature_name
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 12
+  fill: '#8785a0'
+  width: 180
+  max_lines: 1
+- id: text-4
+  type: text
+  at:
+    x: 16
+    y: 60
+  bind: /deconz1/temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 62
+  fill: '#f3f2fb'
+- id: text-5
+  type: text
+  at:
+    x: 304
+    y: 70
+    anchor: top-right
+  bind: /deconz1/humidity
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#5cc8f5'
+- id: text-6
+  type: text
+  at:
+    x: 304
+    y: 98
+    anchor: top-right
+  bind: /deconz1/pressure
+  format: '{value:.0f} hPa'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#8785a0'
+- id: text-7
+  type: text
+  at:
+    x: 16
+    y: 134
+  bind: /deconz1/coldest
+  format: coldest {value:.1f}°
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#8785a0'
+- id: text-8
+  type: text
+  at:
+    x: 304
+    y: 134
+    anchor: top-right
+  bind: /deconz1/warmest
+  format: warmest {value:.1f}°
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#8785a0'
+- id: rect-9
+  type: rect
+  at:
+    x: 16
+    y: 160
+  size:
+    w: 288
+    h: 58
+  radius: 10
+  fill: '#191a26'
+- id: rect-10
+  type: rect
+  at:
+    x: 16
+    y: 168
+  size:
+    w: 4
+    h: 42
+  radius: 2
+  fill: '#f59e0b'
+- id: text-11
+  type: text
+  at:
+    x: 32
+    y: 168
+  text: OPEN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8785a0'
+- id: text-12
+  type: text
+  at:
+    x: 32
+    y: 184
+  bind: /deconz1/first_open
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 20
+  fill: '#f3f2fb'
+  width: 200
+  max_lines: 1
+- id: text-13
+  type: text
+  at:
+    x: 290
+    y: 172
+    anchor: top-right
+  bind: /deconz1/open
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#f59e0b'
+- id: rect-14
+  type: rect
+  at:
+    x: 16
+    y: 226
+  size:
+    w: 288
+    h: 58
+  radius: 10
+  fill: '#191a26'
+- id: rect-15
+  type: rect
+  at:
+    x: 16
+    y: 234
+  size:
+    w: 4
+    h: 42
+  radius: 2
+  fill: '#8b7cf6'
+- id: text-16
+  type: text
+  at:
+    x: 32
+    y: 234
+  text: MOVEMENT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8785a0'
+- id: text-17
+  type: text
+  at:
+    x: 32
+    y: 250
+  bind: /deconz1/first_movement
+  format: '{value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 20
+  fill: '#f3f2fb'
+  width: 200
+  max_lines: 1
+- id: text-18
+  type: text
+  at:
+    x: 290
+    y: 238
+    anchor: top-right
+  bind: /deconz1/movement
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#8b7cf6'
+- id: rect-19
+  type: rect
+  at:
+    x: 16
+    y: 294
+  size:
+    w: 140
+    h: 68
+  radius: 10
+  fill: '#191a26'
+- id: text-20
+  type: text
+  at:
+    x: 28
+    y: 304
+  text: PLUG POWER
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8785a0'
+- id: text-21
+  type: text
+  at:
+    x: 28
+    y: 320
+  bind: /deconz1/power
+  format: '{value:.0f} W'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#4ade80'
+  width: 120
+  max_lines: 1
+- id: rect-22
+  type: rect
+  at:
+    x: 164
+    y: 294
+  size:
+    w: 140
+    h: 68
+  radius: 10
+  fill: '#191a26'
+- id: text-23
+  type: text
+  at:
+    x: 176
+    y: 304
+  text: LIGHTS ON
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#8785a0'
+- id: text-24
+  type: text
+  at:
+    x: 176
+    y: 320
+  bind: /deconz1/lights_on
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 26
+  fill: '#f3f2fb'
+  width: 120
+  max_lines: 1
+- id: rect-25
+  type: rect
+  at:
+    x: 16
+    y: 376
+  size:
+    w: 288
+    h: 1
+  radius: 0
+  fill: '#191a26'
+- id: text-26
+  type: text
+  at:
+    x: 16
+    y: 390
+  text: Lowest battery
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#8785a0'
+- id: text-27
+  type: text
+  at:
+    x: 304
+    y: 388
+    anchor: top-right
+  bind: /deconz1/first_low_battery
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f3f2fb'
+  width: 150
+  max_lines: 1
+  align: right
+- id: text-28
+  type: text
+  at:
+    x: 304
+    y: 410
+    anchor: top-right
+  bind: /deconz1/lowest_battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#f87171'
+- id: text-29
+  type: text
+  at:
+    x: 16
+    y: 434
+  text: Out of reach
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#8785a0'
+- id: text-30
+  type: text
+  at:
+    x: 304
+    y: 432
+    anchor: top-right
+  bind: /deconz1/first_unreachable_sensor
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f3f2fb'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-31
+  type: text
+  at:
+    x: 16
+    y: 458
+  text: Water leaks
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#8785a0'
+- id: text-32
+  type: text
+  at:
+    x: 304
+    y: 456
+    anchor: top-right
+  bind: /deconz1/leaks
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f3f2fb'
+  width: 170
+  max_lines: 1
+  align: right

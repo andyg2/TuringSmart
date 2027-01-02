@@ -1,0 +1,343 @@
+meta:
+  name: Hydrawise irrigation
+  category: Smart home
+  description: Which zone is watering and for how much longer, when the next run starts, the rain sensor
+    and the forecast the controller is working from. Add the "Hunter Hydrawise irrigation" source in Settings.
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#07141a'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: HYDRAWISE
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#2fc4e8'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /hydrawise1/status
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#6f95a3'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-3
+  type: text
+  at:
+    x: 16
+    y: 46
+  text: WATERING NOW
+  font: roboto/Roboto-Bold.ttf
+  size: 11
+  fill: '#6f95a3'
+- id: text-4
+  type: text
+  at:
+    x: 16
+    y: 60
+  bind: /hydrawise1/running_zone
+  format: Zone {value:.0f}
+  font: roboto/Roboto-Light.ttf
+  size: 46
+  fill: '#eaf7fb'
+- id: text-5
+  type: text
+  at:
+    x: 304
+    y: 66
+    anchor: top-right
+  bind: /hydrawise1/running_minutes_left
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 40
+  fill: '#2fc4e8'
+- id: text-6
+  type: text
+  at:
+    x: 304
+    y: 110
+    anchor: top-right
+  text: min left
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#6f95a3'
+- id: bar-7
+  type: bar
+  at:
+    x: 16
+    y: 134
+  size:
+    w: 288
+    h: 10
+  radius: 5.0
+  bind: /hydrawise1/running_seconds_left
+  min: 0
+  max: 600
+  track: '#0f2530'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - at: 0.0
+      color: '#1b7fd1'
+    - at: 1.0
+      color: '#4fe3f0'
+- id: rect-8
+  type: rect
+  at:
+    x: 16
+    y: 160
+  size:
+    w: 140
+    h: 74
+  radius: 10
+  fill: '#0f2530'
+- id: text-9
+  type: text
+  at:
+    x: 28
+    y: 170
+  text: NEXT RUN IN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f95a3'
+- id: text-10
+  type: text
+  at:
+    x: 28
+    y: 186
+  bind: /hydrawise1/next_run_hours
+  format: '{value:.1f} h'
+  font: roboto/Roboto-Light.ttf
+  size: 28
+  fill: '#eaf7fb'
+  width: 120
+  max_lines: 1
+- id: rect-11
+  type: rect
+  at:
+    x: 164
+    y: 160
+  size:
+    w: 140
+    h: 74
+  radius: 10
+  fill: '#0f2530'
+- id: text-12
+  type: text
+  at:
+    x: 176
+    y: 170
+  text: WATERED TODAY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f95a3'
+- id: text-13
+  type: text
+  at:
+    x: 176
+    y: 186
+  bind: /hydrawise1/watering_today
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#eaf7fb'
+  width: 120
+  max_lines: 1
+- id: rect-14
+  type: rect
+  at:
+    x: 16
+    y: 242
+  size:
+    w: 140
+    h: 74
+  radius: 10
+  fill: '#0f2530'
+- id: text-15
+  type: text
+  at:
+    x: 28
+    y: 252
+  text: WATER SAVED
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f95a3'
+- id: text-16
+  type: text
+  at:
+    x: 28
+    y: 268
+  bind: /hydrawise1/water_saving
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 28
+  fill: '#7be39a'
+  width: 120
+  max_lines: 1
+- id: rect-17
+  type: rect
+  at:
+    x: 164
+    y: 242
+  size:
+    w: 140
+    h: 74
+  radius: 10
+  fill: '#0f2530'
+- id: text-18
+  type: text
+  at:
+    x: 176
+    y: 252
+  text: RAIN THIS WEEK
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#6f95a3'
+- id: text-19
+  type: text
+  at:
+    x: 176
+    y: 268
+  bind: /hydrawise1/rain_week
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#eaf7fb'
+  width: 120
+  max_lines: 1
+- id: rect-20
+  type: rect
+  at:
+    x: 16
+    y: 330
+  size:
+    w: 288
+    h: 1
+  radius: 0
+  fill: '#0f2530'
+- id: text-21
+  type: text
+  at:
+    x: 16
+    y: 344
+  text: Rain sensor tripped
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#6f95a3'
+- id: text-22
+  type: text
+  at:
+    x: 304
+    y: 342
+    anchor: top-right
+  bind: /hydrawise1/sensor_active
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#eaf7fb'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-23
+  type: text
+  at:
+    x: 16
+    y: 370
+  text: Zones suspended
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#6f95a3'
+- id: text-24
+  type: text
+  at:
+    x: 304
+    y: 368
+    anchor: top-right
+  bind: /hydrawise1/suspended_zones
+  format: '{value:.0f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#eaf7fb'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-25
+  type: text
+  at:
+    x: 16
+    y: 396
+  text: Today
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#6f95a3'
+- id: text-26
+  type: text
+  at:
+    x: 304
+    y: 394
+    anchor: top-right
+  bind: /hydrawise1/forecast_today
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#eaf7fb'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-27
+  type: text
+  at:
+    x: 16
+    y: 422
+  text: Chance of rain
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#6f95a3'
+- id: text-28
+  type: text
+  at:
+    x: 304
+    y: 420
+    anchor: top-right
+  bind: /hydrawise1/forecast_today_rain_chance
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#eaf7fb'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-29
+  type: text
+  at:
+    x: 16
+    y: 448
+  text: Last heard from
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#6f95a3'
+- id: text-30
+  type: text
+  at:
+    x: 304
+    y: 446
+    anchor: top-right
+  bind: /hydrawise1/last_contact
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#eaf7fb'
+  width: 170
+  max_lines: 1
+  align: right

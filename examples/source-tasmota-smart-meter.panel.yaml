@@ -1,0 +1,48 @@
+meta:
+  name: Electricity meter read head
+  category: Energy
+  description: >-
+    Your electricity meter read through its optical port by a Tasmota read head: the power right now with its recent
+    course and whether you are importing or exporting, the load on each phase, and the import and export counters.
+
+
+    Add the Electricity meter read head (Tasmota) source in Settings, with the meter name from the read head's script.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#eef2f5"
+
+layers:
+  - {"id": "l1", "type": "text", "at": {"x": 16, "y": 17}, "text": "ELECTRICITY METER", "font": "roboto/Roboto-Bold.ttf", "size": 16, "fill": "#1f2d3a"}
+  - {"id": "l2", "type": "rect", "at": {"x": 214, "y": 13}, "size": {"w": 90, "h": 24}, "radius": 12, "fill": "#1f2d3a"}
+  - {"id": "l3", "type": "text", "at": {"x": 259.0, "y": 25, "anchor": "center"}, "bind": "/smartmeter1/direction", "format": "{value}", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#ffffff", "width": 78, "max_lines": 1, "align": "center"}
+  - {"id": "l4", "type": "rect", "at": {"x": 12, "y": 48}, "size": {"w": 296, "h": 150}, "radius": 16, "fill": "#ffffff"}
+  - {"id": "l5", "type": "text", "at": {"x": 28, "y": 62}, "text": "POWER NOW", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#8a98a6"}
+  - {"id": "l6", "type": "text", "at": {"x": 28, "y": 74}, "bind": "/smartmeter1/power", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 64, "fill": "#d9541e", "rules": [{"below": -10, "fill": "#178f64"}]}
+  - {"id": "l7", "type": "text", "at": {"x": 292, "y": 122, "anchor": "top-right"}, "text": "watts", "font": "roboto/Roboto-Regular.ttf", "size": 15, "fill": "#8a98a6"}
+  - {"id": "l8", "type": "linegraph", "bind": "/smartmeter1/power", "autoscale": true, "at": {"x": 28, "y": 152}, "size": {"w": 264, "h": 34}, "history": 90, "stroke": {"width": 2, "fill": "#d9541e", "cap": "round", "join": "round"}, "under": "#d9541e18"}
+  - {"id": "l9", "type": "text", "at": {"x": 292, "y": 62, "anchor": "top-right"}, "bind": "/smartmeter1/read_at", "format": "read at {value}", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#8a98a6"}
+  - {"id": "l10", "type": "rect", "at": {"x": 12, "y": 206}, "size": {"w": 296, "h": 96}, "radius": 16, "fill": "#ffffff"}
+  - {"id": "l11", "type": "text", "at": {"x": 28, "y": 222}, "text": "L1", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#8a98a6"}
+  - {"id": "l12", "type": "bar", "bind": "/smartmeter1/power_l1", "min": 0, "max": 500, "at": {"x": 58, "y": 224}, "size": {"w": 160, "h": 10}, "radius": 5, "track": "#e3e9ee", "fill": "#d9541e"}
+  - {"id": "l13", "type": "text", "at": {"x": 292, "y": 220, "anchor": "top-right"}, "bind": "/smartmeter1/power_l1", "format": "{value:.0f} W", "font": "roboto-mono/RobotoMono-Medium.ttf", "size": 13, "fill": "#1f2d3a"}
+  - {"id": "l14", "type": "text", "at": {"x": 28, "y": 248}, "text": "L2", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#8a98a6"}
+  - {"id": "l15", "type": "bar", "bind": "/smartmeter1/power_l2", "min": 0, "max": 500, "at": {"x": 58, "y": 250}, "size": {"w": 160, "h": 10}, "radius": 5, "track": "#e3e9ee", "fill": "#e67a2c"}
+  - {"id": "l16", "type": "text", "at": {"x": 292, "y": 246, "anchor": "top-right"}, "bind": "/smartmeter1/power_l2", "format": "{value:.0f} W", "font": "roboto-mono/RobotoMono-Medium.ttf", "size": 13, "fill": "#1f2d3a"}
+  - {"id": "l17", "type": "text", "at": {"x": 28, "y": 274}, "text": "L3", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#8a98a6"}
+  - {"id": "l18", "type": "bar", "bind": "/smartmeter1/power_l3", "min": 0, "max": 500, "at": {"x": 58, "y": 276}, "size": {"w": 160, "h": 10}, "radius": 5, "track": "#e3e9ee", "fill": "#f0a03c"}
+  - {"id": "l19", "type": "text", "at": {"x": 292, "y": 272, "anchor": "top-right"}, "bind": "/smartmeter1/power_l3", "format": "{value:.0f} W", "font": "roboto-mono/RobotoMono-Medium.ttf", "size": 13, "fill": "#1f2d3a"}
+  - {"id": "l20", "type": "rect", "at": {"x": 12, "y": 310}, "size": {"w": 144, "h": 78}, "radius": 14, "fill": "#1f2d3a"}
+  - {"id": "l21", "type": "text", "at": {"x": 26, "y": 322}, "text": "TAKEN", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#9fb0c0"}
+  - {"id": "l22", "type": "text", "at": {"x": 26, "y": 338}, "bind": "/smartmeter1/import_total", "format": "{value:.1f}", "font": "roboto-mono/RobotoMono-Medium.ttf", "size": 22, "fill": "#ffffff"}
+  - {"id": "l23", "type": "text", "at": {"x": 142, "y": 366, "anchor": "top-right"}, "text": "kWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#9fb0c0"}
+  - {"id": "l24", "type": "rect", "at": {"x": 164, "y": 310}, "size": {"w": 144, "h": 78}, "radius": 14, "fill": "#178f64"}
+  - {"id": "l25", "type": "text", "at": {"x": 178, "y": 322}, "text": "FED IN", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#bfe9d8"}
+  - {"id": "l26", "type": "text", "at": {"x": 178, "y": 338}, "bind": "/smartmeter1/export_total", "format": "{value:.1f}", "font": "roboto-mono/RobotoMono-Medium.ttf", "size": 22, "fill": "#ffffff"}
+  - {"id": "l27", "type": "text", "at": {"x": 294, "y": 366, "anchor": "top-right"}, "text": "kWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#bfe9d8"}
+  - {"id": "l28", "type": "rect", "at": {"x": 12, "y": 396}, "size": {"w": 296, "h": 72}, "radius": 16, "fill": "#ffffff"}
+  - {"id": "l29", "type": "text", "at": {"x": 28, "y": 410}, "text": "Voltage L1", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#8a98a6"}
+  - {"id": "l30", "type": "text", "at": {"x": 292, "y": 409, "anchor": "top-right"}, "bind": "/smartmeter1/voltage_l1", "format": "{value:.1f} V", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#1f2d3a", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l31", "type": "text", "at": {"x": 28, "y": 436}, "text": "Meter", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#8a98a6"}
+  - {"id": "l32", "type": "text", "at": {"x": 292, "y": 435, "anchor": "top-right"}, "bind": "/smartmeter1/meter_number", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#1f2d3a", "width": 170, "max_lines": 1, "align": "right"}

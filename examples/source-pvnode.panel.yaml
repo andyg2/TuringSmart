@@ -1,0 +1,56 @@
+meta:
+  name: "pvnode solar forecast"
+  category: Energy
+  description: >
+    What the panels are expected to make: today's forecast as the large figure with
+    its share of a cloudless day, tomorrow beside it, then a bar for each of the
+    days ahead, and when the next forecast is due.
+
+    Add the pvnode solar forecast source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0e1116"
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "text": "Solar forecast", "font": "roboto/Roboto-Bold.ttf", "size": 17, "fill": "#eef2f7"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 196, "y": 12}, "size": {"w": 110, "h": 24}, "radius": 12, "fill": "#242c38"}
+  - {"id": "state", "type": "text", "at": {"x": 251, "y": 24, "anchor": "center"}, "bind": "/pvnode1/weather_today", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 11, "fill": "#facc15"}
+  - {"id": "today-label", "type": "text", "at": {"x": 18, "y": 50}, "text": "EXPECTED TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7d8a9c"}
+  - {"id": "today", "type": "text", "at": {"x": 18, "y": 62}, "bind": "/pvnode1/today", "format": "{value:.1f}", "font": "roboto/Roboto-Light.ttf", "size": 62, "fill": "#fde68a"}
+  - {"id": "today-unit", "type": "text", "at": {"x": 20, "y": 132}, "bind": "/pvnode1/today_of_clearsky", "format": "kWh, {value:.0f}% of a cloudless day", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7d8a9c"}
+  - {"id": "tom-card", "type": "rect", "at": {"x": 196, "y": 52}, "size": {"w": 112, "h": 92}, "radius": 12, "fill": "#171c24"}
+  - {"id": "tom-label", "type": "text", "at": {"x": 208, "y": 62}, "text": "TOMORROW", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7d8a9c"}
+  - {"id": "tom", "type": "text", "at": {"x": 208, "y": 78}, "bind": "/pvnode1/tomorrow", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 28, "fill": "#eef2f7"}
+  - {"id": "tom-unit", "type": "text", "at": {"x": 208, "y": 110}, "text": "kWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7d8a9c"}
+  - {"id": "tom-wx", "type": "text", "at": {"x": 208, "y": 124}, "bind": "/pvnode1/weather_tomorrow", "format": "{value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 96, "max_lines": 1, "fill": "#facc15"}
+  - {"id": "clear-bar", "type": "bar", "bind": "/pvnode1/today_of_clearsky", "min": 0, "max": 100, "at": {"x": 18, "y": 154}, "size": {"w": 284, "h": 6}, "radius": 3, "track": "#232b36", "fill": "#facc15"}
+  - {"id": "d0-label", "type": "text", "at": {"x": 20, "y": 178}, "text": "Today", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7d8a9c"}
+  - {"id": "d0-bar", "type": "bar", "bind": "/pvnode1/today", "min": 0, "max": 22, "at": {"x": 96, "y": 182}, "size": {"w": 150, "h": 8}, "radius": 4, "track": "#232b36", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#f59e0b"}, {"at": 1, "color": "#fde047"}]}}
+  - {"id": "d0", "type": "text", "at": {"x": 300, "y": 177, "anchor": "top-right"}, "bind": "/pvnode1/today", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#eef2f7"}
+  - {"id": "d1-label", "type": "text", "at": {"x": 20, "y": 206}, "text": "Tomorrow", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7d8a9c"}
+  - {"id": "d1-bar", "type": "bar", "bind": "/pvnode1/tomorrow", "min": 0, "max": 22, "at": {"x": 96, "y": 210}, "size": {"w": 150, "h": 8}, "radius": 4, "track": "#232b36", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#f59e0b"}, {"at": 1, "color": "#fde047"}]}}
+  - {"id": "d1", "type": "text", "at": {"x": 300, "y": 205, "anchor": "top-right"}, "bind": "/pvnode1/tomorrow", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#eef2f7"}
+  - {"id": "d2-label", "type": "text", "at": {"x": 20, "y": 234}, "text": "In 2 days", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7d8a9c"}
+  - {"id": "d2-bar", "type": "bar", "bind": "/pvnode1/day3", "min": 0, "max": 22, "at": {"x": 96, "y": 238}, "size": {"w": 150, "h": 8}, "radius": 4, "track": "#232b36", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#f59e0b"}, {"at": 1, "color": "#fde047"}]}}
+  - {"id": "d2", "type": "text", "at": {"x": 300, "y": 233, "anchor": "top-right"}, "bind": "/pvnode1/day3", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#eef2f7"}
+  - {"id": "d3-label", "type": "text", "at": {"x": 20, "y": 262}, "text": "In 3 days", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7d8a9c"}
+  - {"id": "d3-bar", "type": "bar", "bind": "/pvnode1/day4", "min": 0, "max": 22, "at": {"x": 96, "y": 266}, "size": {"w": 150, "h": 8}, "radius": 4, "track": "#232b36", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#f59e0b"}, {"at": 1, "color": "#fde047"}]}}
+  - {"id": "d3", "type": "text", "at": {"x": 300, "y": 261, "anchor": "top-right"}, "bind": "/pvnode1/day4", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#eef2f7"}
+  - {"id": "d4-label", "type": "text", "at": {"x": 20, "y": 290}, "text": "In 4 days", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7d8a9c"}
+  - {"id": "d4-bar", "type": "bar", "bind": "/pvnode1/day5", "min": 0, "max": 22, "at": {"x": 96, "y": 294}, "size": {"w": 150, "h": 8}, "radius": 4, "track": "#232b36", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#f59e0b"}, {"at": 1, "color": "#fde047"}]}}
+  - {"id": "d4", "type": "text", "at": {"x": 300, "y": 289, "anchor": "top-right"}, "bind": "/pvnode1/day5", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#eef2f7"}
+  - {"id": "d5-label", "type": "text", "at": {"x": 20, "y": 318}, "text": "In 5 days", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7d8a9c"}
+  - {"id": "d5-bar", "type": "bar", "bind": "/pvnode1/day6", "min": 0, "max": 22, "at": {"x": 96, "y": 322}, "size": {"w": 150, "h": 8}, "radius": 4, "track": "#232b36", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#f59e0b"}, {"at": 1, "color": "#fde047"}]}}
+  - {"id": "d5", "type": "text", "at": {"x": 300, "y": 317, "anchor": "top-right"}, "bind": "/pvnode1/day6", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#eef2f7"}
+  - {"id": "d6-label", "type": "text", "at": {"x": 20, "y": 346}, "text": "In 6 days", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7d8a9c"}
+  - {"id": "d6-bar", "type": "bar", "bind": "/pvnode1/day7", "min": 0, "max": 22, "at": {"x": 96, "y": 350}, "size": {"w": 150, "h": 8}, "radius": 4, "track": "#232b36", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#f59e0b"}, {"at": 1, "color": "#fde047"}]}}
+  - {"id": "d6", "type": "text", "at": {"x": 300, "y": 345, "anchor": "top-right"}, "bind": "/pvnode1/day7", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#eef2f7"}
+  - {"id": "foot-card", "type": "rect", "at": {"x": 12, "y": 380}, "size": {"w": 296, "h": 88}, "radius": 12, "fill": "#171c24"}
+  - {"id": "peak-label", "type": "text", "at": {"x": 26, "y": 392}, "text": "HIGHEST POWER", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7d8a9c"}
+  - {"id": "peak", "type": "text", "at": {"x": 26, "y": 408}, "bind": "/pvnode1/peak_kw", "format": "{value:.2f} kW", "font": "roboto/Roboto-Medium.ttf", "size": 22, "fill": "#eef2f7"}
+  - {"id": "size", "type": "text", "at": {"x": 26, "y": 440}, "bind": "/pvnode1/size", "format": "of {value:.2f} kWp", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7d8a9c"}
+  - {"id": "next-label", "type": "text", "at": {"x": 294, "y": 392, "anchor": "top-right"}, "text": "NEXT FORECAST", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7d8a9c"}
+  - {"id": "next", "type": "text", "at": {"x": 294, "y": 408, "anchor": "top-right"}, "bind": "/pvnode1/next_forecast", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "fill": "#eef2f7"}
+  - {"id": "temps", "type": "text", "at": {"x": 294, "y": 440, "anchor": "top-right"}, "bind": "/pvnode1/temp_max_today", "format": "up to {value:.0f}° today", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7d8a9c"}

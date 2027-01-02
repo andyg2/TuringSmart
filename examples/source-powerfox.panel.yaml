@@ -1,0 +1,39 @@
+meta:
+  name: "powerfox poweropti"
+  category: Energy
+  description: >
+    The electricity meter through a powerfox poweropti: a dial for the power the
+    house is taking right now, the meter's counters for both directions, and what
+    the last 24 hours used and cost.
+
+    Add the powerfox poweropti source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {"type": "linear", "angle": 90, "stops": [{"at": 0.0, "color": "#0b1430"}, {"at": 0.5, "color": "#0a0f1f"}, {"at": 1.0, "color": "#07090f"}]}
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "text": "powerfox", "font": "roboto/Roboto-Bold.ttf", "size": 17, "fill": "#eaf0ff"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 196, "y": 12}, "size": {"w": 110, "h": 24}, "radius": 12, "fill": "#1a2650"}
+  - {"id": "state", "type": "text", "at": {"x": 251, "y": 24, "anchor": "center"}, "bind": "/powerfox1/direction", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 11, "fill": "#818cf8"}
+  - {"id": "power-ring", "type": "radial", "bind": "/powerfox1/power", "min": 0, "max": 4000, "at": {"x": 160, "y": 150}, "radius": 92, "thickness": 14, "start": 150, "sweep": 240, "cap": "round", "track": "#1c2a4d", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#818cf8"}, {"at": 1, "color": "#f472b6"}]}}
+  - {"id": "power", "type": "text", "at": {"x": 160, "y": 136, "anchor": "center"}, "bind": "/powerfox1/power", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 54, "fill": "#eaf0ff"}
+  - {"id": "power-unit", "type": "text", "at": {"x": 160, "y": 178, "anchor": "center"}, "text": "watts now", "font": "roboto/Roboto-Medium.ttf", "size": 13, "fill": "#818cf8"}
+  - {"id": "read", "type": "text", "at": {"x": 160, "y": 214, "anchor": "center"}, "bind": "/powerfox1/read_at", "format": "meter read {value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#7f90bd"}
+  - {"id": "power-graph", "type": "linegraph", "bind": "/powerfox1/power", "at": {"x": 16, "y": 232}, "size": {"w": 288, "h": 40}, "history": 80, "stroke": {"width": 2, "fill": "#818cf8", "cap": "round", "join": "round"}, "under": "#818cf822", "autoscale": true}
+  - {"id": "in-card", "type": "rect", "at": {"x": 12, "y": 284}, "size": {"w": 144, "h": 80}, "radius": 12, "fill": "#111a33"}
+  - {"id": "in-label", "type": "text", "at": {"x": 24, "y": 294}, "text": "FROM THE GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7f90bd"}
+  - {"id": "in", "type": "text", "at": {"x": 24, "y": 310}, "bind": "/powerfox1/imported", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 26, "width": 126, "max_lines": 1, "fill": "#7dd3fc"}
+  - {"id": "in-sub", "type": "text", "at": {"x": 24, "y": 344}, "bind": "/powerfox1/imported_ht", "format": "kWh, {value:.0f} high tariff", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#7f90bd"}
+  - {"id": "out-card", "type": "rect", "at": {"x": 164, "y": 284}, "size": {"w": 144, "h": 80}, "radius": 12, "fill": "#111a33"}
+  - {"id": "out-label", "type": "text", "at": {"x": 176, "y": 294}, "text": "TO THE GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7f90bd"}
+  - {"id": "out", "type": "text", "at": {"x": 176, "y": 310}, "bind": "/powerfox1/exported", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 26, "width": 126, "max_lines": 1, "fill": "#4ade80"}
+  - {"id": "out-sub", "type": "text", "at": {"x": 176, "y": 344}, "bind": "/powerfox1/net", "format": "kWh, net {value:.0f}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#7f90bd"}
+  - {"id": "day-card", "type": "rect", "at": {"x": 12, "y": 372}, "size": {"w": 296, "h": 96}, "radius": 14, "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#312e81"}, {"at": 1, "color": "#86198f"}]}}
+  - {"id": "day-label", "type": "text", "at": {"x": 26, "y": 384}, "text": "LAST 24 HOURS", "font": "roboto/Roboto-Black.ttf", "size": 11, "fill": "#e0d7ff"}
+  - {"id": "day", "type": "text", "at": {"x": 26, "y": 400}, "bind": "/powerfox1/day_used", "format": "{value:.1f}", "font": "roboto/Roboto-Bold.ttf", "size": 40, "fill": "#ffffff"}
+  - {"id": "day-unit", "type": "text", "at": {"x": 26, "y": 446}, "text": "kWh used", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#e0d7ff"}
+  - {"id": "cost", "type": "text", "at": {"x": 294, "y": 404, "anchor": "top-right"}, "bind": "/powerfox1/day_cost", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 24, "fill": "#ffffff"}
+  - {"id": "cost-label", "type": "text", "at": {"x": 294, "y": 432, "anchor": "top-right"}, "text": "it cost", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#e0d7ff"}
+  - {"id": "sent", "type": "text", "at": {"x": 294, "y": 447, "anchor": "top-right"}, "bind": "/powerfox1/day_sent", "format": "{value:.1f} kWh sent back", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#e0d7ff"}

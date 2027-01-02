@@ -1,0 +1,39 @@
+spec: turingsmart-source/1
+id: voltoplus
+name: VoltoPlus energy meter
+category: Energy / Electricity meter
+brand: VoltoPlus
+aliases: [volto plus, volto+, smart meter, three phase meter, power meter, grid meter, electricity, zero feed-in]
+hint: What the house is taking from or sending to the grid right now, in total and on each of the three phases, with the voltage and current of each phase and the meter's running totals of energy bought and fed in, read straight from a VoltoPlus three-phase meter on your own network. Give the meter's address, which your router lists; there is no sign-in.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.80, required: true}
+poll: {every: 5, at_least: 1}
+requests:
+  values: {url: "http://{host}/api/v1/values"}
+probe: values
+readings:
+  - {id: power, path: "json_values[id=P].value", name: Grid power (negative is feeding in), round: 0, unit: " W", sample: 412, moves: true}
+  - {id: power_kw, path: "json_values[id=P].value", name: Grid power in kW, scale: 0.001, round: 2, unit: " kW", sample: 0.41, moves: true}
+  - {id: grid_import, calc: "max(power, 0)", round: 0, unit: " W", name: Taking from the grid, sample: drawing}
+  - {id: grid_export, calc: "max(0 - power, 0)", round: 0, unit: " W", name: Sending to the grid, sample: 0}
+  - {id: direction, calc: "power", kind: number, name: Which way the power flows, bands: [[-10, feeding in], [10, balanced], [null, drawing]], sample: drawing}
+  - {id: power_l1, path: "json_values[id=P1].value", name: Power on phase 1, round: 0, unit: " W", sample: 236, moves: true}
+  - {id: power_l2, path: "json_values[id=P2].value", name: Power on phase 2, round: 0, unit: " W", sample: 118, moves: true}
+  - {id: power_l3, path: "json_values[id=P3].value", name: Power on phase 3, round: 0, unit: " W", sample: 58, moves: true}
+  - {id: voltage_l1, path: "json_values[id=U1].value", name: Voltage on phase 1, scale: 0.01, round: 1, unit: " V", sample: 231.4}
+  - {id: voltage_l2, path: "json_values[id=U2].value", name: Voltage on phase 2, scale: 0.01, round: 1, unit: " V", sample: 230.8}
+  - {id: voltage_l3, path: "json_values[id=U3].value", name: Voltage on phase 3, scale: 0.01, round: 1, unit: " V", sample: 232.1}
+  - {id: voltage, calc: "(voltage_l1 + voltage_l2 + voltage_l3) / 3", round: 1, unit: " V", name: Average voltage, sample: 231.4}
+  - {id: current_l1, path: "json_values[id=I1].value", name: Current on phase 1, scale: 0.001, round: 2, unit: " A", sample: 1.08}
+  - {id: current_l2, path: "json_values[id=I2].value", name: Current on phase 2, scale: 0.001, round: 2, unit: " A", sample: 0.56}
+  - {id: current_l3, path: "json_values[id=I3].value", name: Current on phase 3, scale: 0.001, round: 2, unit: " A", sample: 0.31}
+  - {id: current, calc: "current_l1 + current_l2 + current_l3", round: 2, unit: " A", name: Current on all phases, sample: 1.95}
+  - {id: busiest_phase_power, calc: "max(power_l1, power_l2, power_l3)", round: 0, unit: " W", name: Power on the busiest phase, sample: 236}
+  - {id: imported, path: "json_values[id=fwdEn].value", name: Bought from the grid in total, scale: 0.1, round: 1, unit: " kWh", sample: 4821.6}
+  - {id: exported, path: "json_values[id=rvsEn].value", name: Fed into the grid in total, scale: 0.1, round: 1, unit: " kWh", sample: 1973.2}
+  - {id: imported_mwh, path: "json_values[id=fwdEn].value", name: Bought from the grid in MWh, scale: 0.0001, round: 2, unit: " MWh", sample: 4.82}
+  - {id: exported_mwh, path: "json_values[id=rvsEn].value", name: Fed into the grid in MWh, scale: 0.0001, round: 2, unit: " MWh", sample: 1.97}
+  - {id: net_energy, calc: "imported - exported", round: 1, unit: " kWh", name: Bought less fed in, sample: 2848.4}
+  - {id: export_share, calc: "exported / (imported + exported) * 100", round: 0, unit: "%", name: Share of the meter's energy that was fed in, sample: 29}
+recorded:
+  values: {"json_values": [{"id": "U1", "value": 23140}, {"id": "U2", "value": 23080}, {"id": "U3", "value": 23210}, {"id": "I1", "value": 1080}, {"id": "I2", "value": 560}, {"id": "I3", "value": 310}, {"id": "P1", "value": 236}, {"id": "P2", "value": 118}, {"id": "P3", "value": 58}, {"id": "P", "value": 412}, {"id": "fwdEn", "value": 48216}, {"id": "rvsEn", "value": 19732}]}

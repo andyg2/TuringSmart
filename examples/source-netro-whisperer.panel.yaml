@@ -1,0 +1,281 @@
+meta:
+  name: Netro Whisperer soil sensor
+  category: Smart home
+  description: How moist the soil is where a Netro Whisperer stands, with the soil temperature, sunlight,
+    battery and how the month has ranged. Add the "Netro Whisperer soil sensor" source in Settings.
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#14100b'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: WHISPERER
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#7fc96b'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /whisperer1/name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#9a8c78'
+  width: 170
+  max_lines: 1
+  align: right
+- id: radial-3
+  type: radial
+  at:
+    x: 160
+    y: 150
+  radius: 88
+  thickness: 18
+  start: 135
+  sweep: 270
+  cap: round
+  bind: /whisperer1/moisture
+  min: 0
+  max: 100
+  track: '#221b12'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - at: 0.0
+      color: '#b9803a'
+    - at: 0.5
+      color: '#7fc96b'
+    - at: 1.0
+      color: '#3aa0d8'
+- id: text-4
+  type: text
+  at:
+    x: 160
+    y: 138
+    anchor: center
+  bind: /whisperer1/moisture
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 56
+  fill: '#f6f1e7'
+- id: text-5
+  type: text
+  at:
+    x: 160
+    y: 178
+    anchor: top
+  bind: /whisperer1/soil
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 16
+  fill: '#7fc96b'
+  width: 120
+  max_lines: 1
+  align: center
+- id: text-6
+  type: text
+  at:
+    x: 160
+    y: 232
+    anchor: top
+  bind: /whisperer1/measured
+  format: measured {value}
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#9a8c78'
+  width: 288
+  max_lines: 1
+  align: center
+- id: rect-7
+  type: rect
+  at:
+    x: 16
+    y: 256
+  size:
+    w: 140
+    h: 72
+  radius: 10
+  fill: '#221b12'
+- id: text-8
+  type: text
+  at:
+    x: 28
+    y: 266
+  text: SOIL TEMPERATURE
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9a8c78'
+- id: text-9
+  type: text
+  at:
+    x: 28
+    y: 282
+  bind: /whisperer1/temperature
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 28
+  fill: '#f0b060'
+  width: 120
+  max_lines: 1
+- id: rect-10
+  type: rect
+  at:
+    x: 164
+    y: 256
+  size:
+    w: 140
+    h: 72
+  radius: 10
+  fill: '#221b12'
+- id: text-11
+  type: text
+  at:
+    x: 176
+    y: 266
+  text: SUNLIGHT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9a8c78'
+- id: text-12
+  type: text
+  at:
+    x: 176
+    y: 282
+  bind: /whisperer1/sunlight
+  format: '{value:.1f} klx'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f5d76e'
+  width: 120
+  max_lines: 1
+- id: text-13
+  type: text
+  at:
+    x: 16
+    y: 344
+  text: THIS MONTH
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9a8c78'
+- id: text-14
+  type: text
+  at:
+    x: 16
+    y: 362
+  text: Moisture, low to high
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#9a8c78'
+- id: text-15
+  type: text
+  at:
+    x: 250
+    y: 360
+    anchor: top-right
+  bind: /whisperer1/moisture_low
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f6f1e7'
+  width: 60
+  max_lines: 1
+  align: right
+- id: text-16
+  type: text
+  at:
+    x: 304
+    y: 360
+    anchor: top-right
+  bind: /whisperer1/moisture_high
+  format: to {value:.0f}%
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f6f1e7'
+- id: text-17
+  type: text
+  at:
+    x: 16
+    y: 388
+  text: Warmest soil
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#9a8c78'
+- id: text-18
+  type: text
+  at:
+    x: 304
+    y: 386
+    anchor: top-right
+  bind: /whisperer1/temperature_high
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f6f1e7'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-19
+  type: text
+  at:
+    x: 16
+    y: 414
+  text: Coldest soil
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#9a8c78'
+- id: text-20
+  type: text
+  at:
+    x: 304
+    y: 412
+    anchor: top-right
+  bind: /whisperer1/temperature_low
+  format: '{value:.1f}°'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f6f1e7'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-21
+  type: text
+  at:
+    x: 16
+    y: 444
+  text: BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9a8c78'
+- id: bar-22
+  type: bar
+  at:
+    x: 76
+    y: 446
+  size:
+    w: 180
+    h: 8
+  radius: 4.0
+  bind: /whisperer1/battery
+  min: 0
+  max: 100
+  track: '#221b12'
+  fill: '#7fc96b'
+- id: text-23
+  type: text
+  at:
+    x: 304
+    y: 438
+    anchor: top-right
+  bind: /whisperer1/battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#f6f1e7'

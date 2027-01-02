@@ -1,0 +1,59 @@
+meta:
+  name: HomeWizard Energy
+  category: Energy
+  description: >
+    What the house is drawing right now, straight from the smart meter: the
+    live power with its trace, each of the three phases as a bar, the import
+    and export counters, and the gas and water meters underneath.
+
+    Add the HomeWizard Energy source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#f3f1ec"
+
+layers:
+  - {id: title, type: text, at: {x: 18, y: 18}, text: METER CUPBOARD, font: roboto/Roboto-Black.ttf, size: 14, fill: "#25303b"}
+  - {id: tariff-pill, type: rect, at: {x: 206, y: 13}, size: {w: 98, h: 24}, radius: 12, fill: "#25303b"}
+  - {id: tariff, type: text, at: {x: 255, y: 25, anchor: center}, bind: /homewizard1/tariff, format: '{value} tariff', font: roboto/Roboto-Medium.ttf, size: 11, fill: "#f3f1ec"}
+
+  # --- power now
+  - {id: hero-card, type: rect, at: {x: 12, y: 48}, size: {w: 296, h: 150}, radius: 16, fill: "#ffffff"}
+  - {id: hero-label, type: text, at: {x: 28, y: 62}, text: POWER NOW, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#8b94a0"}
+  - {id: direction, type: text, at: {x: 292, y: 62, anchor: top-right}, bind: /homewizard1/direction, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 10, fill: "#e0662b", rules: [{bind: /homewizard1/power, below: -10, fill: "#1d9a6c"}]}
+  - {id: hero, type: text, at: {x: 28, y: 74}, bind: /homewizard1/power, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 68, fill: "#e0662b", rules: [{below: -10, fill: "#1d9a6c"}]}
+  - {id: hero-unit, type: text, at: {x: 292, y: 122, anchor: top-right}, text: watts, font: roboto/Roboto-Regular.ttf, size: 16, fill: "#8b94a0"}
+  - {id: hero-graph, type: linegraph, bind: /homewizard1/power, autoscale: true, at: {x: 28, y: 152}, size: {w: 264, h: 36}, history: 90, stroke: {width: 2, fill: "#e0662b", cap: round, join: round}, under: "#e0662b18"}
+
+  # --- phases
+  - {id: ph-card, type: rect, at: {x: 12, y: 208}, size: {w: 296, h: 96}, radius: 16, fill: "#ffffff"}
+  - {id: ph1-label, type: text, at: {x: 28, y: 224}, text: L1, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#8b94a0"}
+  - {id: ph1-bar, type: bar, bind: /homewizard1/power_l1, min: 0, max: 500, at: {x: 54, y: 226}, size: {w: 170, h: 10}, radius: 5, track: "#ece9e2", fill: "#e0662b"}
+  - {id: ph1, type: text, at: {x: 292, y: 222, anchor: top-right}, bind: /homewizard1/power_l1, format: '{value:.0f} W', font: roboto-mono/RobotoMono-Medium.ttf, size: 13, fill: "#25303b"}
+  - {id: ph2-label, type: text, at: {x: 28, y: 250}, text: L2, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#8b94a0"}
+  - {id: ph2-bar, type: bar, bind: /homewizard1/power_l2, min: 0, max: 500, at: {x: 54, y: 252}, size: {w: 170, h: 10}, radius: 5, track: "#ece9e2", fill: "#f0a03c"}
+  - {id: ph2, type: text, at: {x: 292, y: 248, anchor: top-right}, bind: /homewizard1/power_l2, format: '{value:.0f} W', font: roboto-mono/RobotoMono-Medium.ttf, size: 13, fill: "#25303b"}
+  - {id: ph3-label, type: text, at: {x: 28, y: 276}, text: L3, font: roboto/Roboto-Bold.ttf, size: 11, fill: "#8b94a0"}
+  - {id: ph3-bar, type: bar, bind: /homewizard1/power_l3, min: 0, max: 500, at: {x: 54, y: 278}, size: {w: 170, h: 10}, radius: 5, track: "#ece9e2", fill: "#f3c557"}
+  - {id: ph3, type: text, at: {x: 292, y: 274, anchor: top-right}, bind: /homewizard1/power_l3, format: '{value:.0f} W', font: roboto-mono/RobotoMono-Medium.ttf, size: 13, fill: "#25303b"}
+
+  # --- counters
+  - {id: in-card, type: rect, at: {x: 12, y: 314}, size: {w: 143, h: 72}, radius: 16, fill: "#25303b"}
+  - {id: in-label, type: text, at: {x: 26, y: 326}, text: TAKEN, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#8b94a0"}
+  - {id: in, type: text, at: {x: 26, y: 342}, bind: /homewizard1/import_kwh, format: '{value:.0f}', font: roboto-mono/RobotoMono-Medium.ttf, size: 22, fill: "#ffffff"}
+  - {id: in-unit, type: text, at: {x: 26, y: 368}, text: kWh, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8b94a0"}
+  - {id: out-card, type: rect, at: {x: 165, y: 314}, size: {w: 143, h: 72}, radius: 16, fill: "#1d9a6c"}
+  - {id: out-label, type: text, at: {x: 179, y: 326}, text: FED IN, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#bfe9d8"}
+  - {id: out, type: text, at: {x: 179, y: 342}, bind: /homewizard1/export_kwh, format: '{value:.0f}', font: roboto-mono/RobotoMono-Medium.ttf, size: 22, fill: "#ffffff"}
+  - {id: out-unit, type: text, at: {x: 179, y: 368}, text: kWh, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#bfe9d8"}
+
+  # --- gas and water
+  - {id: gas-card, type: rect, at: {x: 12, y: 396}, size: {w: 143, h: 72}, radius: 16, fill: "#ffffff"}
+  - {id: gas-label, type: text, at: {x: 26, y: 408}, text: GAS, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#8b94a0"}
+  - {id: gas, type: text, at: {x: 26, y: 424}, bind: /homewizard1/gas_m3, format: '{value:.1f}', font: roboto-mono/RobotoMono-Medium.ttf, size: 22, fill: "#25303b"}
+  - {id: gas-unit, type: text, at: {x: 26, y: 450}, text: cubic metres, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8b94a0"}
+  - {id: water-card, type: rect, at: {x: 165, y: 396}, size: {w: 143, h: 72}, radius: 16, fill: "#ffffff"}
+  - {id: water-label, type: text, at: {x: 179, y: 408}, text: WATER, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#8b94a0"}
+  - {id: water, type: text, at: {x: 179, y: 424}, bind: /homewizard1/water_m3, format: '{value:.1f}', font: roboto-mono/RobotoMono-Medium.ttf, size: 22, fill: "#2b7fd4"}
+  - {id: water-unit, type: text, at: {x: 179, y: 450}, text: cubic metres, font: roboto/Roboto-Regular.ttf, size: 10, fill: "#8b94a0"}

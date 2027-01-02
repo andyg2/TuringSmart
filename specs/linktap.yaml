@@ -1,0 +1,56 @@
+spec: turingsmart-source/1
+id: linktap
+name: LinkTap water timer
+category: Garden / Irrigation
+brand: LinkTap
+aliases: [linktap, link-tap, taplinker, water timer, garden tap, hose timer, irrigation, flow meter]
+region: Worldwide
+hint: Whether the garden tap is running, how many minutes are left, the flow rate and the water used in this watering, with battery, signal and any fall, broken valve or no-water alarm, for the first water timer on the first gateway and each of the others by name. Needs the LinkTap account's username and an API key (www.link-tap.com, sign in, My Account, API key). LinkTap allows the device list once every five minutes, so that is how often it is read.
+settings:
+  - {key: username, label: LinkTap username, required: true, hint: "The username of the LinkTap account, not the e-mail address"}
+  - {key: api_key, label: API key, secret: true, required: true, hint: "www.link-tap.com, sign in, My Account, API key"}
+poll: {every: 300, at_least: 300}
+requests:
+  devices: {method: POST, url: "https://www.link-tap.com/api/getAllDevices", json: {username: "{username}", apiKey: "{api_key}"}}
+  watering: {method: POST, url: "https://www.link-tap.com/api/getWateringStatus", json: {username: "{username}", apiKey: "{api_key}", taplinkerId: "{devices.devices[0].taplinker[0].taplinkerId}"}, optional: true}
+probe: devices
+readings:
+  - {id: gateway, from: devices, path: "devices[0].name", kind: word, name: Gateway name, sample: Garden gateway}
+  - {id: gateway_status, from: devices, path: "devices[0].status", kind: word, name: Gateway status, sample: Connected}
+  - {id: gateway_location, from: devices, path: "devices[0].location", kind: word, name: Gateway location, sample: Home}
+  - {id: gateway_version, from: devices, path: "devices[0].version", kind: word, name: Gateway software, sample: G0404172103261047C}
+  - {id: gateways, from: devices, path: "devices.#", name: Gateways, sample: 1}
+  - {id: taps, from: devices, path: "devices[0].taplinker.#", name: Water timers on the first gateway, sample: 2}
+  - {id: taps_connected, from: devices, path: "devices[0].taplinker[?status=Connected].#", name: Water timers connected, sample: 2}
+  - {id: taps_watering, from: devices, path: "devices[0].taplinker[?watering!=].#", name: Water timers running now, sample: 1}
+  - {id: name, from: devices, path: "devices[0].taplinker[0].taplinkerName", kind: word, name: Water timer name, sample: Back garden}
+  - {id: status, from: devices, path: "devices[0].taplinker[0].status", kind: word, name: Water timer status, sample: Connected}
+  - {id: location, from: devices, path: "devices[0].taplinker[0].location", kind: word, name: Water timer location, sample: Home}
+  - {id: battery, from: devices, path: "devices[0].taplinker[0].batteryStatus", match: "(\\d+)", unit: "%", name: Battery, sample: 86}
+  - {id: signal, from: devices, path: "devices[0].taplinker[0].signal", unit: "%", name: Signal to the gateway, sample: 94, moves: true}
+  - {id: mode, from: devices, path: "devices[0].taplinker[0].workMode", kind: word, map: {M: Instant, I: Interval, O: Odd-even, T: Seven day, Y: Month, N: No plan}, name: Watering plan in use, sample: Seven day}
+  - {id: flow, from: devices, path: "devices[0].taplinker[0].vel", scale: 0.001, round: 2, unit: " L/min", name: Flow rate, sample: 7.45, moves: true}
+  - {id: remaining, from: devices, path: "devices[0].taplinker[0].watering.remaining", unit: " min", name: Minutes left of this watering, sample: 12}
+  - {id: slot_length, from: devices, path: "devices[0].taplinker[0].watering.total", unit: " min", name: Length of this watering, sample: 20}
+  - {id: done_percent, calc: "(slot_length - remaining) / slot_length * 100", round: 0, unit: "%", name: How far through this watering, sample: 40}
+  - {id: fallen, from: devices, path: "devices[0].taplinker[0].fall", kind: word, map: {"true": "yes", "false": "no"}, name: Fallen off the tap, sample: "no"}
+  - {id: valve_broken, from: devices, path: "devices[0].taplinker[0].valveBroken", kind: word, map: {"true": "yes", "false": "no"}, name: Valve broken, sample: "no"}
+  - {id: no_water, from: devices, path: "devices[0].taplinker[0].noWater", kind: word, map: {"true": "yes", "false": "no"}, name: No water coming through, sample: "no"}
+  - {id: version, from: devices, path: "devices[0].taplinker[0].version", kind: word, name: Water timer software, sample: T0413172103311520}
+  - {id: alarms, from: devices, path: "devices[0].taplinker[?fall=true].#", name: Water timers fallen off, sample: 0}
+  - {id: no_water_alarms, from: devices, path: "devices[0].taplinker[?noWater=true].#", name: Water timers with no water, sample: 0}
+  - {id: watering, from: watering, path: "status.#", bands: [[0, "no"], [null, "yes"]], name: Watering now, sample: "yes"}
+  - {id: watering_minutes_left, from: watering, path: status.onDuration, unit: " min", name: Minutes left (live), sample: 12}
+  - {id: watering_total, from: watering, path: status.total, unit: " min", name: Length of this watering (live), sample: 20}
+  - {id: watering_flow, from: watering, path: status.vel, scale: 0.001, round: 2, unit: " L/min", name: Flow rate (live), sample: 7.45, moves: true}
+  - {id: watering_volume, from: watering, path: status.vol, scale: 0.001, round: 1, unit: " L", name: Water used in this watering, sample: 59.6}
+  - {id: watering_started, from: watering, path: status.onStamp, kind: word, time: unix_ms, show: "%H:%M", name: Time this watering started, sample: "06:30"}
+  - {id: eco_total, from: watering, path: status.ecoTotal, unit: " min", name: Whole plan length in ECO mode, sample: 30}
+  - {id: "{item.taplinkerName}_status", name: "{item.taplinkerName} status", each: "devices[0].taplinker", from: devices, path: status, kind: word}
+  - {id: "{item.taplinkerName}_battery", name: "{item.taplinkerName} battery", each: "devices[0].taplinker", from: devices, path: batteryStatus, match: "(\\d+)", unit: "%"}
+  - {id: "{item.taplinkerName}_signal", name: "{item.taplinkerName} signal", each: "devices[0].taplinker", from: devices, path: signal, unit: "%"}
+  - {id: "{item.taplinkerName}_flow", name: "{item.taplinkerName} flow rate", each: "devices[0].taplinker", from: devices, path: vel, scale: 0.001, round: 2, unit: " L/min"}
+  - {id: "{item.taplinkerName}_remaining", name: "{item.taplinkerName} minutes left", each: "devices[0].taplinker", from: devices, path: watering.remaining, unit: " min"}
+recorded:
+  devices: {"result": "ok", "devices": [{"name": "Garden gateway", "location": "Home", "gatewayId": "1A2B3C4D004B1200", "status": "Connected", "version": "G0404172103261047C", "taplinker": [{"taplinkerName": "Back garden", "location": "Home", "taplinkerId": "5E6F7A8B004B1200", "status": "Connected", "version": "T0413172103311520", "signal": 94, "batteryStatus": "86%", "workMode": "T", "plan": {"duration": 20}, "watering": {"remaining": 12, "total": 20}, "vel": 7450, "fall": false, "valveBroken": false, "noWater": false}, {"taplinkerName": "Greenhouse", "location": "Home", "taplinkerId": "9C0D1E2F004B1200", "status": "Connected", "version": "T0413172103311520", "signal": 81, "batteryStatus": "64%", "workMode": "I", "watering": null, "vel": 0, "fall": false, "valveBroken": false, "noWater": false}]}]}
+  watering: {"result": "ok", "status": {"onDuration": 12, "total": 20, "onStamp": 1798871400000, "firstDt": 1798871400000, "vel": 7450, "vol": 59600, "ecoTotal": 30}}

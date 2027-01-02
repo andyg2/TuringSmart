@@ -1,0 +1,54 @@
+spec: turingsmart-source/1
+id: sma-ev-charger
+name: SMA EV Charger (eCharger)
+category: Energy / EV charging
+brand: SMA
+prefix: smaev
+aliases: [sma, ev charger, echarger, e-charger, ev charger 7.4, ev charger 22, evc7.4, evc22, wallbox, charger, electric car, ev charging]
+hint: Whether a car is plugged in and charging at an SMA EV Charger or eCharger, the charging power, the energy of this session and in total, each phase's current and voltage, and the position of the charger's mode switch, read straight from the wallbox on your network. Give the wallbox's address and the password you set for its web page; the user name is user unless you sign in as the installer. The wallbox makes its own certificate, so that is not checked.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.103, required: true}
+  - {key: username, label: User name, default: user, hint: "user, or installer"}
+  - {key: password, label: Password, secret: true, required: true}
+auth:
+  type: login
+  request: {method: POST, url: "https://{host}/api/v1/token", form: {grant_type: password, username: "{username}", password: "{password}"}, verify: false}
+  token: access_token
+  expires: 3000
+poll: {every: 15, at_least: 5}
+requests:
+  live: {method: POST, url: "https://{host}/api/v1/measurements/live/", json: [{componentId: "IGULD:SELF"}], verify: false}
+probe: live
+readings:
+  - {id: charge_power, path: "[channelId=Measurement.Metering.GridMs.TotWIn.ChaSta].values[0].value", name: "Charging power", unit: " W", round: 0, sample: 7360, moves: true}
+  - {id: charge_kw, path: "[channelId=Measurement.Metering.GridMs.TotWIn.ChaSta].values[0].value", name: Charging power in kW, scale: 0.001, round: 2, unit: " kW", sample: 7.36, moves: true}
+  - {id: vehicle, path: "[channelId=Measurement.Operation.EVeh.ChaStt].values[0].value", kind: word, name: Car, map: {"200111": no car, "200112": plugged in, "200113": charging, "5387": charger locked}, sample: charging}
+  - {id: vehicle_code, path: "[channelId=Measurement.Operation.EVeh.ChaStt].values[0].value", name: Car state as a number, sample: 200113}
+  - {id: plugged, calc: "min(max(vehicle_code - 200111, 0), 1)", name: Car plugged in, bands: [[0, "no"], [null, "yes"]], sample: "yes"}
+  - {id: health, path: "[channelId=Measurement.Operation.Health].values[0].value", kind: word, name: Wallbox, map: {"307": "ok", "455": warning, "35": fault, "303": "off"}, sample: "ok"}
+  - {id: health_code, path: "[channelId=Measurement.Operation.Health].values[0].value", name: Wallbox state as a number, sample: 307}
+  - {id: vehicle_health, path: "[channelId=Measurement.Operation.EVeh.Health].values[0].value", kind: word, name: Connection to the car, map: {"307": "ok", "455": warning, "35": fault, "303": "off"}, sample: "ok"}
+  - {id: switch, path: "[channelId=Measurement.Chrg.ModSw].values[0].value", kind: word, name: Mode switch on the wallbox, map: {"4718": fast charging, "4719": smart charging}, sample: smart charging}
+  - {id: session_energy, path: "[channelId=Measurement.ChaSess.WhIn].values[0].value", name: Energy charged this session, scale: 0.001, round: 2, unit: " kWh", sample: 6.4}
+  - {id: total, path: "[channelId=Measurement.Metering.GridMs.TotWhIn.ChaSta].values[0].value", name: Charged in total, scale: 0.001, round: 0, unit: " kWh", sample: 4218}
+  - {id: total_mwh, path: "[channelId=Measurement.Metering.GridMs.TotWhIn.ChaSta].values[0].value", name: Charged in total in MWh, scale: 0.000001, round: 2, unit: " MWh", sample: 4.22}
+  - {id: session_energy_wh, path: "[channelId=Measurement.ChaSess.WhIn].values[0].value", name: "Energy charged this session in Wh", unit: " Wh", round: 0, sample: 6400}
+  - {id: total_wh, path: "[channelId=Measurement.Metering.GridMs.TotWhIn.ChaSta].values[0].value", name: "Charged in total in Wh", unit: " Wh", round: 0, sample: 4218000}
+  - {id: current_l1, path: "[channelId=Measurement.GridMs.A.phsA].values[0].value", name: "Charging current phase 1", unit: " A", round: 1, sample: 10.7, moves: true}
+  - {id: current_l2, path: "[channelId=Measurement.GridMs.A.phsB].values[0].value", name: "Charging current phase 2", unit: " A", round: 1, sample: 10.6}
+  - {id: current_l3, path: "[channelId=Measurement.GridMs.A.phsC].values[0].value", name: "Charging current phase 3", unit: " A", round: 1, sample: 10.7}
+  - {id: voltage_l1, path: "[channelId=Measurement.GridMs.PhV.phsA].values[0].value", name: "Voltage phase 1", unit: " V", round: 1, sample: 231.4}
+  - {id: voltage_l2, path: "[channelId=Measurement.GridMs.PhV.phsB].values[0].value", name: "Voltage phase 2", unit: " V", round: 1, sample: 230.9}
+  - {id: voltage_l3, path: "[channelId=Measurement.GridMs.PhV.phsC].values[0].value", name: "Voltage phase 3", unit: " V", round: 1, sample: 232.0}
+  - {id: frequency, path: "[channelId=Measurement.GridMs.Hz].values[0].value", name: "Grid frequency", unit: " Hz", round: 2, sample: 50.01}
+  - {id: power_factor, path: "[channelId=Measurement.GridMs.TotPF].values[0].value", name: "Power factor", round: 2, sample: 0.99}
+  - {id: grid_power, path: "[channelId=Measurement.Metering.GridMs.TotWIn].values[0].value", name: "Power taken at the grid connection", unit: " W", round: 0, sample: 8120, moves: true}
+  - {id: grid_total_wh, path: "[channelId=Measurement.Metering.GridMs.TotWhIn].values[0].value", name: "Taken at the grid connection in total in Wh", unit: " Wh", round: 0, sample: 6310000}
+  - {id: wifi_signal, path: "[channelId=Measurement.Wl.SigPwr].values[0].value", name: "Wi-Fi signal", unit: "%", round: 0, sample: 72}
+  - {id: current, calc: "max(current_l1, max(current_l2, current_l3))", name: Highest phase current, unit: " A", round: 1, sample: 10.7}
+  - {id: phases, calc: "min(current_l1, 1) + min(current_l2, 1) + min(current_l3, 1)", name: Phases carrying current, round: 0, sample: 3}
+  - {id: grid_kwh, calc: "grid_total_wh / 1000", name: Taken at the grid connection in total, round: 0, unit: " kWh", sample: 6310}
+  - {id: range_session, calc: "session_energy_wh / 1000 / 18 * 100", name: Range charged this session at 18 kWh per 100 km, round: 0, unit: " km", sample: 36}
+  - {id: channels, path: "#", name: Measurements the wallbox reports, sample: 19}
+recorded:
+  live: [{"channelId": "Measurement.Metering.GridMs.TotWIn.ChaSta", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 7360}]}, {"channelId": "Measurement.ChaSess.WhIn", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 6400}]}, {"channelId": "Measurement.Metering.GridMs.TotWhIn.ChaSta", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 4218000}]}, {"channelId": "Measurement.GridMs.A.phsA", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 10.7}]}, {"channelId": "Measurement.GridMs.A.phsB", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 10.6}]}, {"channelId": "Measurement.GridMs.A.phsC", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 10.7}]}, {"channelId": "Measurement.GridMs.PhV.phsA", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 231.4}]}, {"channelId": "Measurement.GridMs.PhV.phsB", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 230.9}]}, {"channelId": "Measurement.GridMs.PhV.phsC", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 232.0}]}, {"channelId": "Measurement.GridMs.Hz", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 50.01}]}, {"channelId": "Measurement.GridMs.TotPF", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 0.99}]}, {"channelId": "Measurement.Metering.GridMs.TotWIn", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 8120}]}, {"channelId": "Measurement.Metering.GridMs.TotWhIn", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 6310000}]}, {"channelId": "Measurement.Wl.SigPwr", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 72}]}, {"channelId": "Measurement.Operation.EVeh.ChaStt", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 200113}]}, {"channelId": "Measurement.Operation.Health", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 307}]}, {"channelId": "Measurement.Operation.EVeh.Health", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 307}]}, {"channelId": "Measurement.Chrg.ModSw", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 4719}]}, {"channelId": "Measurement.InOut.GI1", "componentId": "IGULD:SELF", "values": [{"time": "2027-01-03T06:05:12.000Z", "value": 0}]}]

@@ -1,0 +1,50 @@
+meta:
+  name: Solar-Log data logger
+  category: Energy
+  description: >-
+    A Solar-Log data logger read on your own network: what the plant is making now with its recent course, what the
+    house uses and what is left over, and the yield for today, yesterday, this month, this year and in all.
+
+
+    Add the Solar-Log data logger source in Settings, with the open JSON interface switched on in the Solar-Log.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#fbf7ee"
+
+layers:
+  - {"id": "l1", "type": "text", "at": {"x": 16, "y": 17}, "text": "SOLAR-LOG", "font": "roboto/Roboto-Bold.ttf", "size": 16, "fill": "#3a3222"}
+  - {"id": "l2", "type": "rect", "at": {"x": 220, "y": 13}, "size": {"w": 84, "h": 24}, "radius": 12, "fill": "#fff0c2"}
+  - {"id": "l3", "type": "text", "at": {"x": 262.0, "y": 25, "anchor": "center"}, "bind": "/solarlog1/updated", "format": "at {value}", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#e29a00", "width": 72, "max_lines": 1, "align": "center"}
+  - {"id": "l4", "type": "rect", "at": {"x": 12, "y": 48}, "size": {"w": 296, "h": 150}, "radius": 16, "fill": "#ffffff"}
+  - {"id": "l5", "type": "text", "at": {"x": 28, "y": 62}, "text": "MAKING NOW", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a39a86"}
+  - {"id": "l6", "type": "text", "at": {"x": 28, "y": 74}, "bind": "/solarlog1/power", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 64, "fill": "#e29a00"}
+  - {"id": "l7", "type": "text", "at": {"x": 292, "y": 122, "anchor": "top-right"}, "text": "watts", "font": "roboto/Roboto-Regular.ttf", "size": 15, "fill": "#a39a86"}
+  - {"id": "l8", "type": "linegraph", "bind": "/solarlog1/power", "autoscale": true, "at": {"x": 28, "y": 152}, "size": {"w": 264, "h": 34}, "history": 90, "stroke": {"width": 2, "fill": "#e29a00", "cap": "round", "join": "round"}, "under": "#e29a0018"}
+  - {"id": "l9", "type": "text", "at": {"x": 292, "y": 62, "anchor": "top-right"}, "bind": "/solarlog1/usage_of_peak", "format": "{value:.0f}% of the plant's size", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#e29a00"}
+  - {"id": "l10", "type": "rect", "at": {"x": 12, "y": 206}, "size": {"w": 144, "h": 70}, "radius": 14, "fill": "#ffffff"}
+  - {"id": "l11", "type": "text", "at": {"x": 26, "y": 218}, "text": "HOUSE IS USING", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a39a86"}
+  - {"id": "l12", "type": "text", "at": {"x": 26, "y": 234}, "bind": "/solarlog1/consumption", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 22, "fill": "#3a3222"}
+  - {"id": "l13", "type": "rect", "at": {"x": 164, "y": 206}, "size": {"w": 144, "h": 70}, "radius": 14, "fill": "#ffffff"}
+  - {"id": "l14", "type": "text", "at": {"x": 178, "y": 218}, "text": "LEFT OVER", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a39a86"}
+  - {"id": "l15", "type": "text", "at": {"x": 178, "y": 234}, "bind": "/solarlog1/surplus", "format": "{value:+.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 22, "fill": "#2f9e62", "rules": [{"below": 0, "fill": "#d8452f"}]}
+  - {"id": "l16", "type": "rect", "at": {"x": 12, "y": 284}, "size": {"w": 296, "h": 146}, "radius": 16, "fill": "#ffffff"}
+  - {"id": "l17", "type": "rect", "at": {"x": 28, "y": 301}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#e29a00"}
+  - {"id": "l18", "type": "text", "at": {"x": 44, "y": 298}, "text": "Today", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#a39a86"}
+  - {"id": "l19", "type": "text", "at": {"x": 292, "y": 297, "anchor": "top-right"}, "bind": "/solarlog1/today", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#e29a00", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l20", "type": "rect", "at": {"x": 28, "y": 327}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#e29a00"}
+  - {"id": "l21", "type": "text", "at": {"x": 44, "y": 324}, "text": "Yesterday", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#a39a86"}
+  - {"id": "l22", "type": "text", "at": {"x": 292, "y": 323, "anchor": "top-right"}, "bind": "/solarlog1/yesterday", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#3a3222", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l23", "type": "rect", "at": {"x": 28, "y": 353}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#e29a00"}
+  - {"id": "l24", "type": "text", "at": {"x": 44, "y": 350}, "text": "This month", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#a39a86"}
+  - {"id": "l25", "type": "text", "at": {"x": 292, "y": 349, "anchor": "top-right"}, "bind": "/solarlog1/month", "format": "{value:.0f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#3a3222", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l26", "type": "rect", "at": {"x": 28, "y": 379}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#e29a00"}
+  - {"id": "l27", "type": "text", "at": {"x": 44, "y": 376}, "text": "This year", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#a39a86"}
+  - {"id": "l28", "type": "text", "at": {"x": 292, "y": 375, "anchor": "top-right"}, "bind": "/solarlog1/year", "format": "{value:.0f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#3a3222", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l29", "type": "rect", "at": {"x": 28, "y": 405}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#e29a00"}
+  - {"id": "l30", "type": "text", "at": {"x": 44, "y": 402}, "text": "In total", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#a39a86"}
+  - {"id": "l31", "type": "text", "at": {"x": 292, "y": 401, "anchor": "top-right"}, "bind": "/solarlog1/total_mwh", "format": "{value:.2f} MWh", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#3a3222", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l32", "type": "rect", "at": {"x": 12, "y": 438}, "size": {"w": 296, "h": 30}, "radius": 14, "fill": "#ffffff"}
+  - {"id": "l33", "type": "text", "at": {"x": 26, "y": 450}, "text": "", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a39a86"}
+  - {"id": "l34", "type": "text", "at": {"x": 160, "y": 453, "anchor": "center"}, "bind": "/solarlog1/used_today", "format": "used today {value:.1f} kWh", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#a39a86"}

@@ -1,0 +1,66 @@
+spec: turingsmart-source/1
+id: sunenergyxt
+name: SunEnergyXT 500 balcony storage
+category: Energy / Battery
+brand: SunEnergyXT
+aliases: [sunenergyxt, sun energy xt, 500 pro, b500, balcony power plant, balkonkraftwerk, balcony battery, storage, solar, pv, speicher]
+hint: The battery's charge and whether it is filling or emptying, what the panels are making in total and on each of the four inputs, what is being fed in or drawn from the grid, today's energy made and fed in, each battery pack's charge and the unit's state, read straight from a SunEnergyXT 500 or 500 Pro on your own network. Give the unit's address, which your router lists. The unit only answers once local mode is switched on in its app, and the maker's app can no longer control the unit while local mode is on. There is no sign-in.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.70, required: true, hint: "Add :port after the address if the app shows a local-mode port other than 80"}
+poll: {every: 10, at_least: 5}
+requests:
+  read: {url: "http://{host}/read", parse: json}
+probe: read
+readings:
+  - {id: battery, path: "state.reported.SC || SC", name: "Battery charge", round: 0, unit: "%", sample: 68}
+  - {id: battery_power, path: "state.reported.BP || BP", name: "Into the battery (negative is out of it)", round: 0, unit: " W", sample: 312, moves: true}
+  - {id: charging, calc: "max(battery_power, 0)", round: 0, unit: " W", name: "Charging the battery", sample: 312}
+  - {id: discharging, calc: "max(0 - battery_power, 0)", round: 0, unit: " W", name: "Drawing from the battery", sample: 0}
+  - {id: solar, path: "state.reported.PV || PV", name: "From the panels", round: 0, unit: " W", sample: 742, moves: true}
+  - {id: grid_power, path: "state.reported.GP || GP", name: "To the grid (negative is from the grid)", round: 0, unit: " W", sample: 128, moves: true}
+  - {id: feed_in, calc: "max(grid_power, 0)", round: 0, unit: " W", name: "Feeding into the house or grid", sample: 128}
+  - {id: grid_draw, calc: "max(0 - grid_power, 0)", round: 0, unit: " W", name: "Taking from the grid", sample: 0}
+  - {id: load, path: "state.reported.LP || LP", name: "Load on the off-grid sockets", round: 0, unit: " W", sample: 0, moves: true}
+  - {id: input_power, path: "state.reported.IW || IW", name: "Power coming in", round: 0, unit: " W", sample: 742, moves: true}
+  - {id: output_power, path: "state.reported.OP || OP", name: "Power going out", round: 0, unit: " W", sample: 128, moves: true}
+  - {id: solar1, path: "state.reported.PV1 || PV1", name: "Panel input 1 power", round: 0, unit: " W", sample: 214, moves: true}
+  - {id: solar1_voltage, path: "state.reported.VP1 || VP1", name: "Panel input 1 voltage", scale: 0.1, round: 1, unit: " V", sample: 36.4}
+  - {id: solar1_current, path: "state.reported.II1 || II1", name: "Panel input 1 current", scale: 0.1, round: 1, unit: " A", sample: 5.9}
+  - {id: solar2, path: "state.reported.PV2 || PV2", name: "Panel input 2 power", round: 0, unit: " W", sample: 198, moves: true}
+  - {id: solar2_voltage, path: "state.reported.VP2 || VP2", name: "Panel input 2 voltage", scale: 0.1, round: 1, unit: " V", sample: 35.8}
+  - {id: solar2_current, path: "state.reported.II2 || II2", name: "Panel input 2 current", scale: 0.1, round: 1, unit: " A", sample: 5.5}
+  - {id: solar3, path: "state.reported.PV3 || PV3", name: "Panel input 3 power", round: 0, unit: " W", sample: 172, moves: true}
+  - {id: solar3_voltage, path: "state.reported.VP3 || VP3", name: "Panel input 3 voltage", scale: 0.1, round: 1, unit: " V", sample: 36.1}
+  - {id: solar3_current, path: "state.reported.II3 || II3", name: "Panel input 3 current", scale: 0.1, round: 1, unit: " A", sample: 4.8}
+  - {id: solar4, path: "state.reported.PV4 || PV4", name: "Panel input 4 power", round: 0, unit: " W", sample: 158, moves: true}
+  - {id: solar4_voltage, path: "state.reported.VP4 || VP4", name: "Panel input 4 voltage", scale: 0.1, round: 1, unit: " V", sample: 35.2}
+  - {id: solar4_current, path: "state.reported.II4 || II4", name: "Panel input 4 current", scale: 0.1, round: 1, unit: " A", sample: 4.5}
+  - {id: solar_today, path: "state.reported.PD || PD", name: "Made by the panels today", scale: 0.001, round: 2, unit: " kWh", sample: 3.84}
+  - {id: solar_today_wh, path: "state.reported.PD || PD", name: "Made by the panels today in Wh", round: 0, unit: " Wh", sample: 3840}
+  - {id: grid_charge_today, path: "state.reported.GD1 || GD1", name: "Charged from the grid today", scale: 0.001, round: 2, unit: " kWh", sample: 0.0}
+  - {id: feed_in_today, path: "state.reported.GD2 || GD2", name: "Fed in today", scale: 0.001, round: 2, unit: " kWh", sample: 2.16}
+  - {id: offgrid_today, path: "state.reported.LD || LD", name: "Used on the off-grid sockets today", scale: 0.001, round: 2, unit: " kWh", sample: 0.12}
+  - {id: self_kept_today, calc: "max(solar_today - feed_in_today, 0)", round: 2, unit: " kWh", name: "Solar energy kept in the battery or used on its sockets today", sample: 1.68}
+  - {id: pack_main, path: "state.reported.SC0 || SC0", name: "Charge of the main battery pack", round: 0, unit: "%", sample: 70}
+  - {id: pack1, path: "state.reported.SC1 || SC1", name: "Charge of extra battery pack 1", round: 0, unit: "%", sample: 67}
+  - {id: pack2, path: "state.reported.SC2 || SC2", name: "Charge of extra battery pack 2", round: 0, unit: "%", sample: 66}
+  - {id: pack3, path: "state.reported.SC3 || SC3", name: "Charge of extra battery pack 3", round: 0, unit: "%", sample: 0}
+  - {id: pack4, path: "state.reported.SC4 || SC4", name: "Charge of extra battery pack 4", round: 0, unit: "%", sample: 0}
+  - {id: pack5, path: "state.reported.SC5 || SC5", name: "Charge of extra battery pack 5", round: 0, unit: "%", sample: 0}
+  - {id: packs_online, path: "state.reported.ON || ON", name: "Battery packs connected", round: 0, sample: 3}
+  - {id: status, path: "state.reported.ST || ST", kind: word, name: "State", map: {0: Shut down, 1: Standby, 2: Running, 3: Updating}, sample: "Running"}
+  - {id: meter, path: "state.reported.MS || MS", kind: word, name: "Power meter", map: {0: None bound, 1: Online, 2: Offline, 3: Searching}, sample: "Online"}
+  - {id: model, path: "state.reported.PK || PK", kind: word, name: "Model", map: {1: '500', 2: 500 Pro}, sample: "500 Pro"}
+  - {id: serial, path: "state.reported.SN || SN", kind: word, name: "Serial number", sample: "SX5P24110042"}
+  - {id: firmware, path: "state.reported.ES || ES", kind: word, name: "Control module firmware", sample: "1.1.14"}
+  - {id: ups_mode, path: "state.reported.UO || UO", kind: word, name: "Uninterruptible supply mode", map: {0: 'off', 1: 'on'}, sample: "off"}
+  - {id: wifi_signal, path: "state.reported.WR || WR", name: "Wi-Fi signal", round: 0, unit: " dB", sample: -58}
+  - {id: output_limit, path: "state.reported.GS || GS", name: "Grid power setpoint", round: 0, unit: " W", sample: 400}
+  - {id: max_grid_output, path: "state.reported.MG || MG", name: "Highest output to the grid", round: 0, unit: " W", sample: 800}
+  - {id: min_charge, path: "state.reported.SI || SI", name: "Battery is not drawn below", round: 0, unit: "%", sample: 10}
+  - {id: max_charge, path: "state.reported.SA || SA", name: "Battery is not charged above", round: 0, unit: "%", sample: 100}
+  - {id: min_charge_offgrid, path: "state.reported.SO || SO", name: "Battery is not drawn below when off-grid", round: 0, unit: "%", sample: 5}
+  - {id: room_to_charge, calc: "max_charge - battery", round: 0, unit: "%", name: "Room left before the charge limit", sample: 32}
+  - {id: above_reserve, calc: "max(battery - min_charge, 0)", round: 0, unit: "%", name: "Charge above the reserve", sample: 58}
+recorded:
+  read: {"state": {"reported": {"SC": 68, "BP": 312, "GP": 128, "LP": 0, "PV": 742, "IW": 742, "OP": 128, "PV1": 214, "PV2": 198, "PV3": 172, "PV4": 158, "II1": 59, "II2": 55, "II3": 48, "II4": 45, "VP1": 364, "VP2": 358, "VP3": 361, "VP4": 352, "PD": 3840, "GD1": 0, "GD2": 2160, "LD": 120, "SC0": 70, "SC1": 67, "SC2": 66, "SC3": 0, "SC4": 0, "SC5": 0, "ON": 3, "SI1": 5, "SA1": 5, "ST": 2, "PK": 2, "DevType": "SunEnergyXT 500 Pro", "SN": "SX5P24110042", "MS": 1, "ES": "1.1.14", "AS": "1.0.9", "DS": "1.0.11", "timestamp": 1798998420000, "WR": -58, "WS": "home", "IP": "192.168.1.70", "COM": 80, "PT": 0, "UO": 0, "UG": 0, "FP": 0, "GS": 400, "SI": 10, "SA": 100, "SO": 5, "MG": 800, "LM": 1, "LFB": 0, "LPS": 1, "PM": 0}}}

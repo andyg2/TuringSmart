@@ -1,0 +1,94 @@
+spec: turingsmart-source/1
+id: lg-ess
+name: LG ESS Home hybrid inverter
+category: Energy / Battery
+brand: LG
+prefix: lgess
+aliases: [lg ess, lg ess home, ess home 8, ess home 10, ess home 15, lg electronics, lg chem, resu, hybrid inverter, home battery, storage, solar, pv]
+hint: Battery charge, solar power, what the house is using and what goes to or comes from the grid, read straight from an LG ESS Home hybrid inverter on your network, with today's energy each way, both strings, whether winter and backup modes are on, and the heat pump and car charger it manages. Give the inverter's address on your network. The password is the inverter's own, which is not one you chose - join the inverter's own Wi-Fi once (it is named LGE_ESS followed by digits, and its password is on the type label), open https://192.168.23.1/v1/user/setting/read/password, and note the password it shows; the LG EnerVu Plus app uses the same one. The inverter makes its own certificate, so that is not checked. It is signed in to afresh each time it is asked.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.90, required: true}
+  - {key: password, label: Inverter password, secret: true, required: true, hint: "The inverter's own password, not an account's"}
+auth:
+  choose: try
+  methods:
+    - {id: current, label: Current firmware, type: none}
+    - id: older
+      label: Older firmware
+      type: none
+      requests:
+        login: {method: PUT, url: "https://{host}/v1/user/setting/login", json: {password: "{password}"}, verify: false}
+poll: {every: 30, at_least: 10}
+requests:
+  login: {method: PUT, url: "https://{host}/v1/login", json: {password: "{password}"}, verify: false}
+  home: {method: POST, url: "https://{host}/v1/user/essinfo/home", json: {auth_key: "{login.auth_key}"}, verify: false}
+  common: {method: POST, url: "https://{host}/v1/user/essinfo/common", json: {auth_key: "{login.auth_key}"}, verify: false, optional: true}
+probe: home
+readings:
+  # the power flow
+  - {id: battery_level, from: home, path: statistics.bat_user_soc, name: Battery charge, unit: "%", round: 0, sample: 64, moves: true}
+  - {id: battery_word, from: home, path: statistics.bat_user_soc, name: Battery is, round: 0, bands: [[10, empty], [30, low], [80, "in use"], [null, full]], sample: in use}
+  - {id: solar_power, from: home, path: statistics.pcs_pv_total_power, name: From the panels, unit: " W", round: 0, sample: 3860, moves: true}
+  - {id: solar_kw, from: home, path: statistics.pcs_pv_total_power, name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 3.86, moves: true}
+  - {id: house_power, from: home, path: statistics.load_power, name: House is using, unit: " W", round: 0, sample: 620, moves: true}
+  - {id: grid_flow, from: home, path: statistics.grid_power, name: Grid power either way, unit: " W", round: 0, sample: 1820, moves: true}
+  - {id: battery_flow, from: home, path: statistics.batconv_power, name: Battery power either way, unit: " W", round: 0, sample: 1420, moves: true}
+  - {id: inverter_output, from: home, path: statistics.ac_output_power, name: Inverter output, unit: " W", round: 0, sample: 2440, moves: true}
+  - {id: selling, from: home, path: direction.is_grid_selling_, name: Selling to the grid as a number, sample: 1}
+  - {id: buying, from: home, path: direction.is_grid_buying_, name: Buying from the grid as a number, sample: 0}
+  - {id: charging, from: home, path: direction.is_battery_charging_, name: Battery charging as a number, sample: 1}
+  - {id: discharging, from: home, path: direction.is_battery_discharging_, name: Battery discharging as a number, sample: 0}
+  - {id: grid_export, calc: "grid_flow * selling", name: Sending to the grid, unit: " W", round: 0, sample: 1820}
+  - {id: grid_import, calc: "grid_flow * buying", name: Taking from the grid, unit: " W", round: 0, sample: 0}
+  - {id: grid_power, calc: "grid_flow * (buying - selling)", name: From the grid (negative is to the grid), unit: " W", round: 0, sample: -1820}
+  - {id: grid_word, calc: "grid_flow * (buying - selling)", name: Grid, round: 0, bands: [[-20, feeding in], [20, balanced], [null, buying]], sample: feeding in}
+  - {id: battery_power, calc: "battery_flow * (charging - discharging)", name: Into the battery (negative is out of it), unit: " W", round: 0, sample: 1420}
+  - {id: battery_direction, calc: "battery_flow * (charging - discharging)", name: Battery, round: 0, bands: [[-20, discharging], [20, idle], [null, charging]], sample: charging}
+  - {id: charging_from_grid, from: home, path: direction.is_charging_from_grid_, kind: word, name: Battery is charging from the grid, map: {"0": "no", "1": "yes"}, sample: "no"}
+  - {id: direct_use, from: home, path: direction.is_direct_consuming_, kind: word, name: House is running on the panels, map: {"0": "no", "1": "yes"}, sample: "yes"}
+  - {id: solar_share, calc: "min(solar_power, house_power) / house_power * 100", name: "Share of the house's use the sun covers", unit: "%", round: 0, sample: 100}
+  - {id: self_use_today, from: home, path: statistics.current_day_self_consumption, name: Share of today's yield used in the house, unit: "%", round: 0, sample: 42}
+  - {id: today_made_kwh, from: home, path: statistics.current_pv_generation_sum, name: Made today, scale: 0.001, round: 1, unit: " kWh", sample: 14.5}
+  - {id: today_fed_in_kwh, from: home, path: statistics.current_grid_feed_in_energy, name: Sent to the grid today, scale: 0.001, round: 1, unit: " kWh", sample: 6.2}
+  # how it is running
+  - {id: operation, from: home, path: operation.status, kind: word, name: System, map: {start: running, stop: stopped}, sample: running}
+  - {id: inverter_state, from: home, path: pcs_fault.pcs_status, kind: word, name: Inverter, map: {pcs_ok: "ok", pcs_fault: fault}, sample: "ok"}
+  - {id: inverter_running, from: home, path: pcs_fault.pcs_op_status, kind: word, name: Inverter is, map: {pcs_run: running, pcs_stop: stopped, pcs_standby: standing by}, sample: running}
+  - {id: winter_mode, from: home, path: wintermode.winter_status, kind: word, name: Winter mode, sample: "off"}
+  - {id: backup_mode, from: home, path: wintermode.backup_status, kind: word, name: Backup mode, sample: "off"}
+  - {id: heat_pump, from: home, path: heatpump.heatpump_working, kind: word, name: Heat pump, sample: "off"}
+  - {id: heat_pump_temperature, from: home, path: heatpump.current_temp, name: Heat pump temperature, round: 1, unit: "°C", sample: 0}
+  - {id: car_charger, from: home, path: evcharger.ev_activate, kind: word, name: Car charger, sample: "off"}
+  - {id: car_charger_power, from: home, path: evcharger.ev_power, name: Car charger power, unit: " W", round: 0, sample: 0}
+  - {id: grid_wait, from: home, path: gridWaitingTime, name: Seconds until it joins the grid, unit: " s", round: 0, sample: 0}
+  # the detail page
+  - {id: string1_power, from: common, path: PV.pv1_power, name: String 1 power, unit: " W", round: 0, sample: 2010}
+  - {id: string1_voltage, from: common, path: PV.pv1_voltage, name: String 1 voltage, unit: " V", round: 1, sample: 358.2}
+  - {id: string1_current, from: common, path: PV.pv1_current, name: String 1 current, unit: " A", round: 1, sample: 5.6}
+  - {id: string2_power, from: common, path: PV.pv2_power, name: String 2 power, unit: " W", round: 0, sample: 1850}
+  - {id: string2_voltage, from: common, path: PV.pv2_voltage, name: String 2 voltage, unit: " V", round: 1, sample: 341.7}
+  - {id: string2_current, from: common, path: PV.pv2_current, name: String 2 current, unit: " A", round: 1, sample: 5.4}
+  - {id: panels_size, from: common, path: PV.capacity, name: Size of the panels, scale: 0.001, round: 2, unit: " kWp", sample: 9.8}
+  - {id: today_made, from: common, path: PV.today_pv_generation_sum, name: Made today (detail), scale: 0.001, round: 1, unit: " kWh", sample: 14.5}
+  - {id: month_made, from: common, path: PV.today_month_pv_generation_sum, name: Made this month, scale: 0.001, round: 0, unit: " kWh", sample: 250}
+  - {id: today_charged, from: common, path: BATT.today_batt_charge_energy, name: Charged today, scale: 0.001, round: 1, unit: " kWh", sample: 4.2}
+  - {id: today_discharged, from: common, path: BATT.today_batt_discharge_enery, name: Discharged today, scale: 0.001, round: 1, unit: " kWh", sample: 3.2}
+  - {id: month_charged, from: common, path: BATT.month_batt_charge_energy, name: Charged this month, scale: 0.001, round: 0, unit: " kWh", sample: 65}
+  - {id: month_discharged, from: common, path: BATT.month_batt_discharge_energy, name: Discharged this month, scale: 0.001, round: 0, unit: " kWh", sample: 60}
+  - {id: backup_reserve, from: common, path: BATT.backup_soc, name: Charge kept back for a power cut, unit: "%", round: 0, sample: 30}
+  - {id: grid_voltage, from: common, path: GRID.a_phase, name: Grid voltage, unit: " V", round: 1, sample: 235.1}
+  - {id: grid_frequency, from: common, path: GRID.freq, name: Grid frequency, unit: " Hz", round: 2, sample: 50.02}
+  - {id: today_fed_in, from: common, path: GRID.today_grid_feed_in_energy, name: Sent to the grid today (detail), scale: 0.001, round: 1, unit: " kWh", sample: 6.2}
+  - {id: today_bought, from: common, path: GRID.today_grid_power_purchase_energy, name: Bought from the grid today, scale: 0.001, round: 1, unit: " kWh", sample: 1.8}
+  - {id: month_fed_in, from: common, path: GRID.month_grid_feed_in_energy, name: Sent to the grid this month, scale: 0.001, round: 0, unit: " kWh", sample: 96}
+  - {id: month_bought, from: common, path: GRID.month_grid_power_purchase_energy, name: Bought from the grid this month, scale: 0.001, round: 0, unit: " kWh", sample: 41}
+  - {id: today_used, from: common, path: LOAD.today_load_consumption_sum, name: House used today, scale: 0.001, round: 1, unit: " kWh", sample: 8.8}
+  - {id: month_used, from: common, path: LOAD.month_load_consumption_sum, name: House used this month, scale: 0.001, round: 0, unit: " kWh", sample: 190}
+  - {id: today_direct, from: common, path: LOAD.today_pv_direct_consumption_enegy, name: Used straight from the panels today, scale: 0.001, round: 1, unit: " kWh", sample: 5.2}
+  - {id: today_self_sufficiency, calc: "(1 - today_bought / today_used) * 100", name: Share of today's use not bought, round: 0, unit: "%", sample: 80}
+  - {id: feed_in_limit, from: common, path: PCS.feed_in_limitation, name: Feed-in limit, unit: "%", round: 0, sample: 70}
+  - {id: month_co2, from: common, path: PCS.month_co2_reduction_accum, name: Carbon dioxide saved this month, scale: 0.001, round: 0, unit: " kg", sample: 118}
+recorded:
+  login: {"status": "success", "auth_key": "5cd2d0a9e6f14b7c", "role": "user"}
+  home: {"statistics": {"pcs_pv_total_power": "3860", "batconv_power": "1420", "bat_use": "1", "bat_status": "1", "bat_user_soc": "64.2", "load_power": "620", "ac_output_power": "2440", "load_today": "0.0", "grid_power": "1820", "current_day_self_consumption": "42.1", "current_pv_generation_sum": "14500", "current_grid_feed_in_energy": "6200"}, "direction": {"is_direct_consuming_": "1", "is_battery_charging_": "1", "is_battery_discharging_": "0", "is_grid_selling_": "1", "is_grid_buying_": "0", "is_charging_from_grid_": "0", "is_discharging_to_grid_": "0"}, "operation": {"status": "start", "mode": "1", "pcs_standbymode": "false", "drm_mode0": "0", "remote_mode": "0", "drm_control": "0xFF"}, "wintermode": {"winter_status": "off", "backup_status": "off"}, "backupmode": "", "pcs_fault": {"pcs_status": "pcs_ok", "pcs_op_status": "pcs_run"}, "heatpump": {"heatpump_protocol": "0", "heatpump_activate": "off", "current_temp": "0", "heatpump_working": "off"}, "evcharger": {"ev_activate": "off", "ev_power": "0"}, "gridWaitingTime": "0"}
+  common: {"PV": {"brand": "LGE-SOLAR", "capacity": "9800", "pv1_voltage": "358.2", "pv2_voltage": "341.7", "pv1_power": "2010", "pv2_power": "1850", "pv1_current": "5.6", "pv2_current": "5.4", "today_pv_generation_sum": "14500", "today_month_pv_generation_sum": "250000"}, "BATT": {"status": "1", "soc": "64.2", "dc_power": "1420", "winter_setting": "off", "winter_status": "off", "safety_soc": "0", "backup_setting": "off", "backup_status": "off", "backup_soc": "30", "today_batt_discharge_enery": "3200", "today_batt_charge_energy": "4200", "month_batt_charge_energy": "65000", "month_batt_discharge_energy": "60000"}, "GRID": {"active_power": "1820", "a_phase": "235.1", "freq": "50.02", "today_grid_feed_in_energy": "6200", "today_grid_power_purchase_energy": "1810", "month_grid_feed_in_energy": "96000", "month_grid_power_purchase_energy": "41000"}, "LOAD": {"load_power": "620", "today_load_consumption_sum": "8800", "today_pv_direct_consumption_enegy": "5200", "today_batt_discharge_enery": "3200", "today_grid_power_purchase_energy": "1810", "month_load_consumption_sum": "190000", "month_pv_direct_consumption_energy": "104000", "month_batt_discharge_energy": "60000", "month_grid_power_purchase_energy": "41000"}, "PCS": {"today_self_consumption": "42.1", "month_co2_reduction_accum": "118000", "today_pv_generation_sum": "14500", "today_grid_feed_in_energy": "6200", "month_pv_generation_sum": "250000", "month_grid_feed_in_energy": "96000", "pcs_stauts": "3", "feed_in_limitation": "70", "operation_mode": "0"}}

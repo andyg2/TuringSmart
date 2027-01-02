@@ -1,0 +1,118 @@
+spec: turingsmart-source/1
+id: zendure-solarflow
+name: Zendure SolarFlow (local)
+category: Energy / Battery
+brand: Zendure
+prefix: zendure
+aliases: [zendure, solarflow, solarflow 800, solarflow 800 pro, solarflow 2400 ac, solarflow 1600 ac, hyper, balcony storage, balkonkraftwerk, balcony solar, battery, zensdk, ab2000]
+region: any
+hint: Battery charge, solar input, power to the house, charging and discharging power and each battery pack's charge and temperature on a Zendure SolarFlow, read straight from the device on your own network with no account. It works on the models with Zendure's local API, which are SolarFlow 800, 800 Plus, 800 Pro, 1600 AC+, 2400 AC, 2400 AC+ and 2400 Pro on current firmware. Give the device's address, which your router lists as Zendure followed by the model. If nothing answers, open the Zendure app, add HEMS to the device and leave the page again, which switches the local API on. Older hubs (SolarFlow Hub 1200 and 2000, Hyper 2000, AIO) only speak through Zendure's cloud and are not read by this source.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.80, required: true, hint: "The SolarFlow's address on your network"}
+poll: {every: 15, at_least: 5}
+requests:
+  report: {url: "http://{host}/properties/report"}
+probe: report
+readings:
+  - {id: battery_level, path: properties.electricLevel, name: Battery charge, unit: "%", sample: 68}
+  - {id: solar_power, path: properties.solarInputPower, name: From the panels, unit: " W", sample: 612, moves: true}
+  - {id: solar1_power, path: properties.solarPower1, name: Panel input 1, unit: " W", sample: 214, moves: true}
+  - {id: solar2_power, path: properties.solarPower2, name: Panel input 2, unit: " W", sample: 198, moves: true}
+  - {id: solar3_power, path: properties.solarPower3, name: Panel input 3, unit: " W", sample: 104}
+  - {id: solar4_power, path: properties.solarPower4, name: Panel input 4, unit: " W", sample: 96}
+  - {id: home_power, path: properties.outputHomePower, name: To the house, unit: " W", sample: 240, moves: true}
+  - {id: grid_input_power, path: properties.gridInputPower, name: Taken from the socket, unit: " W", sample: 0}
+  - {id: charging_power, path: properties.outputPackPower, name: Charging the battery, unit: " W", sample: 372, moves: true}
+  - {id: discharging_power, path: properties.packInputPower, name: Drawing from the battery, unit: " W", sample: 0}
+  - {id: battery_power, calc: "charging_power - discharging_power", unit: " W", name: Into the battery (negative is out of it), sample: 372}
+  - {id: offgrid_power, path: properties.gridOffPower, name: Off-grid socket, unit: " W", sample: 0}
+  - {id: remaining_min, path: properties.remainOutTime, name: Time left at this rate, unit: " min", sample: 412}
+  - {id: remaining_hours, path: properties.remainOutTime, name: Time left at this rate in hours, scale: 0.016666667, round: 1, unit: " h", sample: 6.9}
+  - {id: pack_state, path: properties.packState, kind: word, map: {0: standby, 1: charging, 2: discharging}, name: Battery is, sample: charging}
+  - {id: packs, path: properties.packNum, name: Battery packs, sample: 2}
+  - {id: mode, path: properties.acMode, kind: word, map: {1: charging, 2: discharging}, name: Mode, sample: discharging}
+  - {id: output_limit, path: properties.outputLimit, name: Output limit, unit: " W", sample: 800}
+  - {id: input_limit, path: properties.inputLimit, name: Charging limit from the socket, unit: " W", sample: 1000}
+  - {id: max_output, path: properties.inverseMaxPower, name: Most the inverter may give, unit: " W", sample: 800}
+  - {id: charge_limit, path: properties.chargeMaxLimit, name: Most it may charge with, unit: " W", sample: 1000}
+  - {id: target_level, path: properties.socSet, name: Charge up to, scale: 0.1, round: 0, unit: "%", sample: 100}
+  - {id: minimum_level, path: properties.minSoc, name: Discharge down to, scale: 0.1, round: 0, unit: "%", sample: 10}
+  - {id: bypass, path: properties.pass, kind: word, map: {0: "off", 1: "on"}, name: Pass-through, sample: "off"}
+  - {id: grid_state, path: properties.gridState, kind: word, map: {0: not connected, 1: connected}, name: Grid, sample: connected}
+  - {id: ac_state, path: properties.acStatus, kind: word, map: {0: stopped, 1: feeding the house, 2: charging}, name: AC side, sample: feeding the house}
+  - {id: dc_state, path: properties.dcStatus, kind: word, map: {0: stopped, 1: battery input, 2: battery output}, name: DC side, sample: battery output}
+  - {id: solar_state, path: properties.pvStatus, kind: word, map: {0: stopped, 1: running}, name: Panels, sample: running}
+  - {id: limit_state, path: properties.socLimit, kind: word, map: {0: normal, 1: charge limit reached, 2: discharge limit reached}, name: Charge limit, sample: normal}
+  - {id: calibrating, path: properties.socStatus, kind: word, map: {0: "no", 1: "yes"}, name: Calibrating the charge level, sample: "no"}
+  - {id: heating, path: properties.heatState, kind: word, map: {0: "off", 1: "on"}, name: Battery heating, sample: "off"}
+  - {id: fault, path: properties.is_error, kind: word, map: {0: none, 1: fault}, name: Fault, sample: none}
+  - {id: fault_level, path: properties.faultLevel, name: Fault severity, sample: 0}
+  - {id: temperature, path: properties.hyperTmp, name: Enclosure temperature, scale: 0.1, offset: -273.1, round: 1, unit: "°C", sample: 27.4, moves: true}
+  - {id: battery_voltage, path: properties.BatVolt, name: Battery voltage, scale: 0.01, round: 1, unit: " V", sample: 49.6}
+  - {id: wifi_signal, path: properties.rssi, name: Wi-Fi signal, unit: " dBm", sample: -58}
+  - {id: model, path: product, kind: word, name: Model, sample: solarFlow800Pro}
+  - {id: serial, path: sn, kind: word, name: Serial number, sample: WOB1NHMAM000001}
+  - {id: reported, path: properties.ts, kind: word, time: unix, show: "%H:%M", name: Reported at, sample: "14:20"}
+  - {id: pack1_level, path: "packData[0].socLevel", name: Pack 1 charge, unit: "%", sample: 69}
+  - {id: pack1_power, path: "packData[0].power", name: Pack 1 power, unit: " W", sample: 190}
+  - {id: pack1_state, path: "packData[0].state", kind: word, map: {0: standby, 1: charging, 2: discharging}, name: Pack 1 is, sample: charging}
+  - {id: pack1_temperature, path: "packData[0].maxTemp", name: Pack 1 temperature, scale: 0.1, offset: -273.1, round: 1, unit: "°C", sample: 24.0}
+  - {id: pack1_voltage, path: "packData[0].totalVol", name: Pack 1 voltage, scale: 0.01, round: 1, unit: " V", sample: 49.7}
+  - {id: pack1_cell_high, path: "packData[0].maxVol", name: Pack 1 highest cell, scale: 0.01, round: 2, unit: " V", sample: 3.32}
+  - {id: pack1_cell_low, path: "packData[0].minVol", name: Pack 1 lowest cell, scale: 0.01, round: 2, unit: " V", sample: 3.31}
+  - {id: pack2_level, path: "packData[1].socLevel", name: Pack 2 charge, unit: "%", sample: 67}
+  - {id: pack2_power, path: "packData[1].power", name: Pack 2 power, unit: " W", sample: 182}
+  - {id: pack2_state, path: "packData[1].state", kind: word, map: {0: standby, 1: charging, 2: discharging}, name: Pack 2 is, sample: charging}
+  - {id: pack2_temperature, path: "packData[1].maxTemp", name: Pack 2 temperature, scale: 0.1, offset: -273.1, round: 1, unit: "°C", sample: 23.5}
+  - {id: pack2_voltage, path: "packData[1].totalVol", name: Pack 2 voltage, scale: 0.01, round: 1, unit: " V", sample: 49.5}
+recorded:
+  report:
+    timestamp: 1798957200
+    messageId: 24
+    sn: WOB1NHMAM000001
+    version: 2
+    product: solarFlow800Pro
+    properties:
+      heatState: 0
+      packInputPower: 0
+      outputPackPower: 372
+      outputHomePower: 240
+      remainOutTime: 412
+      packState: 1
+      packNum: 2
+      electricLevel: 68
+      gridInputPower: 0
+      solarInputPower: 612
+      solarPower1: 214
+      solarPower2: 198
+      solarPower3: 104
+      solarPower4: 96
+      pass: 0
+      reverseState: 0
+      socStatus: 0
+      hyperTmp: 3005
+      dcStatus: 2
+      pvStatus: 1
+      acStatus: 1
+      dataReady: 1
+      gridState: 1
+      BatVolt: 4960
+      socLimit: 0
+      rssi: -58
+      gridOffPower: 0
+      lampSwitch: 1
+      faultLevel: 0
+      ts: 1798957200
+      chargeMaxLimit: 1000
+      is_error: 0
+      acMode: 2
+      inputLimit: 1000
+      outputLimit: 800
+      socSet: 1000
+      minSoc: 100
+      gridReverse: 2
+      inverseMaxPower: 800
+      smartMode: 0
+    packData:
+      - {sn: CO4EHNCDN000001, packType: 300, socLevel: 69, state: 1, power: 190, maxTemp: 2971, totalVol: 4970, batcur: 38, maxVol: 332, minVol: 331, softVersion: 4115, heatState: 0}
+      - {sn: CO4EHNCDN000002, packType: 300, socLevel: 67, state: 1, power: 182, maxTemp: 2966, totalVol: 4950, batcur: 37, maxVol: 331, minVol: 330, softVersion: 4115, heatState: 0}

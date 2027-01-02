@@ -1,0 +1,235 @@
+spec: turingsmart-source/1
+id: kostal-plenticore
+name: KOSTAL PLENTICORE and PIKO IQ
+category: Energy / Solar
+brand: KOSTAL
+prefix: kostal
+aliases: [kostal, plenticore, plenticore plus, plenticore g3, plenticore bi, piko iq, piko, inverter, hybrid, solar, pv, photovoltaic, battery, byd, modbus, sunspec]
+hint: Solar power, what the house uses and where it comes from, what goes to or from the grid, the battery's charge and the yield for today, this month, this year and in total, read straight from a KOSTAL PLENTICORE (G1, G2, G3, BI, MP) or PIKO IQ inverter over Modbus TCP on your own network. Switch it on first, in the inverter's web page under Settings, Modbus / SunSpec (TCP), Activate Modbus, and leave the byte order on little-endian (CDAB), which is how it arrives. Port 1502 and unit 71 are the inverter's own defaults. The grid readings need the KOSTAL Smart Energy Meter at the grid connection, and the battery readings a battery; without them they read 0. The energy totals need inverter firmware from 2020 or later.
+protocol: modbus-tcp
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.60, required: true, hint: "The inverter's address. Port 1502 is assumed; write 192.168.1.60:502 if you changed it"}
+  - {key: unit, label: Modbus unit number, type: number, default: "71", hint: "71 unless you changed it in the inverter"}
+poll: {every: 30, at_least: 5}
+params:
+  port: 1502
+  blocks:
+    - {name: state, unit_id: "{unit}", function: holding, start: 56, count: 1}
+    - {name: core, unit_id: "{unit}", function: holding, start: 98, count: 4}
+    - {name: home, unit_id: "{unit}", function: holding, start: 104, count: 22}
+    - {name: ac, unit_id: "{unit}", function: holding, start: 150, count: 26}
+    - {name: cycles, unit_id: "{unit}", function: holding, start: 194, count: 2}
+    - {name: batcurrent, unit_id: "{unit}", function: holding, start: 200, count: 2}
+    - {name: soc, unit_id: "{unit}", function: holding, start: 210, count: 2}
+    - {name: meter, unit_id: "{unit}", function: holding, start: 214, count: 44}
+    - {name: dca, unit_id: "{unit}", function: holding, start: 258, count: 4}
+    - {name: dcb, unit_id: "{unit}", function: holding, start: 266, count: 6}
+    - {name: dcc, unit_id: "{unit}", function: holding, start: 276, count: 6}
+    - {name: yield, unit_id: "{unit}", function: holding, start: 320, count: 8}
+    - {name: batpower, unit_id: "{unit}", function: holding, start: 582, count: 1}
+    - {name: totals, unit_id: "{unit}", function: holding, start: 1046, count: 22}
+  decode:
+    pcb_temperature: {block: core, at: 0, type: f32, order: little}
+    dc_power: {block: core, at: 2, type: f32, order: little}
+    home_from_battery: {block: home, at: 2, type: f32, order: little}
+    home_from_grid: {block: home, at: 4, type: f32, order: little}
+    used_from_battery: {block: home, at: 6, type: f32, order: little}
+    used_from_grid: {block: home, at: 8, type: f32, order: little}
+    used_from_pv: {block: home, at: 10, type: f32, order: little}
+    home_from_pv: {block: home, at: 12, type: f32, order: little}
+    used_total: {block: home, at: 14, type: f32, order: little}
+    isolation: {block: home, at: 16, type: f32, order: little}
+    power_limit: {block: home, at: 18, type: f32, order: little}
+    own_rate: {block: home, at: 20, type: f32, order: little}
+    cos_phi: {block: ac, at: 0, type: f32, order: little}
+    frequency: {block: ac, at: 2, type: f32, order: little}
+    ac_current_1: {block: ac, at: 4, type: f32, order: little}
+    ac_power_1: {block: ac, at: 6, type: f32, order: little}
+    ac_voltage_1: {block: ac, at: 8, type: f32, order: little}
+    ac_power_2: {block: ac, at: 12, type: f32, order: little}
+    ac_voltage_2: {block: ac, at: 14, type: f32, order: little}
+    ac_power_3: {block: ac, at: 18, type: f32, order: little}
+    ac_voltage_3: {block: ac, at: 20, type: f32, order: little}
+    ac_power: {block: ac, at: 22, type: f32, order: little}
+    ac_reactive: {block: ac, at: 24, type: f32, order: little}
+    battery_cycles: {block: cycles, at: 0, type: f32, order: little}
+    battery_current: {block: batcurrent, at: 0, type: f32, order: little}
+    battery_soc: {block: soc, at: 0, type: f32, order: little}
+    battery_temperature: {block: meter, at: 0, type: f32, order: little}
+    battery_voltage: {block: meter, at: 2, type: f32, order: little}
+    meter_cos_phi: {block: meter, at: 4, type: f32, order: little}
+    meter_frequency: {block: meter, at: 6, type: f32, order: little}
+    meter_power_1: {block: meter, at: 10, type: f32, order: little}
+    meter_voltage_1: {block: meter, at: 16, type: f32, order: little}
+    meter_power_2: {block: meter, at: 20, type: f32, order: little}
+    meter_voltage_2: {block: meter, at: 26, type: f32, order: little}
+    meter_power_3: {block: meter, at: 30, type: f32, order: little}
+    meter_voltage_3: {block: meter, at: 36, type: f32, order: little}
+    meter_power: {block: meter, at: 38, type: f32, order: little}
+    dc1_current: {block: dca, at: 0, type: f32, order: little}
+    dc1_power: {block: dca, at: 2, type: f32, order: little}
+    dc1_voltage: {block: dcb, at: 0, type: f32, order: little}
+    dc2_current: {block: dcb, at: 2, type: f32, order: little}
+    dc2_power: {block: dcb, at: 4, type: f32, order: little}
+    dc2_voltage: {block: dcc, at: 0, type: f32, order: little}
+    dc3_current: {block: dcc, at: 2, type: f32, order: little}
+    dc3_power: {block: dcc, at: 4, type: f32, order: little}
+    yield_total: {block: yield, at: 0, type: f32, order: little}
+    yield_day: {block: yield, at: 2, type: f32, order: little}
+    yield_year: {block: yield, at: 4, type: f32, order: little}
+    yield_month: {block: yield, at: 6, type: f32, order: little}
+    battery_power_raw: {block: batpower, at: 0, type: s16}
+    dc_charged: {block: totals, at: 0, type: f32, order: little}
+    dc_discharged: {block: totals, at: 2, type: f32, order: little}
+    ac_charged: {block: totals, at: 4, type: f32, order: little}
+    grid_charged: {block: totals, at: 8, type: f32, order: little}
+    pv_energy: {block: totals, at: 10, type: f32, order: little}
+    pv1_energy: {block: totals, at: 12, type: f32, order: little}
+    pv2_energy: {block: totals, at: 14, type: f32, order: little}
+    fed_in: {block: totals, at: 18, type: f32, order: little}
+    pv_power_sum: {block: totals, at: 20, type: f32, order: little}
+readings:
+  - {id: solar_power, path: pv_power_sum, name: From the panels, round: 0, unit: " W", sample: 4210, moves: true}
+  - {id: solar_kw, path: pv_power_sum, name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 4.21, moves: true}
+  - {id: dc_power, path: dc_power, name: DC power (panels and battery), round: 0, unit: " W", sample: 4210}
+  - {id: output_power, path: ac_power, name: Inverter output, round: 0, unit: " W", sample: 3260, moves: true}
+  - {id: output_kw, path: ac_power, name: Inverter output in kW, scale: 0.001, round: 2, unit: " kW", sample: 3.26, moves: true}
+  - {id: house_from_solar, path: home_from_pv, name: House use from the panels, round: 0, unit: " W", sample: 920}
+  - {id: house_from_battery, path: home_from_battery, name: House use from the battery, round: 0, unit: " W", sample: 0}
+  - {id: house_from_grid, path: home_from_grid, name: House use from the grid, round: 0, unit: " W", sample: 0}
+  - {id: house_power, calc: "house_from_solar + house_from_battery + house_from_grid", round: 0, unit: " W", name: House is using, sample: 920}
+  - {id: house_kw, calc: "(house_from_solar + house_from_battery + house_from_grid) / 1000", round: 2, unit: " kW", name: House is using in kW, sample: 0.92}
+  - {id: grid_power, path: meter_power, name: From the grid (negative is to the grid), round: 0, unit: " W", sample: -2340, moves: true}
+  - {id: grid_export, calc: "max(0 - grid_power, 0)", unit: " W", name: Sending to the grid, sample: 2340}
+  - {id: grid_import, calc: "max(grid_power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: self_sufficiency, calc: "(house_from_solar + house_from_battery) / (house_from_solar + house_from_battery + house_from_grid) * 100", round: 0, unit: "%", name: "Share of the house's use not from the grid", sample: 100}
+  - {id: battery_level, path: battery_soc, name: Battery charge, round: 0, unit: "%", sample: 64}
+  - {id: battery_output, path: battery_power_raw, name: Out of the battery (negative is into it), unit: " W", sample: -950, moves: true}
+  - {id: battery_power, calc: "0 - battery_output", unit: " W", name: Into the battery (negative is out of it), sample: 950}
+  - {id: battery_charging, calc: "max(0 - battery_output, 0)", unit: " W", name: Charging the battery, sample: 950}
+  - {id: battery_discharging, calc: "max(battery_output, 0)", unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: battery_voltage, path: battery_voltage, name: Battery voltage, round: 1, unit: " V", sample: 412.6}
+  - {id: battery_current, path: battery_current, name: Battery current (negative is charging), round: 2, unit: " A", sample: -2.3}
+  - {id: battery_temperature, path: battery_temperature, name: Battery temperature, round: 1, unit: "°C", sample: 22.5}
+  - {id: battery_cycles, path: battery_cycles, name: Battery cycles, round: 0, sample: 318}
+  - id: status
+    path: "state[0]"
+    kind: word
+    name: Inverter state
+    sample: feeding in
+    map: {0: "off", 1: starting, 2: checking insulation, 3: checking the grid, 4: starting up, 6: feeding in, 7: throttled, 8: switched off from outside, 9: updating, 10: standby, 11: syncing to the grid, 12: checking the grid, 13: grid switch off, 14: overheating, 15: shut down, 16: wrong DC voltage, 17: emergency stop, 18: unknown}
+  - {id: status_code, path: "state[0]", name: Inverter state as a number, sample: 6}
+  - {id: energy_manager, path: "home[0]", kind: word, map: {0: idle, 2: emergency battery charge, 8: winter mode step 1, 16: winter mode step 2}, name: Energy manager, sample: idle}
+  - {id: today, path: yield_day, name: Made today, scale: 0.001, round: 2, unit: " kWh", sample: 21.36}
+  - {id: month, path: yield_month, name: Made this month, scale: 0.001, round: 0, unit: " kWh", sample: 386}
+  - {id: year, path: yield_year, name: Made this year, scale: 0.001, round: 0, unit: " kWh", sample: 6240}
+  - {id: total, path: yield_total, name: Made in total, scale: 0.001, round: 0, unit: " kWh", sample: 28450}
+  - {id: total_mwh, path: yield_total, name: Made in total in MWh, scale: 0.000001, round: 2, unit: " MWh", sample: 28.45}
+  - {id: used_total, path: used_total, name: Used by the house in total, scale: 0.001, round: 0, unit: " kWh", sample: 19870}
+  - {id: used_from_solar, path: used_from_pv, name: Used by the house from the panels in total, scale: 0.001, round: 0, unit: " kWh", sample: 9120}
+  - {id: used_from_battery, path: used_from_battery, name: Used by the house from the battery in total, scale: 0.001, round: 0, unit: " kWh", sample: 4310}
+  - {id: used_from_grid, path: used_from_grid, name: Used by the house from the grid in total, scale: 0.001, round: 0, unit: " kWh", sample: 6440}
+  - {id: self_sufficiency_total, path: own_rate, name: "Share of the house's use not from the grid, all time", round: 0, unit: "%", sample: 68}
+  - {id: fed_in_total, path: fed_in, name: Sent to the grid in total, scale: 0.001, round: 0, unit: " kWh", sample: 14980}
+  - {id: solar_total, path: pv_energy, name: From the panels in total, scale: 0.001, round: 0, unit: " kWh", sample: 30120}
+  - {id: string1_total, path: pv1_energy, name: From string 1 in total, scale: 0.001, round: 0, unit: " kWh", sample: 15890}
+  - {id: string2_total, path: pv2_energy, name: From string 2 in total, scale: 0.001, round: 0, unit: " kWh", sample: 14230}
+  - {id: battery_charged_total, path: dc_charged, name: Charged into the battery in total, scale: 0.001, round: 0, unit: " kWh", sample: 4920}
+  - {id: battery_discharged_total, path: dc_discharged, name: Drawn from the battery in total, scale: 0.001, round: 0, unit: " kWh", sample: 4610}
+  - {id: battery_charged_from_grid, path: grid_charged, name: Charged into the battery from the grid in total, scale: 0.001, round: 0, unit: " kWh", sample: 12}
+  - {id: string1_power, path: dc1_power, name: String 1 power, round: 0, unit: " W", sample: 2230, moves: true}
+  - {id: string1_voltage, path: dc1_voltage, name: String 1 voltage, round: 1, unit: " V", sample: 512.4}
+  - {id: string1_current, path: dc1_current, name: String 1 current, round: 2, unit: " A", sample: 4.35}
+  - {id: string2_power, path: dc2_power, name: String 2 power, round: 0, unit: " W", sample: 1980, moves: true}
+  - {id: string2_voltage, path: dc2_voltage, name: String 2 voltage, round: 1, unit: " V", sample: 488.1}
+  - {id: string2_current, path: dc2_current, name: String 2 current, round: 2, unit: " A", sample: 4.06}
+  - {id: string3_power, path: dc3_power, name: String 3 or battery input power, round: 0, unit: " W", sample: 0}
+  - {id: grid_voltage, path: ac_voltage_1, name: Grid voltage phase 1, round: 1, unit: " V", sample: 234.2, moves: true}
+  - {id: grid_voltage_2, path: ac_voltage_2, name: Grid voltage phase 2, round: 1, unit: " V", sample: 233.8}
+  - {id: grid_voltage_3, path: ac_voltage_3, name: Grid voltage phase 3, round: 1, unit: " V", sample: 235.1}
+  - {id: output_power_1, path: ac_power_1, name: Inverter output phase 1, round: 0, unit: " W", sample: 1090}
+  - {id: output_power_2, path: ac_power_2, name: Inverter output phase 2, round: 0, unit: " W", sample: 1085}
+  - {id: output_power_3, path: ac_power_3, name: Inverter output phase 3, round: 0, unit: " W", sample: 1085}
+  - {id: output_current_1, path: ac_current_1, name: Inverter output current phase 1, round: 2, unit: " A", sample: 4.65}
+  - {id: grid_frequency, path: frequency, name: Grid frequency, round: 2, unit: " Hz", sample: 50.01}
+  - {id: power_factor, path: cos_phi, name: Power factor, round: 3, sample: 0.998}
+  - {id: reactive_power, path: ac_reactive, name: Reactive power, round: 0, unit: " var", sample: 42}
+  - {id: grid_power_1, path: meter_power_1, name: From the grid on phase 1, round: 0, unit: " W", sample: -790}
+  - {id: grid_power_2, path: meter_power_2, name: From the grid on phase 2, round: 0, unit: " W", sample: -810}
+  - {id: grid_power_3, path: meter_power_3, name: From the grid on phase 3, round: 0, unit: " W", sample: -740}
+  - {id: meter_voltage, path: meter_voltage_1, name: Voltage at the meter phase 1, round: 1, unit: " V", sample: 233.9}
+  - {id: meter_frequency, path: meter_frequency, name: Frequency at the meter, round: 2, unit: " Hz", sample: 50.01}
+  - {id: meter_power_factor, path: meter_cos_phi, name: Power factor at the meter, round: 3, sample: 0.992}
+  - {id: power_limit, path: power_limit, name: Output limit set by the grid operator, round: 0, unit: "%", sample: 100}
+  - {id: insulation, path: isolation, name: Insulation resistance, scale: 0.001, round: 0, unit: " kOhm", sample: 5840}
+  - {id: temperature, path: pcb_temperature, name: Controller temperature, round: 1, unit: "°C", sample: 38.5, moves: true}
+recorded:
+  state: [6]
+  core: [0, 16922, 36864, 17795]
+  home: [0, 0, 0, 0, 0, 0, 34784, 19075, 34944, 19140, 10496, 19211, 0, 17510, 39064, 19351, 14592, 19122, 0, 17096, 0, 17032]
+  ac: [31982, 16255, 2621, 16968, 52429, 16532, 16384, 17544, 13107, 17258, 0, 0, 40960, 17543, 52429, 17257, 0, 0, 40960, 17543, 6554, 17259, 49152, 17739, 0, 16936]
+  cycles: [0, 17311]
+  batcurrent: [13107, 49171]
+  soc: [0, 17024]
+  meter: [0, 16820, 19661, 17358, 62390, 16253, 2621, 16968, 0, 0, 32768, 50245, 0, 0, 0, 0, 58982, 17257, 0, 0, 32768, 50250, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50233, 0, 0, 0, 0, 0, 0, 16384, 50450, 0, 0, 0, 0]
+  dca: [13107, 16523, 24576, 17675]
+  dcb: [6554, 17408, 60293, 16513, 32768, 17655]
+  dcc: [3277, 17396, 0, 0, 0, 0]
+  yield: [3688, 19417, 57344, 18086, 28160, 19134, 31232, 18620]
+  batpower: [64586]
+  totals: [9600, 19094, 44960, 19084, 0, 0, 0, 0, 32768, 17979, 52256, 19429, 30288, 19314, 8688, 19289, 0, 0, 37792, 19300, 36864, 17795]
+  pv_power_sum: 4210.0
+  dc_power: 4210.0
+  ac_power: 3260.0
+  home_from_pv: 920.0
+  home_from_battery: 0.0
+  home_from_grid: 0.0
+  meter_power: -2340.0
+  battery_soc: 64.0
+  battery_power_raw: -950
+  battery_voltage: 412.6
+  battery_current: -2.3
+  battery_temperature: 22.5
+  battery_cycles: 318.0
+  yield_day: 21360.0
+  yield_month: 386000.0
+  yield_year: 6240000.0
+  yield_total: 28450000.0
+  used_total: 19870000.0
+  used_from_pv: 9120000.0
+  used_from_battery: 4310000.0
+  used_from_grid: 6440000.0
+  own_rate: 68.0
+  fed_in: 14980000.0
+  pv_energy: 30120000.0
+  pv1_energy: 15890000.0
+  pv2_energy: 14230000.0
+  dc_charged: 4920000.0
+  dc_discharged: 4610000.0
+  grid_charged: 12000.0
+  dc1_power: 2230.0
+  dc1_voltage: 512.4
+  dc1_current: 4.35
+  dc2_power: 1980.0
+  dc2_voltage: 488.1
+  dc2_current: 4.06
+  dc3_power: 0.0
+  ac_voltage_1: 234.2
+  ac_voltage_2: 233.8
+  ac_voltage_3: 235.1
+  ac_power_1: 1090.0
+  ac_power_2: 1085.0
+  ac_power_3: 1085.0
+  ac_current_1: 4.65
+  frequency: 50.01
+  cos_phi: 0.998
+  ac_reactive: 42.0
+  meter_power_1: -790.0
+  meter_power_2: -810.0
+  meter_power_3: -740.0
+  meter_voltage_1: 233.9
+  meter_frequency: 50.01
+  meter_cos_phi: 0.992
+  power_limit: 100.0
+  isolation: 5840000.0
+  pcb_temperature: 38.5

@@ -1,0 +1,49 @@
+meta:
+  name: "IOmeter smart meter reader"
+  category: Energy
+  description: >
+    What the house is taking from the grid this second, straight off the electricity
+    meter: the power as a large figure with its trace, each phase, the meter's two
+    counters, and the reader's battery and signal.
+
+    Add the IOmeter smart meter reader source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {"type": "linear", "angle": 90, "stops": [{"at": 0.0, "color": "#06202b"}, {"at": 0.5, "color": "#071419"}, {"at": 1.0, "color": "#060b0e"}]}
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "text": "IOmeter", "font": "roboto/Roboto-Bold.ttf", "size": 17, "fill": "#e6f6fb"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 196, "y": 12}, "size": {"w": 110, "h": 24}, "radius": 12, "fill": "#0f3342"}
+  - {"id": "state", "type": "text", "at": {"x": 251, "y": 24, "anchor": "center"}, "bind": "/iometer1/direction", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 11, "fill": "#38bdf8"}
+  - {"id": "power", "type": "text", "at": {"x": 18, "y": 50}, "bind": "/iometer1/power", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 68, "fill": "#e6f6fb"}
+  - {"id": "power-unit", "type": "text", "at": {"x": 302, "y": 96, "anchor": "top-right"}, "text": "W", "font": "roboto/Roboto-Medium.ttf", "size": 22, "fill": "#38bdf8"}
+  - {"id": "read", "type": "text", "at": {"x": 302, "y": 60, "anchor": "top-right"}, "bind": "/iometer1/read_at", "format": "{value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#6f9aa8"}
+  - {"id": "power-graph", "type": "linegraph", "bind": "/iometer1/power", "at": {"x": 16, "y": 136}, "size": {"w": 288, "h": 54}, "history": 80, "stroke": {"width": 2, "fill": "#38bdf8", "cap": "round", "join": "round"}, "under": "#38bdf822", "autoscale": true}
+  - {"id": "l1-card", "type": "rect", "at": {"x": 12, "y": 204}, "size": {"w": 96, "h": 62}, "radius": 12, "fill": "#0d222b"}
+  - {"id": "l1-label", "type": "text", "at": {"x": 24, "y": 214}, "text": "PHASE 1", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa8"}
+  - {"id": "l1", "type": "text", "at": {"x": 24, "y": 230}, "bind": "/iometer1/power_l1", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 17, "width": 78, "max_lines": 1, "fill": "#e6f6fb"}
+  - {"id": "l2-card", "type": "rect", "at": {"x": 112, "y": 204}, "size": {"w": 96, "h": 62}, "radius": 12, "fill": "#0d222b"}
+  - {"id": "l2-label", "type": "text", "at": {"x": 124, "y": 214}, "text": "PHASE 2", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa8"}
+  - {"id": "l2", "type": "text", "at": {"x": 124, "y": 230}, "bind": "/iometer1/power_l2", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 17, "width": 78, "max_lines": 1, "fill": "#e6f6fb"}
+  - {"id": "l3-card", "type": "rect", "at": {"x": 212, "y": 204}, "size": {"w": 96, "h": 62}, "radius": 12, "fill": "#0d222b"}
+  - {"id": "l3-label", "type": "text", "at": {"x": 224, "y": 214}, "text": "PHASE 3", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa8"}
+  - {"id": "l3", "type": "text", "at": {"x": 224, "y": 230}, "bind": "/iometer1/power_l3", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 17, "width": 78, "max_lines": 1, "fill": "#e6f6fb"}
+  - {"id": "in-card", "type": "rect", "at": {"x": 12, "y": 274}, "size": {"w": 144, "h": 84}, "radius": 12, "fill": "#0d222b"}
+  - {"id": "in-label", "type": "text", "at": {"x": 24, "y": 284}, "text": "FROM THE GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa8"}
+  - {"id": "in", "type": "text", "at": {"x": 24, "y": 300}, "bind": "/iometer1/imported", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 26, "width": 126, "max_lines": 1, "fill": "#7dd3fc"}
+  - {"id": "in-sub", "type": "text", "at": {"x": 24, "y": 338}, "bind": "/iometer1/imported_t1", "format": "kWh, {value:.0f} on tariff 1", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#6f9aa8"}
+  - {"id": "out-card", "type": "rect", "at": {"x": 164, "y": 274}, "size": {"w": 144, "h": 84}, "radius": 12, "fill": "#0d222b"}
+  - {"id": "out-label", "type": "text", "at": {"x": 176, "y": 284}, "text": "TO THE GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa8"}
+  - {"id": "out", "type": "text", "at": {"x": 176, "y": 300}, "bind": "/iometer1/exported", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 26, "width": 126, "max_lines": 1, "fill": "#4ade80"}
+  - {"id": "out-sub", "type": "text", "at": {"x": 176, "y": 338}, "bind": "/iometer1/net", "format": "kWh, net {value:.0f}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#6f9aa8"}
+  - {"id": "bat-card", "type": "rect", "at": {"x": 12, "y": 366}, "size": {"w": 144, "h": 102}, "radius": 12, "fill": "#0d222b"}
+  - {"id": "bat-label", "type": "text", "at": {"x": 24, "y": 376}, "text": "READER BATTERY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa8"}
+  - {"id": "bat", "type": "text", "at": {"x": 24, "y": 392}, "bind": "/iometer1/battery", "format": "{value:.0f} %", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#facc15"}
+  - {"id": "bat-sub", "type": "text", "at": {"x": 24, "y": 426}, "bind": "/iometer1/powered_by", "format": "runs on {value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#6f9aa8"}
+  - {"id": "sig-card", "type": "rect", "at": {"x": 164, "y": 366}, "size": {"w": 144, "h": 102}, "radius": 12, "fill": "#0d222b"}
+  - {"id": "sig-label", "type": "text", "at": {"x": 176, "y": 376}, "text": "BRIDGE WI-FI", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa8"}
+  - {"id": "sig", "type": "text", "at": {"x": 176, "y": 392}, "bind": "/iometer1/bridge_signal", "format": "{value:.0f} dBm", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#e6f6fb"}
+  - {"id": "sig-sub", "type": "text", "at": {"x": 176, "y": 426}, "bind": "/iometer1/bridge_signal_word", "format": "{value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#6f9aa8"}
+  - {"id": "bat-bar", "type": "bar", "bind": "/iometer1/battery", "min": 0, "max": 100, "at": {"x": 24, "y": 450}, "size": {"w": 120, "h": 5}, "radius": 2, "track": "#123440", "fill": "#facc15"}

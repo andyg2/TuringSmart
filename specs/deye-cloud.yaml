@@ -1,0 +1,63 @@
+spec: turingsmart-source/1
+id: deye-cloud
+name: Deye solar and battery (Deye Cloud)
+prefix: deye
+category: Energy / Solar
+brand: Deye
+aliases: [deye, sunsynk, sol-ark, solarman, hybrid inverter, solar inverter, battery storage, microinverter, deyecloud, turbo energy]
+hint: Solar power, what the home is using, the grid, and the battery's charge and power for the first plant in your Deye Cloud account, with the plant's name, size and whether it is online. It reads Deye's own developer service, so you need an application there as well as your Deye Cloud sign-in - sign in at developer.deyecloud.com with your Deye Cloud account, choose Applications, create one, and copy its AppId and AppSecret here. Pick the data centre your account lives in - Europe, Asia-Pacific and Africa use eu1, the Americas us1. Your sign-in goes only to Deye.
+settings:
+  - {key: region, label: Data centre, type: select, options: [eu1, us1], default: eu1}
+  - {key: email, label: Deye Cloud email, required: true}
+  - {key: password, label: Deye Cloud password, secret: true, required: true}
+  - {key: app_id, label: AppId, required: true}
+  - {key: app_secret, label: AppSecret, secret: true, required: true}
+auth:
+  type: login
+  request:
+    method: POST
+    url: "https://{region}-developer.deyecloud.com/v1.0/account/token"
+    query: {appId: "{app_id}"}
+    json: {appSecret: "{app_secret}", email: "{email}", password: "{password|sha256}"}
+  token: accessToken
+  send: {header: Authorization, prefix: "Bearer "}
+  expires: 2592000
+poll: {every: 300, at_least: 60}
+requests:
+  stations: {method: POST, url: "https://{region}-developer.deyecloud.com/v1.0/station/list", json: {page: 1, size: 10}}
+  latest: {method: POST, url: "https://{region}-developer.deyecloud.com/v1.0/station/latest", json: {stationId: "{stations.stationList.0.id}"}}
+probe: stations
+readings:
+  # power now
+  - {id: pv_power, from: latest, path: generationPower, unit: W, round: 0, name: Solar power, sample: 3180, moves: true}
+  - {id: load_power, from: latest, path: consumptionPower, unit: W, round: 0, name: Home use, sample: 940, moves: true}
+  - {id: grid_power, from: latest, path: gridPower, unit: W, round: 0, name: Power fed to the grid, sample: 1120, moves: true}
+  - {id: purchase_power, from: latest, path: purchasePower, unit: W, round: 0, name: Power bought from the grid, sample: 0, moves: true}
+  - {id: wire_power, from: latest, path: wirePower, unit: W, round: 0, name: Power at the grid connection, sample: -1120, moves: true}
+  - {id: battery_power, from: latest, path: batteryPower, unit: W, round: 0, name: Battery power, sample: 1120, moves: true}
+  - {id: charge_power, from: latest, path: chargePower, unit: W, round: 0, name: Battery charging power, sample: 1120, moves: true}
+  - {id: discharge_power, from: latest, path: dischargePower, unit: W, round: 0, name: Battery discharging power, sample: 0, moves: true}
+  - {id: battery_soc, from: latest, path: batterySOC, unit: "%", round: 0, name: Battery charge, sample: 72, moves: true}
+  - {id: battery_state, calc: "charge_power - discharge_power", round: 0, name: The battery is, bands: [[-30, discharging], [30, resting], [null, charging]], sample: charging}
+  - {id: battery_level, from: latest, path: batterySOC, round: 0, name: Battery level in words, bands: [[15, nearly empty], [40, low], [80, good], [null, full]], sample: good}
+  - {id: irradiance, from: latest, path: irradiateIntensity, unit: W/m², round: 0, name: Sunlight on the panels, sample: 612}
+  - {id: pv_kw, from: latest, path: generationPower, scale: 0.001, unit: kW, round: 2, name: Solar power in kW, sample: 3.18, moves: true}
+  - {id: load_kw, from: latest, path: consumptionPower, scale: 0.001, unit: kW, round: 2, name: Home use in kW, sample: 0.94, moves: true}
+  - {id: solar_share, calc: "min(pv_power / max(load_power, 1), 1) * 100", round: 0, unit: "%", name: Share of home use the sun could cover, sample: 100}
+  - {id: surplus, calc: "pv_power - load_power", round: 0, unit: W, name: Solar power left over after the home, sample: 2240}
+  - {id: of_capacity, calc: "pv_power / (capacity * 1000) * 100", round: 0, unit: "%", name: Solar power against the plant's size, sample: 53}
+  - {id: updated, from: latest, path: lastUpdateTime, kind: word, time: unix, show: "%H:%M", name: Figures are from, sample: "11:42"}
+  - {id: updated_ago, from: latest, path: lastUpdateTime, kind: word, time: unix, show: relative, name: Figures are from (how long ago), sample: 4 min ago}
+  # the plant
+  - {id: plant, from: stations, path: "stationList[0].name", kind: word, name: Plant, sample: Home roof}
+  - {id: capacity, from: stations, path: "stationList[0].installedCapacity", unit: kWp, round: 2, name: Plant size, sample: 6}
+  - {id: status, from: stations, path: "stationList[0].connectionStatus", kind: word, name: Plant connection, map: {NORMAL: online, ALL_OFFLINE: offline, PARTIAL_OFFLINE: partly offline, NO_DEVICE: no devices}, sample: online}
+  - {id: kind, from: stations, path: "stationList[0].gridInterconnectionType", kind: word, name: Kind of plant, map: {BATTERY_BACKUP: with battery, ALL_ON_GRID: feeds in everything, SELF_CONSUMPTION: self use, OFF_GRID: off grid, FULL_OFF_GRID: off grid}, sample: with battery}
+  - {id: address, from: stations, path: "stationList[0].locationAddress", kind: word, name: Plant address, sample: Example Street}
+  - {id: timezone, from: stations, path: "stationList[0].regionTimezone", kind: word, name: Plant time zone, sample: Europe/Berlin}
+  - {id: plants, from: stations, path: total, name: Plants in the account, sample: 1}
+  - {id: plants_online, from: stations, path: "stationList[?connectionStatus=NORMAL].#", name: Plants online, sample: 1}
+  - {id: all_pv_power, from: stations, path: "stationList.sum(generationPower)", unit: W, round: 0, name: Solar power of all plants, sample: 3180}
+recorded:
+  stations: {"code": "1000000", "msg": "success", "success": true, "requestId": "a1b2c3d4e5f60718", "total": 1, "stationList": [{"id": 61234567, "name": "Home roof", "locationLat": 52.5, "locationLng": 13.4, "locationAddress": "Example Street", "regionNationId": 83, "regionTimezone": "Europe/Berlin", "gridInterconnectionType": "BATTERY_BACKUP", "installedCapacity": 6.0, "startOperatingTime": 1716800000.0, "createdDate": 1716805000.0, "batterySOC": 72.0, "connectionStatus": "NORMAL", "generationPower": 3180.0, "lastUpdateTime": 1798890120.0, "contactPhone": "", "ownerName": null}]}
+  latest: {"code": "1000000", "msg": "success", "success": true, "requestId": "b2c3d4e5f6071829", "generationPower": 3180.0, "consumptionPower": 940.0, "gridPower": 1120.0, "purchasePower": 0.0, "wirePower": -1120.0, "chargePower": 1120.0, "dischargePower": 0.0, "batteryPower": 1120.0, "batterySOC": 72.0, "irradiateIntensity": 612.0, "lastUpdateTime": 1798890120.0}

@@ -1,0 +1,38 @@
+spec: turingsmart-source/1
+id: forecast-solar
+name: Solar forecast (Forecast.Solar)
+prefix: solarforecast
+category: Energy / Forecasts
+brand: Forecast.Solar
+aliases: [pv forecast, solar production forecast, photovoltaic, solar panels, balcony solar, pvforecast, yield forecast, ertragsprognose]
+hint: How much your solar panels should make today and tomorrow, worked out by Forecast.Solar from where the roof is, how steep it is, which way it faces and how big the array is. No account and no key. Tilt is 0 for flat and 90 for upright; direction is 0 for south, -90 for east, 90 for west and 180 for north; size is the array's peak power in kWp. The roof's coordinates are sent to Forecast.Solar, which is how it knows the sun there - two decimal places is plenty. The free service allows 12 questions an hour from one internet connection, so it is asked once an hour.
+settings:
+  - {key: latitude, label: Latitude, placeholder: "52.52", required: true}
+  - {key: longitude, label: Longitude, placeholder: "13.40", required: true}
+  - {key: tilt, label: Tilt of the panels (degrees), type: number, default: "35", required: true}
+  - {key: azimuth, label: Direction they face (0 is south), type: number, default: "0", required: true}
+  - {key: kwp, label: Size of the array (kWp), type: number, default: "4", required: true}
+poll: {every: 3600, at_least: 900}
+requests:
+  estimate: {url: "https://api.forecast.solar/estimate/{latitude}/{longitude}/{tilt}/{azimuth}/{kwp}", parse: text}
+probe: estimate
+readings:
+  - {id: today_kwh, match: '"watt_hours_day":\{"[^"]+":(\d+)', scale: 0.001, round: 2, unit: kWh, name: Forecast for today, sample: 12.4}
+  - {id: tomorrow_kwh, match: '"watt_hours_day":\{"[^"]+":\d+,"[^"]+":(\d+)', scale: 0.001, round: 2, unit: kWh, name: Forecast for tomorrow, sample: 9.8}
+  - {id: change_kwh, calc: "tomorrow_kwh - today_kwh", round: 2, unit: kWh, name: Tomorrow compared with today, sample: -2.6}
+  - {id: change_percent, calc: "(tomorrow_kwh - today_kwh) / today_kwh * 100", round: 0, unit: "%", name: Tomorrow compared with today (percent), sample: -21}
+  - {id: outlook, calc: "(tomorrow_kwh - today_kwh) / today_kwh * 100", round: 0, name: Tomorrow will be, bands: [[-15, duller than today], [15, much like today], [null, sunnier than today]], sample: duller than today}
+  - {id: two_days_kwh, calc: "today_kwh + tomorrow_kwh", round: 1, unit: kWh, name: Today and tomorrow together, sample: 22.2}
+  - {id: today_hours, calc: "today_kwh / kwp", round: 1, unit: h, name: Today as hours at full power, sample: 3.1}
+  - {id: tomorrow_hours, calc: "tomorrow_kwh / kwp", round: 1, unit: h, name: Tomorrow as hours at full power, sample: 2.5}
+  - {id: today_of_best, calc: "today_kwh / (kwp * 6.5) * 100", round: 0, unit: "%", name: Today against a very good day, sample: 48}
+  - {id: tomorrow_of_best, calc: "tomorrow_kwh / (kwp * 6.5) * 100", round: 0, unit: "%", name: Tomorrow against a very good day, sample: 38}
+  - {id: first_light, kind: word, match: '"watts":\{"\d{4}-\d\d-\d\d (\d\d:\d\d)', name: Panels start making power today at, sample: "07:42"}
+  - {id: last_light, kind: word, match: '(\d\d:\d\d):\d\d":0,"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d":0', name: Panels stop making power today at, sample: "17:18"}
+  - {id: first_light_tomorrow, kind: word, match: ':0,"\d{4}-\d\d-\d\d (\d\d:\d\d):\d\d":0', name: Panels start making power tomorrow at, sample: "07:41"}
+  - {id: place, kind: word, match: '"place":"([^"]+)"', name: Place the forecast is for, sample: "Friedrichsbrücke, 10178 Berlin, Germany"}
+  - {id: timezone, kind: word, match: '"timezone":"([^"]+)"', name: Time zone there, sample: Europe/Berlin}
+  - {id: calls_left, match: '"remaining":(\d+)', name: Questions left this hour, sample: 11}
+  - {id: calls_allowed, match: '"limit":(\d+)', name: Questions allowed an hour, sample: 12}
+recorded:
+  estimate: "{\"result\":{\"watts\":{\"2027-01-02 08:16:51\":0,\"2027-01-02 09:00:00\":107,\"2027-01-02 10:00:00\":191,\"2027-01-02 11:00:00\":240,\"2027-01-02 12:00:00\":254,\"2027-01-02 13:00:00\":231,\"2027-01-02 14:00:00\":173,\"2027-01-02 15:00:00\":90,\"2027-01-02 16:00:00\":26,\"2027-01-02 16:03:44\":0,\"2027-01-03 08:16:39\":0,\"2027-01-03 09:00:00\":109,\"2027-01-03 10:00:00\":195,\"2027-01-03 11:00:00\":246,\"2027-01-03 12:00:00\":260,\"2027-01-03 13:00:00\":236,\"2027-01-03 14:00:00\":176,\"2027-01-03 15:00:00\":92,\"2027-01-03 16:00:00\":28,\"2027-01-03 16:04:52\":0},\"watt_hours_period\":{\"2027-01-02 08:16:51\":0,\"2027-01-02 09:00:00\":38,\"2027-01-02 10:00:00\":149,\"2027-01-02 11:00:00\":216,\"2027-01-02 12:00:00\":247,\"2027-01-02 13:00:00\":243,\"2027-01-02 14:00:00\":202,\"2027-01-02 15:00:00\":132,\"2027-01-02 16:00:00\":58,\"2027-01-02 16:03:44\":1,\"2027-01-03 08:16:39\":0,\"2027-01-03 09:00:00\":39,\"2027-01-03 10:00:00\":152,\"2027-01-03 11:00:00\":221,\"2027-01-03 12:00:00\":253,\"2027-01-03 13:00:00\":248,\"2027-01-03 14:00:00\":206,\"2027-01-03 15:00:00\":134,\"2027-01-03 16:00:00\":60,\"2027-01-03 16:04:52\":1},\"watt_hours\":{\"2027-01-02 08:16:51\":0,\"2027-01-02 09:00:00\":38,\"2027-01-02 10:00:00\":187,\"2027-01-02 11:00:00\":403,\"2027-01-02 12:00:00\":650,\"2027-01-02 13:00:00\":893,\"2027-01-02 14:00:00\":1095,\"2027-01-02 15:00:00\":1227,\"2027-01-02 16:00:00\":1285,\"2027-01-02 16:03:44\":1286,\"2027-01-03 08:16:39\":0,\"2027-01-03 09:00:00\":39,\"2027-01-03 10:00:00\":191,\"2027-01-03 11:00:00\":412,\"2027-01-03 12:00:00\":665,\"2027-01-03 13:00:00\":913,\"2027-01-03 14:00:00\":1119,\"2027-01-03 15:00:00\":1253,\"2027-01-03 16:00:00\":1313,\"2027-01-03 16:04:52\":1314},\"watt_hours_day\":{\"2027-01-02\":1286,\"2027-01-03\":1314}},\"message\":{\"code\":0,\"type\":\"success\",\"text\":\"\",\"pid\":\"z168m48f\",\"info\":{\"latitude\":52.52,\"longitude\":13.4,\"distance\":0,\"place\":\"Friedrichsbrücke, Vera-Brittain-Ufer, 10178 Berlin, Germany\",\"timezone\":\"Europe/Berlin\",\"time\":\"2027-01-02T19:00:27+01:00\",\"time_utc\":\"2027-01-02T18:00:27+00:00\"},\"ratelimit\":{\"zone\":\"IP 203.0.113.7\",\"period\":3600,\"limit\":12,\"remaining\":9}}}"

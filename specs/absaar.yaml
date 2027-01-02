@@ -1,0 +1,85 @@
+spec: turingsmart-source/1
+id: absaar
+name: Absaar EMS balcony solar
+category: Energy / Solar
+brand: Absaar
+aliases: [absaar, absaar ems, mini ems, mini-ems, balcony solar, balkonkraftwerk, micro inverter, plug in solar, solar, pv]
+region: DE
+hint: What an Absaar balcony solar system is making right now and today, this month and in total, with each panel's power, the inverter's temperature, the battery where there is one and the earnings the portal works out, from the mini-ems.com service behind the Absaar EMS app. Sign in with the user name and password of your Absaar EMS account. The first plant and its first inverter are read. The service is the one the app itself uses and is not documented by Absaar, so it may change. It is signed in to afresh each time it is asked, so it asks every five minutes.
+settings:
+  - {key: username, label: User name or e-mail, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+poll: {every: 300, at_least: 120}
+requests:
+  login:
+    method: POST
+    url: "https://mini-ems.com:8081/dn/userLogin"
+    headers: {User-Agent: okhttp-okgo/jeasonlzy}
+    json: {username: "{username}", password: "{password}"}
+    content_type: "application/json;charset=utf-8"
+  plants:
+    method: POST
+    url: "https://mini-ems.com:8081/dn/power/station/listApp"
+    headers: {Authorization: "{login.token}"}
+    form: {userId: "{login.userId}"}
+  collectors:
+    method: POST
+    url: "https://mini-ems.com:8081/dn/power/collector/listByApp"
+    headers: {Authorization: "{login.token}"}
+    json: {powerId: "{plants.rows.0.powerId}"}
+    content_type: "application/json;charset=utf-8"
+    optional: true
+  inverter:
+    method: POST
+    url: "https://mini-ems.com:8081/dn/power/inverterData/inverterDatalist"
+    headers: {Authorization: "{login.token}"}
+    json: {powerId: "{plants.rows.0.powerId}", inverterId: "{collectors.rows.0.inverterId}"}
+    content_type: "application/json;charset=utf-8"
+    optional: true
+probe: plants
+readings:
+  # the plant
+  - {id: power, from: plants, path: "rows[0].currentPower", name: Power now, unit: " W", round: 0, sample: 412, moves: true}
+  - {id: today, from: plants, path: "rows[0].dailyPowerGeneration", name: Made today, round: 2, unit: " kWh", sample: 1.86}
+  - {id: month, from: plants, path: "rows[0].monthlyElectricityGeneration", name: Made this month, round: 1, unit: " kWh", sample: 21.4}
+  - {id: total, from: plants, path: "rows[0].totalPowerGeneration", name: Made in total, round: 0, unit: " kWh", sample: 684}
+  - {id: income_today, from: plants, path: "rows[0].incomeOfTheDay", name: Earned today, round: 2, sample: 0.56}
+  - {id: income_month, from: plants, path: "rows[0].currentMonthsIncome", name: Earned this month, round: 2, sample: 6.42}
+  - {id: income_total, from: plants, path: "rows[0].cumulativeIncome", name: Earned in total, round: 2, sample: 205.2}
+  - {id: co2_saved, from: plants, path: "rows[0].emissionReductionCO2", name: Carbon dioxide saved, round: 1, sample: 682.3}
+  - {id: coal_saved, from: plants, path: "rows[0].saveStandardCoal", name: Coal saved, round: 1, sample: 273.6}
+  - {id: trees, from: plants, path: "rows[0].protectTrees", name: Equal to trees planted, round: 1, sample: 37.3}
+  - {id: plant, from: plants, path: "rows[0].powerName", kind: word, name: Plant, sample: Balkon}
+  - {id: plants, from: plants, path: "rows.#", name: Plants on the account, sample: 1}
+  - {id: inverters, from: plants, path: "rows[0].inverterTotal", name: Inverters, round: 0, sample: 1}
+  - {id: inverters_online, from: plants, path: "rows[0].inOnCount", name: Inverters online, round: 0, sample: 1}
+  - {id: all_online, calc: "inverters - inverters_online", name: Inverters, bands: [[0, all online], [null, some offline]], sample: all online}
+  # the first inverter
+  - {id: inverter_name, from: collectors, path: "rows[0].inverterName || rows[0].collectorName", kind: word, name: Inverter, sample: EMS-800}
+  - {id: model, from: collectors, path: "rows[0].modelReplace", kind: word, name: Inverter model, sample: MI800}
+  - {id: online, from: collectors, path: "rows[0].onlineStatus", kind: word, name: Inverter is, sample: online}
+  - {id: link, from: collectors, path: "rows[0].communicationStatus", kind: word, name: Inverter link, sample: normal}
+  - {id: online_since, from: collectors, path: "rows[0].onlineTime", kind: word, name: Online since (its own clock), sample: "2027-01-03 08:12:40"}
+  - {id: ac_power, from: inverter, path: "rows[0].acPower", name: Inverter output, unit: " W", round: 0, sample: 398, moves: true}
+  - {id: ac_voltage, from: inverter, path: "rows[0].acVoltage", name: Grid voltage, unit: " V", round: 1, sample: 231.4}
+  - {id: ac_current, from: inverter, path: "rows[0].acElectric", name: Inverter output current, unit: " A", round: 2, sample: 1.72}
+  - {id: ac_frequency, from: inverter, path: "rows[0].acFrequency", name: Grid frequency, unit: " Hz", round: 2, sample: 50.01}
+  - {id: input_power, from: inverter, path: "rows[0].inPower", name: From the panels, unit: " W", round: 0, sample: 412, moves: true}
+  - {id: panel1_power, from: inverter, path: "rows[0].pv1Power", name: Panel 1 power, unit: " W", round: 0, sample: 214}
+  - {id: panel1_voltage, from: inverter, path: "rows[0].pv1Voltage", name: Panel 1 voltage, unit: " V", round: 1, sample: 33.8}
+  - {id: panel1_current, from: inverter, path: "rows[0].pv1Electric", name: Panel 1 current, unit: " A", round: 2, sample: 6.33}
+  - {id: panel2_power, from: inverter, path: "rows[0].pv2Power", name: Panel 2 power, unit: " W", round: 0, sample: 198}
+  - {id: panel2_voltage, from: inverter, path: "rows[0].pv2Voltage", name: Panel 2 voltage, unit: " V", round: 1, sample: 33.1}
+  - {id: panel2_current, from: inverter, path: "rows[0].pv2Electric", name: Panel 2 current, unit: " A", round: 2, sample: 5.98}
+  - {id: efficiency, calc: "min(ac_power / input_power * 100, 100)", name: Inverter efficiency now, round: 1, unit: "%", sample: 96.6}
+  - {id: temperature, from: inverter, path: "rows[0].temperature", name: Inverter temperature, unit: "°C", round: 1, sample: 31.5, moves: true}
+  - {id: battery_power, from: inverter, path: "rows[0].batteryPower", name: Battery power, unit: " W", round: 0, sample: 120}
+  - {id: battery_voltage, from: inverter, path: "rows[0].batteryVoltage", name: Battery voltage, unit: " V", round: 1, sample: 51.2}
+  - {id: battery_current, from: inverter, path: "rows[0].batteryCurrent", name: Battery current, unit: " A", round: 2, sample: 2.34}
+  - {id: load_power, from: inverter, path: "rows[0].loadPower", name: Power to the load output, unit: " W", round: 0, sample: 278}
+  - {id: controller_temperature, from: inverter, path: "rows[0].controllerTemperature", name: Controller temperature, unit: "°C", round: 1, sample: 29.8}
+recorded:
+  login: {"msg": "操作成功", "code": 200, "token": "eyJhbGciOiJIUzUxMiJ9.example.signature", "userId": 20417}
+  plants: {"total": 1, "rows": [{"powerId": 31882, "powerName": "Balkon", "dailyPowerGeneration": 1.86, "monthlyElectricityGeneration": 21.4, "totalPowerGeneration": 684.2, "currentPower": 412.0, "incomeOfTheDay": 0.56, "currentMonthsIncome": 6.42, "cumulativeIncome": 205.2, "saveStandardCoal": 273.6, "emissionReductionCO2": 682.3, "protectTrees": 37.3, "inverterTotal": 1, "inOnCount": 1}], "code": 200, "msg": "查询成功"}
+  collectors: {"total": 1, "rows": [{"collectorId": "C4810022117", "collectorName": "EMS-800", "inverterId": "48100221", "inverterName": "EMS-800", "communicationStatus": "normal", "onlineStatus": "online", "networkStatus": 1, "inPower": 412.0, "ipAddress": "", "onlineTime": "2027-01-03 08:12:40", "exhibitionTime": "2027-01-03 14:05:12", "collectorType": "wifi", "equipmentType": "micro", "modelReplace": "MI800"}], "code": 200, "msg": "查询成功"}
+  inverter: {"total": 1, "rows": [{"acPower": 398.0, "acVoltage": 231.4, "acFrequency": 50.01, "acElectric": 1.72, "pv1Power": 214.0, "pv2Power": 198.0, "pv1Voltage": 33.8, "pv2Voltage": 33.1, "pv1Electric": 6.33, "pv2Electric": 5.98, "inPower": 412.0, "temperature": 31.5, "batteryVoltage": 51.2, "batteryCurrent": 2.34, "batteryPower": 120.0, "loadPower": 278.0, "controllerTemperature": 29.8}], "code": 200, "msg": "查询成功"}

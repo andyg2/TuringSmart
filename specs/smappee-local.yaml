@@ -1,0 +1,45 @@
+spec: turingsmart-source/1
+id: smappee-local
+name: Smappee energy monitor (local)
+category: Energy / Electricity meter
+brand: Smappee
+prefix: smappee
+aliases: [smappee, smappee energy, smappee solar, smappee plus, smappee pro, energy monitor, electricity monitor, clamp meter, house consumption]
+hint: What the house is using right now, measured by a Smappee Energy, Solar, Plus or Pro monitor and read straight from it on your network, with the mains voltage, each phase's current and power, the highest power it has seen and, on a Smappee Solar, what the panels are making. Give the monitor's address, as your router lists it, and the password of its own local page, which is admin unless you changed it at http://the-address/smappee.html. The house total needs all three phase readings, so on a single-phase monitor use the phase 1 readings. The newer Infinity and Genius monitors do not have this local page.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.75, required: true}
+  - {key: password, label: Local password, secret: true, default: admin, required: true, hint: "admin unless you changed it"}
+poll: {every: 10, at_least: 3}
+requests:
+  logon: {method: POST, url: "http://{host}/gateway/apipublic/logon", body: "{password}", content_type: "application/json;charset=UTF-8", parse: text}
+  instant: {method: POST, url: "http://{host}/gateway/apipublic/instantaneous", body: loadInstantaneous, content_type: "application/json;charset=UTF-8", parse: json}
+  report: {url: "http://{host}/gateway/apipublic/reportInstantaneousValues", parse: json, optional: true}
+probe: instant
+readings:
+  - {id: power_l1, from: instant, path: "[key=phase0ActivePower].value", name: Power on phase 1, scale: 0.001, round: 0, unit: " W", sample: 412, moves: true}
+  - {id: power_l2, from: instant, path: "[key=phase1ActivePower].value", name: Power on phase 2, scale: 0.001, round: 0, unit: " W", sample: 131, moves: true}
+  - {id: power_l3, from: instant, path: "[key=phase2ActivePower].value", name: Power on phase 3, scale: 0.001, round: 0, unit: " W", sample: 93, moves: true}
+  - {id: power, calc: "power_l1 + power_l2 + power_l3", name: House is using, round: 0, unit: " W", sample: 636}
+  - {id: power_kw, calc: "(power_l1 + power_l2 + power_l3) / 1000", name: House is using in kW, round: 2, unit: " kW", sample: 0.64}
+  - {id: load, calc: "power_l1 + power_l2 + power_l3", name: Use is, round: 0, bands: [[150, resting], [1000, moderate], [3000, busy], [null, heavy]], sample: moderate}
+  - {id: solar_l1, from: instant, path: "[key=phase3ActivePower].value", name: Solar power on phase 1, scale: 0.001, round: 0, unit: " W", sample: 1210}
+  - {id: solar_l2, from: instant, path: "[key=phase4ActivePower].value", name: Solar power on phase 2, scale: 0.001, round: 0, unit: " W", sample: 0}
+  - {id: solar_l3, from: instant, path: "[key=phase5ActivePower].value", name: Solar power on phase 3, scale: 0.001, round: 0, unit: " W", sample: 0}
+  - {id: solar_power, calc: "solar_l1 + solar_l2 + solar_l3", name: From the panels, round: 0, unit: " W", sample: 1210}
+  - {id: net_power, calc: "power_l1 + power_l2 + power_l3 - solar_l1 - solar_l2 - solar_l3", name: Use less solar (negative is surplus), round: 0, unit: " W", sample: -574}
+  - {id: cosfi_l1, from: instant, path: "[key=phase0Cosfi].value", name: Power factor on phase 1, round: 0, unit: "%", sample: 96}
+  - {id: channels, from: instant, path: "#", name: Values the monitor reports, sample: 14}
+  - {id: voltage, from: report, path: report, match: "voltage=([\\d.]+)\\s*Vrms", name: Mains voltage, round: 1, unit: " V", sample: 231.4, moves: true}
+  - {id: current_l1, from: report, path: report, match: "Phase 1,[\\s\\S]*?current=([\\d.]+) A", name: Current on phase 1, round: 2, unit: " A", sample: 1.86}
+  - {id: current_l2, from: report, path: report, match: "Phase 2,[\\s\\S]*?current=([\\d.]+) A", name: Current on phase 2, round: 2, unit: " A", sample: 0.62}
+  - {id: current_l3, from: report, path: report, match: "Phase 3,[\\s\\S]*?current=([\\d.]+) A", name: Current on phase 3, round: 2, unit: " A", sample: 0.45}
+  - {id: reactive_l1, from: report, path: report, match: "Phase 1,[\\s\\S]*?reactivePower=(-?[\\d.]+) var", name: Reactive power on phase 1, round: 0, unit: " var", sample: 119}
+  - {id: apparent_l1, from: report, path: report, match: "Phase 1,[\\s\\S]*?apparentPower=([\\d.]+) VA", name: Apparent power on phase 1, round: 0, unit: " VA", sample: 430}
+  - {id: peak_l1, from: report, path: report, match: "Phase 1, peak active power ([\\d.]+) W", name: Highest power seen on phase 1, round: 0, unit: " W", sample: 6376}
+  - {id: peak_l2, from: report, path: report, match: "Phase 2, peak active power ([\\d.]+) W", name: Highest power seen on phase 2, round: 0, unit: " W", sample: 3120}
+  - {id: peak_l3, from: report, path: report, match: "Phase 3, peak active power ([\\d.]+) W", name: Highest power seen on phase 3, round: 0, unit: " W", sample: 2840}
+  - {id: peak_l1_at, from: report, path: report, kind: word, match: "Phase 1, peak active power [\\d.]+ W at ([\\d/]+ [\\d:]+)", name: When phase 1 peaked, sample: "07/11/2026 13:48:50"}
+recorded:
+  logon: '{"success":"Logon successful!","header":"Logon to the monitor portal successful..."}'
+  instant: [{"value": "412014", "key": "phase0ActivePower"}, {"value": "118757", "key": "phase0ReactivePower"}, {"value": "96", "key": "phase0Cosfi"}, {"value": "131020", "key": "phase1ActivePower"}, {"value": "41200", "key": "phase1ReactivePower"}, {"value": "95", "key": "phase1Cosfi"}, {"value": "93100", "key": "phase2ActivePower"}, {"value": "22010", "key": "phase2ReactivePower"}, {"value": "97", "key": "phase2Cosfi"}, {"value": "1210400", "key": "phase3ActivePower"}, {"value": "0", "key": "phase4ActivePower"}, {"value": "0", "key": "phase5ActivePower"}, {"value": "12045", "key": "phase3ReactivePower"}, {"value": "99", "key": "phase3Cosfi"}]
+  report: {"report": "<BR>voltage=231.4 Vrms<BR>FFT for current input 3:<BR><BR><BR>Phase 1, peak active power 6375.518 W at 07/11/2026 13:48:50<BR>current=1.86 A, activePower=412.014 W, reactivePower=118.757 var, apparentPower=430.1 VA, cosfi=96, quadrant=0, phaseshift=0.0, phaseDiff=0.0<BR>FFT for current input 2:<BR><BR><BR>Phase 2, peak active power 3120.2 W at 03/12/2026 18:02:11<BR>current=0.62 A, activePower=131.02 W, reactivePower=41.2 var, apparentPower=137.3 VA, cosfi=95, quadrant=0, phaseshift=0.0, phaseDiff=0.0<BR>FFT for current input 1:<BR><BR><BR>Phase 3, peak active power 2840.0 W at 21/12/2026 07:31:40<BR>current=0.45 A, activePower=93.1 W, reactivePower=22.01 var, apparentPower=95.7 VA, cosfi=97, quadrant=0, phaseshift=0.0, phaseDiff=0.0<BR>", "time": "2027-01-03 14:05:12"}

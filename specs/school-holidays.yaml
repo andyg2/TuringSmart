@@ -1,0 +1,46 @@
+spec: turingsmart-source/1
+id: school-holidays
+name: School holidays
+prefix: schoolbreak
+category: Clock and calendar
+brand: OpenHolidays API
+aliases: [schulferien, ferien, school break, term dates, half term, vacances scolaires, schoolvakantie, holidays, schoolfree]
+region: Europe
+hint: Whether school is out today, how many days until the next school holidays, what they are called and how long they last, and the three after that. No account and no key, from the OpenHolidays API, which covers Germany, Austria, Switzerland, the Netherlands, Belgium, France, Italy, Poland and about thirty more countries. The country is its two-letter code, such as DE, and the region its code, such as DE-BY for Bavaria or NL-NH - leave the region empty for the whole country. The service answers for at most three years at a time, so move the last date on when it comes near.
+settings:
+  - {key: country, label: Country code, default: DE, required: true}
+  - {key: region, label: Region code, default: DE-BY, placeholder: DE-BY}
+  - {key: language, label: Language of the names, default: EN, placeholder: EN}
+poll: {every: 21600, at_least: 3600}
+requests:
+  holidays: {url: "https://openholidaysapi.org/SchoolHolidays", query: {countryIsoCode: "{country}", subdivisionCode: "{region}", languageIsoCode: "{language}", validFrom: "{date.today}", validTo: "{date.plus.700}"}}
+probe: holidays
+readings:
+  - {id: name, path: "[0].name[0].text", kind: word, name: These or the next school holidays, sample: Spring Holidays}
+  - {id: start, path: "[0].startDate", kind: word, time: iso, show: "%d %b", name: They start on, sample: 08 Feb}
+  - {id: end, path: "[0].endDate", kind: word, time: iso, show: "%d %b", name: They end on, sample: 12 Feb}
+  - {id: start_day, path: "[0].startDate", kind: word, time: iso, show: "%A", name: They start on a, sample: Monday}
+  - {id: start_in, path: "[0].startDate", kind: word, time: iso, show: relative, name: They start (how soon), sample: in 36 d}
+  - {id: days_until, calc: "max((start - now) / 86400, 0)", round: 0, unit: d, name: Days until the next school holidays, sample: 36}
+  - {id: weeks_until, calc: "max((start - now) / 604800, 0)", round: 1, unit: wk, name: Weeks until the next school holidays, sample: 5.1}
+  - {id: days_long, calc: "(end - start) / 86400 + 1", round: 0, unit: d, name: How many days they last, sample: 5}
+  - {id: today, calc: "(start - now) / 86400", round: 2, name: School today, bands: [[0, school is out], [null, school is on]], sample: school is on}
+  - {id: days_left, calc: "max(min((end - now) / 86400 + 1, (end - start) / 86400 + 1), 0)", round: 0, unit: d, name: Days of these holidays still to come, sample: 5}
+  - {id: scope, path: "[0].regionalScope", kind: word, name: Where they apply, map: {National: whole country, Regional: this region, Local: locally}, sample: this region}
+  - {id: second_name, path: "[1].name[0].text", kind: word, name: The holidays after, sample: Easter Holidays}
+  - {id: second_start, path: "[1].startDate", kind: word, time: iso, show: "%d %b", name: The holidays after start on, sample: 22 Mar}
+  - {id: second_end, path: "[1].endDate", kind: word, time: iso, show: "%d %b", name: The holidays after end on, sample: 02 Apr}
+  - {id: second_days_until, calc: "max((second_start - now) / 86400, 0)", round: 0, unit: d, name: Days until the holidays after, sample: 78}
+  - {id: second_days_long, calc: "(second_end - second_start) / 86400 + 1", round: 0, unit: d, name: How many days the holidays after last, sample: 12}
+  - {id: third_name, path: "[2].name[0].text", kind: word, name: The third holidays, sample: Whitsun Holidays}
+  - {id: third_start, path: "[2].startDate", kind: word, time: iso, show: "%d %b", name: The third holidays start on, sample: 18 May}
+  - {id: third_end, path: "[2].endDate", kind: word, time: iso, show: "%d %b", name: The third holidays end on, sample: 28 May}
+  - {id: third_days_until, calc: "max((third_start - now) / 86400, 0)", round: 0, unit: d, name: Days until the third holidays, sample: 135}
+  - {id: fourth_name, path: "[3].name[0].text", kind: word, name: The fourth holidays, sample: Summer Holidays}
+  - {id: fourth_start, path: "[3].startDate", kind: word, time: iso, show: "%d %b", name: The fourth holidays start on, sample: 02 Aug}
+  - {id: fourth_end, path: "[3].endDate", kind: word, time: iso, show: "%d %b", name: The fourth holidays end on, sample: 13 Sep}
+  - {id: fourth_days_until, calc: "max((fourth_start - now) / 86400, 0)", round: 0, unit: d, name: Days until the fourth holidays, sample: 211}
+  - {id: known, path: "#", name: School holidays known ahead, sample: 12}
+  - {id: region, path: "[0].subdivisions[0].shortName", kind: word, name: Region, sample: BY}
+recorded:
+  holidays: [{"id": "37821c22-3fa7-46f9-9cb2-9b7812ae859a", "startDate": "2027-02-08", "endDate": "2027-02-12", "type": "School", "name": [{"language": "EN", "text": "Spring Holidays"}], "regionalScope": "Regional", "temporalScope": "FullDay", "nationwide": false, "subdivisions": [{"code": "DE-BY", "shortName": "BY"}]}, {"id": "843e9ad1-beac-4553-ae45-32f9f41a007e", "startDate": "2027-03-22", "endDate": "2027-04-02", "type": "School", "name": [{"language": "EN", "text": "Easter Holidays"}], "regionalScope": "Regional", "temporalScope": "FullDay", "nationwide": false, "subdivisions": [{"code": "DE-BY", "shortName": "BY"}]}, {"id": "1e397cac-c9a1-427b-b60d-89be682c8a01", "startDate": "2027-05-18", "endDate": "2027-05-28", "type": "School", "name": [{"language": "EN", "text": "Whitsun Holidays"}], "regionalScope": "Regional", "temporalScope": "FullDay", "nationwide": false, "subdivisions": [{"code": "DE-BY", "shortName": "BY"}]}, {"id": "a7c2f5d0-6b1e-4c38-8f0a-5e1d9b3c7a42", "startDate": "2027-08-02", "endDate": "2027-09-13", "type": "School", "name": [{"language": "EN", "text": "Summer Holidays"}], "regionalScope": "Regional", "temporalScope": "FullDay", "nationwide": false, "subdivisions": [{"code": "DE-BY", "shortName": "BY"}]}]

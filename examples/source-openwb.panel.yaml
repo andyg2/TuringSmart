@@ -1,0 +1,49 @@
+meta:
+  name: "openWB wallbox"
+  category: Energy
+  description: >
+    The car at an openWB charge point: a ring for its charge level with the charging
+    power, mode and what the charge point says, then where the power comes from -
+    sun, grid and house battery - and today's energy into the car.
+
+    Add the openWB wallbox controller source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {"type": "linear", "angle": 90, "stops": [{"at": 0.0, "color": "#04231f"}, {"at": 0.5, "color": "#061512"}, {"at": 1.0, "color": "#050c0b"}]}
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "bind": "/openwb1/charge_point", "format": "{value}", "font": "roboto/Roboto-Bold.ttf", "size": 17, "width": 170, "max_lines": 1, "fill": "#e4f7f3"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 206, "y": 12}, "size": {"w": 100, "h": 24}, "radius": 12, "fill": "#0f332d"}
+  - {"id": "mode", "type": "text", "at": {"x": 256, "y": 24, "anchor": "center"}, "bind": "/openwb1/mode", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 12, "fill": "#2dd4bf"}
+  - {"id": "soc-ring", "type": "radial", "bind": "/openwb1/vehicle_soc", "min": 0, "max": 100, "at": {"x": 98, "y": 132}, "radius": 72, "thickness": 13, "start": 135, "sweep": 270, "cap": "round", "track": "#14352f", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#2dd4bf"}, {"at": 1, "color": "#a3e635"}]}}
+  - {"id": "soc", "type": "text", "at": {"x": 98, "y": 124, "anchor": "center"}, "bind": "/openwb1/vehicle_soc", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 54, "fill": "#e4f7f3"}
+  - {"id": "soc-unit", "type": "text", "at": {"x": 98, "y": 164, "anchor": "center"}, "text": "% in the car", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#6aa197"}
+  - {"id": "car", "type": "text", "at": {"x": 190, "y": 60}, "bind": "/openwb1/vehicle", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 16, "width": 118, "max_lines": 1, "fill": "#e4f7f3"}
+  - {"id": "power", "type": "text", "at": {"x": 190, "y": 86}, "bind": "/openwb1/charge_kw", "format": "{value:.2f} kW", "font": "roboto/Roboto-Light.ttf", "size": 28, "fill": "#facc15"}
+  - {"id": "charging", "type": "text", "at": {"x": 190, "y": 126}, "bind": "/openwb1/charging", "format": "{value}", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#a7d1c9"}
+  - {"id": "range", "type": "text", "at": {"x": 190, "y": 146}, "bind": "/openwb1/range_charged", "format": "+{value:.0f} km charged", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#a7d1c9"}
+  - {"id": "phases", "type": "text", "at": {"x": 190, "y": 166}, "bind": "/openwb1/phases", "format": "{value:.0f} phases in use", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#a7d1c9"}
+  - {"id": "state", "type": "text", "at": {"x": 160, "y": 216, "anchor": "center"}, "bind": "/openwb1/state", "format": "{value}", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#6aa197"}
+  - {"id": "sun-card", "type": "rect", "at": {"x": 12, "y": 236}, "size": {"w": 96, "h": 74}, "radius": 12, "fill": "#0c211e"}
+  - {"id": "sun-label", "type": "text", "at": {"x": 24, "y": 246}, "text": "SOLAR", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6aa197"}
+  - {"id": "sun", "type": "text", "at": {"x": 24, "y": 262}, "bind": "/openwb1/solar_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 78, "max_lines": 1, "fill": "#facc15"}
+  - {"id": "sun-sub", "type": "text", "at": {"x": 24, "y": 290}, "bind": "/openwb1/solar_share", "format": "kW", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#6aa197"}
+  - {"id": "home-card", "type": "rect", "at": {"x": 112, "y": 236}, "size": {"w": 96, "h": 74}, "radius": 12, "fill": "#0c211e"}
+  - {"id": "home-label", "type": "text", "at": {"x": 124, "y": 246}, "text": "HOME", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6aa197"}
+  - {"id": "home", "type": "text", "at": {"x": 124, "y": 262}, "bind": "/openwb1/home_power", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 78, "max_lines": 1, "fill": "#e4f7f3"}
+  - {"id": "home-sub", "type": "text", "at": {"x": 124, "y": 290}, "bind": "/openwb1/home_today", "format": "W, {value:.1f} kWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#6aa197"}
+  - {"id": "grid-card", "type": "rect", "at": {"x": 212, "y": 236}, "size": {"w": 96, "h": 74}, "radius": 12, "fill": "#0c211e"}
+  - {"id": "grid-label", "type": "text", "at": {"x": 224, "y": 246}, "text": "GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6aa197"}
+  - {"id": "grid", "type": "text", "at": {"x": 224, "y": 262}, "bind": "/openwb1/grid_power", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 78, "max_lines": 1, "fill": "#7dd3fc"}
+  - {"id": "grid-sub", "type": "text", "at": {"x": 224, "y": 290}, "bind": "/openwb1/grid_flow", "format": "W {value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#6aa197"}
+  - {"id": "bat-card", "type": "rect", "at": {"x": 12, "y": 320}, "size": {"w": 144, "h": 76}, "radius": 12, "fill": "#0c211e"}
+  - {"id": "bat-label", "type": "text", "at": {"x": 24, "y": 330}, "text": "HOUSE BATTERY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6aa197"}
+  - {"id": "bat", "type": "text", "at": {"x": 24, "y": 346}, "bind": "/openwb1/battery_level", "format": "{value:.0f} %", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#4ade80"}
+  - {"id": "bat-sub", "type": "text", "at": {"x": 24, "y": 376}, "bind": "/openwb1/battery_flow", "format": "{value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#6aa197"}
+  - {"id": "today-card", "type": "rect", "at": {"x": 164, "y": 320}, "size": {"w": 144, "h": 76}, "radius": 12, "fill": "#0c211e"}
+  - {"id": "today-label", "type": "text", "at": {"x": 176, "y": 330}, "text": "INTO THE CAR TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6aa197"}
+  - {"id": "today", "type": "text", "at": {"x": 176, "y": 346}, "bind": "/openwb1/charged_today", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#e4f7f3"}
+  - {"id": "today-sub", "type": "text", "at": {"x": 176, "y": 376}, "bind": "/openwb1/charged_total", "format": "{value:.0f} kWh in total", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#6aa197"}
+  - {"id": "power-graph", "type": "linegraph", "bind": "/openwb1/charge_power", "at": {"x": 16, "y": 408}, "size": {"w": 288, "h": 56}, "history": 80, "stroke": {"width": 2, "fill": "#facc15", "cap": "round", "join": "round"}, "under": "#facc1522", "autoscale": true}

@@ -1,0 +1,76 @@
+spec: turingsmart-source/1
+id: asterisk
+name: Asterisk or FreePBX phone system
+category: Communication / Telephony
+brand: Asterisk
+aliases: [freepbx, pbx, phone system, voip, sip, telephone, voicemail, ari, issabel, fusionpbx]
+hint: Calls in progress, who is on the newest call, phones online and offline, conversations, new voicemail and how long the system has been up, from a phone system of your own. It reads the Asterisk REST Interface, so switch on the built-in web server (http.conf, enabled=yes, and bindaddr set to the system's own address) and add a user in ari.conf with read_only = yes - in FreePBX that is Settings, Asterisk REST Interface Users. The address is the phone system's with port 8088. Voicemail counts appear only on systems that publish mailboxes to the REST interface.
+settings:
+  - {key: host, label: Address, default: "localhost:8088", placeholder: "192.168.1.10:8088", required: true}
+  - {key: username, label: REST interface user, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth: {type: basic}
+poll: {every: 10, at_least: 2}
+requests:
+  info: {url: "http://{host}/ari/asterisk/info"}
+  channels: {url: "http://{host}/ari/channels"}
+  endpoints: {url: "http://{host}/ari/endpoints", optional: true}
+  bridges: {url: "http://{host}/ari/bridges", optional: true}
+  mailboxes: {url: "http://{host}/ari/mailboxes", optional: true}
+probe: info
+readings:
+  # calls
+  - {id: channels, from: channels, path: "#", name: Active channels, sample: 2, moves: true}
+  - {id: talking, from: channels, path: "[?state=Up].#", name: Channels answered, sample: 2}
+  - {id: ringing, from: channels, path: "[?state=Ringing].#", name: Channels ringing, sample: 0}
+  - {id: dialing, from: channels, path: "[?state=Ring].#", name: Channels dialling out, sample: 0}
+  - {id: busy, from: channels, path: "[?state=Busy].#", name: Channels hearing busy, sample: 0}
+  - {id: conversations, from: bridges, path: "#", name: Conversations, sample: 1}
+  - {id: conferences, from: bridges, path: "[?bridge_type=mixing].#", name: Conversations joined together, sample: 1}
+  - {id: on_hold, from: bridges, path: "[?bridge_type=holding].#", name: Holding rooms in use, sample: 0}
+  # the newest call
+  - {id: last_caller, from: channels, path: "[-1].caller.number", kind: word, name: Newest call is from, sample: "01632 960123"}
+  - {id: last_caller_name, from: channels, path: "[-1].caller.name", kind: word, name: Newest caller's name, sample: Front desk}
+  - {id: last_connected, from: channels, path: "[-1].connected.number", kind: word, name: Newest call is with, sample: "6001"}
+  - {id: last_connected_name, from: channels, path: "[-1].connected.name", kind: word, name: Newest call is with (name), sample: Workshop}
+  - {id: last_state, from: channels, path: "[-1].state", kind: word, name: Newest call's state, map: {Up: talking, Ringing: ringing, Ring: dialling, Down: idle, Busy: busy, Rsrved: reserved, OffHook: off hook, Dialing: dialling, "Dialing Offhook": dialling, "Pre-ring": about to ring, Unknown: unknown}, sample: talking}
+  - {id: last_extension, from: channels, path: "[-1].dialplan.exten", kind: word, name: Newest call dialled, sample: "6001"}
+  - {id: last_channel, from: channels, path: "[-1].name", kind: word, name: Newest channel, sample: PJSIP/6001-00000004}
+  - {id: last_started, from: channels, path: "[-1].creationtime", kind: word, time: iso, show: "%H:%M", name: Newest call started, sample: "14:32"}
+  - {id: last_started_ago, from: channels, path: "[-1].creationtime", kind: word, time: iso, show: relative, name: Newest call started (how long ago), sample: 3 min ago}
+  - {id: last_minutes, calc: "(now - last_started) / 60", round: 0, unit: min, name: Newest call has lasted, sample: 3}
+  # the longest running call
+  - {id: oldest_caller, from: channels, path: "[0].caller.number", kind: word, name: Longest call is from, sample: "6002"}
+  - {id: oldest_started, from: channels, path: "[0].creationtime", kind: word, time: iso, show: "%H:%M", name: Longest call started, sample: "14:05"}
+  - {id: oldest_minutes, calc: "(now - oldest_started) / 60", round: 0, unit: min, name: Longest call has lasted, sample: 30}
+  # phones
+  - {id: phones, from: endpoints, path: "#", name: Phones and trunks, sample: 8}
+  - {id: phones_online, from: endpoints, path: "[?state=online].#", name: Phones online, sample: 6}
+  - {id: phones_offline, from: endpoints, path: "[?state=offline].#", name: Phones offline, sample: 2}
+  - {id: phones_unknown, from: endpoints, path: "[?state=unknown].#", name: Phones in an unknown state, sample: 0}
+  - {id: phones_online_percent, calc: "phones_online / phones * 100", round: 0, unit: "%", name: Share of phones online, sample: 75}
+  - {id: first_offline, from: endpoints, path: "[?state=offline][0].resource", kind: word, name: First phone that is offline, sample: "6004"}
+  - {id: first_online, from: endpoints, path: "[?state=online][0].resource", kind: word, name: First phone that is online, sample: "6001"}
+  # voicemail
+  - {id: voicemail_new, from: mailboxes, path: "sum(new_messages)", name: New voicemail, sample: 2}
+  - {id: voicemail_old, from: mailboxes, path: "sum(old_messages)", name: Voicemail already heard, sample: 5}
+  - {id: mailboxes, from: mailboxes, path: "#", name: Mailboxes, sample: 4}
+  - {id: mailboxes_waiting, from: mailboxes, path: "[?new_messages>0].#", name: Mailboxes with new voicemail, sample: 1}
+  - {id: voicemail_for, from: mailboxes, path: "[?new_messages>0][0].name", kind: word, name: First mailbox with new voicemail, sample: 6001@default}
+  # the system
+  - {id: version, from: info, path: system.version, kind: word, name: Asterisk version, sample: "22.5.1"}
+  - {id: started, from: info, path: status.startup_time, kind: word, time: iso, show: "%d %b %H:%M", name: Running since, sample: 14 Dec 03:10}
+  - {id: started_ago, from: info, path: status.startup_time, kind: word, time: iso, show: relative, name: Started (how long ago), sample: 20 d ago}
+  - {id: uptime_days, calc: "(now - started) / 86400", round: 1, unit: d, name: Days running, sample: 20.4}
+  - {id: reloaded, from: info, path: status.last_reload_time, kind: word, time: iso, show: "%d %b %H:%M", name: Settings last reloaded, sample: 01 Jan 09:45}
+  - {id: reloaded_ago, from: info, path: status.last_reload_time, kind: word, time: iso, show: relative, name: Settings reloaded (how long ago), sample: 2 d ago}
+  - {id: system_name, from: info, path: config.name, kind: word, name: System name, sample: office-pbx}
+  - {id: language, from: info, path: config.default_language, kind: word, name: Default language, sample: en}
+  - {id: max_channels, from: info, path: config.max_channels, name: Most channels allowed, sample: 200}
+  - {id: os, from: info, path: build.os, kind: word, name: Operating system, sample: Linux}
+recorded:
+  info: {"build": {"os": "Linux", "kernel": "6.8.0-48-generic", "machine": "x86_64", "options": "OPTIONAL_API", "date": "2026-11-30 15:42:28 UTC", "user": "root"}, "system": {"version": "22.5.1", "entity_id": "02:42:ac:11:00:02"}, "config": {"name": "office-pbx", "default_language": "en", "max_channels": 200, "setid": {"user": "asterisk", "group": "asterisk"}}, "status": {"startup_time": "2026-12-14T03:10:29.430+0000", "last_reload_time": "2027-01-01T09:45:02.118+0000"}}
+  channels: [{"id": "1798913270.6", "name": "PJSIP/6002-00000003", "state": "Up", "protocol_id": "a84b4c76e66710", "caller": {"name": "Workshop", "number": "6002"}, "connected": {"name": "Front desk", "number": "6001"}, "accountcode": "", "dialplan": {"context": "from-internal", "exten": "6001", "priority": 3, "app_name": "Dial", "app_data": "PJSIP/6001,30"}, "creationtime": "2027-01-02T14:05:50.349+0000", "language": "en"}, {"id": "1798913270.7", "name": "PJSIP/6001-00000004", "state": "Up", "protocol_id": "b95c5d87f77821", "caller": {"name": "Front desk", "number": "6001"}, "connected": {"name": "Workshop", "number": "6002"}, "accountcode": "", "dialplan": {"context": "from-internal", "exten": "6001", "priority": 1, "app_name": "AppDial", "app_data": "(Outgoing Line)"}, "creationtime": "2027-01-02T14:05:50.612+0000", "language": "en"}]
+  endpoints: [{"technology": "PJSIP", "resource": "6001", "state": "online", "channel_ids": ["1798913270.7"]}, {"technology": "PJSIP", "resource": "6002", "state": "online", "channel_ids": ["1798913270.6"]}, {"technology": "PJSIP", "resource": "6003", "state": "online", "channel_ids": []}, {"technology": "PJSIP", "resource": "6004", "state": "offline", "channel_ids": []}, {"technology": "PJSIP", "resource": "trunk-out", "state": "unknown", "channel_ids": []}]
+  bridges: [{"id": "5a1f7e0c-2f6b-4f7e-9a39-2d6a4a6f6c11", "technology": "simple_bridge", "bridge_type": "mixing", "bridge_class": "basic", "creator": "", "name": "", "channels": ["1798913270.6", "1798913270.7"], "creationtime": "2027-01-02T14:05:55.101+0000", "video_mode": "none"}]
+  mailboxes: [{"name": "6001@default", "old_messages": 3, "new_messages": 2}, {"name": "6002@default", "old_messages": 2, "new_messages": 0}]

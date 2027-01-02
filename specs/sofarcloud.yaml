@@ -1,0 +1,71 @@
+spec: turingsmart-source/1
+id: sofarcloud
+name: SofarCloud
+category: Energy / Solar
+brand: Sofar
+prefix: sofar
+aliases: [sofar, sofarsolar, sofar solar, sofarcloud, sofar cloud, hyd, ktl, inverter, solar, pv, photovoltaic, battery, storage, hybrid]
+hint: Solar power, what the house uses, what goes to or from the grid and the battery's charge on a Sofar system, with the energy made, used, bought and sold today, this month, this year and in total, and the earnings the service works out, from SofarCloud, the service behind the SOFAR Monitor app. Sign in with the e-mail address and password of your SofarCloud account. The first plant on the account is the one read. The service is the one the app itself uses and is not documented by Sofar, so it may change; it is asked every five minutes, which is how often the logger reports.
+settings:
+  - {key: account, label: E-mail address, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+auth:
+  type: login
+  request: {method: POST, url: "https://global.sofarcloud.com/api/user/auth/he/login", headers: {User-Agent: okhttp/3.14.9}, json: {accountName: "{account}", expireTime: 2592000, password: "{password}"}}
+  token: data.accessToken
+  send: {header: authorization}
+  expires: 86400
+poll: {every: 300, at_least: 120}
+requests:
+  plants: {method: POST, url: "https://global.sofarcloud.com/api/device/stationInfo/selectStationListPages", headers: {app-version: "2.3.6", custom-origin: sofar, custom-device-type: "1", request-from: app, scene: eu, bundlefrom: "2", appfrom: "6", timezone: Europe/Berlin, accept-language: en, User-Agent: okhttp/4.9.2}, json: {pageNum: 1, pageSize: 10}}
+  detail: {method: POST, url: "https://global.sofarcloud.com/api/device/stationInfo/selectStationDetail", query: {stationId: "{plants.data.rows.0.id}"}, headers: {app-version: "2.3.6", custom-origin: sofar, custom-device-type: "1", request-from: app, scene: eu, bundlefrom: "2", appfrom: "6", timezone: Europe/Berlin, accept-language: en, User-Agent: okhttp/4.9.2}, json: {}}
+probe: detail
+readings:
+  - {id: solar_power, from: detail, path: data.stationRealTimeVo.generationPower, name: "From the panels", round: 2, unit: " kW", sample: 3.42, moves: true}
+  - {id: solar_watts, from: detail, path: data.stationRealTimeVo.generationPower, name: From the panels in W, scale: 1000, round: 0, unit: " W", sample: 3420, moves: true}
+  - {id: house_power, from: detail, path: data.stationRealTimeVo.usePower, name: "House is using", round: 2, unit: " kW", sample: 1.18, moves: true}
+  - {id: grid_export, from: detail, path: data.stationRealTimeVo.gridPower, name: "Sending to the grid", round: 2, unit: " kW", sample: 1.44, moves: true}
+  - {id: grid_import, from: detail, path: data.stationRealTimeVo.buyPower, name: "Taking from the grid", round: 2, unit: " kW", sample: 0}
+  - {id: grid_power, calc: "grid_import - grid_export", name: From the grid (negative is to the grid), round: 2, unit: " kW", sample: -1.44}
+  - {id: grid_word, calc: "(grid_import - grid_export) * 1000", name: Grid, round: 0, bands: [[-30, feeding in], [30, balanced], [null, buying]], sample: feeding in}
+  - {id: battery_flow, from: detail, path: data.stationRealTimeVo.batteryPower, name: "Battery power", round: 2, unit: " kW", sample: 0.8, moves: true}
+  - {id: battery_charging, from: detail, path: data.stationRealTimeVo.chargePower, name: "Charging the battery", round: 2, unit: " kW", sample: 0.8}
+  - {id: battery_discharging, from: detail, path: data.stationRealTimeVo.disChargePower, name: "Drawing from the battery", round: 2, unit: " kW", sample: 0}
+  - {id: battery_power, calc: "battery_charging - battery_discharging", name: Into the battery (negative is out of it), round: 2, unit: " kW", sample: 0.8}
+  - {id: battery_word, calc: "(battery_charging - battery_discharging) * 1000", name: Battery, round: 0, bands: [[-30, discharging], [30, idle], [null, charging]], sample: charging}
+  - {id: battery_level, from: detail, path: data.stationRealTimeVo.batterySoc, name: "Battery charge", round: 0, unit: "%", sample: 74}
+  - {id: today, from: detail, path: data.stationRealTimeVo.generationValue, name: "Made today", round: 1, unit: " kWh", sample: 18.6}
+  - {id: used_today, from: detail, path: data.stationRealTimeVo.useValue, name: "House used today", round: 1, unit: " kWh", sample: 9.2}
+  - {id: sold_today, from: detail, path: data.stationRealTimeVo.gridValue, name: "Sent to the grid today", round: 1, unit: " kWh", sample: 9.6}
+  - {id: bought_today, from: detail, path: data.stationRealTimeVo.buyValue, name: "Bought from the grid today", round: 1, unit: " kWh", sample: 1.8}
+  - {id: charged_today, from: detail, path: data.stationRealTimeVo.chargeValue, name: "Charged today", round: 1, unit: " kWh", sample: 4.2}
+  - {id: discharged_today, from: detail, path: data.stationRealTimeVo.disChargeValue, name: "Discharged today", round: 1, unit: " kWh", sample: 3.2}
+  - {id: income_today, from: detail, path: data.stationRealTimeVo.income, name: "Earned today", round: 2, sample: 2.88}
+  - {id: month, from: detail, path: data.stationRealTimeVo.monthGenerationValue, name: "Made this month", round: 0, unit: " kWh", sample: 212}
+  - {id: used_month, from: detail, path: data.stationRealTimeVo.monthUseValue, name: "House used this month", round: 0, unit: " kWh", sample: 190}
+  - {id: sold_month, from: detail, path: data.stationRealTimeVo.monthGridValue, name: "Sent to the grid this month", round: 0, unit: " kWh", sample: 96}
+  - {id: bought_month, from: detail, path: data.stationRealTimeVo.monthBuyValue, name: "Bought from the grid this month", round: 0, unit: " kWh", sample: 41}
+  - {id: income_month, from: detail, path: data.stationRealTimeVo.monthIncome, name: "Earned this month", round: 2, sample: 28.8}
+  - {id: year, from: detail, path: data.stationRealTimeVo.yearGenerationValue, name: "Made this year", round: 0, unit: " kWh", sample: 212}
+  - {id: used_year, from: detail, path: data.stationRealTimeVo.yearUseValue, name: "House used this year", round: 0, unit: " kWh", sample: 190}
+  - {id: sold_year, from: detail, path: data.stationRealTimeVo.yearGridValue, name: "Sent to the grid this year", round: 0, unit: " kWh", sample: 96}
+  - {id: bought_year, from: detail, path: data.stationRealTimeVo.yearBuyValue, name: "Bought from the grid this year", round: 0, unit: " kWh", sample: 41}
+  - {id: income_year, from: detail, path: data.stationRealTimeVo.yearIncome, name: "Earned this year", round: 2, sample: 28.8}
+  - {id: total, from: detail, path: data.stationRealTimeVo.totalGenerationValue, name: "Made in total", round: 0, unit: " kWh", sample: 24810}
+  - {id: total_mwh, from: detail, path: data.stationRealTimeVo.totalGenerationValue, name: Made in total in MWh, scale: 0.001, round: 2, unit: " MWh", sample: 24.81}
+  - {id: used_total, from: detail, path: data.stationRealTimeVo.totalUseValue, name: "House used in total", round: 0, unit: " kWh", sample: 15620}
+  - {id: sold_total, from: detail, path: data.stationRealTimeVo.totalGridValue, name: "Sent to the grid in total", round: 0, unit: " kWh", sample: 13920}
+  - {id: bought_total, from: detail, path: data.stationRealTimeVo.totalBuyValue, name: "Bought from the grid in total", round: 0, unit: " kWh", sample: 6310}
+  - {id: income_total, from: detail, path: data.stationRealTimeVo.totalIncome, name: "Earned in total", round: 0, sample: 4176}
+  - {id: solar_share, calc: "min(solar_power, house_power) / house_power * 100", name: "Share of the house's use the sun covers", round: 0, unit: "%", sample: 100}
+  - {id: self_sufficiency_today, calc: "(1 - bought_today / used_today) * 100", name: Share of today's use not bought, round: 0, unit: "%", sample: 80}
+  - {id: self_use_today, calc: "(1 - sold_today / today) * 100", name: Share of today's yield used in the house, round: 0, unit: "%", sample: 48}
+  - {id: plant, from: detail, path: data.stationName, kind: word, name: Plant, sample: Home}
+  - {id: capacity, from: detail, path: data.installCapacity, name: Size of the panels, round: 2, unit: " kWp", sample: 5.2}
+  - {id: power_of_size, calc: "solar_power / capacity * 100", name: Power now as a share of the panels' size, round: 0, unit: "%", sample: 66}
+  - {id: plant_state, from: detail, path: data.stationState, kind: word, name: Plant is, map: {"1": offline, "2": online, "3": alarm}, sample: online}
+  - {id: plants, from: plants, path: "data.rows.#", name: Plants on the account, sample: 1}
+  - {id: reported, from: detail, path: data.stationRealTimeVo.dataTime, kind: word, match: "(\\d\\d:\\d\\d)", name: Plant reported at (its own clock), sample: "14:05"}
+recorded:
+  plants: {"code": "0", "message": "success", "data": {"total": 1, "rows": [{"id": "1801234567890123456", "stationName": "Home", "stationState": 2, "installCapacity": 5.2}]}}
+  detail: {"code": "0", "message": "success", "data": {"id": "1801234567890123456", "stationName": "Home", "stationAddress": "", "installCapacity": 5.2, "stationState": 2, "stationTimezone": "Europe/Berlin", "stationRealTimeVo": {"generationPower": 3.42, "usePower": 1.18, "gridPower": 1.44, "buyPower": 0, "batteryPower": 0.8, "chargePower": 0.8, "disChargePower": 0, "batterySoc": "74", "generationValue": 18.6, "useValue": 9.2, "gridValue": 9.6, "buyValue": 1.8, "chargeValue": 4.2, "disChargeValue": 3.2, "income": 2.88, "monthGenerationValue": 212, "monthUseValue": 190, "monthGridValue": 96, "monthBuyValue": 41, "monthIncome": 28.8, "yearGenerationValue": 212, "yearUseValue": 190, "yearGridValue": 96, "yearBuyValue": 41, "yearIncome": 28.8, "totalGenerationValue": 24810, "totalUseValue": 15620, "totalGridValue": 13920, "totalBuyValue": 6310, "totalIncome": 4176, "dataTime": "2027-01-03 14:05:12"}}}

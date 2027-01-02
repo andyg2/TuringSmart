@@ -1,0 +1,59 @@
+meta:
+  name: Sigenergy SigenStor
+  category: Energy
+  description: >-
+    A Sigenergy SigenStor read over Modbus: the battery's charge as a ring with what is going into or out of it,
+    then the sun, the house and the grid, how much of the house's use is your own, and today's energy.
+
+
+    Add the Sigenergy SigenStor source in Settings, with Modbus TCP switched on by your installer.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: "#04161a"}
+    - {at: 0.5, color: "#030d10"}
+    - {at: 1.0, color: "#020809"}
+
+layers:
+  - {"id": "l1", "type": "text", "at": {"x": 16, "y": 17}, "text": "SigenStor", "font": "roboto/Roboto-Bold.ttf", "size": 16, "fill": "#e9fbff"}
+  - {"id": "l2", "type": "rect", "at": {"x": 174, "y": 13}, "size": {"w": 130, "h": 24}, "radius": 12, "fill": "#0f3138"}
+  - {"id": "l3", "type": "text", "at": {"x": 239.0, "y": 25, "anchor": "center"}, "bind": "/sigenergy1/mode", "format": "{value}", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#2fe0c9", "width": 118, "max_lines": 1, "align": "center"}
+  - {"id": "l4", "type": "radial", "bind": "/sigenergy1/battery_level", "min": 0, "max": 100, "at": {"x": 92, "y": 128}, "radius": 70, "thickness": 14, "start": 135, "sweep": 270, "cap": "round", "track": "#0f3138", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0.0, "color": "#1aa6ff"}, {"at": 1.0, "color": "#2fe0c9"}]}, "rules": [{"below": 15, "fill": "#ff8a6b"}]}
+  - {"id": "l5", "type": "text", "at": {"x": 92, "y": 122, "anchor": "center"}, "bind": "/sigenergy1/battery_level", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 54, "fill": "#e9fbff"}
+  - {"id": "l6", "type": "text", "at": {"x": 92, "y": 161.48, "anchor": "center"}, "text": "%", "font": "roboto/Roboto-Medium.ttf", "size": 12, "fill": "#6f9aa3"}
+  - {"id": "l7", "type": "text", "at": {"x": 186, "y": 64}, "text": "BATTERY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa3"}
+  - {"id": "l8", "type": "text", "at": {"x": 186, "y": 80}, "bind": "/sigenergy1/battery_kw", "format": "{value:+.2f}", "font": "roboto/Roboto-Light.ttf", "size": 34, "fill": "#6cf0a8", "rules": [{"below": 0, "fill": "#ff8a6b"}]}
+  - {"id": "l9", "type": "text", "at": {"x": 186, "y": 122}, "text": "kW into the battery", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#6f9aa3"}
+  - {"id": "l10", "type": "text", "at": {"x": 186, "y": 146}, "bind": "/sigenergy1/battery_stored", "format": "{value:.1f} kWh held", "font": "roboto/Roboto-Medium.ttf", "size": 13, "fill": "#e9fbff"}
+  - {"id": "l11", "type": "text", "at": {"x": 186, "y": 166}, "bind": "/sigenergy1/battery_temperature", "format": "{value:.0f}°C  cells", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#6f9aa3"}
+  - {"id": "l12", "type": "text", "at": {"x": 186, "y": 184}, "bind": "/sigenergy1/status", "format": "plant {value}", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#6f9aa3"}
+  - {"id": "l13", "type": "rect", "at": {"x": 12, "y": 216}, "size": {"w": 296, "h": 124}, "radius": 16, "fill": "#0b2227"}
+  - {"id": "l14", "type": "rect", "at": {"x": 28, "y": 233}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#ffd166"}
+  - {"id": "l15", "type": "text", "at": {"x": 44, "y": 230}, "text": "From the panels", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#6f9aa3"}
+  - {"id": "l16", "type": "text", "at": {"x": 292, "y": 229, "anchor": "top-right"}, "bind": "/sigenergy1/solar_kw", "format": "{value:.2f} kW", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#ffd166", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l17", "type": "rect", "at": {"x": 28, "y": 260}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#2fe0c9"}
+  - {"id": "l18", "type": "text", "at": {"x": 44, "y": 257}, "text": "House is using", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#6f9aa3"}
+  - {"id": "l19", "type": "text", "at": {"x": 292, "y": 256, "anchor": "top-right"}, "bind": "/sigenergy1/house_kw", "format": "{value:.2f} kW", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#e9fbff", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l20", "type": "rect", "at": {"x": 28, "y": 287}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#ff8a6b"}
+  - {"id": "l21", "type": "text", "at": {"x": 44, "y": 284}, "text": "From the grid", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#6f9aa3"}
+  - {"id": "l22", "type": "text", "at": {"x": 292, "y": 283, "anchor": "top-right"}, "bind": "/sigenergy1/grid_kw", "format": "{value:+.2f} kW", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#ff8a6b", "width": 170, "max_lines": 1, "rules": [{"below": 0, "fill": "#6cf0a8"}], "align": "right"}
+  - {"id": "l23", "type": "rect", "at": {"x": 28, "y": 314}, "size": {"w": 8, "h": 8}, "radius": 4, "fill": "#2fe0c9"}
+  - {"id": "l24", "type": "text", "at": {"x": 44, "y": 311}, "text": "Not from the grid", "font": "roboto/Roboto-Regular.ttf", "size": 13, "fill": "#6f9aa3"}
+  - {"id": "l25", "type": "text", "at": {"x": 292, "y": 310, "anchor": "top-right"}, "bind": "/sigenergy1/self_sufficiency", "format": "{value:.0f}%", "font": "roboto/Roboto-Medium.ttf", "size": 14, "fill": "#2fe0c9", "width": 170, "max_lines": 1, "align": "right"}
+  - {"id": "l26", "type": "rect", "at": {"x": 12, "y": 350}, "size": {"w": 144, "h": 56}, "radius": 14, "fill": "#0b2227"}
+  - {"id": "l27", "type": "text", "at": {"x": 26, "y": 362}, "text": "CHARGED TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa3"}
+  - {"id": "l28", "type": "text", "at": {"x": 26, "y": 378}, "bind": "/sigenergy1/battery_charged_today", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 17, "fill": "#e9fbff"}
+  - {"id": "l29", "type": "rect", "at": {"x": 164, "y": 350}, "size": {"w": 144, "h": 56}, "radius": 14, "fill": "#0b2227"}
+  - {"id": "l30", "type": "text", "at": {"x": 178, "y": 362}, "text": "DISCHARGED TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa3"}
+  - {"id": "l31", "type": "text", "at": {"x": 178, "y": 378}, "bind": "/sigenergy1/battery_discharged_today", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 17, "fill": "#e9fbff"}
+  - {"id": "l32", "type": "rect", "at": {"x": 12, "y": 412}, "size": {"w": 144, "h": 56}, "radius": 14, "fill": "#0b2227"}
+  - {"id": "l33", "type": "text", "at": {"x": 26, "y": 424}, "text": "USED TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa3"}
+  - {"id": "l34", "type": "text", "at": {"x": 26, "y": 440}, "bind": "/sigenergy1/used_today", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 17, "fill": "#e9fbff"}
+  - {"id": "l35", "type": "rect", "at": {"x": 164, "y": 412}, "size": {"w": 144, "h": 56}, "radius": 14, "fill": "#0b2227"}
+  - {"id": "l36", "type": "text", "at": {"x": 178, "y": 424}, "text": "MADE IN TOTAL", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f9aa3"}
+  - {"id": "l37", "type": "text", "at": {"x": 178, "y": 440}, "bind": "/sigenergy1/solar_total_mwh", "format": "{value:.2f} MWh", "font": "roboto/Roboto-Medium.ttf", "size": 17, "fill": "#ffd166"}

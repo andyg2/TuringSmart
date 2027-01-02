@@ -1,0 +1,47 @@
+meta:
+  name: "Q CELLS Q.HOME+ ESS storage"
+  category: Energy
+  description: >
+    A Q.HOME+ ESS HYB-G2 or Hansol AIO home storage system: the battery's charge as
+    a ring with what it is doing and how long it will last, then the power from the
+    panels, in the house and at the grid, and the weather the system itself shows.
+
+    Add the Q CELLS Q.HOME+ ESS and Hansol AIO storage source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0c1512"
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "text": "Q.HOME+ ESS", "font": "roboto/Roboto-Bold.ttf", "size": 17, "fill": "#e8f5ee"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 196, "y": 12}, "size": {"w": 110, "h": 24}, "radius": 12, "fill": "#173a2c"}
+  - {"id": "state", "type": "text", "at": {"x": 251, "y": 24, "anchor": "center"}, "bind": "/qhome1/battery_state", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 11, "fill": "#4ade80"}
+  - {"id": "soc-ring", "type": "radial", "bind": "/qhome1/battery_level", "min": 0, "max": 100, "at": {"x": 98, "y": 132}, "radius": 72, "thickness": 13, "start": 135, "sweep": 270, "cap": "round", "track": "#1c3229", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#22c55e"}, {"at": 1, "color": "#a3e635"}]}}
+  - {"id": "soc", "type": "text", "at": {"x": 98, "y": 124, "anchor": "center"}, "bind": "/qhome1/battery_level", "format": "{value:.0f}", "font": "roboto/Roboto-Light.ttf", "size": 54, "fill": "#e8f5ee"}
+  - {"id": "soc-unit", "type": "text", "at": {"x": 98, "y": 164, "anchor": "center"}, "text": "% charged", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#6f8a7c"}
+  - {"id": "bat-label", "type": "text", "at": {"x": 190, "y": 62}, "text": "BATTERY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f8a7c"}
+  - {"id": "bat-power", "type": "text", "at": {"x": 190, "y": 76}, "bind": "/qhome1/battery_power", "format": "{value:.0f} W", "font": "roboto/Roboto-Light.ttf", "size": 28, "fill": "#facc15"}
+  - {"id": "stored", "type": "text", "at": {"x": 190, "y": 116}, "bind": "/qhome1/battery_stored", "format": "{value:.1f} kWh held", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#a9c2b5"}
+  - {"id": "left", "type": "text", "at": {"x": 190, "y": 136}, "bind": "/qhome1/minutes_left", "format": "{value:.0f} min to go", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#a9c2b5"}
+  - {"id": "health", "type": "text", "at": {"x": 190, "y": 156}, "bind": "/qhome1/health", "format": "system {value}", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#a9c2b5"}
+  - {"id": "word", "type": "text", "at": {"x": 190, "y": 176}, "bind": "/qhome1/battery_word", "format": "{value}", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#6f8a7c"}
+  - {"id": "sun-card", "type": "rect", "at": {"x": 12, "y": 222}, "size": {"w": 96, "h": 74}, "radius": 12, "fill": "#13221c"}
+  - {"id": "sun-label", "type": "text", "at": {"x": 24, "y": 232}, "text": "SOLAR", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f8a7c"}
+  - {"id": "sun", "type": "text", "at": {"x": 24, "y": 248}, "bind": "/qhome1/solar_power", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 78, "max_lines": 1, "fill": "#facc15"}
+  - {"id": "sun-sub", "type": "text", "at": {"x": 24, "y": 276}, "bind": "/qhome1/solar_share", "format": "kW", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#6f8a7c"}
+  - {"id": "house-card", "type": "rect", "at": {"x": 112, "y": 222}, "size": {"w": 96, "h": 74}, "radius": 12, "fill": "#13221c"}
+  - {"id": "house-label", "type": "text", "at": {"x": 124, "y": 232}, "text": "HOUSE", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f8a7c"}
+  - {"id": "house", "type": "text", "at": {"x": 124, "y": 248}, "bind": "/qhome1/house_power", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 78, "max_lines": 1, "fill": "#e8f5ee"}
+  - {"id": "house-sub", "type": "text", "at": {"x": 124, "y": 276}, "bind": "/qhome1/solar_share", "format": "kW, {value:.0f}% sun", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#6f8a7c"}
+  - {"id": "grid-card", "type": "rect", "at": {"x": 212, "y": 222}, "size": {"w": 96, "h": 74}, "radius": 12, "fill": "#13221c"}
+  - {"id": "grid-label", "type": "text", "at": {"x": 224, "y": 232}, "text": "GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f8a7c"}
+  - {"id": "grid", "type": "text", "at": {"x": 224, "y": 248}, "bind": "/qhome1/grid_flow", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 78, "max_lines": 1, "fill": "#7dd3fc"}
+  - {"id": "grid-sub", "type": "text", "at": {"x": 224, "y": 276}, "bind": "/qhome1/grid_state", "format": "kW {value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 78, "max_lines": 1, "fill": "#6f8a7c"}
+  - {"id": "sun-graph", "type": "linegraph", "bind": "/qhome1/solar_power", "at": {"x": 16, "y": 308}, "size": {"w": 288, "h": 50}, "history": 80, "stroke": {"width": 2, "fill": "#facc15", "cap": "round", "join": "round"}, "under": "#facc1522", "autoscale": true}
+  - {"id": "wx-card", "type": "rect", "at": {"x": 12, "y": 370}, "size": {"w": 296, "h": 98}, "radius": 12, "fill": "#13221c"}
+  - {"id": "wx-label", "type": "text", "at": {"x": 26, "y": 382}, "text": "OUTSIDE, AS THE SYSTEM SEES IT", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#6f8a7c"}
+  - {"id": "wx-temp", "type": "text", "at": {"x": 26, "y": 398}, "bind": "/qhome1/outdoor_temperature", "format": "{value:.1f}°", "font": "roboto/Roboto-Light.ttf", "size": 40, "fill": "#e8f5ee"}
+  - {"id": "wx", "type": "text", "at": {"x": 294, "y": 402, "anchor": "top-right"}, "bind": "/qhome1/weather", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 18, "fill": "#e8f5ee"}
+  - {"id": "wx-clouds", "type": "text", "at": {"x": 294, "y": 428, "anchor": "top-right"}, "bind": "/qhome1/clouds", "format": "{value:.0f}% cloud", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#a9c2b5"}
+  - {"id": "wx-hum", "type": "text", "at": {"x": 294, "y": 446, "anchor": "top-right"}, "bind": "/qhome1/humidity", "format": "{value:.0f}% humidity", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#a9c2b5"}

@@ -1,0 +1,49 @@
+meta:
+  name: "Kostal Piko inverter"
+  category: Energy
+  description: >
+    A Kostal Piko or Piko BA inverter read from its own web page: a sun-coloured
+    dial for the power from the panels, today's yield against what the house used,
+    both strings, and the battery with how much of the day the system covered
+    itself.
+
+    Add the Kostal Piko and Piko BA inverter source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {"type": "linear", "angle": 90, "stops": [{"at": 0.0, "color": "#2a1204"}, {"at": 0.5, "color": "#140b06"}, {"at": 1.0, "color": "#0c0908"}]}
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "text": "Kostal Piko", "font": "roboto/Roboto-Bold.ttf", "size": 17, "fill": "#fff1dc"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 196, "y": 12}, "size": {"w": 110, "h": 24}, "radius": 12, "fill": "#3a2208"}
+  - {"id": "state", "type": "text", "at": {"x": 251, "y": 24, "anchor": "center"}, "bind": "/piko1/state", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 11, "fill": "#ffb347"}
+  - {"id": "dial", "type": "radial", "bind": "/piko1/solar_kw", "min": 0, "max": 8, "at": {"x": 160, "y": 160}, "radius": 98, "thickness": 16, "start": 180, "sweep": 180, "cap": "round", "track": "#2e1d10", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0, "color": "#ff5e1f"}, {"at": 1, "color": "#ffd23f"}]}}
+  - {"id": "solar", "type": "text", "at": {"x": 160, "y": 126, "anchor": "center"}, "bind": "/piko1/solar_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Light.ttf", "size": 56, "fill": "#fff1dc"}
+  - {"id": "solar-unit", "type": "text", "at": {"x": 160, "y": 166, "anchor": "center"}, "text": "kW from the panels", "font": "roboto/Roboto-Medium.ttf", "size": 13, "fill": "#ffb347"}
+  - {"id": "graph", "type": "linegraph", "bind": "/piko1/solar_power", "at": {"x": 16, "y": 188}, "size": {"w": 288, "h": 44}, "history": 80, "stroke": {"width": 2, "fill": "#ffb347", "cap": "round", "join": "round"}, "under": "#ffb34722", "autoscale": true}
+  - {"id": "today-card", "type": "rect", "at": {"x": 12, "y": 244}, "size": {"w": 144, "h": 76}, "radius": 12, "fill": "#1e140d"}
+  - {"id": "today-label", "type": "text", "at": {"x": 24, "y": 254}, "text": "MADE TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a07c56"}
+  - {"id": "today", "type": "text", "at": {"x": 24, "y": 270}, "bind": "/piko1/today", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#ffd9a0"}
+  - {"id": "today-sub", "type": "text", "at": {"x": 24, "y": 300}, "bind": "/piko1/self_use_rate_today", "format": "{value:.0f}% used at home", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#a07c56"}
+  - {"id": "house-card", "type": "rect", "at": {"x": 164, "y": 244}, "size": {"w": 144, "h": 76}, "radius": 12, "fill": "#1e140d"}
+  - {"id": "house-label", "type": "text", "at": {"x": 176, "y": 254}, "text": "HOUSE NOW", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a07c56"}
+  - {"id": "house", "type": "text", "at": {"x": 176, "y": 270}, "bind": "/piko1/house_power", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#fff1dc"}
+  - {"id": "house-sub", "type": "text", "at": {"x": 176, "y": 300}, "bind": "/piko1/house_today", "format": "{value:.1f} kWh today", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#a07c56"}
+  - {"id": "s1-card", "type": "rect", "at": {"x": 12, "y": 328}, "size": {"w": 96, "h": 62}, "radius": 12, "fill": "#1e140d"}
+  - {"id": "s1-label", "type": "text", "at": {"x": 24, "y": 338}, "text": "STRING 1", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a07c56"}
+  - {"id": "s1", "type": "text", "at": {"x": 24, "y": 354}, "bind": "/piko1/string1_power", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 17, "width": 78, "max_lines": 1, "fill": "#fff1dc"}
+  - {"id": "s2-card", "type": "rect", "at": {"x": 112, "y": 328}, "size": {"w": 96, "h": 62}, "radius": 12, "fill": "#1e140d"}
+  - {"id": "s2-label", "type": "text", "at": {"x": 124, "y": 338}, "text": "STRING 2", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a07c56"}
+  - {"id": "s2", "type": "text", "at": {"x": 124, "y": 354}, "bind": "/piko1/string2_power", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 17, "width": 78, "max_lines": 1, "fill": "#fff1dc"}
+  - {"id": "grid-card", "type": "rect", "at": {"x": 212, "y": 328}, "size": {"w": 96, "h": 62}, "radius": 12, "fill": "#1e140d"}
+  - {"id": "grid-label", "type": "text", "at": {"x": 224, "y": 338}, "text": "TO GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a07c56"}
+  - {"id": "grid", "type": "text", "at": {"x": 224, "y": 354}, "bind": "/piko1/grid_export", "format": "{value:.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 17, "width": 78, "max_lines": 1, "fill": "#4ade80"}
+  - {"id": "bat-card", "type": "rect", "at": {"x": 12, "y": 398}, "size": {"w": 144, "h": 70}, "radius": 12, "fill": "#1e140d"}
+  - {"id": "bat-label", "type": "text", "at": {"x": 24, "y": 408}, "text": "BATTERY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a07c56"}
+  - {"id": "bat", "type": "text", "at": {"x": 24, "y": 424}, "bind": "/piko1/battery_level", "format": "{value:.0f} %", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#4ade80"}
+  - {"id": "bat-bar", "type": "bar", "bind": "/piko1/battery_level", "min": 0, "max": 100, "at": {"x": 24, "y": 454}, "size": {"w": 120, "h": 5}, "radius": 2, "track": "#2e1d10", "fill": "#4ade80"}
+  - {"id": "aut-card", "type": "rect", "at": {"x": 164, "y": 398}, "size": {"w": 144, "h": 70}, "radius": 12, "fill": "#1e140d"}
+  - {"id": "aut-label", "type": "text", "at": {"x": 176, "y": 408}, "text": "OWN POWER TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#a07c56"}
+  - {"id": "aut", "type": "text", "at": {"x": 176, "y": 424}, "bind": "/piko1/autarky_today", "format": "{value:.0f} %", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#fff1dc"}
+  - {"id": "aut-bar", "type": "bar", "bind": "/piko1/autarky_today", "min": 0, "max": 100, "at": {"x": 176, "y": 454}, "size": {"w": 120, "h": 5}, "radius": 2, "track": "#2e1d10", "fill": "#ffb347"}

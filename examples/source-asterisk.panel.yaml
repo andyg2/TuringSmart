@@ -1,0 +1,59 @@
+meta:
+  name: Asterisk or FreePBX phone system
+  category: Communication
+  description: >
+    The office switchboard at a glance: how many lines are busy, who is on the
+    newest call and since when, how many phones are online, and whether there
+    is new voicemail waiting.
+
+    Add the Asterisk or FreePBX phone system source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#0e1420"
+
+layers:
+  - {id: title, type: text, at: {x: 18, y: 18}, text: SWITCHBOARD, font: roboto/Roboto-Bold.ttf, size: 15, fill: "#e6ecf7"}
+  - {id: version, type: text, at: {x: 302, y: 20, anchor: top-right}, bind: /asterisk1/version, format: 'Asterisk {value}', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#62708a"}
+
+  # --- lines in use
+  - {id: hero-card, type: rect, at: {x: 12, y: 48}, size: {w: 296, h: 118}, radius: 14, fill: "#162033"}
+  - {id: hero-label, type: text, at: {x: 28, y: 62}, text: CHANNELS IN USE, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#62708a"}
+  - {id: hero, type: text, at: {x: 28, y: 76}, bind: /asterisk1/channels, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 72, fill: "#5fd0a4"}
+  - {id: talking-label, type: text, at: {x: 168, y: 84}, text: answered, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8794ad"}
+  - {id: talking, type: text, at: {x: 292, y: 80, anchor: top-right}, bind: /asterisk1/talking, format: '{value:.0f}', font: roboto/Roboto-Medium.ttf, size: 18, fill: "#e6ecf7"}
+  - {id: ringing-label, type: text, at: {x: 168, y: 110}, text: ringing, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8794ad"}
+  - {id: ringing, type: text, at: {x: 292, y: 106, anchor: top-right}, bind: /asterisk1/ringing, format: '{value:.0f}', font: roboto/Roboto-Medium.ttf, size: 18, fill: "#e6ecf7", rules: [{above: 0, fill: "#ffc857"}]}
+  - {id: conv-label, type: text, at: {x: 168, y: 136}, text: conversations, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8794ad"}
+  - {id: conv, type: text, at: {x: 292, y: 132, anchor: top-right}, bind: /asterisk1/conversations, format: '{value:.0f}', font: roboto/Roboto-Medium.ttf, size: 18, fill: "#e6ecf7"}
+
+  # --- the newest call
+  - {id: call-card, type: rect, at: {x: 12, y: 176}, size: {w: 296, h: 112}, radius: 14, fill: "#162033"}
+  - {id: call-label, type: text, at: {x: 28, y: 190}, text: NEWEST CALL, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#62708a"}
+  - {id: call-state-pill, type: rect, at: {x: 214, y: 186}, size: {w: 80, h: 20}, radius: 10, fill: "#1d4a3c"}
+  - {id: call-state, type: text, at: {x: 254, y: 196, anchor: center}, bind: /asterisk1/last_state, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 11, fill: "#8df0c6"}
+  - {id: call-number, type: text, at: {x: 28, y: 208}, bind: /asterisk1/last_caller, format: '{value}', font: roboto-mono/RobotoMono-Medium.ttf, size: 26, width: 264, max_lines: 1, fill: "#e6ecf7"}
+  - {id: call-name, type: text, at: {x: 28, y: 244}, bind: /asterisk1/last_caller_name, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 14, width: 170, max_lines: 1, fill: "#8794ad"}
+  - {id: call-since, type: text, at: {x: 292, y: 244, anchor: top-right}, bind: /asterisk1/last_started, format: 'since {value}', font: roboto/Roboto-Regular.ttf, size: 14, fill: "#8794ad"}
+  - {id: call-with, type: text, at: {x: 28, y: 264}, bind: /asterisk1/last_connected, format: 'talking to {value}', font: roboto/Roboto-Regular.ttf, size: 12, width: 264, max_lines: 1, fill: "#62708a"}
+
+  # --- phones
+  - {id: phones-card, type: rect, at: {x: 12, y: 298}, size: {w: 186, h: 124}, radius: 14, fill: "#162033"}
+  - {id: phones-label, type: text, at: {x: 28, y: 312}, text: PHONES ONLINE, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#62708a"}
+  - {id: phones-online, type: text, at: {x: 28, y: 328}, bind: /asterisk1/phones_online, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 44, fill: "#7db7ff"}
+  - {id: phones-of, type: text, at: {x: 182, y: 352, anchor: top-right}, bind: /asterisk1/phones, format: 'of {value:.0f}', font: roboto/Roboto-Regular.ttf, size: 14, fill: "#8794ad"}
+  - {id: phones-bar, type: bar, bind: /asterisk1/phones_online_percent, min: 0, max: 100, at: {x: 28, y: 384}, size: {w: 154, h: 8}, radius: 4, track: "#0e1420", fill: "#7db7ff"}
+  - {id: phones-off, type: text, at: {x: 28, y: 400}, bind: /asterisk1/first_offline, format: '{value} is offline', font: roboto/Roboto-Regular.ttf, size: 11, width: 154, max_lines: 1, fill: "#e58a8a"}
+
+  # --- voicemail
+  - {id: vm-card, type: rect, at: {x: 208, y: 298}, size: {w: 100, h: 124}, radius: 14, fill: "#2a2238", rules: [{bind: /asterisk1/voicemail_new, below: 1, fill: "#162033"}]}
+  - {id: vm-label, type: text, at: {x: 258, y: 312, anchor: top}, text: VOICEMAIL, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#8a7fb0"}
+  - {id: vm-new, type: text, at: {x: 258, y: 328, anchor: top}, bind: /asterisk1/voicemail_new, format: '{value:.0f}', font: roboto/Roboto-Light.ttf, size: 44, fill: "#c9a7ff"}
+  - {id: vm-word, type: text, at: {x: 258, y: 384, anchor: top}, text: new, font: roboto/Roboto-Regular.ttf, size: 12, fill: "#8a7fb0"}
+  - {id: vm-old, type: text, at: {x: 258, y: 400, anchor: top}, bind: /asterisk1/voicemail_old, format: '{value:.0f} heard', font: roboto/Roboto-Regular.ttf, size: 11, fill: "#62708a"}
+
+  # --- the system
+  - {id: up-label, type: text, at: {x: 18, y: 440}, text: RUNNING SINCE, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#62708a"}
+  - {id: up, type: text, at: {x: 18, y: 454}, bind: /asterisk1/started, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 13, fill: "#b9c4d8"}
+  - {id: up-days, type: text, at: {x: 302, y: 454, anchor: top-right}, bind: /asterisk1/uptime_days, format: '{value:.1f} days up', font: roboto/Roboto-Regular.ttf, size: 13, fill: "#b9c4d8"}

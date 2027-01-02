@@ -1,0 +1,58 @@
+spec: turingsmart-source/1
+id: tractive
+name: Tractive pet GPS tracker
+category: Location / Pets
+brand: Tractive
+aliases: [tractive, pet tracker, dog tracker, cat tracker, gps collar, pet gps, where is the cat, where is the dog]
+region: Worldwide
+hint: Where a pet's Tractive tracker is - how far from home, how fast it is moving, how fresh and how accurate the position is - with the tracker's battery, whether it is charging, and whether it is resting in a power saving zone (its home Wi-Fi). Needs the e-mail and password of the Tractive account and the tracker's ID, the eight letters printed on the back of the tracker and shown in the app under the tracker's settings. Tractive publishes no API of its own; this is the one its app uses, as several open-source projects do, so it may change. The coordinates of home are only used here, to work out the distance.
+settings:
+  - {key: email, label: Tractive e-mail, required: true}
+  - {key: password, label: Password, secret: true, required: true}
+  - {key: tracker_id, label: Tracker ID, placeholder: ABCDEFGH, required: true, hint: "Eight letters, on the back of the tracker and in the app under the tracker's settings"}
+  - {key: home_latitude, label: Latitude of home, placeholder: "51.5072"}
+  - {key: home_longitude, label: Longitude of home, placeholder: "-0.1276"}
+auth:
+  type: login
+  request:
+    method: POST
+    url: "https://graph.tractive.com/4/auth/token"
+    headers: {X-Tractive-Client: 625e533dc3c3b41c28a669f0}
+    json: {platform_email: "{email}", platform_token: "{password}", grant_type: tractive}
+  token: access_token
+  expires: 43200
+poll: {every: 300, at_least: 120}
+requests:
+  hardware: {url: "https://graph.tractive.com/4/device_hw_report/{tracker_id}/", headers: {X-Tractive-Client: 625e533dc3c3b41c28a669f0}}
+  position: {url: "https://graph.tractive.com/4/device_pos_report/{tracker_id}", headers: {X-Tractive-Client: 625e533dc3c3b41c28a669f0}, optional: true}
+  tracker: {url: "https://graph.tractive.com/4/tracker/{tracker_id}", headers: {X-Tractive-Client: 625e533dc3c3b41c28a669f0}, optional: true}
+probe: hardware
+readings:
+  - {id: battery, from: hardware, path: battery_level, unit: "%", name: Tracker battery, sample: 72}
+  - {id: battery_word, from: hardware, path: battery_level, bands: [[15, very low], [30, low], [70, fine], [null, full]], name: Battery in a word, sample: full}
+  - {id: battery_reported, from: hardware, path: time, kind: word, time: unix, show: relative, name: How long since the tracker reported in, sample: 6 min ago}
+  - {id: battery_reported_time, from: hardware, path: time, kind: word, time: unix, show: "%H:%M", name: Time the tracker reported in, sample: "13:56"}
+  - {id: temperature_state, from: hardware, path: temperature_state, kind: word, map: {NORMAL: Normal, LOW_TEMP: Too cold, HIGH_TEMP: Too hot}, name: Tracker temperature, sample: Normal}
+  - {id: clip, from: hardware, path: clip_mounted_state, kind: word, map: {"true": "on", "false": "off"}, name: Tracker on its clip, sample: "on"}
+  - {id: latitude, from: position, path: "latlong[0]", round: 5, name: Latitude, sample: 51.50921}
+  - {id: longitude, from: position, path: "latlong[1]", round: 5, name: Longitude, sample: -0.13012}
+  - {id: distance_m, calc: "km(home_latitude, home_longitude, latitude, longitude) * 1000", round: 0, unit: " m", name: Distance from home in metres, sample: 340}
+  - {id: distance_km, calc: "km(home_latitude, home_longitude, latitude, longitude)", round: 2, unit: " km", name: Distance from home, sample: 0.34}
+  - {id: near_home, calc: "km(home_latitude, home_longitude, latitude, longitude) * 1000", bands: [[75, "yes"], [null, "no"]], name: Within 75 m of home, sample: "no"}
+  - {id: speed, from: position, path: speed, scale: 3.6, round: 1, unit: " km/h", name: Speed, sample: 3.4, moves: true}
+  - {id: altitude, from: position, path: altitude, round: 0, unit: " m", name: Altitude, sample: 31}
+  - {id: accuracy, from: position, path: pos_uncertainty, round: 0, unit: " m", name: Accuracy of the position, sample: 12}
+  - {id: found_by, from: position, path: sensor_used, kind: word, map: {GPS: GPS, KNOWN_WIFI: Home Wi-Fi, PHONE: A phone nearby}, name: How the position was found, sample: GPS}
+  - {id: position_time, from: position, path: time, kind: word, time: unix, show: "%H:%M", name: Time of the position, sample: "13:58"}
+  - {id: position_ago, from: position, path: time, kind: word, time: unix, show: relative, name: How long ago the position was, sample: 4 min ago}
+  - {id: position_age_minutes, calc: "(now - position_time) / 60", round: 0, unit: " min", name: Minutes since the position, sample: 4}
+  - {id: state, from: tracker, path: state, kind: word, map: {OPERATIONAL: Working, SYSTEM_SHUTDOWN_USER: Switched off, NOT_REPORTING: Not reporting, UNKNOWN: Unknown}, name: Tracker state, sample: Working}
+  - {id: resting, from: tracker, path: state_reason, kind: word, map: {POWER_SAVING: In a power saving zone, LIVE_TRACKING: Live tracking, OUT_OF_BATTERY: Battery flat, NO_GPS: No GPS signal, NOT_REPORTING: Not reporting, TRACKING: Tracking}, name: What the tracker is doing, sample: Tracking}
+  - {id: charging, from: tracker, path: charging_state, kind: word, map: {CHARGING: "yes", NOT_CHARGING: "no"}, name: Charging, sample: "no"}
+  - {id: battery_state, from: tracker, path: battery_state, kind: word, map: {FULL: Full, REGULAR: Fine, LOW: Low, CRITICAL: Very low}, name: Battery state, sample: Fine}
+  - {id: model, from: tracker, path: model_number, kind: word, name: Tracker model, sample: TG4422}
+  - {id: firmware, from: tracker, path: fw_version, kind: word, name: Tracker firmware, sample: 010.024}
+recorded:
+  hardware: {"time": 1798898160, "battery_level": 72, "clip_mounted_state": true, "temperature_state": "NORMAL", "power_saving_zone_id": null, "_id": "ABCDEFGH", "_type": "device_hw_report", "_version": "b1f3a9c2", "report_id": "65a0b1c2d3e4f5a6b7c8d9e0"}
+  position: {"time": 1798898280, "time_rcvd": 1798898283, "pos_status": null, "latlong": [51.50921, -0.13012], "speed": 0.94, "pos_uncertainty": 12, "_id": "ABCDEFGH", "_type": "device_pos_report", "_version": "c2e4b6a8", "altitude": 31, "report_id": "65a0b1c2d3e4f5a6b7c8d9e1", "sensor_used": "GPS", "nearby_user_id": null, "power_saving_zone_id": null}
+  tracker: {"_id": "ABCDEFGH", "_version": "d3f5c7b9", "hw_id": "ABCDEFGH", "model_number": "TG4422", "hw_edition": "BLUE-WHITE", "bluetooth_mac": null, "geofence_sensitivity": "HIGH", "battery_save_mode": null, "read_only": false, "demo": false, "self_test_available": false, "capabilities": ["LT", "BUZZER", "LT_BLE", "LED_BLE", "BUZZER_BLE", "HW_REPORTS_BLE", "WIFI_SCAN_REPORTS_BLE", "LED", "ACTIVITY_TRACKING", "WIFI_ZONE", "SLEEP_TRACKING"], "supported_geofence_types": ["CIRCLE", "RECTANGLE", "POLYGON"], "fw_version": "010.024", "state": "OPERATIONAL", "state_reason": "TRACKING", "charging_state": "NOT_CHARGING", "battery_state": "REGULAR", "power_saving_zone_id": null, "prioritized_zone_id": null, "_type": "tracker"}

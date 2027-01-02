@@ -1,0 +1,51 @@
+spec: turingsmart-source/1
+id: solar-log
+name: Solar-Log data logger
+category: Energy / Solar
+brand: Solar-Log
+prefix: solarlog
+aliases: [solarlog, solar log, solar-log 50, solar-log base, solar-log 300, solar-log 1200, solar-log 2000, data logger, inverter, solar, pv, photovoltaic]
+hint: What the plant is making now, the house's consumption, and the yield and consumption for today, yesterday, this month, this year and in total, read from a Solar-Log data logger on your own network through its open JSON interface. On firmware 3.x and later switch it on first, in the Solar-Log's web page under Configuration, System, Access control, Open JSON, set to Activated. No password is needed for it. Give the Solar-Log's address. The consumption readings need a consumption meter on the Solar-Log; without one they read 0.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.90, required: true, hint: "The Solar-Log's address on your network"}
+poll: {every: 30, at_least: 15}
+requests:
+  data:
+    method: POST
+    url: "http://{host}/getjp"
+    body: '{{"801":{{"170":null}}}}'
+    content_type: text/plain
+    parse: json
+probe: data
+readings:
+  - {id: power, path: "801.170.101", name: Making now, unit: " W", sample: 3420, moves: true}
+  - {id: power_kw, path: "801.170.101", name: Making now in kW, scale: 0.001, round: 2, unit: " kW", sample: 3.42, moves: true}
+  - {id: dc_power, path: "801.170.102", name: From the panels (DC), unit: " W", sample: 3530, moves: true}
+  - {id: efficiency, calc: "power / dc_power * 100", round: 1, unit: "%", name: Inverter efficiency, sample: 96.9}
+  - {id: ac_voltage, path: "801.170.103", name: Grid voltage, unit: " V", sample: 236}
+  - {id: dc_voltage, path: "801.170.104", name: Panel voltage, unit: " V", sample: 412}
+  - {id: consumption, path: "801.170.110", name: House is using, unit: " W", sample: 860, moves: true}
+  - {id: consumption_kw, path: "801.170.110", name: House is using in kW, scale: 0.001, round: 2, unit: " kW", sample: 0.86, moves: true}
+  - {id: surplus, calc: "power - consumption", unit: " W", name: Left over (negative is short), sample: 2560}
+  - {id: grid_export, calc: "max(power - consumption, 0)", unit: " W", name: Sending to the grid, sample: 2560}
+  - {id: grid_import, calc: "max(consumption - power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: self_use, calc: "min(power, consumption) / power * 100", round: 0, unit: "%", name: Share of the solar power used in the house, sample: 25}
+  - {id: self_sufficiency, calc: "min(power, consumption) / consumption * 100", round: 0, unit: "%", name: "Share of the house's use covered by the sun", sample: 100}
+  - {id: installed, path: "801.170.116", name: Installed panel power, scale: 0.001, round: 2, unit: " kWp", sample: 9.9}
+  - {id: usage_of_peak, calc: "power / (installed * 1000) * 100", round: 0, unit: "%", name: Share of the installed power in use, sample: 35}
+  - {id: today, path: "801.170.105", name: Made today, scale: 0.001, round: 2, unit: " kWh", sample: 18.64}
+  - {id: yesterday, path: "801.170.106", name: Made yesterday, scale: 0.001, round: 2, unit: " kWh", sample: 24.1}
+  - {id: month, path: "801.170.107", name: Made this month, scale: 0.001, round: 0, unit: " kWh", sample: 413}
+  - {id: year, path: "801.170.108", name: Made this year, scale: 0.001, round: 0, unit: " kWh", sample: 5210}
+  - {id: total, path: "801.170.109", name: Made in total, scale: 0.001, round: 0, unit: " kWh", sample: 24810}
+  - {id: total_mwh, path: "801.170.109", name: Made in total in MWh, scale: 0.000001, round: 2, unit: " MWh", sample: 24.81}
+  - {id: used_today, path: "801.170.111", name: Used today, scale: 0.001, round: 2, unit: " kWh", sample: 9.2}
+  - {id: used_yesterday, path: "801.170.112", name: Used yesterday, scale: 0.001, round: 2, unit: " kWh", sample: 10.1}
+  - {id: used_month, path: "801.170.113", name: Used this month, scale: 0.001, round: 0, unit: " kWh", sample: 298}
+  - {id: used_year, path: "801.170.114", name: Used this year, scale: 0.001, round: 0, unit: " kWh", sample: 3600}
+  - {id: used_total, path: "801.170.115", name: Used in total, scale: 0.001, round: 0, unit: " kWh", sample: 14200}
+  - {id: balance_today, calc: "today - used_today", round: 2, unit: " kWh", name: Made less used today, sample: 9.44}
+  - {id: updated, path: "801.170.100", kind: word, match: "(\\d\\d:\\d\\d):\\d\\d", name: Measured at, sample: "13:40"}
+  - {id: updated_on, path: "801.170.100", kind: word, match: "^(\\d\\d\\.\\d\\d\\.\\d\\d)", name: Measured on, sample: "02.01.27"}
+recorded:
+  data: {"801": {"170": {"100": "02.01.27 13:40:00", "101": 3420, "102": 3530, "103": 236, "104": 412, "105": 18640, "106": 24100, "107": 412800, "108": 5210000, "109": 24810000, "110": 860, "111": 9200, "112": 10100, "113": 298000, "114": 3600000, "115": 14200000, "116": 9900}}}

@@ -1,0 +1,75 @@
+spec: turingsmart-source/1
+id: solarman
+name: Solarman Smart (cloud)
+category: Energy / Solar
+brand: Solarman
+prefix: solarman
+aliases: [solarman, solarman smart, solarmanpv, igen, igen tech, bosswerk, sofar, sofarsolar, deye, sun600, sun800, balcony solar, balkonkraftwerk, microinverter, stick logger, lse-3, inverter, solar, pv]
+hint: Solar power now, what the home uses, the grid and the battery for the first plant in your Solarman Smart account, with today's and the lifetime yield, panel and grid voltages and the inverter's temperature from its first inverter. Many balcony and hybrid inverters report there through a Solarman stick logger, among them Bosswerk, Sofar and older Deye units. It reads Solarman's own OpenAPI, which needs an app id and app secret as well as your sign-in. Ask Solarman's customer service for OpenAPI access, writing from the email address of your Solarman account, and they send both. Your sign-in goes only to Solarman. The cloud gets new figures from the logger about every five minutes.
+settings:
+  - {key: email, label: Solarman email, required: true}
+  - {key: password, label: Solarman password, secret: true, required: true}
+  - {key: app_id, label: App id, required: true, hint: "From Solarman's reply to your OpenAPI request"}
+  - {key: app_secret, label: App secret, secret: true, required: true}
+auth:
+  type: login
+  request:
+    method: POST
+    url: "https://globalapi.solarmanpv.com/account/v1.0/token"
+    query: {appId: "{app_id}", language: en}
+    json: {appSecret: "{app_secret}", email: "{email}", password: "{password|sha256}"}
+  token: access_token
+  send: {header: Authorization, prefix: "bearer "}
+  expires: 2592000
+poll: {every: 300, at_least: 60}
+requests:
+  stations: {method: POST, url: "https://globalapi.solarmanpv.com/station/v1.0/list", query: {language: en}, json: {page: 1, size: 20}}
+  live: {method: POST, url: "https://globalapi.solarmanpv.com/station/v1.0/realTime", query: {language: en}, json: {stationId: "{stations.stationList.0.id}"}}
+  devices: {method: POST, url: "https://globalapi.solarmanpv.com/station/v1.0/device", query: {language: en}, json: {page: 1, size: 20, stationId: "{stations.stationList.0.id}"}, optional: true}
+  inverter: {method: POST, url: "https://globalapi.solarmanpv.com/device/v1.0/currentData", query: {language: en}, json: {deviceSn: "{devices.deviceListItems[?deviceType!=COLLECTOR][0].deviceSn}"}, optional: true}
+probe: stations
+readings:
+  - {id: solar_power, from: live, path: generationPower, name: From the panels, round: 0, unit: " W", sample: 612, moves: true}
+  - {id: solar_kw, from: live, path: generationPower, name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 0.61, moves: true}
+  - {id: house_power, from: live, path: usePower, name: Home is using, round: 0, unit: " W", sample: 430, moves: true}
+  - {id: grid_export, from: live, path: gridPower, name: Sending to the grid, round: 0, unit: " W", sample: 182}
+  - {id: grid_import, from: live, path: purchasePower, name: Taking from the grid, round: 0, unit: " W", sample: 0}
+  - {id: grid_power, from: live, path: wirePower, name: Power at the grid connection, round: 0, unit: " W", sample: -182, moves: true}
+  - {id: battery_level, from: live, path: batterySoc, name: Battery charge, round: 0, unit: "%", sample: 64}
+  - {id: battery_power, from: live, path: batteryPower, name: Battery power, round: 0, unit: " W", sample: 0}
+  - {id: battery_charging, from: live, path: chargePower, name: Charging the battery, round: 0, unit: " W", sample: 0}
+  - {id: battery_discharging, from: live, path: dischargePower, name: Drawing from the battery, round: 0, unit: " W", sample: 0}
+  - {id: irradiance, from: live, path: irradiateIntensity, name: Sunlight on the panels, round: 0, unit: " W/m2", sample: 540}
+  - {id: surplus, calc: "solar_power - house_power", round: 0, unit: " W", name: Solar power left over after the home, sample: 182}
+  - {id: solar_share, calc: "min(solar_power, house_power) / house_power * 100", round: 0, unit: "%", name: Share of home use the sun covers, sample: 100}
+  - {id: of_capacity, calc: "solar_power / (capacity * 1000) * 100", round: 0, unit: "%", name: Solar power against the plant's size, sample: 76}
+  - {id: updated, from: live, path: lastUpdateTime, kind: word, time: unix, show: "%H:%M", name: Figures are from, sample: "11:42"}
+  - {id: updated_ago, from: live, path: lastUpdateTime, kind: word, time: unix, show: relative, name: Figures are from (how long ago), sample: 4 min ago}
+  - {id: plant, from: stations, path: "stationList[0].name", kind: word, name: Plant, sample: Balcony}
+  - {id: capacity, from: stations, path: "stationList[0].installedCapacity", name: Plant size, round: 2, unit: " kWp", sample: 0.8}
+  - {id: status, from: stations, path: "stationList[0].networkStatus", kind: word, map: {NORMAL: online, ALL_OFFLINE: offline, PARTIAL_OFFLINE: partly offline, NO_DEVICE: no devices}, name: Plant connection, sample: online}
+  - {id: kind, from: stations, path: "stationList[0].gridInterconnectionType", kind: word, map: {BATTERY_BACKUP: with battery, ALL_ON_GRID: feeds in everything, SELF_CONSUMPTION: self use, OFF_GRID: off grid, FULL_OFF_GRID: off grid}, name: Kind of plant, sample: self use}
+  - {id: timezone, from: stations, path: "stationList[0].regionTimezone", kind: word, name: Plant time zone, sample: Europe/Berlin}
+  - {id: plants, from: stations, path: total, name: Plants in the account, sample: 1}
+  - {id: plants_online, from: stations, path: "stationList[?networkStatus=NORMAL].#", name: Plants online, sample: 1}
+  - {id: all_solar_power, from: stations, path: "stationList.sum(generationPower)", name: Solar power of all plants, round: 0, unit: " W", sample: 612}
+  - {id: devices, from: devices, path: "deviceListItems.#", name: Devices in the plant, sample: 2}
+  - {id: inverter_state, from: inverter, path: deviceState, kind: word, map: {1: online, 2: alarm, 3: offline}, name: Inverter, sample: online}
+  - {id: today, from: inverter, path: "dataList[key=Etdy_ge1].value", name: Made today, round: 2, unit: " kWh", sample: 2.3}
+  - {id: total, from: inverter, path: "dataList[key=Et_ge0].value", name: Made in total, round: 1, unit: " kWh", sample: 330.4}
+  - {id: output_power, from: inverter, path: "dataList[key=APo_t1].value", name: Inverter output, round: 0, unit: " W", sample: 598, moves: true}
+  - {id: string1_power, from: inverter, path: "dataList[key=DP1].value", name: Panel input 1 power, round: 0, unit: " W", sample: 318, moves: true}
+  - {id: string1_voltage, from: inverter, path: "dataList[key=DV1].value", name: Panel input 1 voltage, round: 1, unit: " V", sample: 34.2}
+  - {id: string1_current, from: inverter, path: "dataList[key=DC1].value", name: Panel input 1 current, round: 2, unit: " A", sample: 9.3}
+  - {id: string2_power, from: inverter, path: "dataList[key=DP2].value", name: Panel input 2 power, round: 0, unit: " W", sample: 294, moves: true}
+  - {id: string2_voltage, from: inverter, path: "dataList[key=DV2].value", name: Panel input 2 voltage, round: 1, unit: " V", sample: 33.8}
+  - {id: string2_current, from: inverter, path: "dataList[key=DC2].value", name: Panel input 2 current, round: 2, unit: " A", sample: 8.7}
+  - {id: grid_voltage, from: inverter, path: "dataList[key=AV1].value", name: Grid voltage, round: 1, unit: " V", sample: 236.1, moves: true}
+  - {id: grid_current, from: inverter, path: "dataList[key=AC1].value", name: Inverter output current, round: 2, unit: " A", sample: 2.5}
+  - {id: grid_frequency, from: inverter, path: "dataList[key=A_Fo1].value", name: Grid frequency, round: 2, unit: " Hz", sample: 50.01}
+  - {id: temperature, from: inverter, path: "dataList[key=AC_RDT_T1].value", name: Inverter temperature, round: 1, unit: "°C", sample: 38.6, moves: true}
+recorded:
+  stations: {"code": null, "msg": null, "success": true, "requestId": "a1b2c3d4e5f60718", "total": 1, "stationList": [{"id": 61234567, "name": "Balcony", "locationLat": 52.5, "locationLng": 13.4, "locationAddress": "Example Street", "regionNationId": 83, "regionTimezone": "Europe/Berlin", "type": "HOUSE_ROOF", "gridInterconnectionType": "SELF_CONSUMPTION", "installedCapacity": 0.8, "startOperatingTime": 1711929600.0, "createdDate": 1711929600.0, "batterySoc": 64.0, "networkStatus": "NORMAL", "generationPower": 612.0, "lastUpdateTime": 1798861320.0}]}
+  live: {"code": null, "msg": null, "success": true, "requestId": "b2c3d4e5f6071829", "generationPower": 612.0, "usePower": 430.0, "gridPower": 182.0, "purchasePower": 0.0, "wirePower": -182.0, "chargePower": 0.0, "dischargePower": 0.0, "batteryPower": 0.0, "batterySoc": 64.0, "irradiateIntensity": 540.0, "lastUpdateTime": 1798861320.0}
+  devices: {"code": null, "msg": null, "success": true, "requestId": "c3d4e5f607182930", "total": 2, "deviceListItems": [{"deviceSn": "2700000001", "deviceId": 210000001, "deviceType": "COLLECTOR", "connectStatus": 1, "collectionTime": 1798861320}, {"deviceSn": "2200000001", "deviceId": 210000002, "deviceType": "MICRO_INVERTER", "connectStatus": 1, "collectionTime": 1798861320}]}
+  inverter: {"code": null, "msg": null, "success": true, "requestId": "d4e5f60718293041", "deviceSn": "2200000001", "deviceId": 210000002, "deviceType": "MICRO_INVERTER", "deviceState": 1, "dataList": [{"key": "SN1", "value": "2200000001", "unit": null, "name": "SN"}, {"key": "DV1", "value": "34.20", "unit": "V", "name": "DC Voltage PV1"}, {"key": "DV2", "value": "33.80", "unit": "V", "name": "DC Voltage PV2"}, {"key": "DC1", "value": "9.30", "unit": "A", "name": "DC Current PV1"}, {"key": "DC2", "value": "8.70", "unit": "A", "name": "DC Current PV2"}, {"key": "DP1", "value": "318.00", "unit": "W", "name": "DC Power PV1"}, {"key": "DP2", "value": "294.00", "unit": "W", "name": "DC Power PV2"}, {"key": "AV1", "value": "236.10", "unit": "V", "name": "AC Voltage 1"}, {"key": "AC1", "value": "2.50", "unit": "A", "name": "AC Current 1"}, {"key": "APo_t1", "value": "598.00", "unit": "W", "name": "Total AC Output Power (Active)"}, {"key": "A_Fo1", "value": "50.01", "unit": "Hz", "name": "AC Output Frequency 1"}, {"key": "Etdy_ge1", "value": "2.30", "unit": "kWh", "name": "Daily Production (Active)"}, {"key": "Et_ge0", "value": "330.40", "unit": "kWh", "name": "Cumulative Production (Active)"}, {"key": "AC_RDT_T1", "value": "38.60", "unit": "℃", "name": "AC Radiator Temp"}]}

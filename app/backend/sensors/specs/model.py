@@ -227,6 +227,9 @@ class Reading(_Strict):
     # "position_min / length_min * 100". + - * / and brackets, and min, max,
     # abs. It has no path. Absent when any reading it names is absent.
     calc: str | None = None
+    # Values a device sends to mean "nothing here", such as 65535 or -32768
+    # for a sensor that is not fitted. A reading holding one is left out.
+    absent: list[float | str] = Field(default_factory=list)
     # For an `each` reading, which has no single sample: one per item it is
     # likely to make, by the id it would get. {USD: 1.09, GBP: 0.86}.
     samples: dict[str, float | str] = Field(default_factory=dict)

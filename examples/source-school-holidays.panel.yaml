@@ -1,0 +1,41 @@
+meta:
+  name: School holidays
+  category: Clock and calendar
+  description: >
+    A classroom blackboard counting down to the next school holidays: the days
+    to go in chalk, what the holidays are called and when they run, whether
+    school is on today, and the three holidays after that along the bottom.
+
+    Add the School holidays source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: "#6b4a2b"
+
+layers:
+  - {id: board, type: rect, at: {x: 10, y: 10}, size: {w: 300, h: 460}, radius: 10, fill: "#1f3d33"}
+  - {id: board-edge, type: rect, at: {x: 10, y: 10}, size: {w: 300, h: 460}, radius: 10, fill: "#00000000", stroke: {width: 2, fill: "#8a6238"}}
+
+  - {id: title, type: text, at: {x: 160, y: 30, anchor: top}, text: SCHOOL HOLIDAYS, font: roboto/Roboto-Bold.ttf, size: 13, fill: "#a9c9bb"}
+  - {id: today-pill, type: rect, at: {x: 100, y: 54}, size: {w: 120, h: 24}, radius: 12, fill: "#2c5446", rules: [{bind: /schoolbreak1/today, below: 0, fill: "#c9873a"}]}
+  - {id: today, type: text, at: {x: 160, y: 66, anchor: center}, bind: /schoolbreak1/today, format: '{value}', font: roboto/Roboto-Medium.ttf, size: 12, fill: "#f4f1e6"}
+
+  # --- the countdown
+  - {id: days, type: text, at: {x: 160, y: 84, anchor: top}, bind: /schoolbreak1/days_until, format: '{value:.0f}', font: roboto/Roboto-Thin.ttf, size: 104, fill: "#f4f1e6"}
+  - {id: days-label, type: text, at: {x: 160, y: 204, anchor: top}, text: days to go until, font: roboto/Roboto-Regular.ttf, size: 13, fill: "#a9c9bb"}
+  - {id: name, type: text, at: {x: 30, y: 226}, bind: /schoolbreak1/name, format: '{value}', font: roboto/Roboto-Bold.ttf, size: 24, width: 260, max_lines: 2, line_height: 1.1, align: center, fill: "#ffd76a"}
+  - {id: chalk-line, type: rect, at: {x: 110, y: 290}, size: {w: 100, h: 2}, radius: 1, fill: "#a9c9bb66"}
+  - {id: from, type: text, at: {x: 150, y: 302, anchor: top-right}, bind: /schoolbreak1/start, format: '{value}', font: roboto-mono/RobotoMono-Medium.ttf, size: 18, fill: "#f4f1e6"}
+  - {id: dash, type: text, at: {x: 160, y: 304, anchor: top}, text: to, font: roboto/Roboto-Regular.ttf, size: 13, fill: "#a9c9bb"}
+  - {id: to, type: text, at: {x: 170, y: 302}, bind: /schoolbreak1/end, format: '{value}', font: roboto-mono/RobotoMono-Medium.ttf, size: 18, fill: "#f4f1e6"}
+  - {id: long, type: text, at: {x: 160, y: 330, anchor: top}, bind: /schoolbreak1/days_long, format: '{value:.0f} days off', font: roboto/Roboto-Regular.ttf, size: 12, fill: "#a9c9bb"}
+
+  # --- after that
+  - {id: next-label, type: text, at: {x: 28, y: 362}, text: AFTER THAT, font: roboto/Roboto-Bold.ttf, size: 10, fill: "#7fa596"}
+  - {id: n2, type: text, at: {x: 28, y: 380}, bind: /schoolbreak1/second_name, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 14, width: 170, max_lines: 1, fill: "#f4f1e6"}
+  - {id: n2-date, type: text, at: {x: 292, y: 380, anchor: top-right}, bind: /schoolbreak1/second_start, format: '{value}', font: roboto-mono/RobotoMono-Regular.ttf, size: 14, fill: "#ffd76a"}
+  - {id: n3, type: text, at: {x: 28, y: 406}, bind: /schoolbreak1/third_name, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 14, width: 170, max_lines: 1, fill: "#f4f1e6"}
+  - {id: n3-date, type: text, at: {x: 292, y: 406, anchor: top-right}, bind: /schoolbreak1/third_start, format: '{value}', font: roboto-mono/RobotoMono-Regular.ttf, size: 14, fill: "#ffd76a"}
+  - {id: n4, type: text, at: {x: 28, y: 432}, bind: /schoolbreak1/fourth_name, format: '{value}', font: roboto/Roboto-Regular.ttf, size: 14, width: 170, max_lines: 1, fill: "#f4f1e6"}
+  - {id: n4-date, type: text, at: {x: 292, y: 432, anchor: top-right}, bind: /schoolbreak1/fourth_start, format: '{value}', font: roboto-mono/RobotoMono-Regular.ttf, size: 14, fill: "#ffd76a"}

@@ -1,0 +1,54 @@
+meta:
+  name: "Solinteg hybrid inverter"
+  category: "Energy"
+  description: "A Solinteg hybrid inverter read over Modbus: the power flow between panels, house, battery and grid, the battery's charge, and today's energy made, used, sent out and bought.\n\nAdd the Solinteg source in Settings with the inverter's address."
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {type: "linear", angle: 90, stops: [{at: 0.0, color: "#0a2029"}, {at: 0.5, color: "#07131a"}, {at: 1.0, color: "#04090c"}]}
+
+layers:
+  - {id: "l1", type: "text", at: {x: 16, y: 16}, text: "Solinteg", font: "roboto/Roboto-Bold.ttf", size: 18, fill: "#eefcff"}
+  - {id: "l2", type: "rect", at: {x: 208, y: 14}, size: {w: 96, h: 24}, radius: 12, fill: "#152e38"}
+  - {id: "l3", type: "text", at: {x: 256.0, y: 26, anchor: "center"}, bind: "/solinteg1/status", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 11, width: 84, max_lines: 1, align: "center", fill: "#a3e635"}
+  - {id: "l4", type: "rect", at: {x: 12, y: 52}, size: {w: 144, h: 92}, radius: 12, fill: "#0e1f26"}
+  - {id: "l5", type: "text", at: {x: 26, y: 64}, text: "FROM THE PANELS", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7a9aa6"}
+  - {id: "l6", type: "text", at: {x: 26, y: 80}, bind: "/solinteg1/solar_kw", format: "{value:.2f}", font: "roboto/Roboto-Medium.ttf", size: 34, width: 120, max_lines: 1, fill: "#fde047"}
+  - {id: "l7", type: "text", at: {x: 142, y: 124, anchor: "top-right"}, text: "kW", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7a9aa6"}
+  - {id: "l8", type: "rect", at: {x: 164, y: 52}, size: {w: 144, h: 92}, radius: 12, fill: "#0e1f26"}
+  - {id: "l9", type: "text", at: {x: 178, y: 64}, text: "HOUSE IS USING", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7a9aa6"}
+  - {id: "l10", type: "text", at: {x: 178, y: 80}, bind: "/solinteg1/house_kw", format: "{value:.2f}", font: "roboto/Roboto-Medium.ttf", size: 34, width: 120, max_lines: 1, fill: "#eefcff"}
+  - {id: "l11", type: "text", at: {x: 294, y: 124, anchor: "top-right"}, text: "kW", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7a9aa6"}
+  - {id: "l12", type: "rect", at: {x: 12, y: 152}, size: {w: 296, h: 96}, radius: 12, fill: "#0e1f26"}
+  - {id: "l13", type: "text", at: {x: 26, y: 164}, text: "BATTERY", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7a9aa6"}
+  - {id: "l14", type: "text", at: {x: 294, y: 162, anchor: "top-right"}, bind: "/solinteg1/battery_flow", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 11, fill: "#a3e635"}
+  - {id: "l15", type: "text", at: {x: 26, y: 180}, bind: "/solinteg1/battery", format: "{value:.0f}%", font: "roboto/Roboto-Medium.ttf", size: 34, fill: "#eefcff"}
+  - {id: "l16", type: "text", at: {x: 294, y: 186, anchor: "top-right"}, bind: "/solinteg1/battery_power", format: "{value:+.0f} W", font: "roboto/Roboto-Medium.ttf", size: 18, fill: "#fb923c", rules: [{below: 0, fill: "#7be0a4"}]}
+  - {id: "l17", type: "text", at: {x: 294, y: 210, anchor: "top-right"}, bind: "/solinteg1/battery_stored", format: "{value:.1f} kWh held", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7a9aa6"}
+  - {id: "l18", type: "bar", bind: "/solinteg1/battery", min: 0, max: 100, at: {x: 26, y: 230}, size: {w: 268, h: 8}, radius: 4, track: "#1a3742", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#06b6d4"}, {at: 1.0, color: "#a3e635"}]}, rules: [{below: 15, fill: "#ef4444"}]}
+  - {id: "l19", type: "rect", at: {x: 12, y: 256}, size: {w: 296, h: 84}, radius: 12, fill: "#0e1f26"}
+  - {id: "l20", type: "text", at: {x: 26, y: 268}, text: "GRID", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7a9aa6"}
+  - {id: "l21", type: "text", at: {x: 294, y: 266, anchor: "top-right"}, bind: "/solinteg1/grid_flow", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 11, fill: "#06b6d4"}
+  - {id: "l22", type: "text", at: {x: 26, y: 284}, bind: "/solinteg1/grid_power", format: "{value:+.0f} W", font: "roboto/Roboto-Medium.ttf", size: 28, fill: "#fca5a5", rules: [{below: 0, fill: "#7be0a4"}]}
+  - {id: "l23", type: "text", at: {x: 170, y: 294, anchor: "top-right"}, bind: "/solinteg1/grid_power_l1", format: "{value:+.0f}", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#b7d3dc"}
+  - {id: "l24", type: "text", at: {x: 170, y: 312, anchor: "top-right"}, text: "L1", font: "roboto/Roboto-Bold.ttf", size: 9, fill: "#7a9aa6"}
+  - {id: "l25", type: "text", at: {x: 232, y: 294, anchor: "top-right"}, bind: "/solinteg1/grid_power_l2", format: "{value:+.0f}", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#b7d3dc"}
+  - {id: "l26", type: "text", at: {x: 232, y: 312, anchor: "top-right"}, text: "L2", font: "roboto/Roboto-Bold.ttf", size: 9, fill: "#7a9aa6"}
+  - {id: "l27", type: "text", at: {x: 294, y: 294, anchor: "top-right"}, bind: "/solinteg1/grid_power_l3", format: "{value:+.0f}", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#b7d3dc"}
+  - {id: "l28", type: "text", at: {x: 294, y: 312, anchor: "top-right"}, text: "L3", font: "roboto/Roboto-Bold.ttf", size: 9, fill: "#7a9aa6"}
+  - {id: "l29", type: "rect", at: {x: 12, y: 348}, size: {w: 296, h: 120}, radius: 12, fill: "#0e1f26"}
+  - {id: "l30", type: "text", at: {x: 26, y: 360}, text: "TODAY", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7a9aa6"}
+  - {id: "l31", type: "text", at: {x: 294, y: 358, anchor: "top-right"}, bind: "/solinteg1/self_sufficiency_today", format: "{value:.0f}% own power", font: "roboto/Roboto-Bold.ttf", size: 11, fill: "#a3e635"}
+  - {id: "l32", type: "text", at: {x: 26, y: 380}, text: "Made", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#7a9aa6"}
+  - {id: "l33", type: "bar", bind: "/solinteg1/solar_today", min: 0, max: 30, at: {x: 96, y: 385}, size: {w: 120, h: 5}, radius: 2, track: "#1a3742", fill: "#fde047"}
+  - {id: "l34", type: "text", at: {x: 294, y: 379, anchor: "top-right"}, bind: "/solinteg1/solar_today", format: "{value:.1f} kWh", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#fde047"}
+  - {id: "l35", type: "text", at: {x: 26, y: 401}, text: "Used", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#7a9aa6"}
+  - {id: "l36", type: "bar", bind: "/solinteg1/house_today", min: 0, max: 30, at: {x: 96, y: 406}, size: {w: 120, h: 5}, radius: 2, track: "#1a3742", fill: "#eefcff"}
+  - {id: "l37", type: "text", at: {x: 294, y: 400, anchor: "top-right"}, bind: "/solinteg1/house_today", format: "{value:.1f} kWh", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#eefcff"}
+  - {id: "l38", type: "text", at: {x: 26, y: 422}, text: "Sent out", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#7a9aa6"}
+  - {id: "l39", type: "bar", bind: "/solinteg1/export_today", min: 0, max: 30, at: {x: 96, y: 427}, size: {w: 120, h: 5}, radius: 2, track: "#1a3742", fill: "#7be0a4"}
+  - {id: "l40", type: "text", at: {x: 294, y: 421, anchor: "top-right"}, bind: "/solinteg1/export_today", format: "{value:.1f} kWh", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#7be0a4"}
+  - {id: "l41", type: "text", at: {x: 26, y: 443}, text: "Bought", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#7a9aa6"}
+  - {id: "l42", type: "bar", bind: "/solinteg1/import_today", min: 0, max: 30, at: {x: 96, y: 448}, size: {w: 120, h: 5}, radius: 2, track: "#1a3742", fill: "#fca5a5"}
+  - {id: "l43", type: "text", at: {x: 294, y: 442, anchor: "top-right"}, bind: "/solinteg1/import_today", format: "{value:.1f} kWh", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#fca5a5"}

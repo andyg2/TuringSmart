@@ -1,0 +1,408 @@
+meta:
+  name: Beszel server monitoring
+  category: Computers
+  description: 'The machines a Beszel hub watches: how many are up and which is down, and one of them
+    in detail with its processor, memory, disk, load, network and temperature. Add the "Beszel server
+    monitoring" source in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#0b0d12'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: BESZEL
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#22c55e'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /beszel1/name
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#7b8496'
+  width: 170
+  max_lines: 1
+  align: right
+- id: rect-3
+  type: rect
+  at:
+    x: 16
+    y: 44
+  size:
+    w: 92
+    h: 62
+  radius: 10
+  fill: '#151923'
+- id: text-4
+  type: text
+  at:
+    x: 62
+    y: 50
+    anchor: top
+  bind: /beszel1/systems_up
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#22c55e'
+- id: text-5
+  type: text
+  at:
+    x: 62
+    y: 88
+    anchor: top
+  text: UP
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: rect-6
+  type: rect
+  at:
+    x: 114
+    y: 44
+  size:
+    w: 92
+    h: 62
+  radius: 10
+  fill: '#151923'
+- id: text-7
+  type: text
+  at:
+    x: 160
+    y: 50
+    anchor: top
+  bind: /beszel1/systems_down
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#f87171'
+- id: text-8
+  type: text
+  at:
+    x: 160
+    y: 88
+    anchor: top
+  text: DOWN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: rect-9
+  type: rect
+  at:
+    x: 212
+    y: 44
+  size:
+    w: 92
+    h: 62
+  radius: 10
+  fill: '#151923'
+- id: text-10
+  type: text
+  at:
+    x: 258
+    y: 50
+    anchor: top
+  bind: /beszel1/alerts
+  format: '{value:.0f}'
+  font: roboto/Roboto-Light.ttf
+  size: 30
+  fill: '#fbbf24'
+- id: text-11
+  type: text
+  at:
+    x: 258
+    y: 88
+    anchor: top
+  text: ALERTS
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: text-12
+  type: text
+  at:
+    x: 16
+    y: 116
+  text: DOWN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: text-13
+  type: text
+  at:
+    x: 304
+    y: 113
+    anchor: top-right
+  bind: /beszel1/first_down
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 13
+  fill: '#f87171'
+  width: 230
+  max_lines: 1
+  align: right
+- id: text-14
+  type: text
+  at:
+    x: 16
+    y: 142
+  text: CPU
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: text-15
+  type: text
+  at:
+    x: 304
+    y: 134
+    anchor: top-right
+  bind: /beszel1/cpu
+  format: '{value:.1f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f3f5f9'
+- id: bar-16
+  type: bar
+  at:
+    x: 16
+    y: 166
+  size:
+    w: 288
+    h: 8
+  radius: 4.0
+  bind: /beszel1/cpu
+  min: 0
+  max: 100
+  track: '#151923'
+  fill: '#22c55e'
+- id: text-17
+  type: text
+  at:
+    x: 16
+    y: 190
+  text: MEMORY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: text-18
+  type: text
+  at:
+    x: 304
+    y: 182
+    anchor: top-right
+  bind: /beszel1/memory
+  format: '{value:.1f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f3f5f9'
+- id: bar-19
+  type: bar
+  at:
+    x: 16
+    y: 214
+  size:
+    w: 288
+    h: 8
+  radius: 4.0
+  bind: /beszel1/memory
+  min: 0
+  max: 100
+  track: '#151923'
+  fill: '#38bdf8'
+- id: text-20
+  type: text
+  at:
+    x: 16
+    y: 238
+  text: DISK
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: text-21
+  type: text
+  at:
+    x: 304
+    y: 230
+    anchor: top-right
+  bind: /beszel1/disk
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f3f5f9'
+- id: bar-22
+  type: bar
+  at:
+    x: 16
+    y: 262
+  size:
+    w: 288
+    h: 8
+  radius: 4.0
+  bind: /beszel1/disk
+  min: 0
+  max: 100
+  track: '#151923'
+  fill: '#a78bfa'
+- id: rect-23
+  type: rect
+  at:
+    x: 16
+    y: 292
+  size:
+    w: 140
+    h: 68
+  radius: 10
+  fill: '#151923'
+- id: text-24
+  type: text
+  at:
+    x: 28
+    y: 302
+  text: LOAD 1 / 5 MIN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: text-25
+  type: text
+  at:
+    x: 28
+    y: 318
+  bind: /beszel1/load_1
+  format: '{value:.2f}'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#f3f5f9'
+  width: 120
+  max_lines: 1
+- id: text-26
+  type: text
+  at:
+    x: 146
+    y: 322
+    anchor: top-right
+  bind: /beszel1/load_5
+  format: '{value:.2f}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#7b8496'
+- id: rect-27
+  type: rect
+  at:
+    x: 164
+    y: 292
+  size:
+    w: 140
+    h: 68
+  radius: 10
+  fill: '#151923'
+- id: text-28
+  type: text
+  at:
+    x: 176
+    y: 302
+  text: HOTTEST SENSOR
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: text-29
+  type: text
+  at:
+    x: 176
+    y: 318
+  bind: /beszel1/temperature
+  format: '{value:.0f}°'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#fb923c'
+  width: 120
+  max_lines: 1
+- id: rect-30
+  type: rect
+  at:
+    x: 16
+    y: 368
+  size:
+    w: 140
+    h: 68
+  radius: 10
+  fill: '#151923'
+- id: text-31
+  type: text
+  at:
+    x: 28
+    y: 378
+  text: NETWORK IN
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: text-32
+  type: text
+  at:
+    x: 28
+    y: 394
+  bind: /beszel1/network_received
+  format: '{value:.2f} MB/s'
+  font: roboto/Roboto-Light.ttf
+  size: 20
+  fill: '#f3f5f9'
+  width: 120
+  max_lines: 1
+- id: rect-33
+  type: rect
+  at:
+    x: 164
+    y: 368
+  size:
+    w: 140
+    h: 68
+  radius: 10
+  fill: '#151923'
+- id: text-34
+  type: text
+  at:
+    x: 176
+    y: 378
+  text: NETWORK OUT
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#7b8496'
+- id: text-35
+  type: text
+  at:
+    x: 176
+    y: 394
+  bind: /beszel1/network_sent
+  format: '{value:.2f} MB/s'
+  font: roboto/Roboto-Light.ttf
+  size: 20
+  fill: '#f3f5f9'
+  width: 120
+  max_lines: 1
+- id: text-36
+  type: text
+  at:
+    x: 16
+    y: 450
+  bind: /beszel1/uptime_days
+  format: up {value:.1f} days
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7b8496'
+- id: text-37
+  type: text
+  at:
+    x: 304
+    y: 450
+    anchor: top-right
+  bind: /beszel1/containers
+  format: '{value:.0f} containers'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#7b8496'

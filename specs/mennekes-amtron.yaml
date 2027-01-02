@@ -1,0 +1,126 @@
+spec: turingsmart-source/1
+id: mennekes-amtron
+name: MENNEKES AMTRON wallbox
+category: Energy / EV charging
+brand: MENNEKES
+prefix: amtron
+aliases: [mennekes, amtron, amtron xtra, amtron premium, amtron compact, amtron chargecontrol, amtron charge control, amtron professional, wallbox, ev charger, car charging, charging station, cc612]
+hint: Whether a car is plugged in and charging, the charging power, the energy of this charge and the meter total, read from a MENNEKES AMTRON wallbox on your own network. Choose the kind of box. AMTRON ChargeControl and Professional (with the web interface of the charge controller) need only the address. AMTRON Xtra, Premium and the first Compact need the address and the PIN of the box, which is PIN 1 on the data sheet that came with it and the one the MENNEKES Charge App asks for. Newer boxes such as the Compact 2.0s have no interface of this kind and are not read by this source.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.45, required: true, hint: "The wallbox's address on your network"}
+  - {key: pin, label: PIN, secret: true, hint: "PIN 1 from the data sheet, as the MENNEKES Charge App uses"}
+poll: {every: 15, at_least: 5}
+auth:
+  choose: ask
+  methods:
+    - id: chargecontrol
+      label: AMTRON ChargeControl or Professional
+      type: none
+      settings: []
+      requests:
+        state: {url: "http://{host}/rest/full_state", parse: text}
+      readings:
+        - id: state
+          match: '(?m)^conn_state:\s*(\S+)'
+          kind: word
+          name: Car
+          sample: charging
+          map: {no_vehicle_connected: no car connected, vehicle_connected_type2: car connected, vehicle_charging_type2: charging, vehicle_connected_schuko: plugged into the socket, vehicle_charging_schuko: charging from the socket}
+        - {id: power, match: '(?m)^power_w:\s*(-?[\d.]+)', name: Charging power, round: 0, unit: " W", sample: 7360, moves: true}
+        - {id: power_kw, match: '(?m)^power_w:\s*(-?[\d.]+)', name: Charging power in kW, scale: 0.001, round: 2, unit: " kW", sample: 7.36, moves: true}
+        - {id: session_energy, match: '(?m)^transaction_wh:\s*(-?[\d.]+)', name: Charged this time, scale: 0.001, round: 2, unit: " kWh", sample: 12.65}
+        - {id: session_minutes, match: '(?m)^time_since_charging_start:\s*(\d+)', name: Charging for, scale: 0.016666667, round: 0, unit: " min", sample: 104}
+        - {id: total_energy, match: '(?m)^meter_wh:\s*(-?[\d.]+)', name: Meter total, scale: 0.001, round: 1, unit: " kWh", sample: 399.5}
+        - {id: authorised, match: '(?m)^auth_state:\s*(\S+)', kind: word, map: {not_authorized_for_charging: not authorised, authorized_for_charging: authorised}, name: Authorisation, sample: authorised}
+        - {id: ocpp_state, match: '(?m)^ocpp_state:\s*(\S+)', kind: word, map: {available: available, occupied: occupied, preparing: preparing, charging: charging, suspended_ev: paused by the car, suspended_evse: paused by the wallbox, finishing: finishing, reserved: reserved, unavailable: unavailable, faulted: fault}, name: Charge point state, sample: charging}
+        - {id: plug_state, match: '(?m)^type2_state:\s*(\S+)', kind: word, map: {a: no car, b: car connected, c: charging, d: charging with ventilation, e: error, f: fault}, name: Type 2 socket, sample: charging}
+        - {id: cable, match: '(?m)^cable_attached:\s*(\S+)', kind: word, name: Cable attached, sample: "on"}
+        - {id: offered_current, match: '(?m)^sig_current:\s*(-?[\d.]+)', name: Current offered to the car, round: 0, unit: " A", sample: 16}
+        - {id: max_current, match: '(?m)^max_current:\s*(-?[\d.]+)', name: Current limit of the box, round: 0, unit: " A", sample: 16}
+        - {id: energy_manager_current, match: '(?m)^energy_man_current:\s*(-?[\d.]+)', name: Current allowed by the energy manager, round: 0, unit: " A", sample: 16}
+        - {id: current_l1, match: '(?m)^current_a:\s*(-?[\d.]+)', name: Current phase 1, round: 2, unit: " A", sample: 10.62}
+        - {id: current_l2, match: '(?m)^current_a:\s*[^,\n]*,\s*(-?[\d.]+)', name: Current phase 2, round: 2, unit: " A", sample: 10.68}
+        - {id: current_l3, match: '(?m)^current_a:\s*[^,\n]*,[^,\n]*,\s*(-?[\d.]+)', name: Current phase 3, round: 2, unit: " A", sample: 10.59}
+        - {id: voltage_l1, match: '(?m)^voltage_v:\s*(-?[\d.]+)', name: Voltage phase 1, round: 0, unit: " V", sample: 232}
+        - {id: voltage_l2, match: '(?m)^voltage_v:\s*[^,\n]*,\s*(-?[\d.]+)', name: Voltage phase 2, round: 0, unit: " V", sample: 233}
+        - {id: voltage_l3, match: '(?m)^voltage_v:\s*[^,\n]*,[^,\n]*,\s*(-?[\d.]+)', name: Voltage phase 3, round: 0, unit: " V", sample: 233}
+        - {id: temperature, match: '(?m)^ambient_temp:\s*\+?(-?[\d.]+)', name: Temperature in the box, round: 1, unit: "°C", sample: 17.0}
+        - {id: free_charging, match: '(?m)^free_charging:\s*(\S+)', kind: word, name: Charging without a card, sample: "off"}
+        - {id: backend, match: '(?m)^backend_conn_state:\s*(\S+)', kind: word, name: Backend connection, sample: pending}
+        - {id: errors, match: '(?m)^errors:\s*(\S+)', kind: word, map: {no_errors: none, keine_fehler: none}, name: Errors, sample: none}
+        - {id: plug_cycles, match: '(?m)^con_cycles_type2:\s*(\d+)', name: Times a car was plugged in, sample: 212}
+        - {id: firmware, match: '(?m)^firmware_ver:\s*(\S+)', kind: word, name: Firmware, sample: 5.33.9-21459}
+        - {id: model, match: '(?m)^cp_model:\s*(\S+)', kind: word, name: Controller model, sample: CC612_2S0R_CC}
+    - id: xtra
+      label: AMTRON Xtra, Premium or Compact (with PIN)
+      type: key
+      value: "{pin}"
+      send: {query: DevKey}
+      settings: [pin]
+      requests:
+        charge: {url: "http://{host}:25000/MHCP/1.0/ChargeData", headers: {Accept: application/json}, parse: json}
+        info: {url: "http://{host}:25000/MHCP/1.0/DevInfo", headers: {Accept: application/json}, parse: json, optional: true}
+      readings:
+        - {id: state, from: charge, path: ChgState, kind: word, map: {Idle: idle, Charging: charging, Paused: paused, Error: error}, name: Car, sample: charging}
+        - {id: power, from: charge, path: ActPwr, name: Charging power, round: 0, unit: " W", sample: 7360, moves: true}
+        - {id: power_kw, from: charge, path: ActPwr, name: Charging power in kW, scale: 0.001, round: 2, unit: " kW", sample: 7.36, moves: true}
+        - {id: session_energy, from: charge, path: ChgNrg, name: Charged this time, scale: 0.001, round: 2, unit: " kWh", sample: 12.65}
+        - {id: session_minutes, from: charge, path: ChgDuration, name: Charging for, scale: 0.016666667, round: 0, unit: " min", sample: 104}
+        - {id: current, from: charge, path: ActCurr, name: Charging current, round: 1, unit: " A", sample: 10.6}
+        - {id: tariff, from: charge, path: Tariff, kind: word, name: Tariff, sample: T1}
+        - {id: energy_wanted, from: charge, path: NrgDemand, name: Energy asked for, scale: 0.001, round: 1, unit: " kWh", sample: 20.0}
+        - {id: remaining_minutes, from: charge, path: RemTime, name: Time left, round: 0, unit: " min", sample: 61}
+        - {id: solar_share, from: charge, path: Solar, name: Share of solar power, round: 0, unit: "%", sample: 0}
+        - {id: remote_current, from: charge, path: RemoteCurr, name: Current set remotely, round: 0, unit: " A", sample: 16}
+        - {id: name, from: info, path: DevName, kind: word, name: Wallbox name, sample: Garage}
+        - {id: mode, from: info, path: DevMode, kind: word, name: Mode, sample: Remote}
+        - {id: cable, from: info, path: Cable, kind: word, map: {true: "on", false: "off"}, name: Cable attached, sample: "on"}
+        - {id: authorised, from: info, path: Auth, kind: word, map: {true: authorised, false: not authorised}, name: Authorisation, sample: authorised}
+        - {id: phases, from: info, path: Phases, name: Phases, sample: 3}
+        - {id: errors, from: info, path: Err, kind: word, map: {0: none}, name: Errors, sample: none}
+        - {id: max_current, from: info, path: MaxCurrWb, name: Current limit of the box, round: 0, unit: " A", sample: 16}
+        - {id: firmware, from: info, path: Hmi, kind: word, name: Firmware, sample: "SW:1.8 HW:0x3 SN:0xa"}
+recorded:
+  state: |
+    conn_state:vehicle_charging_type2
+    auth_state:authorized_for_charging
+    auth_uid:
+    time_since_charging_start:6240
+    meter_wh:399529
+    power_w:7360
+    voltage_v:232,233,233
+    transaction_wh:12648
+    cp_id:+49*839*00000000001
+    ocpp_state:charging
+    type2_state:c
+    type2_proximity:cable_attached
+    sig_current:16
+    schuko_state:idle
+    backend_conn_state:pending
+    free_charging:off
+    slave_state:
+    ocpp_meter_cfg:modbus_meter_nzr_ecocount_s85_or_sl85
+    ocpp_meter_serial:00000001
+    current_a:10.62,10.68,10.59
+    energy_man_current:16
+    ambient_temp:+17.00
+    firmware_ver:5.33.9-21459
+    cc_serial_n:2200000001/b94060010me2
+    con_cycles_schuko:0
+    con_cycles_type2:212
+    max_current:16
+    rcmb_state:okay
+    rcmb_max_values: 0.0, 0.0
+    rcmb_current_values: 0.0, 0.0
+    cable_attached:on
+    schuko_cfg:disable
+    rcd_state:disable
+    mcb_type2_state:disable
+    mcb_schuko_state:disable
+    cp_vendor:MENNEKES
+    errors:no_errors
+    cp_model:CC612_2S0R_CC
+    display_text:
+    wlan_state:wlan_disconnected
+  charge: {"ChgState": "Charging", "Tariff": "T1", "Price": 270, "Uid": "", "ChgDuration": 6240, "ChgNrg": 12648, "NrgDemand": 20000, "Solar": 0, "EmTime": 1440, "RemTime": 61, "ActPwr": 7360, "ActCurr": 10.6, "MaxCurrT1": 0, "BeginH_T1": 4, "BeginM_T1": 30, "PriceT1": 270, "MaxCurrT2": 0, "BeginH_T2": 22, "BeginM_T2": 0, "PriceT2": 200, "RemoteCurr": 16, "SolarPrice": 0, "ExcessNrg": true, "HCCP": "C21"}
+  info: {"DevName": "Garage", "LocTime": 1798867200, "Summer": false, "Tz": 60, "ItemNo": "1344201", "Sn": 420100001, "Hcc3": "HCC3 V1.13", "Hmi": "SW:1.8 HW:0x3 SN:0xa", "Rfid": null, "Wifi": "BA 1.1.9", "FixedVehCosts": 0, "OldVehCosts": 0, "Color": 0, "DevMode": "Remote", "ChgState": "Charging", "WifiOn": true, "AutoChg": true, "ChgContinue": true, "Err": 0, "Battery": 5000, "Phases": 3, "Cable": true, "Auth": true, "DsoEnabled": false, "EmEnabled": false, "MaxCurr": 0, "MaxPwr": 0, "MaxCurrWb": 16}

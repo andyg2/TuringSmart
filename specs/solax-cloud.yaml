@@ -1,0 +1,61 @@
+spec: turingsmart-source/1
+id: solax-cloud
+name: SolaX Cloud
+category: Energy / Solar
+brand: SolaX
+prefix: solax
+aliases: [solax, solax power, solaxcloud, x1, x3, x1 hybrid, x3 hybrid, x1 boost, x1 mini, qcells, q.volt, pocket wifi, inverter, hybrid, solar, pv, battery, triple power]
+hint: Solar power, today's and the lifetime yield, what goes to or from the grid, the battery's charge and power and the inverter's state for a SolaX inverter, from SolaX's own cloud API. Sign in at solaxcloud.com, open Service, then API (called Third-party ecology on newer accounts), and copy the token shown there. The registration number is the ten characters printed on the Pocket WiFi or LAN dongle, starting with S, not the inverter's serial number. Pick the server your account is on, www.solaxcloud.com for most accounts. SolaX allows 10 requests a minute and 10,000 a day and the inverter reports every five minutes, so this source asks every two.
+settings:
+  - {key: server, label: Server, type: select, options: [www.solaxcloud.com, www.eu.solaxcloud.com], default: www.solaxcloud.com}
+  - {key: serial, label: Dongle registration number, placeholder: SWXXXXXXXX, required: true, hint: "Printed on the Pocket WiFi or LAN dongle"}
+  - {key: token, label: API token, secret: true, required: true, hint: "From solaxcloud.com, Service, API"}
+poll: {every: 120, at_least: 30}
+requests:
+  live: {url: "https://{server}/proxyApp/proxy/api/getRealtimeInfo.do", query: {tokenId: "{token}", sn: "{serial}"}}
+probe: live
+readings:
+  - {id: output_power, path: result.acpower, name: Inverter output, round: 0, unit: " W", sample: 2840, moves: true}
+  - {id: output_kw, path: result.acpower, name: Inverter output in kW, scale: 0.001, round: 2, unit: " kW", sample: 2.84, moves: true}
+  - {id: string1_power, path: result.powerdc1, name: String 1 power, round: 0, unit: " W", sample: 1980, moves: true}
+  - {id: string2_power, path: result.powerdc2, name: String 2 power, round: 0, unit: " W", sample: 1720, moves: true}
+  - {id: string3_power, path: result.powerdc3, name: String 3 power, round: 0, unit: " W", sample: 0}
+  - {id: string4_power, path: result.powerdc4, name: String 4 power, round: 0, unit: " W", sample: 0}
+  - {id: solar_power, calc: "string1_power + string2_power", round: 0, unit: " W", name: From the panels, sample: 3700}
+  - {id: solar_kw, calc: "(string1_power + string2_power) / 1000", round: 2, unit: " kW", name: From the panels in kW, sample: 3.7}
+  - {id: grid_power, path: result.feedinpower, name: To the grid (negative is from the grid), round: 0, unit: " W", sample: 1960, moves: true}
+  - {id: grid_export, calc: "max(grid_power, 0)", unit: " W", name: Sending to the grid, sample: 1960}
+  - {id: grid_import, calc: "max(0 - grid_power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: house_power, calc: "max(output_power - grid_power, 0)", round: 0, unit: " W", name: House is using, sample: 880}
+  - {id: house_kw, calc: "max(output_power - grid_power, 0) / 1000", round: 2, unit: " kW", name: House is using in kW, sample: 0.88}
+  - {id: self_sufficiency, calc: "(house_power - grid_import) / house_power * 100", round: 0, unit: "%", name: "Share of the house's use not from the grid", sample: 100}
+  - {id: battery_level, path: result.soc, name: Battery charge, round: 0, unit: "%", sample: 58}
+  - {id: battery_power, path: result.batPower, name: Into the battery (negative is out of it), round: 0, unit: " W", sample: 820, moves: true}
+  - {id: battery_charging, calc: "max(battery_power, 0)", unit: " W", name: Charging the battery, sample: 820}
+  - {id: battery_discharging, calc: "max(0 - battery_power, 0)", unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: battery_state, path: result.batStatus, kind: word, map: {"0": normal, "1": fault, "2": disconnected}, name: Battery, sample: normal}
+  - {id: today, path: result.yieldtoday, name: Made today, round: 1, unit: " kWh", sample: 13.1}
+  - {id: total, path: result.yieldtotal, name: Made in total, round: 0, unit: " kWh", sample: 2613}
+  - {id: total_mwh, path: result.yieldtotal, name: Made in total in MWh, scale: 0.001, round: 2, unit: " MWh", sample: 2.61}
+  - {id: exported_total, path: result.feedinenergy, name: Sent to the grid in total, round: 0, unit: " kWh", sample: 1291}
+  - {id: imported_total, path: result.consumeenergy, name: Taken from the grid in total, round: 0, unit: " kWh", sample: 1326}
+  - {id: second_meter_power, path: result.feedinpowerM2, name: Power at the second meter, round: 0, unit: " W", sample: 0}
+  - {id: backup_power, path: result.peps1, name: Backup output (EPS), round: 0, unit: " W", sample: 0}
+  - id: status
+    path: result.inverterStatus
+    kind: word
+    name: Inverter state
+    sample: normal
+    map: {"100": waiting, "101": checking, "102": normal, "103": fault, "104": permanent fault, "105": updating, "106": checking backup, "107": backup mode, "108": self test, "109": idle, "110": standby, "111": panels waking the battery, "112": checking the generator, "113": generator running, "130": VPP mode, "131": time of use self use, "132": time of use charging, "133": time of use discharging, "134": time of use battery off, "135": time of use peak shaving}
+  - id: model
+    path: result.inverterType
+    kind: word
+    name: Inverter model
+    sample: X1-Hybrid G3
+    map: {"1": X1-LX, "2": X-Hybrid, "3": X1-Hybrid G3, "4": X1-Boost/Air/Mini, "5": X3-Hybrid G1/G2, "6": X3-20K/30K, "7": X3-MIC/PRO, "8": X1-Smart, "9": X1-AC, "10": A1-Hybrid, "11": A1-Fit, "12": A1-Grid, "13": J1-ESS, "14": X3-Hybrid G4, "15": X1-Hybrid G4, "16": X3-MIC/PRO G2, "17": X1-SPT, "18": X1-Boost/Mini G4, "19": A1-HYB-G2, "20": A1-AC-G2, "21": A1-SMT-G2, "22": X3-FTH, "23": X3-MGA-G2}
+  - {id: updated, path: result.uploadTime, kind: word, time: iso, local: true, show: "%H:%M", name: Reported at, sample: "11:08"}
+  - {id: updated_ago, path: result.uploadTime, kind: word, time: iso, local: true, show: relative, name: Reported (how long ago), sample: 3 min ago}
+  - {id: inverter_serial, path: result.inverterSN, kind: word, name: Inverter serial number, sample: H450000000001}
+  - {id: answer, path: exception, kind: word, name: What the cloud said, sample: Query success!}
+recorded:
+  live: {"success": true, "exception": "Query success!", "result": {"inverterSN": "H450000000001", "sn": "SWAAAAAAAA", "acpower": 2840.0, "yieldtoday": 13.1, "yieldtotal": 2612.6, "feedinpower": 1960.0, "feedinenergy": 1290.7, "consumeenergy": 1326.1, "feedinpowerM2": 0.0, "soc": 58.0, "peps1": 0.0, "peps2": null, "peps3": null, "inverterType": "3", "inverterStatus": "102", "uploadTime": "2027-01-02 11:08:34", "batPower": 820.0, "powerdc1": 1980.0, "powerdc2": 1720.0, "powerdc3": 0.0, "powerdc4": 0.0, "batStatus": "0"}, "code": 0}

@@ -1,0 +1,45 @@
+meta:
+  name: "SofarCloud"
+  category: Energy
+  description: >
+    A Sofar system as SofarCloud reports it: the power from the panels with its
+    trace, what the house uses, what goes to the grid and the battery's charge, then
+    the energy made today and the month's and lifetime totals.
+
+    Add the SofarCloud source in Settings.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {"type": "linear", "angle": 90, "stops": [{"at": 0.0, "color": "#0a1a33"}, {"at": 0.5, "color": "#0a1120"}, {"at": 1.0, "color": "#070a12"}]}
+
+layers:
+  - {"id": "title", "type": "text", "at": {"x": 16, "y": 15}, "text": "Sofar", "font": "roboto/Roboto-Bold.ttf", "size": 17, "fill": "#eef3ff"}
+  - {"id": "state-pill", "type": "rect", "at": {"x": 196, "y": 12}, "size": {"w": 110, "h": 24}, "radius": 12, "fill": "#2b1f14"}
+  - {"id": "state", "type": "text", "at": {"x": 251, "y": 24, "anchor": "center"}, "bind": "/sofar1/plant_state", "format": "{value}", "font": "roboto/Roboto-Medium.ttf", "size": 11, "fill": "#fb923c"}
+  - {"id": "hero", "type": "text", "at": {"x": 18, "y": 48}, "bind": "/sofar1/solar_power", "format": "{value:.2f}", "font": "roboto/Roboto-Light.ttf", "size": 64, "fill": "#eef3ff"}
+  - {"id": "hero-unit", "type": "text", "at": {"x": 302, "y": 94, "anchor": "top-right"}, "text": "kW solar", "font": "roboto/Roboto-Medium.ttf", "size": 16, "fill": "#fb923c"}
+  - {"id": "hero-graph", "type": "linegraph", "bind": "/sofar1/solar_watts", "at": {"x": 16, "y": 128}, "size": {"w": 288, "h": 46}, "history": 80, "stroke": {"width": 2, "fill": "#fb923c", "cap": "round", "join": "round"}, "under": "#fb923c22", "autoscale": true}
+  - {"id": "house-label", "type": "text", "at": {"x": 20, "y": 190}, "text": "House is using", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7c8fb3"}
+  - {"id": "house", "type": "text", "at": {"x": 300, "y": 187, "anchor": "top-right"}, "bind": "/sofar1/house_power", "format": "{value:.2f} kW", "font": "roboto/Roboto-Medium.ttf", "size": 16, "fill": "#fed7aa"}
+  - {"id": "house-bar", "type": "bar", "bind": "/sofar1/house_power", "min": 0, "max": 5, "at": {"x": 20, "y": 210}, "size": {"w": 280, "h": 4}, "radius": 2, "track": "#1a2c4d", "fill": "#fed7aa"}
+  - {"id": "grid-label", "type": "text", "at": {"x": 20, "y": 228}, "text": "To the grid", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7c8fb3"}
+  - {"id": "grid", "type": "text", "at": {"x": 300, "y": 225, "anchor": "top-right"}, "bind": "/sofar1/grid_export", "format": "{value:.2f} kW", "font": "roboto/Roboto-Medium.ttf", "size": 16, "fill": "#4ade80"}
+  - {"id": "grid-bar", "type": "bar", "bind": "/sofar1/grid_export", "min": 0, "max": 5, "at": {"x": 20, "y": 248}, "size": {"w": 280, "h": 4}, "radius": 2, "track": "#1a2c4d", "fill": "#4ade80"}
+  - {"id": "bat-label", "type": "text", "at": {"x": 20, "y": 266}, "text": "Battery charge", "font": "roboto/Roboto-Regular.ttf", "size": 12, "fill": "#7c8fb3"}
+  - {"id": "bat", "type": "text", "at": {"x": 300, "y": 263, "anchor": "top-right"}, "bind": "/sofar1/battery_level", "format": "{value:.0f} %", "font": "roboto/Roboto-Medium.ttf", "size": 16, "fill": "#7dd3fc"}
+  - {"id": "bat-bar", "type": "bar", "bind": "/sofar1/battery_level", "min": 0, "max": 100, "at": {"x": 20, "y": 286}, "size": {"w": 280, "h": 4}, "radius": 2, "track": "#1a2c4d", "fill": "#7dd3fc"}
+  - {"id": "today-card", "type": "rect", "at": {"x": 12, "y": 306}, "size": {"w": 144, "h": 92}, "radius": 12, "fill": "#0f1c33"}
+  - {"id": "today-label", "type": "text", "at": {"x": 24, "y": 316}, "text": "MADE TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7c8fb3"}
+  - {"id": "today", "type": "text", "at": {"x": 24, "y": 332}, "bind": "/sofar1/today", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#eef3ff"}
+  - {"id": "today-sub", "type": "text", "at": {"x": 24, "y": 366}, "bind": "/sofar1/self_use_today", "format": "{value:.0f}% used at home", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#7c8fb3"}
+  - {"id": "used-card", "type": "rect", "at": {"x": 164, "y": 306}, "size": {"w": 144, "h": 92}, "radius": 12, "fill": "#0f1c33"}
+  - {"id": "used-label", "type": "text", "at": {"x": 176, "y": 316}, "text": "USED TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7c8fb3"}
+  - {"id": "used", "type": "text", "at": {"x": 176, "y": 332}, "bind": "/sofar1/used_today", "format": "{value:.1f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 22, "width": 126, "max_lines": 1, "fill": "#eef3ff"}
+  - {"id": "used-sub", "type": "text", "at": {"x": 176, "y": 366}, "bind": "/sofar1/self_sufficiency_today", "format": "{value:.0f}% not bought", "font": "roboto/Roboto-Regular.ttf", "size": 11, "width": 126, "max_lines": 1, "fill": "#7c8fb3"}
+  - {"id": "month-card", "type": "rect", "at": {"x": 12, "y": 406}, "size": {"w": 144, "h": 62}, "radius": 12, "fill": "#0f1c33"}
+  - {"id": "month-label", "type": "text", "at": {"x": 24, "y": 416}, "text": "THIS MONTH", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7c8fb3"}
+  - {"id": "month", "type": "text", "at": {"x": 24, "y": 432}, "bind": "/sofar1/month", "format": "{value:.0f} kWh", "font": "roboto/Roboto-Medium.ttf", "size": 18, "width": 126, "max_lines": 1, "fill": "#eef3ff"}
+  - {"id": "total-card", "type": "rect", "at": {"x": 164, "y": 406}, "size": {"w": 144, "h": 62}, "radius": 12, "fill": "#0f1c33"}
+  - {"id": "total-label", "type": "text", "at": {"x": 176, "y": 416}, "text": "IN TOTAL", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#7c8fb3"}
+  - {"id": "total", "type": "text", "at": {"x": 176, "y": 432}, "bind": "/sofar1/total_mwh", "format": "{value:.2f} MWh", "font": "roboto/Roboto-Medium.ttf", "size": 18, "width": 126, "max_lines": 1, "fill": "#eef3ff"}

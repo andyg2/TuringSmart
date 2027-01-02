@@ -1,0 +1,54 @@
+meta:
+  name: "FYTA plants"
+  category: "Smart home"
+  description: "FYTA plant sensors: how many plants want water, and a tile for each of the first four plants with its soil moisture, whether that is right for it, its temperature and the sensor's battery.\n\nAdd the FYTA source in Settings with your FYTA email and password."
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {type: "linear", angle: 90, stops: [{at: 0.0, color: "#0d2617"}, {at: 0.5, color: "#08170e"}, {at: 1.0, color: "#040a06"}]}
+
+layers:
+  - {id: "l1", type: "text", at: {x: 16, y: 16}, text: "My plants", font: "roboto/Roboto-Bold.ttf", size: 18, fill: "#f3fdf4"}
+  - {id: "l2", type: "text", at: {x: 304, y: 20, anchor: "top-right"}, bind: "/fyta1/plants", format: "{value:.0f} plants", font: "roboto/Roboto-Regular.ttf", size: 12, fill: "#83a48a"}
+  - {id: "l3", type: "rect", at: {x: 12, y: 48}, size: {w: 296, h: 70}, radius: 12, fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#0369a1"}, {at: 1.0, color: "#0e7490"}]}}
+  - {id: "l4", type: "text", at: {x: 26, y: 58}, text: "WANT WATER", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#bae6fd"}
+  - {id: "l5", type: "text", at: {x: 26, y: 70}, bind: "/fyta1/thirsty", format: "{value:.0f}", font: "roboto/Roboto-Medium.ttf", size: 38, fill: "#ffffff"}
+  - {id: "l6", type: "text", at: {x: 294, y: 62, anchor: "top-right"}, text: "water first", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#bae6fd"}
+  - {id: "l7", type: "text", at: {x: 294, y: 78, anchor: "top-right"}, bind: "/fyta1/thirsty_plant", format: "{value}", font: "roboto/Roboto-Medium.ttf", size: 20, width: 190, max_lines: 1, align: "right", fill: "#ffffff"}
+  - {id: "l8", type: "rect", at: {x: 12, y: 126}, size: {w: 296, h: 81}, radius: 12, fill: "#10241a"}
+  - {id: "l9", type: "text", at: {x: 26, y: 136}, bind: "/fyta1/plant1", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 16, width: 150, max_lines: 1, fill: "#f3fdf4"}
+  - {id: "l10", type: "text", at: {x: 26, y: 158}, bind: "/fyta1/plant1_species", format: "{value}", font: "roboto/Roboto-Regular.ttf", size: 10, width: 150, max_lines: 1, fill: "#83a48a"}
+  - {id: "l11", type: "text", at: {x: 294, y: 134, anchor: "top-right"}, bind: "/fyta1/plant1_moisture", format: "{value:.0f}%", font: "roboto/Roboto-Medium.ttf", size: 24, fill: "#7dd3fc"}
+  - {id: "l12", type: "text", at: {x: 294, y: 164, anchor: "top-right"}, bind: "/fyta1/plant1_moisture_state", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 11, fill: "#86efac", rules: [{equals: "low", fill: "#fbbf24"}, {equals: "too low", fill: "#f87171"}, {equals: "too high", fill: "#f87171"}]}
+  - {id: "l13", type: "bar", bind: "/fyta1/plant1_moisture", min: 0, max: 100, at: {x: 26, y: 182}, size: {w: 268, h: 6}, radius: 3, track: "#1f4330", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#0ea5e9"}, {at: 1.0, color: "#22c55e"}]}, rules: [{below: 40, fill: "#fbbf24"}]}
+  - {id: "l14", type: "text", at: {x: 26, y: 192}, bind: "/fyta1/plant1_temperature", format: "{value:.0f}°C", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l15", type: "text", at: {x: 160, y: 192, anchor: "top"}, bind: "/fyta1/plant1_nutrients_state", format: "nutrients {value}", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l16", type: "text", at: {x: 294, y: 192, anchor: "top-right"}, bind: "/fyta1/plant1_battery", format: "battery {value:.0f}%", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l17", type: "rect", at: {x: 12, y: 213}, size: {w: 296, h: 81}, radius: 12, fill: "#10241a"}
+  - {id: "l18", type: "text", at: {x: 26, y: 223}, bind: "/fyta1/plant2", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 16, width: 150, max_lines: 1, fill: "#f3fdf4"}
+  - {id: "l19", type: "text", at: {x: 26, y: 245}, bind: "/fyta1/plant2_species", format: "{value}", font: "roboto/Roboto-Regular.ttf", size: 10, width: 150, max_lines: 1, fill: "#83a48a"}
+  - {id: "l20", type: "text", at: {x: 294, y: 221, anchor: "top-right"}, bind: "/fyta1/plant2_moisture", format: "{value:.0f}%", font: "roboto/Roboto-Medium.ttf", size: 24, fill: "#7dd3fc"}
+  - {id: "l21", type: "text", at: {x: 294, y: 251, anchor: "top-right"}, bind: "/fyta1/plant2_moisture_state", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 11, fill: "#86efac", rules: [{equals: "low", fill: "#fbbf24"}, {equals: "too low", fill: "#f87171"}, {equals: "too high", fill: "#f87171"}]}
+  - {id: "l22", type: "bar", bind: "/fyta1/plant2_moisture", min: 0, max: 100, at: {x: 26, y: 269}, size: {w: 268, h: 6}, radius: 3, track: "#1f4330", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#0ea5e9"}, {at: 1.0, color: "#22c55e"}]}, rules: [{below: 40, fill: "#fbbf24"}]}
+  - {id: "l23", type: "text", at: {x: 26, y: 279}, bind: "/fyta1/plant2_temperature", format: "{value:.0f}°C", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l24", type: "text", at: {x: 160, y: 279, anchor: "top"}, bind: "/fyta1/plant2_nutrients_state", format: "nutrients {value}", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l25", type: "text", at: {x: 294, y: 279, anchor: "top-right"}, bind: "/fyta1/plant2_battery", format: "battery {value:.0f}%", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l26", type: "rect", at: {x: 12, y: 300}, size: {w: 296, h: 81}, radius: 12, fill: "#10241a"}
+  - {id: "l27", type: "text", at: {x: 26, y: 310}, bind: "/fyta1/plant3", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 16, width: 150, max_lines: 1, fill: "#f3fdf4"}
+  - {id: "l28", type: "text", at: {x: 26, y: 332}, bind: "/fyta1/plant3_species", format: "{value}", font: "roboto/Roboto-Regular.ttf", size: 10, width: 150, max_lines: 1, fill: "#83a48a"}
+  - {id: "l29", type: "text", at: {x: 294, y: 308, anchor: "top-right"}, bind: "/fyta1/plant3_moisture", format: "{value:.0f}%", font: "roboto/Roboto-Medium.ttf", size: 24, fill: "#7dd3fc"}
+  - {id: "l30", type: "text", at: {x: 294, y: 338, anchor: "top-right"}, bind: "/fyta1/plant3_moisture_state", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 11, fill: "#86efac", rules: [{equals: "low", fill: "#fbbf24"}, {equals: "too low", fill: "#f87171"}, {equals: "too high", fill: "#f87171"}]}
+  - {id: "l31", type: "bar", bind: "/fyta1/plant3_moisture", min: 0, max: 100, at: {x: 26, y: 356}, size: {w: 268, h: 6}, radius: 3, track: "#1f4330", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#0ea5e9"}, {at: 1.0, color: "#22c55e"}]}, rules: [{below: 40, fill: "#fbbf24"}]}
+  - {id: "l32", type: "text", at: {x: 26, y: 366}, bind: "/fyta1/plant3_temperature", format: "{value:.0f}°C", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l33", type: "text", at: {x: 160, y: 366, anchor: "top"}, bind: "/fyta1/plant3_nutrients_state", format: "nutrients {value}", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l34", type: "text", at: {x: 294, y: 366, anchor: "top-right"}, bind: "/fyta1/plant3_battery", format: "battery {value:.0f}%", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l35", type: "rect", at: {x: 12, y: 387}, size: {w: 296, h: 81}, radius: 12, fill: "#10241a"}
+  - {id: "l36", type: "text", at: {x: 26, y: 397}, bind: "/fyta1/plant4", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 16, width: 150, max_lines: 1, fill: "#f3fdf4"}
+  - {id: "l37", type: "text", at: {x: 26, y: 419}, bind: "/fyta1/plant4_species", format: "{value}", font: "roboto/Roboto-Regular.ttf", size: 10, width: 150, max_lines: 1, fill: "#83a48a"}
+  - {id: "l38", type: "text", at: {x: 294, y: 395, anchor: "top-right"}, bind: "/fyta1/plant4_moisture", format: "{value:.0f}%", font: "roboto/Roboto-Medium.ttf", size: 24, fill: "#7dd3fc"}
+  - {id: "l39", type: "text", at: {x: 294, y: 425, anchor: "top-right"}, bind: "/fyta1/plant4_moisture_state", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 11, fill: "#86efac", rules: [{equals: "low", fill: "#fbbf24"}, {equals: "too low", fill: "#f87171"}, {equals: "too high", fill: "#f87171"}]}
+  - {id: "l40", type: "bar", bind: "/fyta1/plant4_moisture", min: 0, max: 100, at: {x: 26, y: 443}, size: {w: 268, h: 6}, radius: 3, track: "#1f4330", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#0ea5e9"}, {at: 1.0, color: "#22c55e"}]}, rules: [{below: 40, fill: "#fbbf24"}]}
+  - {id: "l41", type: "text", at: {x: 26, y: 453}, bind: "/fyta1/plant4_temperature", format: "{value:.0f}°C", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l42", type: "text", at: {x: 160, y: 453, anchor: "top"}, bind: "/fyta1/plant4_nutrients_state", format: "nutrients {value}", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}
+  - {id: "l43", type: "text", at: {x: 294, y: 453, anchor: "top-right"}, bind: "/fyta1/plant4_battery", format: "battery {value:.0f}%", font: "roboto/Roboto-Regular.ttf", size: 10, fill: "#83a48a"}

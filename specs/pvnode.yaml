@@ -1,0 +1,60 @@
+spec: turingsmart-source/1
+id: pvnode
+name: pvnode solar forecast
+category: Energy / Solar forecast
+brand: pvnode
+aliases: [pv node, pvnode, solar forecast, pv forecast, photovoltaic forecast, yield forecast, sun forecast, solarprognose]
+hint: How much your solar panels are expected to make today, tomorrow and on the days after, from pvnode's forecast for a site you have saved there, with each day's weather and temperatures, the yield a cloudless day would give and the highest power expected. Save your site with its strings at pvnode.com and copy the API key from your account there. The first site on the account is the one read. The free plan allows 250 forecasts a month and works out a new one once a day, so this source asks every six hours.
+settings:
+  - {key: api_key, label: API key, secret: true, required: true}
+auth: {type: bearer, value: "{api_key}"}
+poll: {every: 21600, at_least: 10800}
+requests:
+  sites: {url: "https://api.pvnode.com/v2/sites/"}
+  forecast: {url: "https://api.pvnode.com/v2/forecast/{sites.0.id}", query: {include: default}}
+probe: forecast
+readings:
+  - {id: today, from: forecast, path: "daily[0].pv_energy_kwh", name: Expected today, round: 1, unit: " kWh", sample: 14.6}
+  - {id: tomorrow, from: forecast, path: "daily[1].pv_energy_kwh", name: Expected tomorrow, round: 1, unit: " kWh", sample: 11.9}
+  - {id: day3, from: forecast, path: "daily[2].pv_energy_kwh", name: Expected the day after tomorrow, round: 1, unit: " kWh", sample: 9.1}
+  - {id: day4, from: forecast, path: "daily[3].pv_energy_kwh", name: Expected in 3 days, round: 1, unit: " kWh", sample: 16.8}
+  - {id: day5, from: forecast, path: "daily[4].pv_energy_kwh", name: Expected in 4 days, round: 1, unit: " kWh", sample: 18.2}
+  - {id: day6, from: forecast, path: "daily[5].pv_energy_kwh", name: Expected in 5 days, round: 1, unit: " kWh", sample: 7.4}
+  - {id: day7, from: forecast, path: "daily[6].pv_energy_kwh", name: Expected in 6 days, round: 1, unit: " kWh", sample: 12.3}
+  - {id: two_days, calc: "today + tomorrow", name: Expected today and tomorrow together, round: 1, unit: " kWh", sample: 26.5}
+  - {id: all_days, from: forecast, path: "daily.sum(pv_energy_kwh)", name: Expected over all the days forecast, round: 1, unit: " kWh", sample: 90.3}
+  - {id: best_day, from: forecast, path: "daily.max(pv_energy_kwh)", name: Best day in the forecast, round: 1, unit: " kWh", sample: 18.2}
+  - {id: worst_day, from: forecast, path: "daily.min(pv_energy_kwh)", name: Poorest day in the forecast, round: 1, unit: " kWh", sample: 7.4}
+  - {id: days, from: forecast, path: "daily.#", name: Days in the forecast, sample: 7}
+  - {id: tomorrow_change, calc: "(tomorrow - today) / today * 100", name: Tomorrow against today, round: 0, unit: "%", sample: -18}
+  - {id: outlook, calc: "tomorrow - today", name: Tomorrow will be, round: 1, bands: [[-1, poorer than today], [1, much like today], [null, better than today]], sample: poorer than today}
+  - {id: today_clearsky, from: forecast, path: "daily[0].pv_energy_kwh_clearsky", name: A cloudless day would give today, round: 1, unit: " kWh", sample: 21.4}
+  - {id: tomorrow_clearsky, from: forecast, path: "daily[1].pv_energy_kwh_clearsky", name: A cloudless day would give tomorrow, round: 1, unit: " kWh", sample: 21.6}
+  - {id: today_of_clearsky, calc: "today / today_clearsky * 100", name: "Today's share of a cloudless day", round: 0, unit: "%", sample: 68}
+  - {id: today_low, from: forecast, path: "daily[0].pv_energy_kwh_min", name: Today at the least, round: 1, unit: " kWh", sample: 11.8}
+  - {id: today_high, from: forecast, path: "daily[0].pv_energy_kwh_max", name: Today at the most, round: 1, unit: " kWh", sample: 16.9}
+  - {id: tomorrow_low, from: forecast, path: "daily[1].pv_energy_kwh_min", name: Tomorrow at the least, round: 1, unit: " kWh", sample: 8.2}
+  - {id: tomorrow_high, from: forecast, path: "daily[1].pv_energy_kwh_max", name: Tomorrow at the most, round: 1, unit: " kWh", sample: 14.7}
+  - {id: peak_power, from: forecast, path: "values.max(pv_power)", name: Highest power in the forecast, round: 0, unit: " W", sample: 6120}
+  - {id: peak_kw, from: forecast, path: "values.max(pv_power)", name: Highest power in the forecast in kW, scale: 0.001, round: 2, unit: " kW", sample: 6.12}
+  - {id: peak_of_size, calc: "peak_kw / size * 100", name: Highest power as a share of the panels' size, round: 0, unit: "%", sample: 62}
+  - {id: weather_today, from: forecast, path: "daily[0].weather_code", kind: word, name: Weather today, map: {"0": clear, "1": mostly clear, "2": partly cloudy, "3": overcast, "45": fog, "48": freezing fog, "51": light drizzle, "53": drizzle, "55": heavy drizzle, "56": freezing drizzle, "57": freezing drizzle, "61": light rain, "63": rain, "65": heavy rain, "66": freezing rain, "67": freezing rain, "71": light snow, "73": snow, "75": heavy snow, "77": snow grains, "80": light showers, "81": showers, "82": heavy showers, "85": snow showers, "86": heavy snow showers, "95": thunderstorm, "96": thunderstorm with hail, "99": thunderstorm with hail}, sample: partly cloudy}
+  - {id: weather_tomorrow, from: forecast, path: "daily[1].weather_code", kind: word, name: Weather tomorrow, map: {"0": clear, "1": mostly clear, "2": partly cloudy, "3": overcast, "45": fog, "48": freezing fog, "51": light drizzle, "53": drizzle, "55": heavy drizzle, "56": freezing drizzle, "57": freezing drizzle, "61": light rain, "63": rain, "65": heavy rain, "66": freezing rain, "67": freezing rain, "71": light snow, "73": snow, "75": heavy snow, "77": snow grains, "80": light showers, "81": showers, "82": heavy showers, "85": snow showers, "86": heavy snow showers, "95": thunderstorm, "96": thunderstorm with hail, "99": thunderstorm with hail}, sample: overcast}
+  - {id: temp_max_today, from: forecast, path: "daily[0].temp_max", name: Warmest today, round: 1, unit: "°C", sample: 7.8}
+  - {id: temp_min_today, from: forecast, path: "daily[0].temp_min", name: Coldest today, round: 1, unit: "°C", sample: 1.2}
+  - {id: temp_max_tomorrow, from: forecast, path: "daily[1].temp_max", name: Warmest tomorrow, round: 1, unit: "°C", sample: 6.1}
+  - {id: temp_min_tomorrow, from: forecast, path: "daily[1].temp_min", name: Coldest tomorrow, round: 1, unit: "°C", sample: 0.4}
+  - {id: computed, from: forecast, path: computed_at, kind: word, time: iso, show: "%a %H:%M", name: Forecast worked out, sample: Sun 06:00}
+  - {id: computed_ago, from: forecast, path: computed_at, kind: word, time: iso, show: relative, name: Forecast worked out (how long ago), sample: 8 h ago}
+  - {id: next_forecast, from: forecast, path: next_poll_at, kind: word, time: iso, show: "%a %H:%M", name: Next forecast due, sample: Mon 06:00}
+  - {id: next_forecast_in, from: forecast, path: next_poll_at, kind: word, time: iso, show: relative, name: Next forecast due (how long), sample: in 16 h}
+  - {id: timezone, from: forecast, path: timezone, kind: word, name: Time zone of the site, sample: Europe/London}
+  - {id: site, from: sites, path: "[0].name", kind: word, name: Site, sample: Rooftop}
+  - {id: size, from: sites, path: "[0].strings.sum(power_kw)", name: Size of the panels, round: 2, unit: " kWp", sample: 9.84}
+  - {id: strings, from: sites, path: "[0].strings.#", name: Strings on the site, sample: 2}
+  - {id: sites, from: sites, path: "#", name: Sites on the account, sample: 1}
+  - {id: site_state, from: sites, path: "[0].status", kind: word, name: Site is, sample: active}
+  - {id: yield_per_kwp, calc: "today / size", name: Expected today per kWp, round: 2, unit: " kWh", sample: 1.48}
+recorded:
+  sites: [{"id": "site_4f2a9c1b", "name": "Rooftop", "latitude": 51.5, "longitude": -0.12, "elevation": 24.0, "timezone": "Europe/London", "status": "active", "config": {}, "strings": [{"id": "str_9f3a1c08", "slope": 35.0, "orientation": 180.0, "power_kw": 5.74, "gcr": null, "near_field_shading": null, "calibration_active": true}, {"id": "str_1b77e2d4", "slope": 35.0, "orientation": 90.0, "power_kw": 4.1, "gcr": null, "near_field_shading": null, "calibration_active": true}], "created_at": "2026-11-02T09:14:00Z", "updated_at": "2026-11-02T09:14:00Z", "deleted_at": null}]
+  forecast: {"site_id": "site_4f2a9c1b", "timezone": "Europe/London", "computed_at": "2027-01-03T06:00:00+00:00", "next_poll_at": "2027-01-04T06:00:00+00:00", "included": ["default"], "available": ["default", "weather", "irradiance", "clearsky", "strings"], "daily": [{"date": "2027-01-03", "pv_energy_kwh": 14.6, "temp_min": 1.2, "temp_max": 7.8, "weather_code": 2, "pv_energy_kwh_clearsky": 21.4, "partial": false, "pv_energy_kwh_min": 11.8, "pv_energy_kwh_max": 16.9}, {"date": "2027-01-04", "pv_energy_kwh": 11.9, "temp_min": 0.4, "temp_max": 6.1, "weather_code": 3, "pv_energy_kwh_clearsky": 21.6, "partial": false, "pv_energy_kwh_min": 8.2, "pv_energy_kwh_max": 14.7}, {"date": "2027-01-05", "pv_energy_kwh": 9.1, "temp_min": -0.6, "temp_max": 5.0, "weather_code": 61, "pv_energy_kwh_clearsky": 21.8, "partial": false}, {"date": "2027-01-06", "pv_energy_kwh": 16.8, "temp_min": -2.1, "temp_max": 4.2, "weather_code": 1, "pv_energy_kwh_clearsky": 22.0, "partial": false}, {"date": "2027-01-07", "pv_energy_kwh": 18.2, "temp_min": -3.0, "temp_max": 3.9, "weather_code": 0, "pv_energy_kwh_clearsky": 22.2, "partial": false}, {"date": "2027-01-08", "pv_energy_kwh": 7.4, "temp_min": 0.8, "temp_max": 5.5, "weather_code": 63, "pv_energy_kwh_clearsky": 22.4, "partial": false}, {"date": "2027-01-09", "pv_energy_kwh": 12.3, "temp_min": 1.1, "temp_max": 6.0, "weather_code": 3, "pv_energy_kwh_clearsky": 22.6, "partial": false}], "values": [{"timestamp": "2027-01-03T08:00:00", "pv_power": 0.0}, {"timestamp": "2027-01-03T09:00:00", "pv_power": 820.5}, {"timestamp": "2027-01-03T10:00:00", "pv_power": 2940.0}, {"timestamp": "2027-01-03T11:00:00", "pv_power": 4810.2}, {"timestamp": "2027-01-03T12:00:00", "pv_power": 6120.0}, {"timestamp": "2027-01-03T12:15:00", "pv_power": 6080.4}, {"timestamp": "2027-01-03T13:00:00", "pv_power": 5410.8}, {"timestamp": "2027-01-03T14:00:00", "pv_power": 3620.0}, {"timestamp": "2027-01-03T15:00:00", "pv_power": 1240.6}, {"timestamp": "2027-01-03T16:00:00", "pv_power": 80.1}, {"timestamp": "2027-01-03T16:15:00", "pv_power": 0.0}]}

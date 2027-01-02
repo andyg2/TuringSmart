@@ -1,0 +1,50 @@
+meta:
+  name: "SunEnergyXT balcony storage"
+  category: "Energy"
+  description: "A SunEnergyXT 500 balcony battery: its charge as a ring, whether it is filling or emptying, what each of the four panel inputs is making, what is fed in, and today's energy.\n\nAdd the SunEnergyXT source in Settings, with local mode switched on in the unit's app."
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: {type: "linear", angle: 90, stops: [{at: 0.0, color: "#0b1f17"}, {at: 0.5, color: "#08140f"}, {at: 1.0, color: "#050b08"}]}
+
+layers:
+  - {id: "l1", type: "text", at: {x: 16, y: 16}, text: "SunEnergyXT", font: "roboto/Roboto-Bold.ttf", size: 18, fill: "#f4fff8"}
+  - {id: "l2", type: "rect", at: {x: 208, y: 14}, size: {w: 96, h: 24}, radius: 12, fill: "#173026"}
+  - {id: "l3", type: "text", at: {x: 256.0, y: 26, anchor: "center"}, bind: "/sunenergyxt1/status", format: "{value}", font: "roboto/Roboto-Bold.ttf", size: 11, width: 84, max_lines: 1, align: "center", fill: "#fde047"}
+  - {id: "l4", type: "radial", bind: "/sunenergyxt1/battery", min: 0, max: 100, at: {x: 92, y: 128}, radius: 62, thickness: 12, start: 135, sweep: 270, cap: "round", track: "#1c3a2d", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#34d399"}, {at: 1.0, color: "#fde047"}]}, rules: [{below: 15, fill: "#ef4444"}]}
+  - {id: "l5", type: "text", at: {x: 92, y: 120, anchor: "center"}, bind: "/sunenergyxt1/battery", format: "{value:.0f}%", font: "roboto/Roboto-Medium.ttf", size: 34, fill: "#f4fff8"}
+  - {id: "l6", type: "text", at: {x: 92, y: 148, anchor: "center"}, text: "battery", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7d9c8c"}
+  - {id: "l7", type: "text", at: {x: 304, y: 66, anchor: "top-right"}, text: "INTO THE BATTERY", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d9c8c"}
+  - {id: "l8", type: "text", at: {x: 304, y: 80, anchor: "top-right"}, bind: "/sunenergyxt1/battery_power", format: "{value:+.0f} W", font: "roboto/Roboto-Medium.ttf", size: 26, fill: "#7be0a4", rules: [{below: 0, fill: "#fb923c"}]}
+  - {id: "l9", type: "text", at: {x: 304, y: 124, anchor: "top-right"}, text: "FROM THE PANELS", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d9c8c"}
+  - {id: "l10", type: "text", at: {x: 304, y: 138, anchor: "top-right"}, bind: "/sunenergyxt1/solar", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 26, fill: "#fde047"}
+  - {id: "l11", type: "rect", at: {x: 12, y: 204}, size: {w: 296, h: 132}, radius: 12, fill: "#0f211a"}
+  - {id: "l12", type: "text", at: {x: 26, y: 216}, text: "PANEL INPUTS", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d9c8c"}
+  - {id: "l13", type: "text", at: {x: 26, y: 236}, text: "1", font: "roboto/Roboto-Bold.ttf", size: 12, fill: "#fde047"}
+  - {id: "l14", type: "bar", bind: "/sunenergyxt1/solar1", min: 0, max: 500, at: {x: 44, y: 240}, size: {w: 150, h: 6}, radius: 3, track: "#1c3a2d", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#f59e0b"}, {at: 1.0, color: "#fde047"}]}}
+  - {id: "l15", type: "text", at: {x: 248, y: 234, anchor: "top-right"}, bind: "/sunenergyxt1/solar1", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#f4fff8"}
+  - {id: "l16", type: "text", at: {x: 294, y: 236, anchor: "top-right"}, bind: "/sunenergyxt1/solar1_voltage", format: "{value:.0f} V", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7d9c8c"}
+  - {id: "l17", type: "text", at: {x: 26, y: 260}, text: "2", font: "roboto/Roboto-Bold.ttf", size: 12, fill: "#fde047"}
+  - {id: "l18", type: "bar", bind: "/sunenergyxt1/solar2", min: 0, max: 500, at: {x: 44, y: 264}, size: {w: 150, h: 6}, radius: 3, track: "#1c3a2d", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#f59e0b"}, {at: 1.0, color: "#fde047"}]}}
+  - {id: "l19", type: "text", at: {x: 248, y: 258, anchor: "top-right"}, bind: "/sunenergyxt1/solar2", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#f4fff8"}
+  - {id: "l20", type: "text", at: {x: 294, y: 260, anchor: "top-right"}, bind: "/sunenergyxt1/solar2_voltage", format: "{value:.0f} V", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7d9c8c"}
+  - {id: "l21", type: "text", at: {x: 26, y: 284}, text: "3", font: "roboto/Roboto-Bold.ttf", size: 12, fill: "#fde047"}
+  - {id: "l22", type: "bar", bind: "/sunenergyxt1/solar3", min: 0, max: 500, at: {x: 44, y: 288}, size: {w: 150, h: 6}, radius: 3, track: "#1c3a2d", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#f59e0b"}, {at: 1.0, color: "#fde047"}]}}
+  - {id: "l23", type: "text", at: {x: 248, y: 282, anchor: "top-right"}, bind: "/sunenergyxt1/solar3", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#f4fff8"}
+  - {id: "l24", type: "text", at: {x: 294, y: 284, anchor: "top-right"}, bind: "/sunenergyxt1/solar3_voltage", format: "{value:.0f} V", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7d9c8c"}
+  - {id: "l25", type: "text", at: {x: 26, y: 308}, text: "4", font: "roboto/Roboto-Bold.ttf", size: 12, fill: "#fde047"}
+  - {id: "l26", type: "bar", bind: "/sunenergyxt1/solar4", min: 0, max: 500, at: {x: 44, y: 312}, size: {w: 150, h: 6}, radius: 3, track: "#1c3a2d", fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#f59e0b"}, {at: 1.0, color: "#fde047"}]}}
+  - {id: "l27", type: "text", at: {x: 248, y: 306, anchor: "top-right"}, bind: "/sunenergyxt1/solar4", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 13, fill: "#f4fff8"}
+  - {id: "l28", type: "text", at: {x: 294, y: 308, anchor: "top-right"}, bind: "/sunenergyxt1/solar4_voltage", format: "{value:.0f} V", font: "roboto/Roboto-Regular.ttf", size: 11, fill: "#7d9c8c"}
+  - {id: "l29", type: "rect", at: {x: 12, y: 344}, size: {w: 144, h: 62}, radius: 12, fill: "#0f211a"}
+  - {id: "l30", type: "text", at: {x: 26, y: 356}, text: "FEEDING IN", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d9c8c"}
+  - {id: "l31", type: "text", at: {x: 26, y: 372}, bind: "/sunenergyxt1/feed_in", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 20, width: 120, max_lines: 1, fill: "#7be0a4"}
+  - {id: "l32", type: "rect", at: {x: 164, y: 344}, size: {w: 144, h: 62}, radius: 12, fill: "#0f211a"}
+  - {id: "l33", type: "text", at: {x: 178, y: 356}, text: "FROM THE GRID", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#7d9c8c"}
+  - {id: "l34", type: "text", at: {x: 178, y: 372}, bind: "/sunenergyxt1/grid_draw", format: "{value:.0f} W", font: "roboto/Roboto-Medium.ttf", size: 20, width: 120, max_lines: 1, fill: "#fca5a5"}
+  - {id: "l35", type: "rect", at: {x: 12, y: 414}, size: {w: 296, h: 54}, radius: 12, fill: {type: "linear", angle: 0, stops: [{at: 0.0, color: "#0f766e"}, {at: 1.0, color: "#15803d"}]}}
+  - {id: "l36", type: "text", at: {x: 26, y: 424}, text: "MADE TODAY", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#bbf7d0"}
+  - {id: "l37", type: "text", at: {x: 26, y: 438}, bind: "/sunenergyxt1/solar_today", format: "{value:.2f} kWh", font: "roboto/Roboto-Medium.ttf", size: 18, fill: "#ffffff"}
+  - {id: "l38", type: "text", at: {x: 294, y: 424, anchor: "top-right"}, text: "FED IN TODAY", font: "roboto/Roboto-Bold.ttf", size: 10, fill: "#bbf7d0"}
+  - {id: "l39", type: "text", at: {x: 294, y: 438, anchor: "top-right"}, bind: "/sunenergyxt1/feed_in_today", format: "{value:.2f} kWh", font: "roboto/Roboto-Medium.ttf", size: 18, fill: "#ffffff"}

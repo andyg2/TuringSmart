@@ -1,0 +1,56 @@
+spec: turingsmart-source/1
+id: letrika-comgw
+name: Letrika SMI 260 microinverters (communication gateway)
+category: Energy / Solar
+brand: Letrika
+prefix: letrika
+aliases: [letrika, smi 260, smi260, mahle, iskra, microinverter, micro inverter, communication gateway, comgw, solar, pv]
+hint: What a set of Letrika SMI 260 microinverters is making now, today's and the lifetime energy as the gateway counts them, how many inverters are working, the warmest one, grid frequency and any alarm, read straight from the Letrika communication gateway on your own network. Give the gateway's address, which your router lists; it answers on port 5500 with no sign-in. The gateway publishes no units, so power is shown in watts as the inverters' own rating suggests and the energy counters are shown as plain figures.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.95, required: true}
+  - {key: port, label: Port, type: number, default: "5500"}
+poll: {every: 60, at_least: 10}
+requests:
+  changes: {url: "http://{host}:{port}/get_changes", parse: json}
+  system: {url: "http://{host}:{port}/system_info", parse: json, optional: true}
+probe: changes
+readings:
+  - {id: power, from: changes, path: plant_info.power, name: Power now, round: 0, unit: " W", sample: 1436, moves: true}
+  - {id: size, from: changes, path: plant_info.max_power, name: Plant size, round: 0, unit: " W", sample: 2080}
+  - {id: output_share, calc: "power / size * 100", round: 0, unit: "%", name: Share of the plant's size being made now, sample: 69}
+  - {id: today, from: changes, path: plant_info.today_energy, name: Energy today (as the gateway counts it), round: 2, sample: 6.84}
+  - {id: total, from: changes, path: plant_info.total_energy, name: Energy in total (as the gateway counts it), round: 1, sample: 9412.6}
+  - {id: status, from: changes, path: plant_info.status, kind: word, name: Plant state, sample: working}
+  - {id: power_factor, from: changes, path: plant_info.cos_phi, name: Power factor, round: 2, sample: 1.0}
+  - {id: price, from: changes, path: plant_info.price_per_kw, name: Price set per kWh, round: 3, sample: 0.12}
+  - {id: earned_today, calc: "today * price", round: 2, name: Worth of today's energy at the price set, sample: 0.82}
+  - {id: country, from: changes, path: plant_info.country, kind: word, name: Country setting, sample: DE}
+  - {id: inverters, from: changes, path: "inverter_info.#", name: Inverters, sample: 8}
+  - {id: inverters_working, from: changes, path: "inverter_info[?status=working].#", name: Inverters working, sample: 8}
+  - {id: inverters_idle, from: changes, path: "inverter_info[?status!=working].#", name: Inverters not working, sample: 0}
+  - {id: inverters_power, from: changes, path: "inverter_info.sum(measurement/power)", name: Power of all inverters, round: 0, unit: " W", sample: 1436}
+  - {id: best_inverter, from: changes, path: "inverter_info.max(measurement/power)", name: Power of the best inverter, round: 0, unit: " W", sample: 186}
+  - {id: weakest_inverter, from: changes, path: "inverter_info.min(measurement/power)", name: Power of the weakest inverter, round: 0, unit: " W", sample: 171}
+  - {id: average_inverter, from: changes, path: "inverter_info.avg(measurement/power)", name: Average power per inverter, round: 0, unit: " W", sample: 180}
+  - {id: spread, calc: "best_inverter - weakest_inverter", round: 0, unit: " W", name: Gap between the best and weakest inverter, sample: 15}
+  - {id: temperature, from: changes, path: "inverter_info.max(details/dcac_temp)", name: Warmest inverter output stage, round: 0, unit: "°C", sample: 47, moves: true}
+  - {id: temperature_input, from: changes, path: "inverter_info.max(details/dcdc_temp)", name: Warmest inverter input stage, round: 0, unit: "°C", sample: 44}
+  - {id: grid_frequency, from: changes, path: "inverter_info.avg(details/grid_freq)", name: Grid frequency, round: 2, unit: " Hz", sample: 50.01}
+  - {id: bus_voltage, from: changes, path: "inverter_info.avg(details/sec_dc_voltage)", name: Average internal DC voltage, round: 0, unit: " V", sample: 382}
+  - {id: alarms, from: changes, path: "inverter_info[?details.alarm>0].#", name: Inverters reporting an alarm, sample: 0}
+  - {id: alarms_logged, from: changes, path: "alarm_history.#", name: Alarms in the gateway's log, sample: 3}
+  - {id: inverter1, from: changes, path: "inverter_info[0].inverter", kind: word, name: First inverter, sample: "0A1B2C01"}
+  - {id: inverter1_power, from: changes, path: "inverter_info[0].measurement.power", name: First inverter power, round: 0, unit: " W", sample: 186, moves: true}
+  - {id: inverter1_status, from: changes, path: "inverter_info[0].status", kind: word, name: First inverter state, sample: working}
+  - {id: "{item.inverter}_power", each: inverter_info, from: changes, path: measurement.power, name: "Inverter {item.inverter} power", round: 0, unit: " W"}
+  - {id: "{item.inverter}_energy", each: inverter_info, from: changes, path: measurement.energy, name: "Inverter {item.inverter} energy (as the gateway counts it)", round: 2}
+  - {id: "{item.inverter}_status", each: inverter_info, from: changes, path: status, kind: word, name: "Inverter {item.inverter} state"}
+  - {id: "{item.inverter}_temperature", each: inverter_info, from: changes, path: details.dcac_temp, name: "Inverter {item.inverter} temperature", round: 0, unit: "°C"}
+  - {id: gateway_software, from: system, path: sw_version, kind: word, name: Gateway software, sample: "1.4.2"}
+  - {id: storage, from: system, path: storage_status, kind: word, name: Gateway storage, sample: ok}
+  - {id: storage_used, from: system, path: storage_used, name: Gateway storage used (as the gateway counts it), round: 0, sample: 412}
+  - {id: storage_size, from: system, path: storage_size, name: Gateway storage size (as the gateway counts it), round: 0, sample: 3700}
+  - {id: storage_share, calc: "storage_used / storage_size * 100", round: 0, unit: "%", name: Share of the gateway's storage used, sample: 11}
+recorded:
+  changes: {"plant_info": {"id": "plant", "country": "DE", "total_energy": 9412.6, "today_energy": 6.84, "power": 1436, "cos_phi": 1.0, "cos_phi_mode": 0, "max_power": 2080, "status": "working", "price_per_kw": 0.12}, "inverter_info": [{"inverter": "0A1B2C01", "hw_version": 3, "sw_version_pri": 21, "sw_version_sec": 21, "max_power": 260, "protocol_ver": 2, "status": "working", "measurement": {"energy": 1181.2, "power": 186}, "details": {"max_power_soft": 260, "cos_phi": 1.0, "power_status": "on", "grid_freq": 50.01, "dcdc_temp": 44, "dcac_temp": 47, "sec_dc_voltage": 382, "alarm": 0}}, {"inverter": "0A1B2C02", "hw_version": 3, "sw_version_pri": 21, "sw_version_sec": 21, "max_power": 260, "protocol_ver": 2, "status": "working", "measurement": {"energy": 1176.4, "power": 171}, "details": {"max_power_soft": 260, "cos_phi": 1.0, "power_status": "on", "grid_freq": 50.01, "dcdc_temp": 42, "dcac_temp": 45, "sec_dc_voltage": 381, "alarm": 0}}], "alarm_history": [[169946113, 1790000000, 12], [169946114, 1790000400, 12], [169946113, 1795000000, 7]]}
+  system: {"sw_version": "1.4.2", "sys_version": "2.0", "storage_status": "ok", "storage_used": 412, "storage_size": 3700}

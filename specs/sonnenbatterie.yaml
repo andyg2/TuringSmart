@@ -1,0 +1,75 @@
+spec: turingsmart-source/1
+id: sonnenbatterie
+name: sonnenBatterie
+category: Energy / Battery
+brand: sonnen
+prefix: sonnen
+aliases: [sonnen, sonnenbatterie, sonnen eco, sonnen hybrid, sonnenbatterie 10, home battery, storage, solar, pv, speicher]
+hint: Battery charge, what the panels make, what the house uses, what goes to or comes from the grid and whether the battery is charging, with its cycles, cell temperatures and the energy the meters have counted, read from a sonnenBatterie on your own network through its own JSON API. Open the battery's web page at its address, sign in as User with the password on the type plate, go to Software-Integration, switch the JSON API on for reading and copy the API token shown there.
+settings:
+  - {key: host, label: Address, placeholder: 192.168.1.70, required: true, hint: "The battery's address on your network"}
+  - {key: token, label: API token, secret: true, required: true, hint: "From the battery's web page, under Software-Integration"}
+auth: {type: key, value: "{token}", send: {header: Auth-Token}}
+poll: {every: 15, at_least: 5}
+requests:
+  status: {url: "http://{host}/api/v2/status"}
+  latest: {url: "http://{host}/api/v2/latestdata", optional: true}
+  battery: {url: "http://{host}/api/v2/battery", optional: true}
+  meters: {url: "http://{host}/api/v2/powermeter", optional: true}
+probe: status
+readings:
+  - {id: battery_level, path: USOC, name: Battery charge, unit: "%", sample: 72}
+  - {id: battery_level_real, path: RSOC, name: Battery charge including the reserve, unit: "%", sample: 74}
+  - {id: solar_power, path: Production_W, name: From the panels, unit: " W", sample: 3240, moves: true}
+  - {id: solar_kw, path: Production_W, name: From the panels in kW, scale: 0.001, round: 2, unit: " kW", sample: 3.24, moves: true}
+  - {id: house_power, path: Consumption_W, name: House is using, unit: " W", sample: 860, moves: true}
+  - {id: house_kw, path: Consumption_W, name: House is using in kW, scale: 0.001, round: 2, unit: " kW", sample: 0.86, moves: true}
+  - {id: house_average, path: Consumption_Avg, name: House use averaged over a minute, unit: " W", sample: 842}
+  - {id: grid_power, path: GridFeedIn_W, name: To the grid (negative is from the grid), unit: " W", sample: 1180, moves: true}
+  - {id: grid_export, calc: "max(grid_power, 0)", unit: " W", name: Sending to the grid, sample: 1180}
+  - {id: grid_import, calc: "max(0 - grid_power, 0)", unit: " W", name: Taking from the grid, sample: 0}
+  - {id: battery_output, path: Pac_total_W, name: Out of the battery (negative is into it), unit: " W", sample: -1200, moves: true}
+  - {id: battery_power, calc: "0 - battery_output", unit: " W", name: Into the battery (negative is out of it), sample: 1200}
+  - {id: battery_charging_power, calc: "max(0 - battery_output, 0)", unit: " W", name: Charging the battery, sample: 1200}
+  - {id: battery_discharging_power, calc: "max(battery_output, 0)", unit: " W", name: Drawing from the battery, sample: 0}
+  - {id: charging, path: BatteryCharging, kind: word, map: {true: "yes", false: "no"}, name: Battery is charging, sample: "yes"}
+  - {id: discharging, path: BatteryDischarging, kind: word, map: {true: "yes", false: "no"}, name: Battery is discharging, sample: "no"}
+  - {id: self_sufficiency, calc: "(house_power - grid_import) / house_power * 100", round: 0, unit: "%", name: "Share of the house's use not from the grid", sample: 100}
+  - {id: stored, path: RemainingCapacity_Wh, name: Energy held in the battery, scale: 0.001, round: 1, unit: " kWh", sample: 7.2}
+  - {id: system_status, path: SystemStatus, kind: word, map: {OnGrid: on grid, OffGrid: off grid, AnotherState: other}, name: System, sample: on grid}
+  - {id: operating_mode, path: OperatingMode, kind: word, map: {"1": manual, "2": self-consumption, "6": extending the battery, "10": time of use}, name: Operating mode, sample: self-consumption}
+  - {id: backup_reserve, path: BackupBuffer, name: Reserve kept for a power cut, unit: "%", sample: 10}
+  - {id: discharge_blocked, path: dischargeNotAllowed, kind: word, map: {true: "yes", false: "no"}, name: Discharging is blocked, sample: "no"}
+  - {id: apparent_output, path: Apparent_output, name: Apparent output, unit: " VA", sample: 1224}
+  - {id: grid_frequency, path: Fac, name: Grid frequency, round: 2, unit: " Hz", sample: 50.01}
+  - {id: grid_voltage, path: Uac, name: Grid voltage, round: 0, unit: " V", sample: 234, moves: true}
+  - {id: battery_voltage, path: Ubat, name: Battery voltage, round: 0, unit: " V", sample: 51}
+  - {id: reported, path: Timestamp, kind: word, time: iso, local: true, show: "%H:%M", name: Reported at, sample: "13:42"}
+  - {id: capacity, from: latest, path: FullChargeCapacity, name: Battery size, scale: 0.001, round: 1, unit: " kWh", sample: 10.0}
+  - {id: setpoint, from: latest, path: SetPoint_W, name: Power the battery is told to give, unit: " W", sample: -1200}
+  - {id: modules, from: latest, path: ic_status.nrbatterymodules, name: Battery modules, sample: 4}
+  - {id: since_full_hours, from: latest, path: ic_status.secondssincefullcharge, name: Time since it was last full, scale: 0.000277778, round: 1, unit: " h", sample: 18.4}
+  - {id: bms_state, from: latest, path: ic_status.statebms, kind: word, name: Battery management, sample: ready}
+  - {id: core_state, from: latest, path: ic_status.statecorecontrolmodule, kind: word, map: {ongrid: on grid, offgrid: off grid}, name: Control module, sample: on grid}
+  - {id: inverter_state, from: latest, path: ic_status.stateinverter, kind: word, name: Inverter, sample: running}
+  - {id: led_brightness, from: latest, path: "ic_status.Eclipse Led.Brightness", name: Light ring brightness, unit: "%", sample: 100}
+  - {id: cycles, from: battery, path: cyclecount, name: Charge cycles, sample: 412}
+  - {id: cell_temperature_high, from: battery, path: maximumcelltemperature, name: Warmest cell, round: 1, unit: "°C", sample: 23.9}
+  - {id: cell_temperature_low, from: battery, path: minimumcelltemperature, name: Coolest cell, round: 1, unit: "°C", sample: 22.4}
+  - {id: cell_voltage_high, from: battery, path: maximumcellvoltage, name: Highest cell voltage, round: 3, unit: " V", sample: 3.322}
+  - {id: cell_voltage_low, from: battery, path: minimumcellvoltage, name: Lowest cell voltage, round: 3, unit: " V", sample: 3.314}
+  - {id: battery_current, from: battery, path: systemcurrent, name: Battery current, round: 1, unit: " A", sample: 5.8}
+  - {id: battery_dc_voltage, from: battery, path: systemdcvoltage, name: Battery DC voltage, round: 1, unit: " V", sample: 212.6}
+  - {id: battery_alarm, from: battery, path: systemalarm, kind: word, map: {0: none}, name: Battery alarm, sample: none}
+  - {id: solar_total, from: meters, path: "[direction=production].kwh_imported", name: Made by the panels in total, round: 0, unit: " kWh", sample: 18420}
+  - {id: house_total, from: meters, path: "[direction=consumption].kwh_imported", name: Used by the house in total, round: 0, unit: " kWh", sample: 14260}
+  - {id: house_power_l1, from: meters, path: "[direction=consumption].w_l1", name: House use on phase 1, round: 0, unit: " W", sample: 310}
+  - {id: house_power_l2, from: meters, path: "[direction=consumption].w_l2", name: House use on phase 2, round: 0, unit: " W", sample: 264}
+  - {id: house_power_l3, from: meters, path: "[direction=consumption].w_l3", name: House use on phase 3, round: 0, unit: " W", sample: 286}
+recorded:
+  status: {"Apparent_output": 1224, "BackupBuffer": "10", "BatteryCharging": true, "BatteryDischarging": false, "Consumption_Avg": 842, "Consumption_W": 860, "Fac": 50.012, "FlowConsumptionBattery": false, "FlowConsumptionGrid": false, "FlowConsumptionProduction": true, "FlowGridBattery": false, "FlowProductionBattery": true, "FlowProductionGrid": true, "GridFeedIn_W": 1180, "IsSystemInstalled": 1, "OperatingMode": "2", "Pac_total_W": -1200, "Production_W": 3240, "RSOC": 74, "RemainingCapacity_Wh": 7200, "Sac1": 408, "Sac2": 408, "Sac3": 408, "SystemStatus": "OnGrid", "Timestamp": "2027-01-02 13:42:10", "USOC": 72, "Uac": 234, "Ubat": 51, "dischargeNotAllowed": false, "generator_autostart": false}
+  latest: {"Consumption_W": 860, "FullChargeCapacity": 10000, "GridFeedIn_W": 1180, "Pac_total_W": -1200, "Production_W": 3240, "RSOC": 74, "SetPoint_W": -1200, "Timestamp": "2027-01-02 13:42:10", "USOC": 72, "UTC_Offet": 1, "ic_status": {"DC Shutdown Reason": {"Critical BMS Alarm": false, "HW_Shutdown": false}, "Eclipse Led": {"Blinking Red": false, "Brightness": 100, "Pulsing Green": true, "Pulsing Orange": false, "Pulsing White": false, "Solid Red": false}, "nrbatterymodules": 4, "secondssincefullcharge": 66240, "statebms": "ready", "statecorecontrolmodule": "ongrid", "stateinverter": "running", "timestamp": "Sat Jan  2 13:42:09 2027"}}
+  battery: {"balancechargerequest": 0, "chargecurrentlimit": 39.97, "cyclecount": 412, "dischargecurrentlimit": 39.97, "fullchargecapacity": 201.98, "fullchargecapacitywh": 10340.2, "maximumcelltemperature": 23.95, "maximumcellvoltage": 3.322, "maximumcellvoltagenum": 0, "maximummodulecurrent": 0, "maximummoduledcvoltage": 106.3, "maximummoduletemperature": -273.15, "minimumcelltemperature": 22.35, "minimumcellvoltage": 3.314, "minimumcellvoltagenum": 0, "minimummodulecurrent": 0, "minimummoduledcvoltage": 106.3, "minimummoduletemperature": -273.15, "nominalmoduledcvoltage": 102.4, "relativestateofcharge": 74, "remainingcapacity": 149.5, "systemalarm": 0, "systemcurrent": 5.8, "systemdcvoltage": 212.6, "systemstatus": 49, "systemtime": 0, "systemwarning": 0}
+  meters:
+    - {"a_l1": 4.6, "a_l2": 4.6, "a_l3": 4.6, "channel": 1, "deviceid": 4, "direction": "production", "error": 0, "kwh_exported": 0, "kwh_imported": 18420.3, "v_l1_l2": 405, "v_l1_n": 234, "v_l2_l3": 405, "v_l2_n": 234, "v_l3_l1": 405, "v_l3_n": 234, "va_total": 3262, "var_total": 40, "w_l1": 1080, "w_l2": 1080, "w_l3": 1080, "w_total": 3240}
+    - {"a_l1": 1.4, "a_l2": 1.2, "a_l3": 1.3, "channel": 2, "deviceid": 4, "direction": "consumption", "error": 0, "kwh_exported": 0, "kwh_imported": 14260.1, "v_l1_l2": 405, "v_l1_n": 234, "v_l2_l3": 405, "v_l2_n": 234, "v_l3_l1": 405, "v_l3_n": 234, "va_total": 881, "var_total": 22, "w_l1": 310, "w_l2": 264, "w_l3": 286, "w_total": 860}

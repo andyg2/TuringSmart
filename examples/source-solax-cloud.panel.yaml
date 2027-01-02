@@ -1,0 +1,53 @@
+meta:
+  name: SolaX Cloud
+  category: Energy
+  description: >-
+    A SolaX inverter as SolaX Cloud reports it: what the panels are making as a dial, the house and the grid,
+    the battery's charge and power, and the energy made today and in total.
+
+
+    Add the SolaX Cloud source in Settings, with the API token from solaxcloud.com and the dongle's registration number.
+
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background:
+    type: linear
+    angle: 90
+    stops:
+    - {at: 0.0, color: "#1b1d21"}
+    - {at: 0.5, color: "#131518"}
+    - {at: 1.0, color: "#0c0d0f"}
+
+layers:
+  - {"id": "l1", "type": "text", "at": {"x": 16, "y": 17}, "text": "SolaX", "font": "roboto/Roboto-Bold.ttf", "size": 16, "fill": "#f5f6f7"}
+  - {"id": "l2", "type": "rect", "at": {"x": 192, "y": 13}, "size": {"w": 112, "h": 24}, "radius": 12, "fill": "#30343a"}
+  - {"id": "l3", "type": "text", "at": {"x": 248.0, "y": 25, "anchor": "center"}, "bind": "/solax1/status", "format": "{value}", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#ff5a2b", "width": 100, "max_lines": 1, "align": "center"}
+  - {"id": "l4", "type": "radial", "bind": "/solax1/solar_kw", "min": 0, "max": 8, "at": {"x": 160, "y": 158}, "radius": 100, "thickness": 16, "start": 180, "sweep": 180, "cap": "round", "track": "#30343a", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0.0, "color": "#ff5a2b"}, {"at": 1.0, "color": "#ffb02b"}]}}
+  - {"id": "l5", "type": "text", "at": {"x": 160, "y": 122, "anchor": "center"}, "bind": "/solax1/solar_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Light.ttf", "size": 58, "fill": "#f5f6f7"}
+  - {"id": "l6", "type": "text", "at": {"x": 160, "y": 164, "anchor": "center"}, "text": "kW from the panels", "font": "roboto/Roboto-Medium.ttf", "size": 13, "fill": "#ff5a2b"}
+  - {"id": "l7", "type": "text", "at": {"x": 60, "y": 180, "anchor": "top"}, "text": "0", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#8b9097"}
+  - {"id": "l8", "type": "text", "at": {"x": 260, "y": 180, "anchor": "top"}, "text": "8 kW", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#8b9097"}
+  - {"id": "l9", "type": "rect", "at": {"x": 12, "y": 204}, "size": {"w": 144, "h": 76}, "radius": 14, "fill": "#24272c"}
+  - {"id": "l10", "type": "text", "at": {"x": 26, "y": 216}, "text": "HOUSE IS USING", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#8b9097"}
+  - {"id": "l11", "type": "text", "at": {"x": 26, "y": 232}, "bind": "/solax1/house_kw", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 26, "fill": "#f5f6f7"}
+  - {"id": "l12", "type": "text", "at": {"x": 142, "y": 258, "anchor": "top-right"}, "text": "kW", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#8b9097"}
+  - {"id": "l13", "type": "rect", "at": {"x": 164, "y": 204}, "size": {"w": 144, "h": 76}, "radius": 14, "fill": "#24272c"}
+  - {"id": "l14", "type": "text", "at": {"x": 178, "y": 216}, "text": "TO THE GRID", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#8b9097"}
+  - {"id": "l15", "type": "text", "at": {"x": 178, "y": 232}, "bind": "/solax1/grid_power", "format": "{value:.0f}", "font": "roboto/Roboto-Medium.ttf", "size": 26, "fill": "#5fe3a1", "rules": [{"below": 0, "fill": "#ff6b6b"}]}
+  - {"id": "l16", "type": "text", "at": {"x": 294, "y": 258, "anchor": "top-right"}, "text": "W", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#8b9097"}
+  - {"id": "l17", "type": "rect", "at": {"x": 12, "y": 288}, "size": {"w": 296, "h": 84}, "radius": 14, "fill": "#24272c"}
+  - {"id": "l18", "type": "text", "at": {"x": 26, "y": 300}, "text": "BATTERY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#8b9097"}
+  - {"id": "l19", "type": "text", "at": {"x": 294, "y": 298, "anchor": "top-right"}, "bind": "/solax1/battery_state", "format": "{value}", "font": "roboto/Roboto-Bold.ttf", "size": 11, "fill": "#ff5a2b", "width": 150, "max_lines": 1, "align": "right"}
+  - {"id": "l20", "type": "text", "at": {"x": 26, "y": 316}, "bind": "/solax1/battery_level", "format": "{value:.0f}%", "font": "roboto/Roboto-Medium.ttf", "size": 30, "fill": "#f5f6f7"}
+  - {"id": "l21", "type": "text", "at": {"x": 294, "y": 324, "anchor": "top-right"}, "bind": "/solax1/battery_power", "format": "{value:+.0f} W", "font": "roboto/Roboto-Medium.ttf", "size": 16, "fill": "#5fe3a1", "rules": [{"below": 0, "fill": "#ff6b6b"}]}
+  - {"id": "l22", "type": "bar", "bind": "/solax1/battery_level", "min": 0, "max": 100, "at": {"x": 26, "y": 354}, "size": {"w": 268, "h": 8}, "radius": 4, "track": "#30343a", "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0.0, "color": "#ff5a2b"}, {"at": 1.0, "color": "#5fe3a1"}]}, "rules": [{"below": 15, "fill": "#ff6b6b"}]}
+  - {"id": "l23", "type": "rect", "at": {"x": 12, "y": 380}, "size": {"w": 144, "h": 88}, "radius": 14, "fill": {"type": "linear", "angle": 0, "stops": [{"at": 0.0, "color": "#ff5a2b"}, {"at": 1.0, "color": "#ffb02b"}]}}
+  - {"id": "l24", "type": "text", "at": {"x": 26, "y": 392}, "text": "MADE TODAY", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#5e2a10"}
+  - {"id": "l25", "type": "text", "at": {"x": 26, "y": 408}, "bind": "/solax1/today", "format": "{value:.1f}", "font": "roboto/Roboto-Medium.ttf", "size": 34, "fill": "#1d0b00"}
+  - {"id": "l26", "type": "text", "at": {"x": 142, "y": 446, "anchor": "top-right"}, "text": "kWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#5e2a10"}
+  - {"id": "l27", "type": "rect", "at": {"x": 164, "y": 380}, "size": {"w": 144, "h": 88}, "radius": 14, "fill": "#24272c"}
+  - {"id": "l28", "type": "text", "at": {"x": 178, "y": 392}, "text": "IN TOTAL", "font": "roboto/Roboto-Bold.ttf", "size": 10, "fill": "#8b9097"}
+  - {"id": "l29", "type": "text", "at": {"x": 178, "y": 408}, "bind": "/solax1/total_mwh", "format": "{value:.2f}", "font": "roboto/Roboto-Medium.ttf", "size": 30, "fill": "#f5f6f7"}
+  - {"id": "l30", "type": "text", "at": {"x": 294, "y": 446, "anchor": "top-right"}, "text": "MWh", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#8b9097"}
+  - {"id": "l31", "type": "text", "at": {"x": 294, "y": 392, "anchor": "top-right"}, "bind": "/solax1/updated", "format": "at {value}", "font": "roboto/Roboto-Regular.ttf", "size": 11, "fill": "#8b9097"}

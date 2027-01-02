@@ -1,0 +1,77 @@
+spec: turingsmart-source/1
+id: robonect
+name: Robonect robot mower module
+category: Garden / Robot mowers
+brand: Robonect
+aliases: [robonect, robonect hx, husqvarna automower, gardena sileno, flymo, mcculloch, robot mower, lawn mower, mowing]
+hint: What the mower is doing, its battery, mode, next timer start, blade life, Wi-Fi signal, the temperature inside, hours run and the last errors, from a Robonect Hx module fitted inside a Husqvarna, Gardena, Flymo or McCulloch robot mower. Needs the module's address on your network, and the user name and password set on its own web page if it asks for them.
+settings:
+  - {key: host, label: Mower address, placeholder: 192.168.1.60, required: true}
+  - {key: username, label: User name}
+  - {key: password, label: Password, secret: true}
+auth:
+  choose: try
+  methods:
+    - {id: password, label: User name and password, type: basic, settings: [username, password]}
+    - {id: open, label: No sign-in set on the module, type: none, settings: []}
+poll: {every: 60, at_least: 15}
+requests:
+  status: {url: "http://{host}/json", query: {cmd: status}, parse: json}
+  battery: {url: "http://{host}/json", query: {cmd: battery}, parse: json, optional: true}
+  hours: {url: "http://{host}/json", query: {cmd: hour}, parse: json, optional: true}
+  errors: {url: "http://{host}/json", query: {cmd: error}, parse: json, optional: true}
+  version: {url: "http://{host}/json", query: {cmd: version}, parse: json, optional: true}
+probe: status
+readings:
+  - {id: name, from: status, path: name, kind: word, name: Mower name, sample: Shaun}
+  - {id: status, from: status, path: status.status, kind: word, name: What the mower is doing, map: {0: Finding out, 1: Parked, 2: Mowing, 3: Looking for the charger, 4: Charging, 5: Moving to a start point, 7: Error, 8: Lost the loop signal, 16: Switched off, 17: Sleeping, 18: Waiting for the garage door}, sample: Mowing}
+  - {id: status_code, from: status, path: status.status, name: Status as a number, sample: 2}
+  - {id: mode, from: status, path: status.mode, kind: word, map: {0: Auto, 1: Manual, 2: Home, 3: Demo, 98: End of day, 99: Job}, name: Mode, sample: Auto}
+  - {id: battery, from: status, path: status.battery, unit: "%", name: Battery, sample: 74, moves: true}
+  - {id: status_minutes, from: status, path: status.duration, scale: 0.016667, round: 0, unit: " min", name: Minutes in this status, sample: 38}
+  - {id: status_seconds, from: status, path: status.duration, unit: " s", name: Seconds in this status, sample: 2280}
+  - {id: stopped, from: status, path: status.stopped, kind: word, map: {"true": "yes", "false": "no"}, name: Stopped by hand, sample: "no"}
+  - {id: distance, from: status, path: status.distance, unit: " m", name: Distance along the wire, sample: 0}
+  - {id: hours, from: status, path: status.hours, unit: " h", name: Hours the mower has run, sample: 412}
+  - {id: timer, from: status, path: timer.status, kind: word, map: {0: "Off", 1: Active, 2: Standby}, name: Timer, sample: Active}
+  - {id: next_start_date, from: status, path: timer.next.date, kind: word, name: Date of the next timer start, sample: 03.01.2027}
+  - {id: next_start_time, from: status, path: timer.next.time, match: "^(\\d+:\\d+)", kind: word, name: Time of the next timer start, sample: "15:00"}
+  - {id: blade_quality, from: status, path: blades.quality, unit: "%", name: Blade life left, sample: 80}
+  - {id: blade_hours, from: status, path: blades.hours, unit: " h", name: Hours on these blades, sample: 12}
+  - {id: blade_days, from: status, path: blades.days, unit: " d", name: Days on these blades, sample: 9}
+  - {id: wifi_signal, from: status, path: wlan.signal, unit: " dBm", name: Wi-Fi signal, sample: -66, moves: true}
+  - {id: wifi, from: status, path: wlan.signal, bands: [[-80, weak], [-67, fair], [null, good]], name: Wi-Fi signal in a word, sample: good}
+  - {id: temperature, from: status, path: health.temperature, unit: " C", name: Temperature inside the mower, sample: 28, moves: true}
+  - {id: humidity, from: status, path: health.humidity, unit: "%", name: Humidity inside the mower, sample: 41, moves: true}
+  - {id: clock, from: status, path: clock.time, match: "^(\\d+:\\d+)", kind: word, name: "Mower's clock", sample: "14:02"}
+  - {id: error_code, from: status, path: error.error_code, name: Current error number, sample: 15}
+  - {id: error, from: status, path: error.error_message, kind: word, name: Current error, sample: Lifted}
+  - {id: error_time, from: status, path: error.time, match: "^(\\d+:\\d+)", kind: word, name: Time of the current error, sample: "13:41"}
+  - {id: battery_voltage, from: battery, path: "batteries[0].voltage", scale: 0.001, round: 2, unit: " V", name: Battery voltage, sample: 19.86, moves: true}
+  - {id: battery_current, from: battery, path: "batteries[0].current", unit: " mA", name: Battery current, sample: -1240, moves: true}
+  - {id: battery_temperature, from: battery, path: "batteries[0].temperature", scale: 0.1, round: 1, unit: " C", name: Battery temperature, sample: 24.5, moves: true}
+  - {id: battery_capacity, from: battery, path: "batteries[0].capacity.full", unit: " mAh", name: Battery capacity when full, sample: 1584}
+  - {id: battery_remaining, from: battery, path: "batteries[0].capacity.remaining", unit: " mAh", name: Battery capacity left, sample: 1172}
+  - {id: hours_run, from: hours, path: general.run, unit: " h", name: Hours running in all, sample: 412}
+  - {id: hours_mowing, from: hours, path: general.mow, unit: " h", name: Hours mowing, sample: 369}
+  - {id: hours_searching, from: hours, path: general.search, unit: " h", name: Hours looking for the charger, sample: 43}
+  - {id: hours_charging, from: hours, path: general.charge, unit: " h", name: Hours charging, sample: 301}
+  - {id: charges, from: hours, path: general.charges, name: Times charged, sample: 518}
+  - {id: errors_ever, from: hours, path: general.errors, name: Errors in all, sample: 27}
+  - {id: mowing_share, calc: "hours_mowing / hours_run * 100", round: 0, unit: "%", name: Share of running time spent mowing, sample: 90}
+  - {id: last_error, from: errors, path: "errors[0].error_message", kind: word, name: Latest error in the list, sample: Trapped}
+  - {id: last_error_code, from: errors, path: "errors[0].error_code", name: Latest error number in the list, sample: 18}
+  - {id: last_error_date, from: errors, path: "errors[0].date", kind: word, name: Date of the latest error, sample: 29.12.2026}
+  - {id: last_error_time, from: errors, path: "errors[0].time", match: "^(\\d+:\\d+)", kind: word, name: Time of the latest error, sample: "16:12"}
+  - {id: previous_error, from: errors, path: "errors[1].error_message", kind: word, name: Error before that, sample: Outside the working area}
+  - {id: errors_listed, from: errors, path: "errors.#", name: Errors in the list, sample: 5}
+  - {id: mower_model, from: version, path: mower.msw.title, kind: word, name: Mower model, sample: 420}
+  - {id: mower_software, from: version, path: mower.msw.version, kind: word, name: Mower software, sample: "16.07.00"}
+  - {id: module_software, from: version, path: application.version, kind: word, name: Robonect software, sample: V1.3b}
+  - {id: serial, from: version, path: serial, kind: word, name: Robonect serial number, sample: "05D80037"}
+recorded:
+  status: {"successful": true, "name": "Shaun", "id": "170000000", "status": {"status": 2, "distance": 0, "stopped": false, "duration": 2280, "mode": 0, "battery": 74, "hours": 412}, "timer": {"status": 1, "next": {"date": "03.01.2027", "time": "15:00:00", "unix": 1798988400}}, "blades": {"quality": 80, "hours": 12, "days": 9}, "wlan": {"signal": -66}, "health": {"temperature": 28, "humidity": 41}, "clock": {"date": "02.01.2027", "time": "14:02:11", "unix": 1798898531}, "error": {"error_code": 15, "error_message": "Lifted", "date": "02.01.2027", "time": "13:41:50", "unix": 1798897310}}
+  battery: {"successful": true, "batteries": [{"id": 0, "charge": 74, "voltage": 19860, "current": -1240, "temperature": 245, "capacity": {"full": 1584, "remaining": 1172}}]}
+  hours: {"successful": true, "general": {"run": 412, "mow": 369, "search": 43, "charge": 301, "charges": 518, "errors": 27, "since": "23.04.2021"}}
+  errors: {"successful": true, "errors": [{"error_code": 18, "error_message": "Trapped", "date": "29.12.2026", "time": "16:12:40", "unix": 1798560760}, {"error_code": 13, "error_message": "Outside the working area", "date": "21.12.2026", "time": "10:03:12", "unix": 1797847392}, {"error_code": 15, "error_message": "Lifted", "date": "14.12.2026", "time": "09:44:01", "unix": 1797241441}, {"error_code": 1, "error_message": "Outside the working area", "date": "02.12.2026", "time": "17:20:55", "unix": 1796232055}, {"error_code": 2, "error_message": "No loop signal", "date": "20.11.2026", "time": "08:01:09", "unix": 1795161669}]}
+  version: {"successful": true, "mower": {"hardware": {"production": "2021-04-23", "serial": 170000000}, "msw": {"title": "420", "version": "16.07.00", "compiled": "2020-09-14 10:21:00"}, "sub": {"version": "6.01.00"}}, "serial": "05D80037", "bootloader": {"version": "V0.4", "compiled": "2019-04-24 09:31:12", "comment": ""}, "wlan": {"at-version": "V1.4.0", "sdk-version": "V2.1.0"}, "application": {"version": "V1.3b", "compiled": "2022-01-18 18:45:41", "comment": "V1.3b"}}

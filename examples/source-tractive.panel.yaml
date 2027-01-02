@@ -1,0 +1,382 @@
+meta:
+  name: Tractive pet tracker
+  category: Smart home
+  description: 'Where the cat or dog is: how far from home and whether that counts as home, how fresh
+    the position is, and how much battery the tracker has left. Add the "Tractive pet GPS tracker" source
+    in Settings.'
+canvas:
+  size: 3.5"
+  orientation: portrait
+  background: '#11100c'
+layers:
+- id: text-1
+  type: text
+  at:
+    x: 16
+    y: 16
+  text: TRACTIVE
+  font: roboto/Roboto-Black.ttf
+  size: 16
+  fill: '#ffb000'
+- id: text-2
+  type: text
+  at:
+    x: 304
+    y: 17
+    anchor: top-right
+  bind: /tractive1/resting
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 14
+  fill: '#9b927c'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-3
+  type: text
+  at:
+    x: 16
+    y: 50
+  text: FROM HOME
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9b927c'
+- id: text-4
+  type: text
+  at:
+    x: 16
+    y: 62
+  bind: /tractive1/distance_m
+  format: '{value:.0f} m'
+  font: roboto/Roboto-Light.ttf
+  size: 64
+  fill: '#fbf6ea'
+- id: text-5
+  type: text
+  at:
+    x: 16
+    y: 140
+  text: AT HOME
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9b927c'
+- id: text-6
+  type: text
+  at:
+    x: 76
+    y: 136
+  bind: /tractive1/near_home
+  format: '{value}'
+  font: roboto/Roboto-Bold.ttf
+  size: 16
+  fill: '#ffb000'
+- id: text-7
+  type: text
+  at:
+    x: 304
+    y: 138
+    anchor: top-right
+  bind: /tractive1/position_ago
+  format: seen {value}
+  font: roboto/Roboto-Regular.ttf
+  size: 13
+  fill: '#9b927c'
+- id: rect-8
+  type: rect
+  at:
+    x: 16
+    y: 170
+  size:
+    w: 288
+    h: 92
+  radius: 12
+  fill: '#201d14'
+- id: text-9
+  type: text
+  at:
+    x: 30
+    y: 182
+  text: TRACKER BATTERY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9b927c'
+- id: text-10
+  type: text
+  at:
+    x: 30
+    y: 196
+  bind: /tractive1/battery
+  format: '{value:.0f}%'
+  font: roboto/Roboto-Light.ttf
+  size: 38
+  fill: '#ffb000'
+- id: text-11
+  type: text
+  at:
+    x: 290
+    y: 200
+    anchor: top-right
+  bind: /tractive1/battery_state
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#fbf6ea'
+- id: text-12
+  type: text
+  at:
+    x: 290
+    y: 222
+    anchor: top-right
+  bind: /tractive1/charging
+  format: 'charging: {value}'
+  font: roboto/Roboto-Regular.ttf
+  size: 12
+  fill: '#9b927c'
+- id: bar-13
+  type: bar
+  at:
+    x: 30
+    y: 244
+  size:
+    w: 260
+    h: 8
+  radius: 4.0
+  bind: /tractive1/battery
+  min: 0
+  max: 100
+  track: '#332e1f'
+  fill:
+    type: linear
+    angle: 0
+    stops:
+    - at: 0.0
+      color: '#e2572e'
+    - at: 0.4
+      color: '#ffb000'
+    - at: 1.0
+      color: '#9bd14b'
+- id: rect-14
+  type: rect
+  at:
+    x: 16
+    y: 272
+  size:
+    w: 90
+    h: 66
+  radius: 10
+  fill: '#201d14'
+- id: text-15
+  type: text
+  at:
+    x: 28
+    y: 282
+  text: SPEED
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9b927c'
+- id: text-16
+  type: text
+  at:
+    x: 28
+    y: 298
+  bind: /tractive1/speed
+  format: '{value:.1f}'
+  font: roboto/Roboto-Light.ttf
+  size: 24
+  fill: '#fbf6ea'
+  width: 70
+  max_lines: 1
+- id: rect-17
+  type: rect
+  at:
+    x: 115
+    y: 272
+  size:
+    w: 90
+    h: 66
+  radius: 10
+  fill: '#201d14'
+- id: text-18
+  type: text
+  at:
+    x: 127
+    y: 282
+  text: ACCURACY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9b927c'
+- id: text-19
+  type: text
+  at:
+    x: 127
+    y: 298
+  bind: /tractive1/accuracy
+  format: '{value:.0f} m'
+  font: roboto/Roboto-Light.ttf
+  size: 22
+  fill: '#fbf6ea'
+  width: 70
+  max_lines: 1
+- id: rect-20
+  type: rect
+  at:
+    x: 214
+    y: 272
+  size:
+    w: 90
+    h: 66
+  radius: 10
+  fill: '#201d14'
+- id: text-21
+  type: text
+  at:
+    x: 226
+    y: 282
+  text: FOUND BY
+  font: roboto/Roboto-Bold.ttf
+  size: 10
+  fill: '#9b927c'
+- id: text-22
+  type: text
+  at:
+    x: 226
+    y: 298
+  bind: /tractive1/found_by
+  format: '{value}'
+  font: roboto/Roboto-Light.ttf
+  size: 18
+  fill: '#fbf6ea'
+  width: 70
+  max_lines: 1
+- id: text-23
+  type: text
+  at:
+    x: 84
+    y: 312
+  text: km/h
+  font: roboto/Roboto-Regular.ttf
+  size: 10
+  fill: '#9b927c'
+- id: rect-24
+  type: rect
+  at:
+    x: 16
+    y: 352
+  size:
+    w: 288
+    h: 1
+  radius: 0
+  fill: '#201d14'
+- id: text-25
+  type: text
+  at:
+    x: 16
+    y: 366
+  text: Position at
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#9b927c'
+- id: text-26
+  type: text
+  at:
+    x: 304
+    y: 364
+    anchor: top-right
+  bind: /tractive1/position_time
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#fbf6ea'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-27
+  type: text
+  at:
+    x: 16
+    y: 390
+  text: Tracker reported
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#9b927c'
+- id: text-28
+  type: text
+  at:
+    x: 304
+    y: 388
+    anchor: top-right
+  bind: /tractive1/battery_reported
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#fbf6ea'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-29
+  type: text
+  at:
+    x: 16
+    y: 414
+  text: Tracker state
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#9b927c'
+- id: text-30
+  type: text
+  at:
+    x: 304
+    y: 412
+    anchor: top-right
+  bind: /tractive1/state
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#fbf6ea'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-31
+  type: text
+  at:
+    x: 16
+    y: 438
+  text: Temperature
+  font: roboto/Roboto-Medium.ttf
+  size: 12
+  fill: '#9b927c'
+- id: text-32
+  type: text
+  at:
+    x: 304
+    y: 436
+    anchor: top-right
+  bind: /tractive1/temperature_state
+  format: '{value}'
+  font: roboto/Roboto-Medium.ttf
+  size: 15
+  fill: '#fbf6ea'
+  width: 170
+  max_lines: 1
+  align: right
+- id: text-33
+  type: text
+  at:
+    x: 16
+    y: 460
+  bind: /tractive1/latitude
+  format: '{value:.4f}'
+  font: roboto-mono/RobotoMono-Medium.ttf
+  size: 11
+  fill: '#9b927c'
+- id: text-34
+  type: text
+  at:
+    x: 304
+    y: 460
+    anchor: top-right
+  bind: /tractive1/longitude
+  format: '{value:.4f}'
+  font: roboto-mono/RobotoMono-Medium.ttf
+  size: 11
+  fill: '#9b927c'

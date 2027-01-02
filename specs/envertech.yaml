@@ -1,0 +1,59 @@
+spec: turingsmart-source/1
+id: envertech
+name: Envertech microinverters
+category: Energy / Solar
+brand: Envertech
+aliases: [envertech, envertec, envertecportal, enverbridge, evt300, evt560, evt800, evb202, evb300, microinverter, micro inverter, balkonkraftwerk, balcony power plant, solar, pv]
+hint: What an Envertech microinverter system is making now, the energy made today, this month, this year and in total, its highest power, the size installed, carbon dioxide saved, and for its inverters how many are reporting, the warmest one and the panel and grid voltages, from Envertech's portal that collects what the EnverBridge sends. No password is asked for here, only the station's own code. To find it, sign in at www.envertecportal.com, open the overview page, choose View page source in the browser and search for stationId - it is the 32 letters and digits between the quotes that follow.
+settings:
+  - {key: station_id, label: Station code, required: true, placeholder: 0123456789ABCDEF0123456789ABCDEF, hint: "32 letters and digits, from the portal's overview page source"}
+poll: {every: 300, at_least: 60}
+requests:
+  station: {method: POST, url: "https://www.envertecportal.com/ApiStations/getStationInfo", query: {stationId: "{station_id}"}, json: {}}
+  inverters: {method: POST, url: "https://www.envertecportal.com/ApiInverters/QueryTerminalReal", query: {page: "1", perPage: "20", orderBy: GATEWAYSN, whereCondition: "{{\"STATIONID\":\"{station_id}\"}}"}, json: {}, optional: true}
+probe: station
+readings:
+  - {id: power, from: station, path: Data.Power, name: Power now, round: 0, unit: " W", sample: 412, moves: true}
+  - {id: today, from: station, path: Data.Etoday, name: Made today, round: 2, unit: " kWh", sample: 2.12}
+  - {id: month, from: station, path: Data.UnitEMonth, kind: word, name: Made this month, sample: 6.99 kWh}
+  - {id: year, from: station, path: Data.UnitEYear, kind: word, name: Made this year, sample: 40.9 kWh}
+  - {id: total, from: station, path: Data.UnitETotal, kind: word, name: Made in total, sample: 353.49 kWh}
+  - {id: month_figure, from: station, path: Data.UnitEMonth, match: "([0-9.]+)", name: "Made this month, figure only (unit as the portal shows it)", round: 2, sample: 6.99}
+  - {id: year_figure, from: station, path: Data.UnitEYear, match: "([0-9.]+)", name: "Made this year, figure only (unit as the portal shows it)", round: 2, sample: 40.9}
+  - {id: total_figure, from: station, path: Data.UnitETotal, match: "([0-9.]+)", name: "Made in total, figure only (unit as the portal shows it)", round: 2, sample: 353.49}
+  - {id: size, from: station, path: Data.Capacity, name: Panels installed, round: 2, unit: " kWp", sample: 0.9}
+  - {id: output_share, calc: "power / (size * 1000) * 100", round: 0, unit: "%", name: Share of the installed size being made now, sample: 46}
+  - {id: hours_today, calc: "today / size", round: 1, unit: " h", name: Full-power hours today, sample: 2.4}
+  - {id: peak_power, from: station, path: Data.StrPeakPower, match: "([0-9.]+)", name: Highest power recorded, round: 0, unit: " W", sample: 616}
+  - {id: co2_saved, from: station, path: Data.StrCO2, kind: word, name: Carbon dioxide saved, sample: 0.352 ton}
+  - {id: trees, from: station, path: Data.StrTrees, name: Trees' worth of carbon dioxide, round: 0, sample: 1}
+  - {id: income, from: station, path: Data.StrIncome, kind: word, name: Income (as the portal works it out), sample: "€ 0.00"}
+  - {id: grid_power, from: station, path: Data.GridPower, match: "(-?[0-9.]+)", name: Grid power (where a meter is fitted), round: 0, unit: " W", sample: 0}
+  - {id: load_power, from: station, path: Data.LoadPower, match: "(-?[0-9.]+)", name: House load (where a meter is fitted), round: 0, unit: " W", sample: 0}
+  - {id: name, from: station, path: Data.StationName, kind: word, name: Station, sample: Balcony}
+  - {id: inverters, from: station, path: Data.InvTotal, name: Inverters, round: 0, sample: 2}
+  - {id: installed, from: station, path: Data.CreateTime, kind: word, name: Station created, sample: "21/12/2022 GMT +1"}
+  - {id: inputs, from: inverters, path: Data.TotalCount, name: Inverter inputs listed, round: 0, sample: 2}
+  - {id: inputs_reporting, from: inverters, path: "Data.QueryResults[?STATUS=0].#", name: Inverter inputs reporting, round: 0, sample: 2}
+  - {id: inputs_silent, from: inverters, path: "Data.QueryResults[?STATUS!=0].#", name: Inverter inputs not reporting, round: 0, sample: 0}
+  - {id: inputs_power, from: inverters, path: "Data.QueryResults.sum(POWER)", name: Power of the inputs listed, round: 0, unit: " W", sample: 412}
+  - {id: inputs_today, from: inverters, path: "Data.QueryResults.sum(DAYENERGY)", name: Made today by the inputs listed, round: 2, unit: " kWh", sample: 2.12}
+  - {id: best_input, from: inverters, path: "Data.QueryResults.max(POWER)", name: Power of the best input, round: 0, unit: " W", sample: 211}
+  - {id: weakest_input, from: inverters, path: "Data.QueryResults.min(POWER)", name: Power of the weakest input, round: 0, unit: " W", sample: 201}
+  - {id: temperature, from: inverters, path: "Data.QueryResults.max(TEMPERATURE)", name: Warmest inverter, round: 1, unit: "°C", sample: 31.4, moves: true}
+  - {id: panel_voltage, from: inverters, path: "Data.QueryResults.avg(DCVOLTAGE)", name: Average panel voltage, round: 1, unit: " V", sample: 32.5}
+  - {id: grid_voltage, from: inverters, path: "Data.QueryResults.avg(ACVOLTAGE)", name: Grid voltage, round: 1, unit: " V", sample: 232.3}
+  - {id: grid_frequency, from: inverters, path: "Data.QueryResults.avg(FREQUENCY)", name: Grid frequency, round: 2, unit: " Hz", sample: 50.02}
+  - {id: input1_name, from: inverters, path: "Data.QueryResults[0].SNALIAS", kind: word, name: First input, sample: EVT west}
+  - {id: input1_power, from: inverters, path: "Data.QueryResults[0].POWER", name: First input power, round: 0, unit: " W", sample: 211, moves: true}
+  - {id: input1_today, from: inverters, path: "Data.QueryResults[0].DAYENERGY", name: First input made today, round: 2, unit: " kWh", sample: 1.09}
+  - {id: input2_name, from: inverters, path: "Data.QueryResults[1].SNALIAS", kind: word, name: Second input, sample: EVT east}
+  - {id: input2_power, from: inverters, path: "Data.QueryResults[1].POWER", name: Second input power, round: 0, unit: " W", sample: 201, moves: true}
+  - {id: input2_today, from: inverters, path: "Data.QueryResults[1].DAYENERGY", name: Second input made today, round: 2, unit: " kWh", sample: 1.03}
+  - {id: reported, from: inverters, path: "Data.QueryResults[0].SITETIME", kind: word, name: Last reported (station's own clock), sample: "1/3/2027 1:34:58 PM"}
+  - {id: "{item.SN}_power", each: Data.QueryResults, from: inverters, path: POWER, name: "{item.SNALIAS} power", round: 0, unit: " W"}
+  - {id: "{item.SN}_today", each: Data.QueryResults, from: inverters, path: DAYENERGY, name: "{item.SNALIAS} made today", round: 2, unit: " kWh"}
+  - {id: "{item.SN}_temperature", each: Data.QueryResults, from: inverters, path: TEMPERATURE, name: "{item.SNALIAS} temperature", round: 1, unit: "°C"}
+recorded:
+  station: {"Status": "0", "Result": null, "Data": {"UnitCapacity": "0.9 kWp", "UnitEToday": "2.12 kWh", "UnitEMonth": "6.99 kWh", "UnitEYear": "40.9 kWh", "UnitETotal": "353.49 kWh", "Power": 412, "PowerStr": "412 W", "Capacity": 0.9, "StrCO2": "0.352 ton", "StrTrees": "1", "StrIncome": "€ 0.00", "PwImg": "Default.jpg", "StationName": "Balcony", "InvModel1": null, "InvModel2": null, "Lat": 51.5, "Lng": -0.12, "TimeZone": 1, "StrPeakPower": "616.42 W", "Installer": null, "CreateTime": "21/12/2022 GMT +1", "CreateYear": 2022, "CreateMonth": 12, "Etoday": 2.12, "InvTotal": 2, "GridPower": "0 W", "LoadPower": "0 W"}}
+  inverters: {"Status": "0", "Result": null, "Data": {"QueryResults": [{"GATEWAYALIAS": "EVB300_94001732", "GATEWAYSN": "94001732", "SNALIAS": "EVT west", "SN": "12866103", "DCVOLTAGE": "32.54", "ACVOLTAGE": "232.25", "ACCURRENCY": "0", "POWER": "211.19", "FREQUENCY": "50.02", "DAYENERGY": "1.09", "ENERGY": "202.52", "TEMPERATURE": "31.4", "SITETIME": "1/3/2027 1:34:58 PM", "STATIONID": null, "STATUS": "0", "SNID": "9489A29C25BD4A468594E976AD2411E4"}, {"GATEWAYALIAS": "EVB300_94001732", "GATEWAYSN": "94001732", "SNALIAS": "EVT east", "SN": "12866104", "DCVOLTAGE": "32.46", "ACVOLTAGE": "232.35", "ACCURRENCY": "0", "POWER": "200.81", "FREQUENCY": "50.02", "DAYENERGY": "1.03", "ENERGY": "150.97", "TEMPERATURE": "30.2", "SITETIME": "1/3/2027 1:34:58 PM", "STATIONID": null, "STATUS": "0", "SNID": "9489A29C25BD4A468594E976AD2411E5"}], "PageNumber": 1, "PerPage": 20, "TotalPage": 1, "TotalCount": 2, "Lan": "en-us"}}
