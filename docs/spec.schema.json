@@ -431,6 +431,20 @@
           "default": null,
           "title": "Sample"
         },
+        "samples": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "title": "Samples",
+          "type": "object"
+        },
         "scale": {
           "default": 1.0,
           "title": "Scale",

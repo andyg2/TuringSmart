@@ -47,7 +47,7 @@ def client(isolated_settings):
     ("open-meteo", 1, "/weather/relative_humidity_2m",
      "/weather1/relative_humidity_2m"),
     ("open-meteo", 2, "/weather/temperature_2m", "/weather2/temperature_2m"),
-    ("exchange", 1, "/fx/USD", "/fx1/USD"),
+    ("exchange-rates", 1, "/fx/USD", "/fx1/USD"),
     ("coretemp", 1, "/coretemp/temperature/max", "/coretemp1/temperature/max"),
     ("json-http", 1, "data.result.metrics.house[0].temp.value[1]",
      "/json1/data.result.metrics.house[0].temp.value[1]"),
@@ -81,7 +81,7 @@ def test_numbers_only_go_up():
 def test_the_count_starts_again_when_every_source_of_a_kind_is_gone():
     """Safe: those bindings have nothing behind them either way."""
     assert C.next_instance("open-meteo", []) == 1
-    assert C.next_instance("open-meteo", [{"kind": "exchange", "instance": 4}]) == 1
+    assert C.next_instance("open-meteo", [{"kind": "exchange-rates", "instance": 4}]) == 1
 
 
 def test_a_path_is_not_doubled_up_when_the_source_already_named_itself():
@@ -191,8 +191,8 @@ def test_a_source_lists_everything_it_found_under_the_paths_it_will_use(
     from app.backend.main import app
 
     r = TestClient(app).post("/api/settings/test",
-                             json={"kind": "exchange",
-                                   "url": "GBP: USD, EUR"}).json()
+                             json={"kind": "exchange-rates",
+                                   "values": {"base": "GBP"}}).json()
     if not r.get("ok"):
         pytest.skip(f"rates service unreachable: {r.get('detail')}")
     assert r["found"], "nothing was offered to tick"

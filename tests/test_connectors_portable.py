@@ -240,9 +240,9 @@ def test_one_broken_source_does_not_stop_the_others(isolated_settings, monkeypat
 def test_exchange_rates_need_nothing_installed():
     """Eleven of the twelve connectors use nothing but urllib and json. Only
     MQTT and WMI cost a build anything."""
-    assert C.requirements_for(["exchange"]) == ()
-    assert C.runs_here("exchange", "linux")
-    assert C.runs_here("exchange", "darwin")
+    assert C.requirements_for(["exchange-rates"]) == ()
+    assert C.runs_here("exchange-rates", "linux")
+    assert C.runs_here("exchange-rates", "darwin")
 
 
 def test_installing_a_package_does_not_put_it_in_an_exe(isolated_settings):
@@ -256,7 +256,7 @@ def test_installing_a_package_does_not_put_it_in_an_exe(isolated_settings):
     if importlib.util.find_spec("paho.mqtt") is None:
         pytest.skip("paho-mqtt is not installed here")
     isolated_settings.save({"monitor_path": "", "connectors": [
-        {"kind": "exchange", "enabled": True, "url": "GBP: USD"}]})
+        {"kind": "exchange-rates", "enabled": True, "values": {"base": "GBP"}}]})
     assert B._connector_imports() == []
     assert "paho.mqtt" in B.unused_connector_modules()
 
@@ -317,7 +317,7 @@ def test_a_source_is_kept_between_reads(isolated_settings, monkeypatch):
 
     monkeypatch.setattr(C, "build", lambda entry: made.append(1) or Fake())
     isolated_settings.save({"monitor_path": "", "connectors": [
-        {"kind": "exchange", "enabled": True, "url": "USD: EUR",
+        {"kind": "exchange-rates", "enabled": True, "values": {"base": "USD"},
          "mapping": {"/fx1/EUR": "/fx/EUR"}}]})
 
     live = LiveSensors()
@@ -388,7 +388,7 @@ def test_a_source_that_is_down_is_not_asked_every_refresh(isolated_settings, mon
 
 
 def test_cache_seconds_default_by_kind_and_can_be_set():
-    assert C.cache_seconds({"kind": "exchange"}) == 3600
+    assert C.cache_seconds({"kind": "exchange-rates"}) == 3600
     assert C.cache_seconds({"kind": "open-meteo"}) == 900
     assert C.cache_seconds({"kind": "coretemp"}) == 0
     assert C.cache_seconds({"kind": "open-meteo", "cache": 60}) == 60
@@ -397,7 +397,7 @@ def test_cache_seconds_default_by_kind_and_can_be_set():
     assert C.cache_seconds({"kind": "open-meteo", "cache": 10**9}) == C.CACHE_MAX
     assert C.cache_seconds({"kind": "open-meteo", "cache": "soon"}) == 900
     # Only what goes over a network offers the setting.
-    assert "cache" in C.KINDS["exchange"] and "cache" not in C.KINDS["coretemp"]
+    assert "cache" in C.KINDS["open-meteo"] and "cache" not in C.KINDS["coretemp"]
 
 
 def test_a_panel_only_reads_the_sources_it_shows(isolated_settings, monkeypatch):

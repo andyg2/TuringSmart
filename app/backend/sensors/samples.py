@@ -200,13 +200,6 @@ SAMPLES: dict[str, Sample] = {
     "weather/day4_max": C(9, " C"), "weather/day4_min": C(5, " C"),
     "weather/*_rain_chance": C(40, "%"), "weather/*_precipitation": C(1.4, " mm"),
     "weather/*_wind_max": C(22, " km/h"), "weather/*_uv": C(1),
-    # --- exchange rates against the US dollar, the base the rates example uses
-    "fx/base": W("USD", 0), "fx/date": W("2026-12-30", 0),
-    "fx/AUD": N(1.55, " AUD"), "fx/CAD": N(1.37, " CAD"), "fx/CHF": N(0.89, " CHF"),
-    "fx/CNY": N(7.29, " CNY"), "fx/EUR": N(0.93, " EUR"), "fx/GBP": N(0.79, " GBP"),
-    "fx/HKD": N(7.78, " HKD"), "fx/INR": N(84.2, " INR"), "fx/JPY": N(151.8, " JPY"),
-    "fx/PHP": N(58.31, " PHP"), "fx/SGD": N(1.35, " SGD"), "fx/ZAR": N(18.4, " ZAR"),
-    "fx/USD": N(1.0, " USD"),
     # --- processor monitors
     "coretemp/temperature/*": N(52, " C"),
     "coretemp/clock": N(4200, " MHz"),

@@ -227,6 +227,9 @@ class Reading(_Strict):
     # "position_min / length_min * 100". + - * / and brackets, and min, max,
     # abs. It has no path. Absent when any reading it names is absent.
     calc: str | None = None
+    # For an `each` reading, which has no single sample: one per item it is
+    # likely to make, by the id it would get. {USD: 1.09, GBP: 0.86}.
+    samples: dict[str, float | str] = Field(default_factory=dict)
     # Words for ranges of a number: [[20, good], [40, fair], [null, poor]] is
     # good up to and including 20, fair up to 40, poor beyond. The reading
     # keeps its number and shows the word.

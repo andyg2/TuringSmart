@@ -114,6 +114,14 @@ def _moved(entry: dict) -> dict:
     """
     if entry.get("kind") in _PLACES and not entry.get("values"):
         return _place_moved(entry)
+    if entry.get("kind") == "exchange":
+        # "GBP: USD, EUR" or a bare "GBP": the base is all that mattered.
+        out = dict(entry)
+        base = str(out.get("url") or "").partition(":")[0].strip().upper()
+        out["kind"] = "exchange-rates"
+        out["url"] = ""
+        out["values"] = {"base": base if len(base) == 3 and base.isalpha() else "USD"}
+        return out
     if entry.get("kind") != "github" or entry.get("values"):
         return entry
     import re

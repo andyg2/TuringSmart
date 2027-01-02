@@ -25,7 +25,6 @@ from .glances import GlancesConnector
 from .homeassistant import HomeAssistantConnector
 from .hwinfo import HwinfoConnector
 from .jsonhttp import JsonHttpConnector
-from .exchange import FX_CHOICES, ExchangeConnector
 from .lhm import WebConnector, WmiConnector
 from .mqtt import MqttConnector
 from .openmeteo import OpenMeteoConnector
@@ -42,7 +41,7 @@ from .ups import UpsConnector
 __all__ = ["Probe", "Sensor", "parse_number", "parse_unit", "CoreTempConnector",
            "HwinfoConnector", "JsonHttpConnector", "WebConnector", "WmiConnector",
            "GlancesConnector", "HomeAssistantConnector", "OpenMeteoConnector",
-           "PrometheusConnector", "MqttConnector", "ExchangeConnector",
+           "PrometheusConnector", "MqttConnector",
            "CheckConnector", "MediaConnector", "PictureConnector",
            "RssConnector", "TelegramConnector", "UpsConnector", "CalendarConnector",
            "CryptoConnector",
@@ -137,21 +136,6 @@ BUILT_IN = {
                 "longitude. This is the only connector that uses the internet, "
                 "and those coordinates do leave this machine.",
         "default_url": "",
-    },
-    "exchange": {
-        "label": "Exchange rates",
-        "platforms": ANY,
-        "requires": (),
-        "needs": "currencies",
-        # The page shows these as a base to pick and a list to tick, rather
-        # than a line to type: a currency code is either exactly right or
-        # silently wrong, and there is no way to tell which from looking.
-        "choices": FX_CHOICES,
-        "hint": "Daily reference rates, no account and no key. Published once "
-                "a day on working days, so a weekend shows Friday's rates.",
-        # The base alone means every rate, and US dollars is the base the
-        # exchange rates example is built for.
-        "default_url": "USD",
     },
     "mqtt": {
         "label": "MQTT broker",
@@ -303,7 +287,7 @@ def available_kinds(platform: str | None = None) -> dict:
 # seconds only spends their free quota. A monitor on this machine or the next
 # one costs nothing to ask, so those start at 0, which means every refresh.
 CACHE_DEFAULTS = {
-    "exchange": 3600, "open-meteo": 900, "json-http": 30, "hass": 10,
+    "open-meteo": 900, "json-http": 30, "hass": 10,
     "lhm-web": 0, "prometheus": 0, "glances": 0,
     "telegram": 0, "rss": 600, "picture": 60,
     "check": 30, "ups": 10, "media": 0,
@@ -476,12 +460,6 @@ def build(entry: dict, timeout: float | None = None):
         if timeout:
             c.timeout = timeout
         return c
-    if kind == "exchange":
-        c = ExchangeConnector(base=url or KINDS["exchange"]["default_url"])
-        c.cache_for = float(cache_seconds(entry))
-        if timeout:
-            c.timeout = timeout
-        return c
     if kind == "mqtt":
         c = MqttConnector(base=url or KINDS["mqtt"]["default_url"],
                           topic=entry.get("topic") or "#",
@@ -535,7 +513,7 @@ def build(entry: dict, timeout: float | None = None):
 SOURCE_NAMES = {
     "coretemp": "coretemp", "hwinfo": "hwinfo", "lhm-web": "lhm",
     "lhm-wmi": "lhm", "hass": "hass", "prometheus": "prom",
-    "glances": "glances", "open-meteo": "weather", "exchange": "fx",
+    "glances": "glances", "open-meteo": "weather",
     "mqtt": "mqtt", "json-http": "json",
     "telegram": "telegram", "rss": "rss", "picture": "picture",
     "check": "check", "ups": "ups", "media": "media",
