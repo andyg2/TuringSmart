@@ -166,3 +166,41 @@ def _recv(sock, n: int) -> bytes:
 
 
 NAMED_PROTOCOLS["modbus-tcp"] = modbus_tcp
+
+
+def _wifi_escape(text: str) -> str:
+    """The characters the Wi-Fi code format gives a meaning to, made plain."""
+    return "".join("\\" + c if c in '\\;,:"' else c for c in text)
+
+
+def wifi_qr(src: SpecSource) -> dict[str, Any]:
+    """A Wi-Fi network's details as the text a phone's camera offers to join.
+
+    Nothing is asked of anything: the name and password come from Settings,
+    where the password is locked like any other, so a panel design carries
+    neither and can be shared.
+    """
+    look = src._lookup({})
+
+    def setting(key: str) -> str:
+        try:
+            return str(look(key) or "").strip()
+        except KeyError:
+            return ""
+    name, password = setting("name"), setting("password")
+    security = setting("security") or "WPA"
+    if not name:
+        raise SpecError("give the network's name")
+    if security.lower() in ("none", "nopass") or not password:
+        if security.lower() not in ("none", "nopass"):
+            raise SpecError(f"a {security} network needs its password; choose "
+                            f"none for a network without one")
+        code, security, password = f"WIFI:T:nopass;S:{_wifi_escape(name)};", "none", ""
+    else:
+        code = f"WIFI:T:{security};S:{_wifi_escape(name)};P:{_wifi_escape(password)};"
+    if setting("hidden").lower() == "yes":
+        code += "H:true;"
+    return {"qr": code + ";", "name": name, "password": password, "security": security}
+
+
+NAMED_PROTOCOLS["wifi-qr"] = wifi_qr

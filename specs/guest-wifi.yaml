@@ -1,0 +1,24 @@
+spec: turingsmart-source/1
+id: guest-wifi
+name: Guest Wi-Fi
+prefix: wifi
+category: Network
+aliases: [wifi, wi-fi, wlan, qr code, guest network, password]
+hint: Your Wi-Fi's name and password, kept here in Settings and not in the panel, so a panel can show a code that a phone's camera offers to join. Bind a QR code layer to its "qr" reading. Nothing is sent anywhere. The password is locked to your Windows account, but anything you show on the screen can be read by whoever can see it.
+protocol: wifi-qr
+settings:
+  - {key: name, label: Network name, placeholder: Guest Wi-Fi, required: true}
+  - {key: security, label: Security, type: select, options: [WPA, WEP, none], default: WPA, hint: "WPA covers WPA2 and WPA3. Choose none for a network without a password."}
+  - {key: password, label: Password, secret: true}
+  - {key: hidden, label: Hidden network, type: select, options: ["no", "yes"], default: "no"}
+poll: {every: 3600, at_least: 1}
+readings:
+  - {id: qr, path: qr, kind: word, name: Code to join, sample: "WIFI:T:WPA;S:Guest Wi-Fi;P:welcome-to-ours;;"}
+  - {id: name, path: name, kind: word, name: Network name, sample: Guest Wi-Fi}
+  - {id: password, path: password, kind: word, name: Password, sample: welcome-to-ours}
+  - {id: security, path: security, kind: word, name: Security, sample: WPA}
+recorded:
+  qr: "WIFI:T:WPA;S:Guest Wi-Fi;P:welcome-to-ours;;"
+  name: Guest Wi-Fi
+  password: welcome-to-ours
+  security: WPA

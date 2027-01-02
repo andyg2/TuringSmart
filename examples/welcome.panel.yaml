@@ -55,7 +55,7 @@ layers:
     type: qr
     at: {x: 160, y: 250, anchor: center}
     size: 184
-    text: "WIFI:T:WPA;S:Guest Wi-Fi;P:change-me-please;;"
+    bind: /wifi1/qr
     fill: "#111111"
     background: "#f4f1ea"
     border: 1
@@ -71,7 +71,7 @@ layers:
   - id: wifi-name
     type: text
     at: {x: 160, y: 386, anchor: top}
-    text: Guest Wi-Fi
+    bind: /wifi1/name
     font: roboto/Roboto-Regular.ttf
     size: 12
     fill: "#8a94a6"
